@@ -2,6 +2,16 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-11-28 — Review 4: stage 4 closed («Ревью 4»)
+
+- Before the review the owner prepared the move (`ПЕРЕЕЗД.md` § 1, § 7.1, § 7.2 steps 1–2; «Server backup» by hand at 08:00 UTC, folder `2026-11-28_0801`, 16,132 documents read); `nas-message-6.md` got section 0 (the day's status; the owner is the only user, the second test address not needed). The NAS project restored that backup for the parallel test and postponed the switch-over until its agent container exists (`nas-report-4.md`). The owner then chose the review before the move.
+- Range `3b9760f..f49f283` (43 commits, tickets 4.1–4.15 and the quick fixes inside), standards pass with the code-review skill at xhigh, spec pass. 7 findings, `.scratch/04-pocketbase-storage/review.md`:
+  - fixed now: F1 a change the server refuses stayed on the phone for good (the reader skipped the same server version) — `refusedRepair` in `src/domain/pbqueue.js`, `refuse()` in the local copy, a full re-read after any refusal; F2 the NAS backup skipped the Drive copy when the backups clone could not be made — the export goes to `PM_STATE/backups-local` and Drive; F3 an invitation accepted before the server answered showed a nameless project — `withInvitationNames` in `src/domain/pbread.js`; F6 KI-10 fixed (the NAS guide without the Firebase section, `nasMore` lines of «Проект», «Подробнее» of «Домашний сервер», the shared-list toasts; 7 strings in English and Hebrew);
+  - deferred: KI-19 (a resend after a lost answer can undo another phone's change), KI-20 (the administrator's inbox when the administrator is known late), KI-21 (the guide does not open without a project, older than stage 4).
+- The phone check list of spec § 13 in `review.md`: part 1 (now, read-only on the NAS copy) done by the owner, all as expected; part 2 after the switch-over (stage 5).
+- Checked: 603 tests (5 new), both builds, the Pages build free of PocketBase; in the browser pane on the NAS build with a local PocketBase: F1 (a refused delete of a shared door configuration comes back), F3 (accepted offline, named at once), the NAS guide; the Pages guide unchanged. Not checked here: the real NAS, the iPhone, two people at once, the jobs with real secrets.
+
+
 ## 2026-11-28 — Ticket 4.15: the switch-over instructions («Тикет 4.15»)
 
 - Commits `df550a7`, `26a8a9e`. `ПЕРЕЕЗД.md` (Russian): before the move (send everything from the old icon, drawings and manuals to Drive, delete the trial icon), the new icon, the check against the old one, the old icon, the way back, and the owner's own steps (connect link saved, «Server backup», the GitHub jobs disabled with no run in progress, the first off-site copies, the return). README, code map and `docs/workflow.md` point to it.

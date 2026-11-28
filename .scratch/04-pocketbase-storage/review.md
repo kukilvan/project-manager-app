@@ -1,4 +1,4 @@
-Status: in review
+Status: accepted
 
 # Stage 4. PocketBase storage — review
 
@@ -54,6 +54,8 @@ Already done on the NAS copy (owner, 2026-11-27): Google sign-in from the instal
 4. ☰ → «📖 Как пользоваться приложением»: the section «Домашний сервер» with «Подробнее»; no section «Где хранятся данные»; «Проект: создать, пригласить коллег» → «Подробнее» names «Как подключить коллегу».
 5. Close the icon completely and open it again: still signed in. Airplane mode on, open the icon: the projects and points are there; «Подключение к базе» says «нет связи». Airplane mode off: «на связи».
 6. «🗺 План»: each drawing opens (Google may ask for Drive access — allow).
+
+Done by the owner on 2026-11-28, after the review: all as expected.
 
 **Part 2 — after the switch-over** (stage 5; recording is allowed then):
 1. Create a project «Тест NAS» with two points; close and open the icon: they are there. Airplane mode, add three points: «⬆ 3»; airplane mode off: «⬆» goes within a minute; «Подключение к базе» → «Ждут отправки» 0. Then archive the test project.
