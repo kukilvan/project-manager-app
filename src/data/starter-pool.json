@@ -1,7 +1,7 @@
 {
  "format": "polevoy-starter-pool-1",
- "createdAt": "2026-11-23T20:54:39.223Z",
- "from": "2026-11-23_2027",
+ "createdAt": "2026-11-30T22:00:03.505Z",
+ "from": "2026-11-29_1704",
  "pool": {
   "types": [
    {
@@ -1911,6 +1911,28 @@
   ],
   "problems": [
    {
+    "id": "pr_8itshbaz",
+    "descs": [],
+    "types": [],
+    "deleted": false,
+    "nameHe": "‏צריך להחליף",
+    "name": "Нужно заменить"
+   },
+   {
+    "id": "pr_8kk3uzcl",
+    "descs": [
+     {
+      "id": "d_vbhbke",
+      "ru": "Нет цинора",
+      "he": "‏אין צינור"
+     }
+    ],
+    "types": [],
+    "deleted": false,
+    "nameHe": "‏תשתית",
+    "name": "Таштит"
+   },
+   {
     "id": "pr_access",
     "descs": [
      {
@@ -1923,6 +1945,14 @@
     "deleted": false,
     "nameHe": "גישה",
     "name": "Доступ"
+   },
+   {
+    "id": "pr_ad0sryvx",
+    "descs": [],
+    "types": [],
+    "deleted": false,
+    "nameHe": "‏אין נגדים",
+    "name": "Нет нагадим"
    },
    {
     "id": "pr_cable",
