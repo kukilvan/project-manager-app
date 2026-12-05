@@ -1,6 +1,6 @@
 # What the Project Manager app needs from the NAS
 
-Version: 2026-11-28 (2), commit `df550a7`. Previous version: 2026-11-28, commit `6052ab5`. Owned by this repo (`kukilvan/project-manager-app`); the NAS project proposes changes through the owner.
+Version: 2026-12-05, after the move: R-PB-2 adds `--automigrate=false`; § 12 records the R-MOVE-3 report taken in. Previous version: 2026-11-28 (2), commit `df550a7`. Owned by this repo (`kukilvan/project-manager-app`); the NAS project proposes changes through the owner.
 
 This document tells the NAS project exactly what to set up so the owner's copy of the app (the **NAS copy**) can run on the home NAS, how to move the owner's data there, and how to check it. The decisions behind it are in ADR 0013, ADR 0014 and ADR 0019 of this repo.
 
@@ -42,7 +42,7 @@ home network or Tailscale --> http://<nas-lan-ip>:8090/_/  (the owner administer
 Why: PocketBase holds the data and serves the site; its version, flags and settings decide whether the app works and stays safe.
 
 - **R-PB-1 (now)** PocketBase **0.42.3**, linux amd64 (the DXP2800 is x86-64), in Docker. PocketBase left GitHub on 2026-10-26 (archived; its last release there is 0.40.6); releases come from `https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/<tag>/<file>` (a redirect to the file). No official image: build it with the Dockerfile below, which checks the zip's SHA-256 from that release's `checksums.txt`. The app needs 0.42 or newer (an expired sign-in then gets 401 on every request; before, it silently became a guest). The version must not change automatically: no Watchtower or similar on these containers. PocketBase is before 1.0 and minor versions break things; the version changes only when this document says so.
-- **R-PB-2 (now)** Start flags exactly: `serve --http=0.0.0.0:8090 --dir=/pb/pb_data --publicDir=/pb/pb_public --migrationsDir=/pb/pb_migrations --hooksDir=/pb/pb_hooks --origins=https://<host> --encryptionEnv=PB_ENCRYPTION_KEY --dev=false`. Environment: `PB_ENCRYPTION_KEY` (exactly 32 random characters, for example from `openssl rand -hex 16`; with any other length PocketBase does not start: `crypto/aes: invalid key size`, and the container restarts in a loop), `GOMEMLIMIT=512MiB`, `TZ=UTC`. Open-files limit ≥ 4096. Restart policy `unless-stopped`. Health check `GET /api/health`. `--dev=false` matters: otherwise every SQL statement is logged.
+- **R-PB-2 (now)** Start flags exactly: `serve --http=0.0.0.0:8090 --dir=/pb/pb_data --publicDir=/pb/pb_public --migrationsDir=/pb/pb_migrations --hooksDir=/pb/pb_hooks --origins=https://<host> --encryptionEnv=PB_ENCRYPTION_KEY --dev=false --automigrate=false`. Environment: `PB_ENCRYPTION_KEY` (exactly 32 random characters, for example from `openssl rand -hex 16`; with any other length PocketBase does not start: `crypto/aes: invalid key size`, and the container restarts in a loop), `GOMEMLIMIT=512MiB`, `TZ=UTC`. Open-files limit ≥ 4096. Restart policy `unless-stopped`. Health check `GET /api/health`. `--dev=false` matters: otherwise every SQL statement is logged. `--automigrate=false` (since 2026-12-05): else a dashboard change (the `users` options) writes a migration file into `pb_migrations`, which only R-PB-8 fills.
 - **R-PB-3 (now)** Storage on the HDD mirror (RAID 1): `pb_data` in a dedicated shared folder; `pb_data/backups` mounted from a **separate** folder (R-BAK-1, R-BAK-2). `pb_public`, `pb_migrations` and `pb_hooks` are folders the app fills (stage 4); until then `pb_public` holds a one-line placeholder `index.html`. Reason: the data is small, SQLite on HDD is ample for 2–6 people, the mirror survives a disk failure; the NVMe has no redundancy.
 - **R-PB-4 (now)** Port 8090 serves the owner's dashboard and must never be reachable from the internet: it must never be forwarded on the router. It may be published on `<nas-lan-ip>` only, or on `0.0.0.0` (IPv4) while IPv6 is off on the NAS and the router forwards nothing to it. The tunnel reaches PocketBase over the Docker network.
 - **R-PB-5 (now)** Dashboard → Settings → Application:
@@ -105,6 +105,7 @@ services:
       - --origins=https://<host>
       - --encryptionEnv=PB_ENCRYPTION_KEY
       - --dev=false
+      - --automigrate=false
     environment:
       PB_ENCRYPTION_KEY: ${PB_ENCRYPTION_KEY}   # from .env, never in git
       GOMEMLIMIT: 512MiB
@@ -281,7 +282,7 @@ None open. Relied on: `pb_data` on the Btrfs mirror; the domain and DNS at Cloud
 ## 12. What changes in later stages, and the move
 
 - **Stage 4** (done; its review may still change this): version 2026-11-28 (2) is its final one. New in it: the jobs touch the live files only from the switch-over on (R-JOB-1), the off-site copies start that day (R-BAK-2, A10), the phone instructions (R-MOVE-2). Earlier changes: this file's history in git.
-- **Stage 5** (the move, by the NAS project): the requirements below; this repo changes the document only if the NAS project's work shows something missing.
+- **Stage 5** (the move, by the NAS project): the requirements below; this repo changes the document only if the NAS project's work shows something missing. Switch-over 2026-12-04; R-MOVE-3 report taken in 2026-12-05.
 
 Each stage of this repo that changes the NAS side updates this document in the same session, with a new version line on top.
 

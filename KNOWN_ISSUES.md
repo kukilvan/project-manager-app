@@ -34,6 +34,8 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-19 | on the NAS copy a request whose answer was lost is sent again and can put back an older value over another phone's change made in between | `src/app/pb/sender.js`, `src/domain/pbqueue.js` (resend), `pb/pb_hooks/pm.pb.js` | open | — |
 | KI-20 | the administrator's pool inbox stays empty for the run when the administrator became known after the start (a new device, `/api/pm/admin` slower than 6 s) | `startPool` in `src/app/pool.js`, `listenInbox` in `src/app/pb/backend.js` | open | — |
 | KI-21 | without a project the guide does not open: ☰ → «📖 Как пользоваться приложением» shows «У вас пока нет проекта» | `content` in `src/app/shell.js` | open | — |
+| KI-22 | on the NAS the backup repository keeps 15 days, not ≈ 30: 15 kept folders, one a night instead of one every 2 days | `KEEP_BACKUPS` in `scripts/server-backup-lib.mjs` | open | stage 5 (proposed: 30) |
+| KI-23 | the Drive copy's file name and `ВОССТАНОВЛЕНИЕ.md` say «каждые 2 дня»; on the NAS the copy is written every night | `DRIVE_FILE_NAME` in `scripts/drive-backup-lib.mjs`, `ВОССТАНОВЛЕНИЕ.md` | open | stage 5 |
 
 ## Entries
 
@@ -190,6 +192,7 @@ Entry format:
 - What's wrong: the way back writes every document of the NAS export: 17,148 on the data of 2026-11-27, and history grows by thousands of entries a month. The Spark plan allows 20,000 writes a day. A run cut by the quota or the network starts again from the first document with `--force` and spends the same writes.
 - How to reproduce: restore an export of more than 20,000 documents into a Spark database: the batch over the limit fails with `RESOURCE_EXHAUSTED`; the next day's run begins at 1 (not reproduced against Firebase).
 - Likelihood / impact: only if the move is undone, more and more likely a few weeks after it; the return to Firebase takes more than a day or does not finish. Ways out: continue from a given position, write only what changed since the switch-over, or switch the project to the paid plan for that day.
+- 2026-12-05, the NAS project's R-MOVE-3 report (its KI-50): the switch-over was on 2026-12-04 from the Firebase export `2026-12-04_0839` (≈ 17,550 documents), the data grows by hundreds a week, so from about January 2027 one free day is not enough; until a fix the NAS guide puts the Firebase project on the paid plan for the day of the way back. Firebase has not been written since the switch-over (its jobs are disabled), so it still holds exactly that export: the way back can write only the difference between the newest NAS export and `2026-12-04_0839`, computed from the two folders with no Firestore read. That folder leaves the working tree of `polevoy-backups` with `KEEP_BACKUPS` (15 nightly folders: about 2026-12-19; it stays in the repository's history and must be kept findable).
 - Status: open
 - Found: 2026-11-28, ticket 4.14 (the rehearsal's export, counted).
 
@@ -237,3 +240,21 @@ Entry format:
 - Likelihood / impact: every user without a project; the guide is out of reach exactly when a newcomer needs it (the tour still works). Older than stage 4. Fix: answer the `guide` screen (its general and glossary parts) before the no-project check; the manuals part may need the project's context.
 - Status: open
 - Found: 2026-11-28, «Ревью 4» (seen while checking the guide in the browser pane).
+
+## KI-22. The backup repository keeps 15 days on the NAS
+
+- Where: `KEEP_BACKUPS = 15` in `scripts/server-backup-lib.mjs` (the cleanup after each `backup`, `pruneOld`).
+- What's wrong: the number counts folders, not days. GitHub's «Server backup» wrote a folder about every 2 days, so 15 folders covered about 30 days; the NAS's `backup` writes one every night, so they cover 15. A fault noticed after more than two weeks has no copy from before it in `polevoy-backups` (the NAS's own PocketBase zips keep 14 nights, its snapshots 30 days; git history still holds the dropped folders).
+- How to reproduce: the folders of `polevoy-backups` after 15 nights of the NAS job.
+- Likelihood / impact: certain from about 2026-12-19; less depth of the off-site copy, nothing lost today. Fix: `KEEP_BACKUPS = 30` (≈ 30 days, 22 MB a folder; git keeps the history either way). The way back's base folder `2026-12-04_0839` (KI-16) must stay findable whatever the number.
+- Status: open
+- Found: 2026-12-05, the NAS project's R-MOVE-3 report (§ 7.1).
+
+## KI-23. «Каждые 2 дня» in the Drive copy's name and in the restore guide
+
+- Where: `DRIVE_FILE_NAME` in `scripts/drive-backup-lib.mjs` («Автокопия данных (обновляется каждые 2 дня).zip»), `ВОССТАНОВЛЕНИЕ.md` (the table of copies), `.github/workflows/server-backup.yml` (header comment).
+- What's wrong: on the NAS the copy is written every night; the name and the guide still say every 2 days. The job finds the file by its name, so renaming it on Drive alone breaks the Drive step: the code and the owner's rename go together.
+- How to reproduce: Google Drive → «Менеджер проектов»: the file's date changes every night.
+- Likelihood / impact: cosmetic, but the restore guide is read in an emergency. Fix: a name without a period («Автокопия данных.zip», true on the NAS and on the way back) in the code and on Drive the same day, the guide's line corrected.
+- Status: open
+- Found: 2026-12-05, the NAS project's R-MOVE-3 report (§ 7.2).

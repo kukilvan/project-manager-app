@@ -1,12 +1,12 @@
 # Project context
 
-Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live in `docs/history.md`. Updated: 2026-11-28.
+Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live in `docs/history.md`. Updated: 2026-12-05.
 
 ## Next step
 
-«Описание 5» — stage 5, the move to the NAS: the NAS project does the switch-over (ADR 0019), this repo supports the move day (`ПЕРЕЕЗД.md` § 7.2 from step 1 again: a new «Server backup», the trial icon removed), takes in the NAS project's R-MOVE-3 report, runs part 2 of the phone check list of `.scratch/04-pocketbase-storage/review.md` with the owner and closes KI-15. Start it when the NAS project says it is ready for the switch-over (its agent container, R-JOB-1, is its stage 13). Opus 5.5, effort high.
+«Описание 5» — stage 5, after the move: the NAS project switched over on 2026-12-04 (ADR 0019) and its R-MOVE-3 report is taken in (`.scratch/05-nas-move/nas-report-5.md`, our answer `nas-message-7.md`, NAS document version 2026-12-05: `--automigrate=false`). The stage: the owner now checks a push on the NAS copy at `https://<host>` (a new ADR replacing the check part of ADR 0011; `CLAUDE.md`, `ВОССТАНОВЛЕНИЕ.md`); the way back writes only the difference from the switch-over export `2026-12-04_0839` and resumes, rehearsed on the PC (KI-16); `KEEP_BACKUPS` 30 (KI-22); the Drive copy renamed with the owner the same day (KI-23); `ПЕРЕЕЗД.md` § 7.2 from step 1 again (the trial icon removed); part 2 of the phone check list of `.scratch/04-pocketbase-storage/review.md` with the owner; KI-15 closed. Opus 5.5, effort high.
 
-Now: the NAS copy runs release `f49f283` (the review's fixes go there with this push) with the owner's data of backup `2026-11-28_0801` for the parallel test (`nas-report-4.md`), read-only by agreement; Firebase is the main copy, the owner records in the old icon and presses no Google button that writes in the NAS icon (`ПЕРЕЕЗД.md` § 7.1). The owner did part 1 of the phone check list on 2026-11-28: all as expected. Pending on the Firebase side: the scheduled GitHub «Server backup» of 2026-11-29 08:30 UTC with the new Drive step (tickets 4.11, 4.12).
+Now: the NAS copy is the main one since 2026-12-04 10:58 Israel time (release 1.2.0, `schema` 2); the first night ran `catch-up`, `backup` and `tables` green. Firebase is only the way back: «Server backup» and «Server tables» are disabled in GitHub Actions and stay so; «Export starter pool» reads the NAS export. A change with new migrations runs first on a copy of the real data on the PC (`docs/workflow.md`, NAS tickets). Waiting from the NAS project: the restart with `--automigrate=false`, and the agent's memory after the first night that rebuilds a drawing.
 
 Quick fixes «Правка: …» may come at any time; they do not change this step.
 
@@ -34,7 +34,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 2 | What the app needs from the NAS | done | 6 | — |
 | 3 | Management sheets | done | 8 | — |
 | 4 | PocketBase storage (code here; the move by the NAS project, ADR 0019) | done | 21 | — |
-| 5 | Move to the NAS (done by the NAS project; here: its report taken in) | not started | 3 | — |
+| 5 | Move to the NAS (done by the NAS project 2026-12-04; here: its report taken in, the way back, the owner's check on the NAS copy) | not started | 3 | — |
 | 6 | Field improvements (now, before stage 4) | done | 15 | 001, 002, 003, 004, 005, 006 |
 | 7 | Field improvements 2 (now, before stage 4) | done | 11 | 007 |
 | 8 | Field improvements 3 (now, before stage 4) | done | 6 | 008, 009 |
