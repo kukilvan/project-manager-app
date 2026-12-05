@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-05 — The NAS project's move report taken in (R-MOVE-3)
+
+- The NAS project switched over on 2026-12-04 (10:58 Israel time, from the Firebase export `2026-12-04_0839`, every document matched); the first night ran `catch-up`, `backup` and `tables` green. Report: `.scratch/05-nas-move/nas-report-5.md`; answer: `nas-message-7.md`.
+- Its question «do `ownWorks`, `snap`, `updatedAt` show in the sheets?», checked on the NAS exports `2026-12-04_0856` and `2026-12-05_0130` in the scratchpad: `updatedAt` and `snap` never; `ownWorks` can (a work added or removed changes «Установлено x/y» and the status of a point made of devices), but the 144 edits only changed the quantity of an existing «Установка» work. Sheet hashes before and after the edits equal the stored one, all 10 numbered-drawing hashes too. The one sheet rewrite of 2026-12-04 was the owner's profile change in the app.
+- Decisions: migrations run first on a copy of the real data on the PC (`docs/workflow.md`, NAS tickets); NAS document version 2026-12-05 with `--automigrate=false` in R-PB-2; the way back writes only the difference from `2026-12-04_0839` and resumes (KI-16 updated; the NAS keeps that folder); `KEEP_BACKUPS` 30 (KI-22) and the Drive copy's name (KI-23) in stage 5; the Firebase jobs stay disabled. «Export starter pool» checked on the NAS export: same content, one new shared problem, key order differs.
+
 ## 2026-11-28 — Review 4: stage 4 closed («Ревью 4»)
 
 - Before the review the owner prepared the move (`ПЕРЕЕЗД.md` § 1, § 7.1, § 7.2 steps 1–2; «Server backup» by hand at 08:00 UTC, folder `2026-11-28_0801`, 16,132 documents read); `nas-message-6.md` got section 0 (the day's status; the owner is the only user, the second test address not needed). The NAS project restored that backup for the parallel test and postponed the switch-over until its agent container exists (`nas-report-4.md`). The owner then chose the review before the move.
