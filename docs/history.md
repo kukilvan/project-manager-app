@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-08 — Description 5 accepted («Описание 5»)
+
+- `.scratch/05-nas-move/description.md`; `docs/project-spec.md` stage 5 rewritten to it (≈ 7 sessions).
+- The owner's wish replaced the planned way back into Firebase (difference-only restore, resume, rehearsal): think through what can go wrong on the NAS and prevent or fix each problem instead. A failure list of 16 rows (disks, the agent's SSD, power, the NAS lost, internet, domain, faulty release, migrations, auto-updates, disk space, attacks, accounts, ransomware, broken copies, missed alerts, knowledge in one head), each with what covers it and the gap.
+- Decisions: prevention only — a spare server on the PC and the Firebase way back offered and declined; in the stage: the owner checks changes on the NAS (new ADR replacing the check part of ADR 0011), the memo «что делать, если…» (`ВОССТАНОВЛЕНИЕ.md` for the NAS), a weekly automatic restore-and-compare of the copies, account protection steps, questions to the NAS project (agent SSD, auto-updates, disk-space alert, the forwarded TCP 443); `KEEP_BACKUPS` 30 (KI-22), the Drive copy renamed by the job (KI-23), the stale-copy line after 2 days on the NAS copy, part 2 of the phone check; KI-15 and KI-16 close. The owner confirmed the UPS. The old Firebase icon: not answered; the memo will recommend deleting it.
+
 ## 2026-12-05 — The NAS project's move report taken in (R-MOVE-3)
 
 - The NAS project switched over on 2026-12-04 (10:58 Israel time, from the Firebase export `2026-12-04_0839`, every document matched); the first night ran `catch-up`, `backup` and `tables` green. Report: `.scratch/05-nas-move/nas-report-5.md`; answer: `nas-message-7.md`.
