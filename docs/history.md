@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-08 — Ticket 5.1 done, checked by the owner (checks on the NAS)
+
+- Commit `ccfc76a`. Both builds write `build.json` (`vite.config.js`; `PM_BUILD_STAMP`, `PM_BUILD_COMMIT` for `tools/same-code.mjs`); new `tools/nas-live.mjs` with `tests/nas-live.test.js` and `tests/build-info.test.js` (two real builds); ADR 0022, `docs/workflow.md` (self-check step 5, where the owner checks, the build line first). The owner saw build `2026-12-08 18:13` in the icon «Проекты дом».
+- Decided in the ticket: the scrubber also hides the parent domain (certificate errors name it); when the wait ends the line tells the last answer that came, «does not answer» only when none did; a newer build with a higher schema is green.
+- Found: every deploy had failed since the pool bot's commit of 2026-12-07 22:31 UTC (five «Проблемы» texts without English); translations added, the cause is KI-25, a quick fix was proposed. Docs-only sessions did not see the red deploy.
+- For «Ревью 5»: the hand-written part of `docs/code-map.md` was already over its 10,000-byte budget before this ticket.
+
 ## 2026-12-08 — Tickets 5 accepted («Тикеты 5»)
 
 - Four tickets in `.scratch/05-nas-move/issues/`, the split of spec § 12 unchanged, done in order: 01 checks on the NAS (medium), 02 small fixes (medium), 03 the weekly copy check (complex), 04 the memo, the account steps and `nas-message-8.md` (medium).
