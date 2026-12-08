@@ -6,6 +6,7 @@ Dated details of every accepted step, newest first. Read only when a session nee
 
 - Four tickets in `.scratch/05-nas-move/issues/`, the split of spec § 12 unchanged, done in order: 01 checks on the NAS (medium), 02 small fixes (medium), 03 the weekly copy check (complex), 04 the memo, the account steps and `nas-message-8.md` (medium).
 - Added by the slicing: ticket 03 pushes to `main` before the caller goes into `polevoy-backups` (it points to `@main`; Actions there allow reusable workflows, checked); `runRestore` returns no differences, so the check uses `verifyRestore`; ticket 04 keeps the failed-check section of the memo at § 3.4, which the check's summary names.
+- Added later the same day: ticket 04 also puts the NAS project's weekly copy to the owner's PC (`H:\NAS-copy`) into the memo. Found while helping with it: its mass-change guard stopped on the ordinary cleanup of old daily folders (489 of 1363 files, all of 2026-11-21…24); nothing was wrong on the NAS, the fix belongs to the NAS project.
 
 ## 2026-12-08 — Spec 5 accepted («Спека 5»)
 
