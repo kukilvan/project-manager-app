@@ -1,11 +1,25 @@
 // Vite build configuration: the GitHub Pages base path, the PWA plugin (service worker and web manifest) and the Russian, English and Hebrew manifests.
 // Defines __VERSION__ (from package.json) and __BUILD__ (build time) for the app; `worker.format` is `es` for the drawing-parsing worker.
 // The NAS build (scripts/build-nas.mjs) sets VITE_BASE=/ and VITE_BACKEND=pocketbase; import.meta.env.VITE_BACKEND is always defined, so isPocketBase() folds to a constant.
+// Both builds also write build.json next to index.html (what the build is), read from the NAS by tools/nas-live.mjs (ADR 0022).
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const VERSION = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
+
+// The build time (UTC), computed once: `__BUILD__` (the menu line «🔄 Обновить приложение») and build.json carry the same string.
+// PM_BUILD_STAMP and PM_BUILD_COMMIT replace stamp and commit: tools/same-code.mjs needs two builds with equal bytes.
+const STAMP = process.env.PM_BUILD_STAMP || new Date().toISOString().slice(0, 16).replace('T', ' ');
+
+function gitHead() {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fileURLToPath(new URL('.', import.meta.url)), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch { return ''; }
+}
+const COMMIT = process.env.PM_BUILD_COMMIT || process.env.GITHUB_SHA || gitHead();
 
 // The app is published on GitHub Pages at /project-manager-app/; the NAS build at /
 const BASE = process.env.VITE_BASE || '/project-manager-app/';
@@ -42,11 +56,20 @@ const langManifests = () => ({
   },
 });
 
+// build.json: not precached (workbox's globPatterns has no `json`, and must stay so), so it always comes from the server
+const buildInfo = () => ({
+  name: 'build-info',
+  generateBundle() {
+    const info = { app: 'pm', version: VERSION, build: STAMP, commit: COMMIT, backend: BACKEND === 'pocketbase' ? 'pocketbase' : 'firebase' };
+    this.emitFile({ type: 'asset', fileName: 'build.json', source: JSON.stringify(info) });
+  },
+});
+
 export default defineConfig({
   base: BASE,
   define: {
     __VERSION__: JSON.stringify(VERSION),
-    __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')),
+    __BUILD__: JSON.stringify(STAMP),
     // a string literal in every build, '' on GitHub Pages: the PocketBase branches and chunks drop out of that build
     'import.meta.env.VITE_BACKEND': JSON.stringify(BACKEND),
   },
@@ -68,5 +91,6 @@ export default defineConfig({
       manifest: MANIFEST,
     }),
     langManifests(),
+    buildInfo(),
   ],
 });

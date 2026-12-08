@@ -37,6 +37,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-22 | on the NAS the backup repository keeps 15 days, not ≈ 30: 15 kept folders, one a night instead of one every 2 days | `KEEP_BACKUPS` in `scripts/server-backup-lib.mjs` | open | stage 5 (proposed: 30) |
 | KI-23 | the Drive copy's file name and `ВОССТАНОВЛЕНИЕ.md` say «каждые 2 дня»; on the NAS the copy is written every night | `DRIVE_FILE_NAME` in `scripts/drive-backup-lib.mjs`, `ВОССТАНОВЛЕНИЕ.md` | open | stage 5 |
 | KI-24 | after a restore of the JSON export onto a new server the users get new ids, so writes still waiting on the phones stay unsent | `writeRestore` in `scripts/pb-restore.mjs`, the queue's `uid` in `src/app/pb/sender.js` | open | — (owner: the NAS-lost case is not considered) |
+| KI-25 | a new work, problem or type in the shared pool without an English name stops the deploy after the Monday pool bot: the NAS gets no builds | `src/data/starter-pool.json`, `tests/catalog-en.test.js` | open | quick fix or stage 5 review |
 
 ## Entries
 
@@ -268,3 +269,12 @@ Entry format:
 - Likelihood / impact: only if the NAS is lost (fire, theft, a dead board) and the data comes back from the off-site copies; everything entered on the phones between the loss and the new server would have to be entered again. A fix is small: for a PocketBase export, create the users with their old ids (PocketBase 0.42.3 accepts a given 15-character id, alone and in a batch, and refuses a Firebase-style id with 400 — checked locally on 2026-12-08). Not planned: the owner does not consider the NAS-lost case (2026-12-08).
 - Status: open
 - Found: 2026-12-08, «Спека 5» (reading the restore tool and the queue).
+
+## KI-25. A new name in the shared pool stops the deploy
+
+- Where: `src/data/starter-pool.json` (rewritten every Monday by the pool bot from the NAS export), `tests/catalog-en.test.js` («every built-in name reads in English»), `.github/workflows/pages.yml`.
+- What's wrong: the test counts the starter pool's names as built in. A work, problem or type the owner adds in the app without «Название (English)», and not in the translation dictionaries, fails it after the bot's commit. The deploy then fails for every later push: neither the GitHub site nor the release `nas-build` changes until someone adds the translation.
+- How to reproduce: add a problem with a new Russian name, let «Export starter pool» run, look at «Deploy to GitHub Pages».
+- Likelihood / impact: likely with every new name; no data is touched, but fixes do not reach the NAS, and a docs-only session does not see the red deploy. Happened 2026-12-07 22:31 UTC with five «Проблемы» texts (translations added in ticket 5.1). Fix to choose: the test holds only the names of the code (`seed.js`, examples) to the rule and reports pool names without failing.
+- Status: open
+- Found: 2026-12-08, ticket 5.1 (self-check).

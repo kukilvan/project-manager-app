@@ -161,9 +161,14 @@ async function buildTree(dir, outDir) {
 }
 
 // Check 2. { files, missing, extra, different } — missing: in the base build only; extra: in the new build only.
+// build.json would differ by time and commit: vite.config.js takes both from the environment (a base from before ticket 5.1
+// ignores them and writes no build.json, so across that ticket the file shows as extra).
 export async function checkSite(root, base, { copyOpenRules = false } = {}) {
   cleanUp(root);
   const baseDir = path.join(TMP, 'base');
+  const env = { PM_BUILD_STAMP: process.env.PM_BUILD_STAMP, PM_BUILD_COMMIT: process.env.PM_BUILD_COMMIT };
+  process.env.PM_BUILD_STAMP = 'same-code';
+  process.env.PM_BUILD_COMMIT = 'same-code';
   try {
     fs.mkdirSync(TMP, { recursive: true });
     // Both trees must be checked out the same way: the base gets the working tree's .gitattributes before its files
@@ -188,6 +193,9 @@ export async function checkSite(root, base, { copyOpenRules = false } = {}) {
       different: a.filter((f) => inB.has(f) && !fs.readFileSync(path.join(outBase, f)).equals(fs.readFileSync(path.join(outNow, f)))),
     };
   } finally {
+    for (const [name, value] of Object.entries(env)) {
+      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    }
     cleanUp(root);
   }
 }

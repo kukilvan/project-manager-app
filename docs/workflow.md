@@ -45,7 +45,7 @@ The owner finds most fixes in real field work and writes them in Russian, often 
 - For: a bug, a wrong label, a small behaviour change in one area. Something that needs design decisions, a new screen or data migration → tell the owner and file it as an idea (`/add-idea`) or a stage.
 - Ask only when the decision really is the owner's, with options to pick. If you need their screenshots or backup file, say so.
 - Branch `claude/fix-<slug>`; then: understand by the code (and, if needed, on a copy of the owner's data: the backup JSON they send, kept in the scratchpad); fix; tests in `tests/` for the `src/domain` logic; new UI strings translated into English and Hebrew in the same session — `src/i18n/src/*.json` + `node scripts/i18n-build.mjs` (`docs/coding-standards.md`, rule 12); user-visible behaviour change → a line in the in-app guide (`src/app/views/guide.js`); module header comments and the code map.
-- Self-check (below), then straight to `main` (ADR 0011) and wait for the deploy. Reply short: what was done in one or two sentences and numbered check steps on the phone. No code retelling.
+- Self-check (below), then straight to `main` (ADR 0011, 0022), wait for the deploy and the NAS (`node tools/nas-live.mjs`). Reply short: what was done in one or two sentences and numbered check steps on the phone. No code retelling.
 - `KNOWN_ISSUES.md` entry only if something is left unfixed; a line in `docs/history.md`.
 
 ## One session — one step
@@ -80,6 +80,17 @@ Before the owner sees the change:
 2. `npm run build` passes. Start the app: `npx vite preview --port 4176` (stop the running one first).
 3. Walk the owner's check exactly as you will write it in the browser pane (desktop app) or Playwright, at phone width (420 px), in test mode `?mem=1` (below). What only the owner can do — iPhone, real Firestore data, Google sign-in, Drive and Sheets, offline on site — stays theirs and is listed as unverified.
 4. Fix what broke and repeat. The owner's check then lists what you could not verify, and one line says what you did.
+5. After the push to `main`: the deploy is green, then `node tools/nas-live.mjs` (ADR 0022). A build the NAS does not serve is found out before the report, like a failed deploy. «NAS does not answer» is not yours to fix: tell the owner the build is pushed, the NAS did not confirm, and the check waits until it answers.
+
+**Where the owner checks** (ADR 0022: the NAS copy, the icon «Проекты дом», real data):
+
+| The change touches | Owner's check | You, before the message |
+|---|---|---|
+| the app (screens, `src/domain`, `src/app`, styles, translations) — almost every change | on the NAS: open «Проекты дом», see the new build, then the steps | deploy green, then `nas-live` says the NAS serves the build |
+| only the job scripts (`scripts/nas-jobs.mjs` and what it imports) | the next morning: what the night run made (Drive file, sheet, `polevoy-backups`); name exactly what | deploy green, `nas-live` green (the jobs switch with the site, R-SITE-2) |
+| new migrations or hooks | as the first row; the message names the migration and says the NAS keeps a `before-update` copy | the migration test on a copy of the real data first (below), then as the first row; `nas-live` also checks the schema |
+| only the GitHub site, Firebase or on-device mode (`src/firebase.js`, `setup.js`, `start.js`, `migrate.js`, `firestore*.rules`, Firebase workflows) | nothing on the phone: «на телефоне проверять нечего: это изменение только для сайта на GitHub, им пользуются другие», and what you checked | self-check in `?mem=1` on the Pages build, deploy green |
+| only docs | none (stage docs still wait for «Коммит») | — |
 
 **Test mode `?mem=1`.** Data in memory, a stub sign-in (`test@example.com`; another address: `&memEmail=…`), Google replaced by a stub (`window.__gcalls`). `window.__pzTest = { state, getRepo, currentProject, setCurrentProject }` gives access to data: create a project with `__pzTest.getRepo().createProject(...)` and load a copy of the owner's backup (format `polevoy-import-1`) into it. The tour pops up first: press «Не напоминать». Listeners are synchronous here, so races of real Firestore do not reproduce — think those through in the code. `&memPlan=1` adds a project with a ready drawing and points at every progress stage (spec 7 § 6): `http://localhost:4176/project-manager-app/?mem=1&memPlan=1`, then «Не напоминать»; «🗺 План» shows the drawing. `&memPoolDenied=1` refuses every shared-pool read, as a database with old rules does (the «Общие списки не читаются…» toast, KI-8).
 
@@ -90,10 +101,10 @@ Before the owner sees the change:
 ## End of a session
 
 1. The session title is set (Start of a session, step 1); if not, set it now. Status line of the step's file → `in review`. Commit and `git push -u origin <branch>` — allowed without asking.
-2. Ticket and quick fix only: after the self-check, bring the branch up to date (`git pull --rebase origin main` — the pool bot may have committed) and `git push origin HEAD:main`; wait for the deploy (`gh run list --workflow pages.yml --limit 1`, usually 1–2 minutes). A failed deploy is fixed before you report.
+2. Ticket and quick fix only: after the self-check, bring the branch up to date (`git pull --rebase origin main` — the pool bot may have committed) and `git push origin HEAD:main`; wait for the deploy (`gh run list --workflow pages.yml --limit 1`, usually 1–2 minutes), then `node tools/nas-live.mjs` (Self-check, step 5). A failed deploy is fixed before you report.
 3. Message to the owner, Russian:
    - what was done, 2–4 lines;
-   - ticket and quick fix — "it is on the site" in one line and the numbered check (rules below);
+   - ticket and quick fix — "it is on the NAS, build `<build>`" (the value `nas-live` printed) in one line and the numbered check (rules below);
    - description, spec, slicing, review — a retelling of the key points and every decision needed from the owner; they approve by the retelling; the file path for those who want to read.
 4. AskUserQuestion: ticket and quick fix — «Работает» / «Есть замечания»; other steps — «Коммит» (принять и перенести в `main`) / «Есть замечания».
 5. **«Есть замечания»:** fix, self-check, push (ticket and quick fix: to `main` again), show the change, ask again.
@@ -111,7 +122,10 @@ Before the owner sees the change:
 The owner is not a programmer. For anything they do by hand:
 - step by step, nothing skipped; for each step — where: which window (PowerShell, browser, phone), which folder, which account;
 - one command per code block, in the owner's shell (PowerShell);
-- for a check — the exact text to type or button to press, what should appear, and what "wrong" looks like; checks are mostly on the iPhone (icon on the home screen), sometimes in the browser on Windows;
+- for a check — the exact text to type or button to press, what should appear, and what "wrong" looks like; checks are on the iPhone in the icon «Проекты дом», sometimes in the browser on Windows;
+- a check on the phone begins with the build line (`<build>` is what `nas-live` printed, UTC):
+  > 1. Откройте значок «Проекты дом». Если он был открыт — закройте его полностью и откройте снова.
+  > 2. ☰ → «Настройки» → строка «🔄 Обновить приложение (версия …, сборка …)». Сборка должна быть **`<build>`**. Если там другое время — нажмите эту строку и подождите, пока приложение перезапустится.
 - each technical term explained in plain words the first time («журнал» — файл, куда программа пишет, что она делает);
 - the app updates itself; if not yet: ☰ → Настройки → «🔄 Обновить приложение»;
 - short, plain Russian, no jargon; if something failed or is not done, say it directly.

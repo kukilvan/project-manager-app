@@ -130,6 +130,10 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **Restore tool** (code: `scripts/pb-restore.mjs`, rules in `src/domain/pbrestore.js`) — loads a full server backup (Firebase or PocketBase export) into an empty PocketBase: users by e-mail, ids mapped, a count check and a full compare; `--resume` continues a cut run. The way back, a PocketBase export into Firebase, is `scripts/server-restore.mjs` (users mapped by e-mail). How to run both: `ВОССТАНОВЛЕНИЕ.md` § 7.
 
+**Build info** (code: `build.json`, written by `vite.config.js` next to `index.html`) — what a build is: version, build time (the one the menu line «🔄 Обновить приложение» shows), commit and backend. Not precached.
+
+**NAS live check** (code: `tools/nas-live.mjs`) — the wait after a push until the NAS copy serves the build: its build info carries the commit and `/api/pm/info` the schema (ADR 0022). The NAS address is read from the git-ignored `.nas-host` and never printed. _Avoid_: NAS check (that is the acceptance checks).
+
 **Job runner** (code: `scripts/nas-jobs.mjs`) — the NAS copy's server jobs (`backup`, `tables`, `catch-up`), run by the NAS project's agent; each job's last result is in `state.json`.
 
 **Job source** (code: `scripts/job-source.mjs`, `fs-source.mjs`, `pb-source.mjs`; `PM_SOURCE=pocketbase|firestore`) — where the server jobs (backup, cleanup, night sheets) read and write: Firestore in GitHub Actions, PocketBase on the NAS. The backup folder format is the same either way; a PocketBase full copy carries `"source": "pocketbase"`.

@@ -5,7 +5,7 @@ Offline-first PWA for low-voltage installers in Israel: project points, drawings
 ## Rules
 
 - Talk to the owner in Russian. Everything new in the repo — docs, code comments, commit messages — is English. Old Russian comments are translated when a session edits that code. App UI: Russian (source), English, Hebrew (RTL).
-- **Golden rule (ADR 0011):** code reaches `main` only after the full self-check (`docs/workflow.md`); every push to `main` deploys the live site, and the owner checks there. Stage docs (description, spec, tickets, review) reach `main` only after the owner's «Коммит».
+- **Golden rule (ADR 0011):** code reaches `main` only after the full self-check (`docs/workflow.md`); every push to `main` deploys the GitHub site and, about a minute later, the owner's NAS copy; the owner checks on the NAS copy (ADR 0022). Stage docs (description, spec, tickets, review) reach `main` only after the owner's «Коммит».
 - **FIRST ACTION of every session, before reading any file: rename the session** to the step's title («Тикет 1.7», «Описание 2», «Правка: <slug>»; `docs/workflow.md`, "Start of a session"). Desktop app: `ToolSearch` "select:mcp__ccd_session_mgmt__set_session_title", then `set_session_title` with `session_id: "self"`. The owner renames by hand when you skip it: never skip it, and say «Сессия переименована: …» in your first message.
 - The owner starts a session with «дальше» (do the Next step of `PROJECT_CONTEXT.md`) or «Правка: …» (quick fix, `docs/workflow.md`). Read `docs/workflow.md` first in every session.
 - Never print secrets (service account JSON, tokens, Firebase configs of users) — in replies, logs or commands.
@@ -30,6 +30,7 @@ Owner's shell: PowerShell, in the project folder. Node.js 22+.
 - NAS check: `node tools/nas-check.mjs https://<host>`
 - Local PocketBase (NAS tickets): `node tools/pb-dev.mjs fetch` once, then `node tools/pb-dev.mjs up [--empty] [--serve dist-nas]`; sign in as a restored user: `node tools/pb-dev.mjs password <e-mail>`; stop: `node tools/pb-dev.mjs down`
 - Deploy: push to `main`; watch it: `gh run list --workflow pages.yml --limit 1`
+- NAS live check (after a push): `node tools/nas-live.mjs`; the address is in `.nas-host` (git-ignored, never print it)
 
 ## Agent skills
 

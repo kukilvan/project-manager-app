@@ -27,3 +27,6 @@ __pycache__/
 
 # Local PocketBase binary and data (tools/pb-dev.mjs)
 .cache/
+
+# The address of the NAS copy, one line, only on this PC (tools/nas-live.mjs): never in the public repo
+.nas-host
