@@ -36,6 +36,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-21 | without a project the guide does not open: ☰ → «📖 Как пользоваться приложением» shows «У вас пока нет проекта» | `content` in `src/app/shell.js` | open | — |
 | KI-22 | on the NAS the backup repository keeps 15 days, not ≈ 30: 15 kept folders, one a night instead of one every 2 days | `KEEP_BACKUPS` in `scripts/server-backup-lib.mjs` | open | stage 5 (proposed: 30) |
 | KI-23 | the Drive copy's file name and `ВОССТАНОВЛЕНИЕ.md` say «каждые 2 дня»; on the NAS the copy is written every night | `DRIVE_FILE_NAME` in `scripts/drive-backup-lib.mjs`, `ВОССТАНОВЛЕНИЕ.md` | open | stage 5 |
+| KI-24 | after a restore of the JSON export onto a new server the users get new ids, so writes still waiting on the phones stay unsent | `writeRestore` in `scripts/pb-restore.mjs`, the queue's `uid` in `src/app/pb/sender.js` | open | — (owner: the NAS-lost case is not considered) |
 
 ## Entries
 
@@ -258,3 +259,12 @@ Entry format:
 - Likelihood / impact: cosmetic, but the restore guide is read in an emergency. Fix: a name without a period («Автокопия данных.zip», true on the NAS and on the way back) in the code and on Drive the same day, the guide's line corrected.
 - Status: open
 - Found: 2026-12-05, the NAS project's R-MOVE-3 report (§ 7.2).
+
+## KI-24. Writes waiting on the phones after a restore onto a new server
+
+- Where: `writeRestore` in `scripts/pb-restore.mjs` (creates every user anew, so PocketBase gives each a new id; the plan maps the old ids to the new ones), the write queue in `src/app/pb/sender.js` (sends only the items whose `uid` is the signed-in user's).
+- What's wrong: when the NAS is lost and the newest JSON export is restored onto a new server, every person gets a new user id. A phone signs in again («Вход истёк» → Google), now as the new id; what it recorded while there was no server stays in its queue under the old id and is never sent. Restoring a PocketBase backup zip on the same NAS keeps the ids and is not affected.
+- How to reproduce: restore an export with `pb-restore.mjs --write` into an empty PocketBase, let a phone with queued writes sign in to it: «⬆» stays, nothing reaches the server (reasoned from the code, not run).
+- Likelihood / impact: only if the NAS is lost (fire, theft, a dead board) and the data comes back from the off-site copies; everything entered on the phones between the loss and the new server would have to be entered again. A fix is small: for a PocketBase export, create the users with their old ids (PocketBase 0.42.3 accepts a given 15-character id, alone and in a batch, and refuses a Firebase-style id with 400 — checked locally on 2026-12-08). Not planned: the owner does not consider the NAS-lost case (2026-12-08).
+- Status: open
+- Found: 2026-12-08, «Спека 5» (reading the restore tool and the queue).
