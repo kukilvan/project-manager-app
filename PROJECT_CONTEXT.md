@@ -4,9 +4,9 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-«Спека 5» — stage 5, after the move, from `.scratch/05-nas-move/description.md` (accepted 2026-12-08). The owner chose prevention instead of a way back: the way back into Firebase is no longer developed (KI-16 closes as not needed). The spec settles: the owner checks every change on the NAS copy (a new ADR replacing the check part of ADR 0011; how a session knows the NAS installed the build, `<host>` kept out of the repo); the memo «что делать, если…» (`ВОССТАНОВЛЕНИЕ.md` for the NAS, the description's failure list) and the account protection steps; a weekly automatic restore-and-compare of the newest `polevoy-backups` folder (where it runs, no data in public logs); `KEEP_BACKUPS` 30 (KI-22); the Drive copy renamed to «Автокопия данных.zip» by the job itself (KI-23, checked against the Drive API); the stale-copy line red after 2 days on the NAS copy; part 2 of the phone check of `.scratch/04-pocketbase-storage/review.md`; KI-15 closed; `nas-message-8.md` with the questions to the NAS project; the ticket split (≈ 4). Opus 5.5, effort xhigh (security).
+«Тикеты 5» — slicing of `.scratch/05-nas-move/spec.md` (accepted 2026-12-08) into the 4 tickets of its § 12, files `.scratch/05-nas-move/issues/MM-<slug>.md`: 01 checks on the NAS (`build.json`, `tools/nas-live.mjs`, ADR 0022), 02 small fixes (`KEEP_BACKUPS` 30, the Drive copy renamed by the job, the stale line after 2 days), 03 the weekly copy check in `polevoy-backups` (complex), 04 the memo, the account steps, ADR 0023 and `nas-message-8.md`; then «Ревью 5» with the phone check of spec § 6. Sonnet 5.5, effort high.
 
-Now: the NAS copy is the main one since 2026-12-04 10:58 Israel time (release 1.2.0, `schema` 2); the first night ran `catch-up`, `backup` and `tables` green. Firebase is only the way back: «Server backup» and «Server tables» are disabled in GitHub Actions and stay so; «Export starter pool» reads the NAS export. A change with new migrations runs first on a copy of the real data on the PC (`docs/workflow.md`, NAS tickets). The NAS runs with `--automigrate=false` since 2026-12-05 15:32 UTC and keeps the way back's base folder `2026-12-04_0839` outside its clone (`nas-report-6.md`). Waiting from the NAS project: the agent's memory after the first night that rebuilds a drawing.
+Now: the NAS copy is the main one since 2026-12-04 10:58 Israel time (release 1.2.0, `schema` 2); the first night ran `catch-up`, `backup` and `tables` green. Firebase is frozen at that export and is no longer a way back (owner, 2026-12-08; ADR 0023 comes with ticket 5.4): «Server backup» and «Server tables» are disabled in GitHub Actions and stay so; «Export starter pool» reads the NAS export. A change with new migrations runs first on a copy of the real data on the PC (`docs/workflow.md`, NAS tickets). The NAS runs with `--automigrate=false` since 2026-12-05 15:32 UTC and keeps the way back's base folder `2026-12-04_0839` outside its clone (`nas-report-6.md`). Waiting from the NAS project: the agent's memory after the first night that rebuilds a drawing.
 
 Quick fixes «Правка: …» may come at any time; they do not change this step.
 
@@ -34,7 +34,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 2 | What the app needs from the NAS | done | 6 | — |
 | 3 | Management sheets | done | 8 | — |
 | 4 | PocketBase storage (code here; the move by the NAS project, ADR 0019) | done | 21 | — |
-| 5 | After the move to the NAS (moved by the NAS project 2026-12-04; here: checks on the NAS, prevention instead of a way back) | spec | 7 | — |
+| 5 | After the move to the NAS (moved by the NAS project 2026-12-04; here: checks on the NAS, prevention instead of a way back) | tickets 0/4 | 8 | — |
 | 6 | Field improvements (now, before stage 4) | done | 15 | 001, 002, 003, 004, 005, 006 |
 | 7 | Field improvements 2 (now, before stage 4) | done | 11 | 007 |
 | 8 | Field improvements 3 (now, before stage 4) | done | 6 | 008, 009 |

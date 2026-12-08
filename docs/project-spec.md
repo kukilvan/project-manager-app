@@ -107,7 +107,8 @@ Description approved: `.scratch/04-pocketbase-storage/description.md` (it overri
 - The move is done by the NAS project (ADR 0019, `docs/nas-requirements.md` § 12): the data move with this repo's restore tool, the agent running the job scripts, the off-site copies (R-BAK-2), the parallel test, the switch-over and the way back to Firebase.
 - Done by the NAS project on 2026-12-04; its report taken in on 2026-12-05 (`.scratch/05-nas-move/`).
 - Description: `.scratch/05-nas-move/description.md` (it overrides this section). The owner chose prevention instead of a way back (2026-12-08): the way back into Firebase is no longer developed; instead the failure list of the description — the owner checks every change on the NAS (a new ADR replacing the check part of ADR 0011), the memo «что делать, если…» (`ВОССТАНОВЛЕНИЕ.md` for the NAS), a weekly automatic check of the copies, account protection, questions to the NAS project, `KEEP_BACKUPS` 30, the Drive copy renamed by the job, the stale-copy warning after 2 days, part 2 of the phone check; KI-15, KI-16, KI-22, KI-23.
-- Sessions (est.): ≈ 7.
+- Spec: `.scratch/05-nas-move/spec.md` (accepted 2026-12-08): 4 tickets — checks on the NAS, small fixes, the weekly copy check in `polevoy-backups`, the memo with the account steps and `nas-message-8.md`; the NAS-lost case (fire, theft) is not considered (owner; KI-24).
+- Sessions (est.): ≈ 8.
 
 ### Stage 6. Field improvements
 

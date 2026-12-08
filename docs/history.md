@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-08 — Spec 5 accepted («Спека 5»)
+
+- `.scratch/05-nas-move/spec.md`; `docs/project-spec.md` stage 5 and the stage table: ≈ 8 sessions (the slicing step was not counted before).
+- Checks on the NAS (ADR 0022 in ticket 5.1): both builds write `build.json` (version, build, commit, backend); `tools/nas-live.mjs` reads it and `/api/pm/info` from the NAS until the pushed commit (or a later one containing it) is served; the host lives in a git-ignored `.nas-host` of the main checkout, never printed. Where each kind of change is checked: the app on the NAS, jobs the next morning, Pages/Firebase-only changes by the self-check alone.
+- The weekly copy check: GitHub Actions of the private `polevoy-backups`, Sundays 04:17 UTC, a caller file there and the reusable workflow `backup-check.yml` here; six checks (fresh, from the NAS, readable, restores and compares in a throwaway PocketBase, not shrunk against a week earlier, fits GitHub); a failure e-mails the owner; a `broken` trial run proves the e-mail.
+- Small fixes: `KEEP_BACKUPS` 30; the Drive file «Автокопия данных.zip», renamed by the job in the same metadata call as the description (a refused rename only warns); the stale line red after 2 days on the NAS copy (`backupAge` in `src/domain/sync.js`), 4 on Firebase.
+- The memo: one `ВОССТАНОВЛЕНИЕ.md` with «что делать, если…» per failure row, a monthly 2-minute look and the account steps (Google, GitHub with failed-workflow e-mail, Cloudflare with the domain's renewal, UGREEN); no account status in the public repo. `nas-message-8.md`: the way back dropped, the release, the weekly check, questions (agent SSD, auto-updates, disk-space alert, TCP 443, UGREEN remote access, whether alerts run outside the NAS).
+- Decided with the owner: the NAS-lost case (fire, theft) is not considered. Found while specifying: a restore onto a new server gives users new ids, so writes waiting on phones stay unsent — KI-24, not planned (PocketBase 0.42.3 accepts a given user id, checked locally).
+
 ## 2026-12-08 — Description 5 accepted («Описание 5»)
 
 - `.scratch/05-nas-move/description.md`; `docs/project-spec.md` stage 5 rewritten to it (≈ 7 sessions).

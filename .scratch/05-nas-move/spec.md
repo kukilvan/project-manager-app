@@ -1,4 +1,4 @@
-Status: in review
+Status: accepted
 
 # Stage 5. After the move — spec
 
@@ -299,7 +299,7 @@ Step by step, each with where (phone or PC, which site, which account) and what 
 
 - New ADRs: **0022** (§ 1.4, ticket 01); **0023 «No way back into Firebase; prevention instead»** (ticket 04): decided by the owner 2026-12-08; replaces the way-back part of ADR 0019 and R-MOVE-2; considered: the difference-only way back with resume and a rehearsal (the plan of `nas-message-7.md`), a spare server on the PC, both; consequences: KI-16 closed as not needed, `server-restore.mjs` an untested last resort (paid plan for the day), the Firebase project, its secrets and the disabled workflows untouched, a NAS failure recovered from the NAS's own copies and the off-site ones, the NAS-lost case not planned beyond the off-site copies (KI-24). ADR 0019's status gets «the way back: replaced by ADR 0023»; ADR 0011's as § 1.4.
 - `CONTEXT.md`: **Build info**, **NAS live check** (ticket 01); **Copy check** (`scripts/backup-check.mjs`, UI «Проверка копий»: the weekly restore-and-compare in `polevoy-backups`; ticket 03); **Memo** (`ВОССТАНОВЛЕНИЕ.md`, «что делать, если…»; ticket 04); «Restore tool»: the way back becomes «an untested last resort into Firebase (ADR 0023)» (ticket 04).
-- `docs/project-spec.md` stage 5: this plan in two lines, sessions ≈ 8 (description, spec, slicing, 4 tickets, review); `PROJECT_CONTEXT.md` stage table likewise.
+- `docs/project-spec.md` stage 5 and the `PROJECT_CONTEXT.md` stage table: this spec and ≈ 8 sessions (description, spec, slicing, 4 tickets, review) — updated when the owner accepted this spec.
 - `docs/code-map.md`: the new modules' header comments (`tools/nas-live.mjs`, `scripts/backup-check.mjs`, `src/domain/backupcheck.js`), "Not code" (`tools/check-copies.yml`, `.github/workflows/backup-check.yml`, `.nas-host`), `node tools/code-map.mjs`.
 - `KNOWN_ISSUES.md`: KI-22, KI-23 fixed (ticket 02); KI-15 → `fixed (the move is done: the jobs got the real secrets only from the switch-over on)`, KI-16 → `closed: not needed (ADR 0023)` (ticket 04); **KI-24** added in this session (the restore onto a new server gives users new ids; not planned).
 - `docs/workflow.md`, `CLAUDE.md`: § 1.5.
