@@ -2,6 +2,11 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-08 — Tickets 5 accepted («Тикеты 5»)
+
+- Four tickets in `.scratch/05-nas-move/issues/`, the split of spec § 12 unchanged, done in order: 01 checks on the NAS (medium), 02 small fixes (medium), 03 the weekly copy check (complex), 04 the memo, the account steps and `nas-message-8.md` (medium).
+- Added by the slicing: ticket 03 pushes to `main` before the caller goes into `polevoy-backups` (it points to `@main`; Actions there allow reusable workflows, checked); `runRestore` returns no differences, so the check uses `verifyRestore`; ticket 04 keeps the failed-check section of the memo at § 3.4, which the check's summary names.
+
 ## 2026-12-08 — Spec 5 accepted («Спека 5»)
 
 - `.scratch/05-nas-move/spec.md`; `docs/project-spec.md` stage 5 and the stage table: ≈ 8 sessions (the slicing step was not counted before).
