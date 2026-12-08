@@ -22,7 +22,7 @@ One Russian file that says what is stored where and what to do when something br
    - it is a second device at home, not a copy outside home;
    - if it stops with «подозрительно много перемен», nothing was touched: ask the NAS project before using `--force`.
 
-   Check these facts against the NAS project's current guide when writing (on 2026-12-08 its guard also stopped on the ordinary cleanup of old daily folders, reported to that project).
+   Check these facts against the NAS project's current guide when writing (on 2026-12-08 its guard also stopped on the ordinary cleanup of old daily folders; the owner got a note to send to that project).
 3. **ADR 0023** and the status line of ADR 0019 (§ 9).
 4. `docs/nas-requirements.md`: the version line and R-MOVE-2 (§ 7), § 12 as the version line says.
 5. `.scratch/05-nas-move/nas-message-8.md` (§ 7), English, placeholders only.
