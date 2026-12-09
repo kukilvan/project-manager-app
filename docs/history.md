@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-09 — Quick fix: repeats of the Drive upload («Правка: повтор загрузки на Диск»)
+
+- Asked by the NAS project (its KI-53): on 2026-12-09 at 01:30 UTC Google answered HTTP 500 «Unknown Error» to the zip upload and the whole night `backup` failed; the same build `ccfc76a` uploaded fine by hand 4 hours later.
+- `scripts/drive-backup-lib.mjs`: `retrying` repeats a request after 5, 20 and 60 s on 5xx, 429 or a network error (4 tries, about 1.5 minutes); all three Drive requests of `uploadDriveBackup` go through it; each repeat is a `::notice::` line in the log, a failure that stays names the step and the number of tries. 4xx is not repeated. Tests in `tests/nas-jobs.test.js`.
+- Not proven here: a real Google 5xx — the first night it happens on the NAS.
+
 ## 2026-12-09 — Ticket 5.2 done, checked by the owner (small fixes)
 
 - Commit `da7d2dc`. `KEEP_BACKUPS` 30 (`scripts/server-backup-lib.mjs`); `scripts/drive-backup-lib.mjs`: `DRIVE_FILE_NAME` «Автокопия данных.zip», `OLD_DRIVE_FILE_NAMES`, `uploadDriveBackup` returns `{ name, notes }` (rename in the description's metadata change, a refused rename or description is a warning, both names → the new one used and the old one left); `nas-jobs.mjs` and `server-drive-backup.mjs` log the notes and the real name; `backupAge` and `BACKUP_STALE_DAYS` in `src/domain/sync.js` used by `autoBackupLine`; new name in `ПЕРЕЕЗД.md`, `ВОССТАНОВЛЕНИЕ.md` (also «каждую ночь» in its table) and `server-backup.yml`. KI-22, KI-23 fixed. Tests 619.

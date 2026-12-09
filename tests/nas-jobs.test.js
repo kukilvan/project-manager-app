@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { main, config, readState, recordState, backupDue, scrubber, withLock, USAGE } from '../scripts/nas-jobs.mjs';
 import { gitArgs, TOKEN_VARIABLE } from '../scripts/nas-git.mjs';
-import { DRIVE_FILE_NAME, OLD_DRIVE_FILE_NAMES, newestBackup, zipBackup, uploadDriveBackup } from '../scripts/drive-backup-lib.mjs';
+import { DRIVE_FILE_NAME, OLD_DRIVE_FILE_NAMES, DRIVE_RETRY_WAITS, newestBackup, zipBackup, uploadDriveBackup, retrying } from '../scripts/drive-backup-lib.mjs';
 import { previousBackups } from '../scripts/server-backup-lib.mjs';
 import { pack } from '../scripts/nas-pack.mjs';
 import { unzip } from '../scripts/zip-lib.mjs';
@@ -197,7 +197,10 @@ test('Drive copy: the newest folder zipped with its own name, the owner’s file
     assert.match(JSON.parse(calls[2].body).description, /2026-11-27_0130/);
     assert.ok(calls.every((c) => c.auth === 'Bearer t'));
     await assert.rejects(uploadDriveBackup({ token: 't', bytes, folder: 'f', fetch: answer([]) }), /на Диске нет файла/);
-    await assert.rejects(uploadDriveBackup({ token: 't', bytes, folder: 'f', fetch: answer([{ id: 'F', name: DRIVE_FILE_NAME }], 500) }), /загрузка: HTTP 500 no/);
+    calls.length = 0;
+    await assert.rejects(uploadDriveBackup({ token: 't', bytes, folder: 'f', waits: [0, 0, 0], fetch: answer([{ id: 'F', name: DRIVE_FILE_NAME }], 500) }), /^Error: загрузка: HTTP 500 no \(попыток: 4\)$/);
+    assert.equal(calls.filter((c) => c.url.includes('/upload/')).length, 4, 'the upload is tried 4 times, then the job fails');
+    await assert.rejects(uploadDriveBackup({ token: 't', bytes, folder: 'f', waits: [0, 0, 0], fetch: answer([{ id: 'F', name: DRIVE_FILE_NAME }], 403) }), /^Error: загрузка: HTTP 403 no$/);
   } finally { remove(root); }
 });
 
@@ -213,9 +216,9 @@ test('Drive copy: a file of the old name is renamed by the upload, a new one is 
       calls.push({ url: String(url), body: o.body });
       return new Response('{}', { status: String(url).includes('/upload/') ? 200 : meta });
     };
-    const made = await uploadDriveBackup({ token: 't', bytes: Buffer.from('zip'), folder: '2026-12-09_0130', fetch });
-    assert.equal(calls.length, 2, 'one upload and one metadata change');
-    return { ...made, into: calls[0].url.match(/files\/(\w+)/)[1], patched: calls[1].url.match(/files\/(\w+)/)[1], patch: JSON.parse(calls[1].body) };
+    const made = await uploadDriveBackup({ token: 't', bytes: Buffer.from('zip'), folder: '2026-12-09_0130', fetch, waits: [0, 0, 0] });
+    assert.equal(calls.length, meta >= 500 ? 5 : 2, 'one upload and one metadata change (repeated on 5xx)');
+    return { ...made, into: calls[0].url.match(/files\/(\w+)/)[1], patched: calls[1].url.match(/files\/(\w+)/)[1], patch: JSON.parse(calls[1].body), notes: made.notes.filter((n) => !n.includes('повтор:')) };
   };
   const fresh = { id: 'NEW', name: DRIVE_FILE_NAME }; const old = { id: 'OLD', name: OLD };
 
@@ -247,6 +250,41 @@ test('Drive copy: a file of the old name is renamed by the upload, a new one is 
   assert.equal((await send([{ id: 'LATER', name: OLD }, old])).into, 'LATER');
 
   await assert.rejects(uploadDriveBackup({ token: 't', bytes: Buffer.from('zip'), folder: 'f', fetch: async () => Response.json({ files: [] }) }), /на Диске нет файла «Автокопия данных\.zip».*в папке «Менеджер проектов»/);
+});
+
+test('Drive copy: a 5xx, 429 or network failure of Google is repeated after growing pauses; a refusal is not (the NAS night of 2026-12-09)', async () => {
+  assert.deepEqual(DRIVE_RETRY_WAITS, [5e3, 20e3, 60e3]);
+  // retrying: the answers in order, the pauses it waited, the repeats it reported
+  const run = async (answers, waits = [1, 2, 3]) => {
+    const waited = []; const heard = []; let i = 0;
+    const get = async () => { const a = answers[i++]; if (a instanceof Error) throw a; return new Response('x', { status: a }); };
+    const send = retrying(get, waits, (what, n) => heard.push(`${what}#${n}`), async (ms) => { waited.push(ms); });
+    let status; try { status = (await send('u', {})).status; } catch (e) { status = e.message; }
+    return { status, waited, heard, sent: i };
+  };
+  const down = Object.assign(new Error('fetch failed'), { cause: { code: 'ECONNRESET' } });
+  assert.deepEqual(await run([200]), { status: 200, waited: [], heard: [], sent: 1 });
+  assert.deepEqual(await run([500, 200]), { status: 200, waited: [1], heard: ['HTTP 500#2'], sent: 2 });
+  assert.deepEqual(await run([503, 429, down, 200]), { status: 200, waited: [1, 2, 3], heard: ['HTTP 503#2', 'HTTP 429#3', 'ECONNRESET#4'], sent: 4 });
+  assert.deepEqual(await run([500, 502, 504, 500]), { status: 500, waited: [1, 2, 3], heard: ['HTTP 500#2', 'HTTP 502#3', 'HTTP 504#4'], sent: 4 });
+  assert.deepEqual(await run([down, down, down, down]), { status: 'fetch failed', waited: [1, 2, 3], heard: ['ECONNRESET#2', 'ECONNRESET#3', 'ECONNRESET#4'], sent: 4 });
+  for (const s of [400, 401, 403, 404]) assert.deepEqual(await run([s, 200]), { status: s, waited: [], heard: [], sent: 1 }, `HTTP ${s} is not repeated`);
+
+  // the upload of that night: one 500, then the copy goes in; the log says so and the job does not fail
+  const seen = [];
+  let failUpload = 1;
+  const fetch = async (url, o = {}) => {
+    seen.push(o.method || 'GET');
+    if (!o.method) return Response.json({ files: [{ id: 'F', name: DRIVE_FILE_NAME }] });
+    if (String(url).includes('/upload/') && failUpload-- > 0) return new Response('{"error":{"code":500,"message":"Unknown Error."}}', { status: 500 });
+    return new Response('{}');
+  };
+  const made = await uploadDriveBackup({ token: 't', bytes: Buffer.from('zip'), folder: '2026-12-09_0130', fetch, waits: [0, 0, 0] });
+  assert.deepEqual(seen, ['GET', 'PATCH', 'PATCH', 'PATCH']);
+  assert.deepEqual(made, { name: DRIVE_FILE_NAME, notes: ['::notice::Google ответил HTTP 500 (загрузка), повтор: попытка 2 из 4'] });
+
+  // the network stays down: one line with the step and the number of tries
+  await assert.rejects(uploadDriveBackup({ token: 't', bytes: Buffer.from('zip'), folder: 'f', waits: [0, 0, 0], fetch: async () => { throw down; } }), /^Error: поиск файла: нет связи с Google, ECONNRESET \(попыток: 4\)$/);
 });
 
 test('backup: the log has the Drive notes and names the file the copy really went into', async () => {
