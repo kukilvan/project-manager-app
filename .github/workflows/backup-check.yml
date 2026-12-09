@@ -1,0 +1,62 @@
+# The copy check (stage 5 spec § 2.1): restores the newest folder of the private `polevoy-backups` into a throwaway PocketBase and compares every document.
+# Only `workflow_call`: it never runs in this repo by itself. Its caller lives in `polevoy-backups` (`.github/workflows/check-copies.yml`, kept here as
+# `tools/check-copies.yml`) and runs every Sunday; a failed run e-mails the owner. No secret: the caller's own token reads its repo, this repo is public.
+name: Проверка копий (шаги)
+
+on:
+  workflow_call:
+    inputs:
+      simulate:
+        description: 'none, or broken: change one record on the throwaway server before the compare (the e-mail trial)'
+        type: string
+        default: none
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Восстановить и сравнить
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # the caller's repo: the backup folders (work data, read only, never leaves this run)
+      - uses: actions/checkout@v4
+        with:
+          path: backups
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: kukilvan/project-manager-app
+          ref: main
+          path: app
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: pb
+        working-directory: app
+        run: echo "version=$(node -e "import('./tools/pb-dev.mjs').then((m) => console.log(m.PB_VERSION))")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: app/.cache/pocketbase
+          key: pocketbase-${{ steps.pb.outputs.version }}-linux_amd64
+      # up to 3 tries 30 s apart; never fails here, so a missing binary reaches the check, which then says «Проверка не запустилась» (exit 2)
+      - name: PocketBase
+        working-directory: app
+        run: |
+          for i in 1 2 3; do
+            node tools/pb-dev.mjs fetch && break
+            [ "$i" = 3 ] || sleep 30
+          done
+          true
+      - name: Восстановить и сравнить
+        working-directory: app
+        env:
+          PM_CHECK_SIMULATE: ${{ inputs.simulate }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          PM_REPO_SIZE_KB="$(gh api "repos/$REPO" --jq .size 2>/dev/null || true)" node scripts/backup-check.mjs ../backups

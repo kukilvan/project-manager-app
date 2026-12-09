@@ -134,6 +134,8 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **NAS live check** (code: `tools/nas-live.mjs`) — the wait after a push until the NAS copy serves the build: its build info carries the commit and `/api/pm/info` the schema (ADR 0022). The NAS address is read from the git-ignored `.nas-host` and never printed. _Avoid_: NAS check (that is the acceptance checks).
 
+**Copy check** (code: `scripts/backup-check.mjs`, rules and texts in `src/domain/backupcheck.js`; UI «Проверка копий») — the weekly restore-and-compare of the off-site copies: every Sunday GitHub Actions of `polevoy-backups` (the caller `tools/check-copies.yml`, the steps `.github/workflows/backup-check.yml` of this repo) restores the newest folder into a throwaway PocketBase and runs six checks; a red or failed run e-mails the owner. _Avoid_: backup test, NAS check.
+
 **Job runner** (code: `scripts/nas-jobs.mjs`) — the NAS copy's server jobs (`backup`, `tables`, `catch-up`), run by the NAS project's agent; each job's last result is in `state.json`.
 
 **Job source** (code: `scripts/job-source.mjs`, `fs-source.mjs`, `pb-source.mjs`; `PM_SOURCE=pocketbase|firestore`) — where the server jobs (backup, cleanup, night sheets) read and write: Firestore in GitHub Actions, PocketBase on the NAS. The backup folder format is the same either way; a PocketBase full copy carries `"source": "pocketbase"`.

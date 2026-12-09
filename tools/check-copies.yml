@@ -1,0 +1,20 @@
+# The caller of the copy check: copied verbatim to `kukilvan/polevoy-backups` as `.github/workflows/check-copies.yml` (stage 5 spec § 2.1).
+# Every Sunday 04:17 UTC and by hand; the steps are `.github/workflows/backup-check.yml` of project-manager-app at `main`. A failed run e-mails the owner.
+name: Проверка копий
+on:
+  schedule:
+    - cron: '17 4 * * 0'
+  workflow_dispatch:
+    inputs:
+      simulate:
+        description: 'broken — нарочно показать поломку (проверка письма)'
+        type: choice
+        options: [none, broken]
+        default: none
+permissions:
+  contents: read
+jobs:
+  check:
+    uses: kukilvan/project-manager-app/.github/workflows/backup-check.yml@main
+    with:
+      simulate: ${{ inputs.simulate || 'none' }}

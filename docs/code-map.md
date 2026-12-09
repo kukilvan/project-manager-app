@@ -30,7 +30,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/data/starter-pool.json` — starter reference lists for a new database, refreshed weekly by the pool bot.
 - `src/i18n/src/*.json` — translation sources; `src/i18n/en.json`, `he.json` — built from them, in git.
 - `src/style.css` — all styles. `src/tohnit/NotoSansHebrew-OFL.txt` — font license.
-- `.github/workflows/` — `pages.yml` (deploy on push to `main`), `server-backup.yml` (every 2 days 08:30 UTC), `server-tables.yml` (00:00 UTC, retry 07:20 UTC), `export-pool.yml` (Mondays 09:00 UTC). All run by hand too; `server-backup.yml` and `server-tables.yml` re-enable their own schedule (GitHub disables schedules after 60 idle days).
+- `.github/workflows/` — `pages.yml` (deploy on push to `main`), `server-backup.yml` (every 2 days 08:30 UTC), `server-tables.yml` (00:00 UTC, retry 07:20 UTC), `export-pool.yml` (Mondays 09:00 UTC). All run by hand too; `server-backup.yml` and `server-tables.yml` re-enable their own schedule (GitHub disables schedules after 60 idle days). `backup-check.yml` — the copy check's steps, only `workflow_call`: called from `polevoy-backups` by `tools/check-copies.yml` (kept here, copied there verbatim; Sundays 04:17 UTC).
 - `tools/tohnit/` — Claude's drawing-parsing tool (`tohnit.py`, `catalog.json`; `SKILL.md` built by `build_skill.py` from `skill_head.md` and `library.md`; `PROMPT.md` — the starting prompt of a parsing chat; `ОПИСАНИЕ_ДЛЯ_ИИ.md` — the tool described for another AI, Russian).
 - `tools/code-map.mjs` — builds the module list below (`--check` only checks). `tools/ru-comments.mjs` — lists Russian comments in the code; exit 1 if there is one. `tools/same-code.mjs` — same-code check: only comments changed since a base commit and the built site is byte-identical (`--no-build`, `--expect <path>`). `tools/nas-check.mjs` — NAS check: probes a NAS address and reports PASS, FAIL or SKIP for the acceptance checks A1–A9 of `docs/nas-requirements.md`; no credentials, changes nothing (`--quick`, `--hold <s>`). `tools/nas-live.mjs` — NAS live check: waits until the NAS serves the pushed build (ADR 0022); the address from `.nas-host` of the main checkout (git-ignored).
 - `pb/` — the NAS copy's PocketBase side: `pb_migrations/` (the collections and their rules, migration 1 = schema 1), `pb_hooks/pm.pb.js` (the write route `POST /api/pm/save`, `GET /api/pm/info`, `POST /api/pm/admin`, the keep-alive cron), `pb_hooks/pm/pbstore.js` (the route's store over PocketBase records), `pb_hooks/pm/pbwrite.js` (generated from `src/domain/pbwrite.js`, never edited).
@@ -41,6 +41,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 ## Modules (built)
 
 <!-- code-map:start (built by tools/code-map.mjs from the header comments; do not edit by hand) -->
+- `scripts/backup-check.mjs` — The copy check: restores the newest folder of the off-site copies into a throwaway PocketBase, compares every document and writes the Russian summary.
 - `scripts/build-nas.mjs` — NAS build: runs Vite for the NAS copy with base `/` and `VITE_BACKEND=pocketbase` into dist-nas/ (`npm run build:nas`).
 - `scripts/drive-backup-lib.mjs` — The Drive copy of the server backup: which folder is the newest, its zip without a `zip` program, and the upload into the owner's Drive file.
 - `scripts/export-pool.mjs` — Starter set for the open edition: a copy of the shared pool (types, devices, cables, works, door configurations, shared lists) without service fields.
@@ -151,6 +152,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/todos.js` — «Дела» tab: the project's to-do checklist and reference notes with a full-screen note editor.
 - `src/app/views/tohnitview.js` — «📐 Из чертежа»: parses a drawing (PDF) right in the app, without AI, by the caption catalog, and turns the captions into points.
 - `src/app/views/wizard.js` — New project wizard: the required steps from the project data to the «Создать проект» summary, then optional steps after the project is created.
+- `src/domain/backupcheck.js` — Rules of the copy check: the six weekly checks of the off-site copies in `polevoy-backups` and their Russian summary (stage 5 spec § 2.2, § 2.3).
 - `src/domain/compose.js` — Composition of points from devices (the composite model): tasks, stages and statuses of a point computed from cables, devices and its type.
 - `src/domain/context.js` — Builds the calculation context: lookup indexes over a project's data.
 - `src/domain/dayoff.js` — Day off: the ready reasons, the text of a day off in Russian, Hebrew and English, and the check against a day of another project on the same date.
