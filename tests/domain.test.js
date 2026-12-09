@@ -466,6 +466,19 @@ test('экономия чтений: когда читать всё, а когд
   assert.equal(maxMillis([0, 5, undefined, 9, 3]), 9);
 });
 
+test('server backup age: old after 2 days on the NAS copy, after 4 on Firebase (spec 5 § 5)', async () => {
+  const { backupAge, BACKUP_STALE_DAYS } = await import('../src/domain/sync.js');
+  assert.deepEqual(BACKUP_STALE_DAYS, { firebase: 4, nas: 2 });
+  const now = Date.parse('2026-12-10T12:00:00.000Z');
+  const ago = (days) => new Date(now - days * 864e5).toISOString();
+  const stale = (days, nas) => backupAge(ago(days), now, { nas }).stale;
+  for (const none of [undefined, null, '']) assert.equal(backupAge(none, now, { nas: true }), null);
+  assert.deepEqual(backupAge(ago(1.5), now, { nas: true }), { days: 1.5, stale: false });
+  assert.deepEqual([stale(2, true), stale(2.01, true)], [false, true]);
+  assert.deepEqual([stale(3.9, false), stale(4.01, false)], [false, true]);
+  assert.equal(stale(-3, true), false); // a time in the future (a wrong clock) is not old
+});
+
 test('срок хранения удалённого: год, затем удаление навсегда', async () => {
   const { isExpiredDeleted, purgeDate, historyCutoff, RETENTION_DAYS } = await import('../src/domain/sync.js');
   const DAY = 86400000; const now = Date.UTC(2027, 9, 10);

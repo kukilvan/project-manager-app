@@ -1,6 +1,6 @@
-// Pure decisions about reading from and writing to Firestore, made without touching the network: delta or full read, retention of deleted records, rejected writes, the daily write limit.
-// Used by src/app/repo.js, scripts/server-cleanup.mjs and, for the delta margin and the Saturday full read of the NAS copy, src/domain/pbread.js
-// (the Firestore read and write counters stay in repo.js, Firestore only); checked by tests/domain.test.js.
+// Pure decisions about stored data, made without touching the network: delta or full read, retention of deleted records, rejected writes, the daily write limit, an old server backup.
+// Used by src/app/repo.js, scripts/server-cleanup.mjs, the «Проект» tab (src/app/views/project.js) and, for the delta margin and the Saturday full read of
+// the NAS copy, src/domain/pbread.js (the Firestore read and write counters stay in repo.js, Firestore only); checked by tests/domain.test.js.
 export const DELTA_MARGIN = 10 * 60 * 1000;     // margin back from the last mark, so that a record is not lost to a commit race
 // A full check once a week, on Saturday: the first app start from Saturday 00:00 re-reads everything (it also catches hard-deleted documents)
 export const lastSaturday = (now) => { const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 1) % 7)); return d.getTime(); };
@@ -22,6 +22,16 @@ export const purgeDate = (deletedAt) => (deletedAt ? deletedAt + RETENTION_DAYS 
 export const isExpiredDeleted = (doc, now = Date.now()) => !!doc && doc.deleted === true && Number(doc.deletedAt) > 0 && now >= purgeDate(Number(doc.deletedAt));
 // Change-history entries older than the retention period (the field at is the time in milliseconds)
 export const historyCutoff = (now = Date.now()) => now - RETENTION_DAYS * DAY;
+
+// ---------- the server's auto-backup ----------
+// After how many days without a new copy it counts as old: the NAS copies every night, the Firebase workflow every 2 days
+export const BACKUP_STALE_DAYS = { firebase: 4, nas: 2 };
+// at — the project's `serverBackupAt` → null (never made), else { days since it, with the fraction; stale }
+export function backupAge(at, now = Date.now(), { nas = false } = {}) {
+  if (!at) return null;
+  const days = (now - Date.parse(at)) / DAY;
+  return { days, stale: days > BACKUP_STALE_DAYS[nas ? 'nas' : 'firebase'] };
+}
 
 // ---------- writes rejected by the server ----------
 // The refused writes one account sees and may retry: its own, and old items saved without an owner (KI-9)

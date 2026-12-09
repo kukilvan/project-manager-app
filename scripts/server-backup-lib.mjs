@@ -104,10 +104,11 @@ export async function readCommon(db) {
 }
 
 // ---------- the backup run and the cleanup run over a job source (scripts/fs-source.mjs or scripts/pb-source.mjs) ----------
-export const KEEP_BACKUPS = 15;
+// Folders kept, one per run: the NAS copies every night, so about 30 days
+export const KEEP_BACKUPS = 30;
 const WEEK = 7 * 864e5;
 
-// The whole backup into a new folder of `root`: every project not deleted (two copies each), the common file, the summary file, the last 15 folders kept,
+// The whole backup into a new folder of `root`: every project not deleted (two copies each), the common file, the summary file, the last KEEP_BACKUPS folders kept,
 // `serverBackupAt` written into each project. A delta source reads only what changed since the previous copy (a full read once a week or with full);
 // other sources read everything. Lines go to `log` (GitHub annotations). No project at all → an error with code 'no-projects', nothing written but the folder.
 export async function runServerBackup(source, root, { now = new Date(), full = false, log = console.log } = {}) {

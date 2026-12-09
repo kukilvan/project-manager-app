@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { main, config, readState, recordState, backupDue, scrubber, withLock, USAGE } from '../scripts/nas-jobs.mjs';
 import { gitArgs, TOKEN_VARIABLE } from '../scripts/nas-git.mjs';
-import { DRIVE_FILE_NAME, newestBackup, zipBackup, uploadDriveBackup } from '../scripts/drive-backup-lib.mjs';
+import { DRIVE_FILE_NAME, OLD_DRIVE_FILE_NAMES, newestBackup, zipBackup, uploadDriveBackup } from '../scripts/drive-backup-lib.mjs';
 import { previousBackups } from '../scripts/server-backup-lib.mjs';
 import { pack } from '../scripts/nas-pack.mjs';
 import { unzip } from '../scripts/zip-lib.mjs';
@@ -58,7 +58,7 @@ async function run(box, command, { env = {}, deps = {} } = {}) {
   const code = await main([command], {
     env: { ...box.env, ...env },
     log: (l) => lines.push(l),
-    deps: { uploadDrive: async (cred, bytes, folder) => { uploads.push({ cred, bytes, folder }); }, serverWaitMs: 0, lock: { pollMs: 20 }, ...deps },
+    deps: { uploadDrive: async (cred, bytes, folder) => { uploads.push({ cred, bytes, folder }); return { name: DRIVE_FILE_NAME, notes: [] }; }, serverWaitMs: 0, lock: { pollMs: 20 }, ...deps },
   });
   return { code, lines, text: lines.join('\n'), uploads };
 }
@@ -188,16 +188,76 @@ test('Drive copy: the newest folder zipped with its own name, the owner’s file
       if (!o.method) return Response.json({ files });
       return new Response('no', { status: String(url).includes('/upload/') ? upload : 200 });
     };
-    await uploadDriveBackup({ token: 't', bytes, folder: '2026-11-27_0130', fetch: answer([{ id: 'F' }]) });
+    await uploadDriveBackup({ token: 't', bytes, folder: '2026-11-27_0130', fetch: answer([{ id: 'F', name: DRIVE_FILE_NAME }]) });
     assert.deepEqual(calls.map((c) => c.method), ['GET', 'PATCH', 'PATCH']);
-    assert.ok(calls[0].url.includes(encodeURIComponent(`name = '${DRIVE_FILE_NAME}' and trashed = false`)));
+    assert.ok(calls[0].url.includes(encodeURIComponent(`(name = '${DRIVE_FILE_NAME}' or name = '${OLD_DRIVE_FILE_NAMES[0]}') and trashed = false`)), calls[0].url);
+    assert.ok(calls[0].url.includes('fields=files(id,name,modifiedTime)') && calls[0].url.includes(`orderBy=${encodeURIComponent('modifiedTime desc')}`));
     assert.ok(calls[1].url.startsWith('https://www.googleapis.com/upload/drive/v3/files/F?uploadType=media'));
     assert.equal(calls[1].body, bytes);
     assert.match(JSON.parse(calls[2].body).description, /2026-11-27_0130/);
     assert.ok(calls.every((c) => c.auth === 'Bearer t'));
     await assert.rejects(uploadDriveBackup({ token: 't', bytes, folder: 'f', fetch: answer([]) }), /на Диске нет файла/);
-    await assert.rejects(uploadDriveBackup({ token: 't', bytes, folder: 'f', fetch: answer([{ id: 'F' }], 500) }), /загрузка: HTTP 500 no/);
+    await assert.rejects(uploadDriveBackup({ token: 't', bytes, folder: 'f', fetch: answer([{ id: 'F', name: DRIVE_FILE_NAME }], 500) }), /загрузка: HTTP 500 no/);
   } finally { remove(root); }
+});
+
+test('Drive copy: a file of the old name is renamed by the upload, a new one is preferred, a refused rename or description is a warning (spec 5 § 4.2)', async () => {
+  const OLD = OLD_DRIVE_FILE_NAMES[0];
+  assert.equal(DRIVE_FILE_NAME, 'Автокопия данных.zip');
+  assert.deepEqual(OLD_DRIVE_FILE_NAMES, ['Автокопия данных (обновляется каждые 2 дня).zip']);
+  // a fake Drive: `files` newest first (as orderBy answers), `meta` — the status of the metadata change
+  const send = async (files, meta = 200) => {
+    const calls = [];
+    const fetch = async (url, o = {}) => {
+      if (!o.method) return Response.json({ files });
+      calls.push({ url: String(url), body: o.body });
+      return new Response('{}', { status: String(url).includes('/upload/') ? 200 : meta });
+    };
+    const made = await uploadDriveBackup({ token: 't', bytes: Buffer.from('zip'), folder: '2026-12-09_0130', fetch });
+    assert.equal(calls.length, 2, 'one upload and one metadata change');
+    return { ...made, into: calls[0].url.match(/files\/(\w+)/)[1], patched: calls[1].url.match(/files\/(\w+)/)[1], patch: JSON.parse(calls[1].body) };
+  };
+  const fresh = { id: 'NEW', name: DRIVE_FILE_NAME }; const old = { id: 'OLD', name: OLD };
+
+  const only = await send([fresh]);
+  assert.deepEqual([only.into, only.patched, only.name, only.notes], ['NEW', 'NEW', DRIVE_FILE_NAME, []]);
+  assert.deepEqual(Object.keys(only.patch), ['description']);
+
+  const renamed = await send([old]);
+  assert.deepEqual([renamed.into, renamed.patched, renamed.name], ['OLD', 'OLD', DRIVE_FILE_NAME]);
+  assert.equal(renamed.patch.name, DRIVE_FILE_NAME);
+  assert.match(renamed.patch.description, /2026-12-09_0130/);
+  assert.deepEqual(renamed.notes, [`::notice::Файл на Диске переименован: «${OLD}» → «${DRIVE_FILE_NAME}»`]);
+
+  // both names, the old file even changed later: the new one is used, the old one is left alone
+  const both = await send([old, fresh]);
+  assert.deepEqual([both.into, both.patched, both.name, both.patch.name], ['NEW', 'NEW', DRIVE_FILE_NAME, undefined]);
+  assert.equal(both.notes.length, 1);
+  assert.match(both.notes[0], /^::notice::На Диске есть и старый файл .*Старый можно удалить вручную$/);
+
+  const refused = await send([old], 403);
+  assert.deepEqual([refused.into, refused.name], ['OLD', OLD]);
+  assert.deepEqual(refused.notes, [`::warning::Файл на Диске не переименован (HTTP 403): копия записана в «${OLD}», следующей ночью попробую снова`]);
+
+  const undescribed = await send([fresh], 500);
+  assert.deepEqual([undescribed.name, undescribed.notes], [DRIVE_FILE_NAME, ['::warning::Описание файла на Диске не обновлено (HTTP 500)']]);
+
+  // several of one name: the newest (first) one
+  assert.equal((await send([{ id: 'LATER', name: DRIVE_FILE_NAME }, fresh])).into, 'LATER');
+  assert.equal((await send([{ id: 'LATER', name: OLD }, old])).into, 'LATER');
+
+  await assert.rejects(uploadDriveBackup({ token: 't', bytes: Buffer.from('zip'), folder: 'f', fetch: async () => Response.json({ files: [] }) }), /на Диске нет файла «Автокопия данных\.zip».*в папке «Менеджер проектов»/);
+});
+
+test('backup: the log has the Drive notes and names the file the copy really went into', async () => {
+  const box = nas();
+  try {
+    const name = OLD_DRIVE_FILE_NAMES[0];
+    const r = await run(box, 'backup', { deps: { openSource: async () => fakeSource(), uploadDrive: async () => ({ name, notes: ['::warning::Файл на Диске не переименован (HTTP 403)'] }) } });
+    assert.equal(r.code, 0, r.text);
+    assert.ok(r.lines.includes('WARNING: Файл на Диске не переименован (HTTP 403)'), r.text);
+    assert.ok(r.lines.some((l) => l.endsWith(`сохранена на Google Диск: «${name}»`)), r.text);
+  } finally { box.done(); }
 });
 
 test('the Firestore delta backup passes over a NAS (PocketBase) copy in the same repository', () => {
@@ -263,7 +323,7 @@ test('backup: one folder committed and pushed, then the cleanup, then the Drive 
   try {
     const events = [];
     const source = () => fakeSource({ cleanupCandidates: async () => { events.push(`cleanup after ${box.commits().length} commit(s)`); return []; } });
-    const first = await run(box, 'backup', { deps: { now: () => new Date('2026-11-27T01:30:00Z'), openSource: async () => source(), uploadDrive: async (cred, bytes, folder) => { events.push(`drive ${folder} ${cred.client_email} ${Object.keys(unzip(bytes)).length}`); } } });
+    const first = await run(box, 'backup', { deps: { now: () => new Date('2026-11-27T01:30:00Z'), openSource: async () => source(), uploadDrive: async (cred, bytes, folder) => { events.push(`drive ${folder} ${cred.client_email} ${Object.keys(unzip(bytes)).length}`); return { name: DRIVE_FILE_NAME, notes: [] }; } } });
     assert.equal(first.code, 0, first.text);
     assert.deepEqual(box.commits(), ['Копия 2026-11-27_0130 (NAS)']);
     assert.deepEqual(events, ['cleanup after 1 commit(s)', 'drive 2026-11-27_0130 sa@test.iam 4']);

@@ -193,7 +193,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/sheetfit.js` — New drawing version («тохнит»): moving points from the old sheet to the new one when the new sheet has another size, a different crop or another scale.
 - `src/domain/shilutsheet.js` — Rack table for Google Drive: a «rack plan» sheet for each rack (section) and a common sheet of port labels.
 - `src/domain/status.js` — Point statuses, installation and completeness (sections 3.1–3.3, Appendix A): pointInfo and the cable helpers around it.
-- `src/domain/sync.js` — Pure decisions about reading from and writing to Firestore, made without touching the network: delta or full read, retention of deleted records, rejected writes, the daily write limit.
+- `src/domain/sync.js` — Pure decisions about stored data, made without touching the network: delta or full read, retention of deleted records, rejected writes, the daily write limit, an old server backup.
 - `src/domain/testplan.js` — The test drawing: a generated one-page PDF and the points, journal rows, problem marks and door configuration that show every progress look of the plan.
 - `src/domain/typelib.js` — Shared pool of point types: the standard types + «my pool» (types saved from any project; kept in the personal settings).
 - `src/edition.js` — Connection to the database, the work mode (Firebase or on this device) and the pool administrator.

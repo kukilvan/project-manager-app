@@ -21,6 +21,7 @@ import { hint } from './guide.js';
 import { exportExcel } from '../excel.js';
 import { tr } from '../../i18n/index.js';
 import { isPocketBase } from '../../edition.js';
+import { backupAge } from '../../domain/sync.js';
 
 // Test mode (?mem=1): a stub instead of Google; calls are recorded in window.__gcalls
 function testApi() {
@@ -167,12 +168,13 @@ function readsLine() {
   return `📈 Чтений базы: осталось ${left.toLocaleString('ru-RU')} из ${DAILY_READ_LIMIT.toLocaleString('ru-RU')} (с этого телефона; за этот запуск ${readsCount()}). Записей осталось ${w.toLocaleString('ru-RU')} из ${DAILY_WRITE_LIMIT.toLocaleString('ru-RU')}. Лимит сбросится ${day} в ${hhmm}`;
 }
 
-// The nightly copy on the server: when the last one was made; red if it is old (copies run every 2 days)
+// The auto-backup on the server: when the last one was made; red if it is old — nightly on the NAS copy (red after 2 days), every 2 days on Firebase
+// (red after 4)
 function autoBackupLine(p) {
-  if (!p.serverBackupAt) return h('div', { class: 'mut', style: { width: '100%' } }, 'Автокопия на сервере ещё не запускалась');
-  const t = new Date(p.serverBackupAt); const days = (Date.now() - t.getTime()) / 86400000;
-  const when = t.toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
-  return h('div', { class: days > 4 ? 'pill st-bad' : 'mut', style: { width: '100%' } }, days > 4 ? `⚠️ Автокопия не делалась ${Math.floor(days)} дн. (последняя: ${when})` : `🛡 Автокопия на сервере: ${when}`);
+  const age = backupAge(p.serverBackupAt, Date.now(), { nas: isPocketBase() });
+  if (!age) return h('div', { class: 'mut', style: { width: '100%' } }, 'Автокопия на сервере ещё не запускалась');
+  const when = new Date(p.serverBackupAt).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
+  return h('div', { class: age.stale ? 'pill st-bad' : 'mut', style: { width: '100%' } }, age.stale ? `⚠️ Автокопия не делалась ${Math.floor(age.days)} дн. (последняя: ${when})` : `🛡 Автокопия на сервере: ${when}`);
 }
 
 export function projectView(ui) {

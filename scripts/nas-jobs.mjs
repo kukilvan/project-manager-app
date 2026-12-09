@@ -23,7 +23,7 @@ import { openSource, googleCredentials, secret } from './job-source.mjs';
 import { runServerBackup, runCleanup } from './server-backup-lib.mjs';
 import { runTables } from './server-tables-lib.mjs';
 import { createTablesApi, TABLES_SCOPES } from './google-api.mjs';
-import { zipBackup, uploadDriveBackup, DRIVE_FILE_NAME } from './drive-backup-lib.mjs';
+import { zipBackup, uploadDriveBackup } from './drive-backup-lib.mjs';
 import { syncClone, publish } from './nas-git.mjs';
 
 export const COMMANDS = ['backup', 'tables', 'catch-up'];
@@ -47,7 +47,7 @@ export function config(env = process.env) {
     needsToken: !env.BACKUP_REMOTE,
     stateFile: path.join(state, 'state.json'),
     clone: path.join(state, 'polevoy-backups'),
-    // the export when there is no clone (review 4, F2): the same folder format, kept like the clone's last 15
+    // the export when there is no clone (review 4, F2): the same folder format, kept like the clone's last 30
     local: path.join(state, 'backups-local'),
     lock: path.join(state, 'backup.lock'),
     full: env.FULL === '1',
@@ -121,11 +121,11 @@ export async function withLock(file, fn, { staleMs = 2 * 60e3, waitMs = 30 * 60e
 export const DEPS = {
   now: () => new Date(),
   openSource,
-  // the zip of the newest copy into the owner's Drive file
+  // the zip of the newest copy into the owner's Drive file; → { name, notes } of uploadDriveBackup
   async uploadDrive(cred, bytes, folder) {
     const { GoogleAuth } = await import('google-auth-library');
     const auth = new GoogleAuth({ credentials: cred, scopes: ['https://www.googleapis.com/auth/drive'] });
-    await uploadDriveBackup({ token: await auth.getAccessToken(), bytes, folder });
+    return uploadDriveBackup({ token: await auth.getAccessToken(), bytes, folder });
   },
   // Drive and Sheets for the night sheets
   async tablesApi(cred) {
@@ -177,8 +177,9 @@ async function runBackup({ cfg, deps, log }) {
   await attempt('копия на Google Диск', async () => {
     const cred = googleCredentials(cfg.jobEnv);
     const bytes = zipBackup(root, folder);
-    await deps.uploadDrive(cred, bytes, folder);
-    log(`Копия ${folder} (${Math.round(bytes.length / 1024)} КБ) сохранена на Google Диск: «${DRIVE_FILE_NAME}»`);
+    const { name, notes } = await deps.uploadDrive(cred, bytes, folder);
+    notes.forEach(log);
+    log(`Копия ${folder} (${Math.round(bytes.length / 1024)} КБ) сохранена на Google Диск: «${name}»`);
   });
   if (problems.length) throw new Error(problems.join('; '));
 }

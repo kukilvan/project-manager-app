@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { isDeleted, readProject, writeProjectBackup, pruneOld, stamp } from '../scripts/server-backup-lib.mjs';
+import { isDeleted, readProject, writeProjectBackup, pruneOld, stamp, KEEP_BACKUPS } from '../scripts/server-backup-lib.mjs';
 
 // A minimal Firestore fake: a document with data and subcollections
 const doc = (id, data, subs = {}) => ({ id, get: async () => ({ data: () => data }), listCollections: async () => Object.entries(subs).map(([n, items]) => ({ id: n, get: async () => ({ docs: items.map((x) => ({ id: x.id, data: () => { const { id: _i, ...rest } = x; return rest; } })) }) })) });
@@ -28,13 +28,14 @@ test('копия проекта читает все подколлекции и 
   assert.equal(full.data.points.length, 2); assert.equal(full.data.history.length, 1); assert.deepEqual(full.project.memberEmails, ['a@x.com']);
 });
 
-test('хранятся только последние 15 копий', () => {
+test('хранятся только последние 30 копий', () => {
+  assert.equal(KEEP_BACKUPS, 30);
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-'));
-  for (let i = 1; i <= 18; i += 1) fs.mkdirSync(path.join(root, stamp(new Date(Date.UTC(2026, 9, i, 0, 0)))));
+  for (let i = 1; i <= 31; i += 1) fs.mkdirSync(path.join(root, stamp(new Date(Date.UTC(2026, 9, i, 0, 0)))));
   fs.mkdirSync(path.join(root, 'README')); // a foreign folder is not touched
-  const dropped = pruneOld(root, 15);
-  assert.equal(dropped.length, 3); assert.equal(dropped[0], '2026-10-01_0000');
-  assert.equal(fs.readdirSync(root).length, 16);
+  const dropped = pruneOld(root, KEEP_BACKUPS);
+  assert.deepEqual(dropped, ['2026-10-01_0000']);
+  assert.equal(fs.readdirSync(root).length, 31);
 });
 
 test('удалённый проект распознаётся и в копию не идёт', () => {

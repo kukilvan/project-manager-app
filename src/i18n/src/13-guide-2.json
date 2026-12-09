@@ -139,9 +139,9 @@
 "In menu ☰ → Data: backup to Drive, Excel export, management sheets.",
 "בתפריט ☰ ← נתונים: גיבוי לדרייב, ייצוא לאקסל, טבלאות להנהלה."
 ],
-"«💾 Резервная копия на Диск»: файл со всем проектом сохраняется в вашем Google Диске. Копия делается и сама на сервере раз в несколько дней.": [
-"“💾 Backup to Drive”: a file with the whole project is saved to your Google Drive. A copy is also made automatically on the server every few days.",
-"„💾 גיבוי לדרייב”: קובץ עם כל הפרויקט נשמר ב-Google Drive שלכם. עותק נוצר גם אוטומטית בשרת כל כמה ימים."
+"«💾 Резервная копия на Диск»: файл со всем проектом сохраняется в вашем Google Диске. Копия делается и сама на сервере.": [
+"“💾 Backup to Drive”: a file with the whole project is saved to your Google Drive. A copy is also made automatically on the server.",
+"„💾 גיבוי לדרייב”: קובץ עם כל הפרויקט נשמר ב-Google Drive שלכם. עותק נוצר גם אוטומטית בשרת."
 ],
 "«📊 Выгрузить всё в Excel»: точки, история, дни и справочники в одном файле.": [
 "“📊 Export everything to Excel”: points, history, days and lists in one file.",

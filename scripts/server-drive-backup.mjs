@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { GoogleAuth } from 'google-auth-library';
-import { DRIVE_FILE_NAME, newestBackup, uploadDriveBackup } from './drive-backup-lib.mjs';
+import { newestBackup, uploadDriveBackup } from './drive-backup-lib.mjs';
 
 const root = process.argv[2];
 const key = process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -19,5 +19,7 @@ const bytes = fs.readFileSync(zip);
 
 const auth = new GoogleAuth({ credentials: JSON.parse(key), scopes: ['https://www.googleapis.com/auth/drive'] });
 const token = await auth.getAccessToken();
-try { await uploadDriveBackup({ token, bytes, folder: last }); } catch (e) { fail(e.message); }
-console.log(`::notice::Копия ${last} (${Math.round(bytes.length / 1024)} КБ) сохранена на Google Диск: «${DRIVE_FILE_NAME}»`);
+let made;
+try { made = await uploadDriveBackup({ token, bytes, folder: last }); } catch (e) { fail(e.message); }
+made.notes.forEach((n) => console.log(n));
+console.log(`::notice::Копия ${last} (${Math.round(bytes.length / 1024)} КБ) сохранена на Google Диск: «${made.name}»`);
