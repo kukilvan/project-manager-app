@@ -128,13 +128,15 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **Schema version** (code: `PB_SCHEMA` in `src/domain/pbwrite.js`, `PM_SCHEMA` in the hook, `schema` in `nas-site.json`, `GET /api/pm/info`) — the version of the PocketBase database description (migrations and hooks); goes up by one when the app needs a migration or hook change. The write route answers 409 `schema_old` to an app with a higher one («server older»: the app shows a banner and holds the write queue, ticket 08) and 426 `app_old` to one below `MIN_CLIENT_SCHEMA`.
 
-**Restore tool** (code: `scripts/pb-restore.mjs`, rules in `src/domain/pbrestore.js`) — loads a full server backup (Firebase or PocketBase export) into an empty PocketBase: users by e-mail, ids mapped, a count check and a full compare; `--resume` continues a cut run. The way back, a PocketBase export into Firebase, is `scripts/server-restore.mjs` (users mapped by e-mail). How to run both: `ВОССТАНОВЛЕНИЕ.md` § 7.
+**Restore tool** (code: `scripts/pb-restore.mjs`, rules in `src/domain/pbrestore.js`) — loads a full server backup (Firebase or PocketBase export) into an empty PocketBase: users by e-mail, ids mapped, a count check and a full compare; `--resume` continues a cut run. The way back, a PocketBase export into Firebase, `scripts/server-restore.mjs` (users mapped by e-mail), is an untested last resort that needs the paid Firebase plan for the day (ADR 0023). How to run them: `ВОССТАНОВЛЕНИЕ.md` § 6.
 
 **Build info** (code: `build.json`, written by `vite.config.js` next to `index.html`) — what a build is: version, build time (the one the menu line «🔄 Обновить приложение» shows), commit and backend. Not precached.
 
 **NAS live check** (code: `tools/nas-live.mjs`) — the wait after a push until the NAS copy serves the build: its build info carries the commit and `/api/pm/info` the schema (ADR 0022). The NAS address is read from the git-ignored `.nas-host` and never printed. _Avoid_: NAS check (that is the acceptance checks).
 
 **Copy check** (code: `scripts/backup-check.mjs`, rules and texts in `src/domain/backupcheck.js`; UI «Проверка копий») — the weekly restore-and-compare of the off-site copies: every Sunday GitHub Actions of `polevoy-backups` (the caller `tools/check-copies.yml`, the steps `.github/workflows/backup-check.yml` of this repo) restores the newest folder into a throwaway PocketBase and runs six checks; a red or failed run e-mails the owner. _Avoid_: backup test, NAS check.
+
+**Memo** (code: `ВОССТАНОВЛЕНИЕ.md`; Russian) — the one file for an emergency: what is stored where, whom to ask, «что делать, если…» for each problem (how to notice it, what to do, whom to ask), the monthly look, the account steps and the developer commands. Not the move instructions (`ПЕРЕЕЗД.md`). _Avoid_: recovery guide, runbook.
 
 **Job runner** (code: `scripts/nas-jobs.mjs`) — the NAS copy's server jobs (`backup`, `tables`, `catch-up`), run by the NAS project's agent; each job's last result is in `state.json`.
 

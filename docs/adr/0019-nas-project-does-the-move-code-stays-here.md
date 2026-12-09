@@ -1,6 +1,6 @@
 # The NAS project does the move; all code stays in this repo
 
-Status: accepted (planned, stages 4–5)
+Status: accepted (planned, stages 4–5); the way back: replaced by ADR 0023 (2026-12-09)
 
 Decided with the owner on 2026-11-24 («Описание 4»). Two projects work on the owner's NAS copy (ADR 0012–0014). This repo builds the app. The NAS project, a separate private repo, sets up the home NAS. The owner put the line between them so: the NAS project does the whole move, and this repo keeps developing the app.
 

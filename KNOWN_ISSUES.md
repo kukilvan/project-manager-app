@@ -27,8 +27,8 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-12 | on the NAS copy without a Client ID from the server, the shared client is used, and Google likely refuses the NAS address (`redirect_uri_mismatch`) | `getToken` in `src/app/google.js`, `src/app/pb/drive.js` | open | — |
 | KI-13 | on the Firebase and on-device copies the Google token stays after sign-out: another account within the hour uses the previous account's Drive | `logout` in `src/firebase.js`, `pz_gtoken` | open | — |
 | KI-14 | in winter the 07:20 UTC retry of the night sheets runs before the Firestore quota resets (08:00 UTC), so a night run that failed on the quota fails again | `.github/workflows/server-tables.yml` (cron `20 7 * * *`) | open | — |
-| KI-15 | NAS jobs run before the switch-over write over the live files: management sheets, the Drive zip and the backup repository, with the NAS's test data | `scripts/nas-jobs.mjs`, `docs/nas-requirements.md` (R-JOB-1) | open | stage 4, ticket 15 (proposed) |
-| KI-16 | the way back into Firebase is close to the free plan's 20,000 writes a day and a cut run starts over | `runFirestoreRestore` in `scripts/server-backup-lib.mjs` | open | — |
+| KI-15 | NAS jobs run before the switch-over write over the live files: management sheets, the Drive zip and the backup repository, with the NAS's test data | `scripts/nas-jobs.mjs`, `docs/nas-requirements.md` (R-JOB-1) | fixed | stage 5, ticket 5.4 |
+| KI-16 | the way back into Firebase is close to the free plan's 20,000 writes a day and a cut run starts over | `runFirestoreRestore` in `scripts/server-backup-lib.mjs` | closed: not needed | stage 5, ticket 5.4 |
 | KI-17 | on Windows the `state.json` test of the job runner failed once: the rename over the file was refused (`EPERM`) | `recordState` in `scripts/nas-jobs.mjs`, `tests/nas-jobs.test.js` | open | — |
 | KI-18 | on a new device of the NAS copy the lists answer empty until the first read: a door configuration chosen in that moment can overwrite its shared-pool entry | `listenPool` in `src/app/pb/backend.js`, `useDoorCfg` in `src/app/doorpool.js` | open | — |
 | KI-19 | on the NAS copy a request whose answer was lost is sent again and can put back an older value over another phone's change made in between | `src/app/pb/sender.js`, `src/domain/pbqueue.js` (resend), `pb/pb_hooks/pm.pb.js` | open | — |
@@ -38,6 +38,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-23 | the Drive copy's file name and `ВОССТАНОВЛЕНИЕ.md` say «каждые 2 дня»; on the NAS the copy is written every night | `DRIVE_FILE_NAME` in `scripts/drive-backup-lib.mjs`, `ВОССТАНОВЛЕНИЕ.md` | fixed | stage 5, ticket 5.2 |
 | KI-24 | after a restore of the JSON export onto a new server the users get new ids, so writes still waiting on the phones stay unsent | `writeRestore` in `scripts/pb-restore.mjs`, the queue's `uid` in `src/app/pb/sender.js` | open | — (owner: the NAS-lost case is not considered) |
 | KI-25 | a new work, problem or type in the shared pool without an English name stops the deploy after the Monday pool bot: the NAS gets no builds | `src/data/starter-pool.json`, `tests/catalog-en.test.js` | open | quick fix or stage 5 review |
+| KI-26 | the history test of the NAS backend failed once in CI: a save and a rollback in the same millisecond have equal `at`, so «newest first» is not decided | `tests/pbbackend.test.js` (edge case 21), `mergeHistory` in `src/app/pb/backend.js` | open | — |
 
 ## Entries
 
@@ -185,7 +186,7 @@ Entry format:
 - What's wrong: a NAS loaded with a copy of the owner's data holds the same sheet and drawing file ids and uses the same service account, so `tables` writes the NAS data into the real management sheets, rack tables and «PDF с номерами». `backup` replaces the contents of the owner's Drive zip and adds folders to `polevoy-backups`, where the newest folder feeds the weekly starter pool and the GitHub Drive step, and daily folders push Firebase ones out of the 15 kept. The Firestore delta backup passes NAS copies over (ticket 4.12).
 - How to reproduce: restore a backup into the NAS, change a point there, run `nas-jobs.mjs tables`: the management sheet shows the NAS value until the next night run on Firebase.
 - Likelihood / impact: only if the jobs are switched on or tried before the switch-over with the real secrets; management sees wrong data, the off-site copies hold test data (Drive keeps earlier versions ≈ 30 days). Until then: do not run the jobs with the real data and Google key; for a trial use a separate `BACKUP_REPO` and a test project.
-- Status: open
+- Status: fixed (the move is done: the jobs got the real secrets only from the switch-over on, 2026-12-04; ticket 5.4)
 - Found: 2026-11-27, ticket 4.12 (reading the job code). 2026-11-28, ticket 4.14: the go / no-go list of `docs/nas-move-rehearsal.md` keeps the jobs off until the switch-over; how the two off-site copies are proven before it is for ticket 4.15. 2026-11-28, ticket 4.15: decided — real secrets only from the switch-over on, the off-site copies are proven that day (R-JOB-1, R-BAK-2 of the NAS document); the app's own Google buttons on a trial NAS copy with real data write over the live files too, the owner is told in `ПЕРЕЕЗД.md` § 7.1. Nothing in code prevents either; closes when the move is done.
 
 ## KI-16. The way back into Firebase against the free write limit
@@ -195,7 +196,7 @@ Entry format:
 - How to reproduce: restore an export of more than 20,000 documents into a Spark database: the batch over the limit fails with `RESOURCE_EXHAUSTED`; the next day's run begins at 1 (not reproduced against Firebase).
 - Likelihood / impact: only if the move is undone, more and more likely a few weeks after it; the return to Firebase takes more than a day or does not finish. Ways out: continue from a given position, write only what changed since the switch-over, or switch the project to the paid plan for that day.
 - 2026-12-05, the NAS project's R-MOVE-3 report (its KI-50): the switch-over was on 2026-12-04 from the Firebase export `2026-12-04_0839` (≈ 17,550 documents), the data grows by hundreds a week, so from about January 2027 one free day is not enough; until a fix the NAS guide puts the Firebase project on the paid plan for the day of the way back. Firebase has not been written since the switch-over (its jobs are disabled), so it still holds exactly that export: the way back can write only the difference between the newest NAS export and `2026-12-04_0839`, computed from the two folders with no Firestore read. That folder leaves the working tree of `polevoy-backups` with `KEEP_BACKUPS` (15 nightly folders: about 2026-12-19; it stays in the repository's history and must be kept findable). Since 2026-12-05 the NAS keeps a copy of it outside the agent's clone, equal to commit `f39adfa` of `polevoy-backups`, until this repo says the way back no longer needs it (`.scratch/05-nas-move/nas-report-6.md`).
-- Status: open
+- Status: closed: not needed (ADR 0023: the way back into Firebase is no longer developed; `server-restore.mjs` stays an untested last resort that needs the paid plan for the day; ticket 5.4)
 - Found: 2026-11-28, ticket 4.14 (the rehearsal's export, counted).
 
 ## KI-17. A refused rename of `state.json` on Windows
@@ -278,3 +279,12 @@ Entry format:
 - Likelihood / impact: likely with every new name; no data is touched, but fixes do not reach the NAS, and a docs-only session does not see the red deploy. Happened 2026-12-07 22:31 UTC with five «Проблемы» texts (translations added in ticket 5.1). Fix to choose: the test holds only the names of the code (`seed.js`, examples) to the rule and reports pool names without failing.
 - Status: open
 - Found: 2026-12-08, ticket 5.1 (self-check).
+
+## KI-26. A flaky history test: two entries in the same millisecond
+
+- Where: `tests/pbbackend.test.js` («history: the server's entries merged with the phone's own …», the line `assert.equal(after[0].action, 'delete')`), `mergeHistory` in `src/app/pb/backend.js`.
+- What's wrong: the test saves a point and rolls it back at once; both history entries get the same `at`, so which one is «newest» most likely depends on a tie in the sort (the cause is not proven: the failing run showed 'create' first, 'delete' expected).
+- How to reproduce: run the test many times (`node --test tests/pbbackend.test.js`); it failed once on the Linux runner (deploy of 2026-12-09 06:30 UTC, a docs-only push), passed on the PC and on the next run.
+- Likelihood / impact: rare; a red deploy that a re-run clears. In the app a rollback is never in the same millisecond as the save it undoes, so users are not affected. Fix to choose: the test gives the two entries different times (a fake clock), or `mergeHistory` breaks a tie by the entry's order of creation.
+- Status: open
+- Found: 2026-12-09, ticket 5.4 (the deploy of the previous commit failed).

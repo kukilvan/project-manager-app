@@ -404,11 +404,11 @@ test('main: a failed check exits 1; an unreachable host exits 2 with "cannot rea
 // Resolved from this file, like the other tests: the suite may run from any folder
 const DOC = new URL('../docs/nas-requirements.md', import.meta.url);
 
-// Budget 34,000 bytes since spec 4 (was 30,000): stage 4 adds the names of the release, the job runner and the restore tool
-test('NAS document: exists, within 34,000 bytes, sections in order', () => {
+// Budget 35,000 bytes since stage 5, ticket 5.4 (the 2026-12-09 version line and R-MOVE-2; 34,000 since spec 4, was 30,000): stage 4 adds the names of the release, the job runner and the restore tool
+test('NAS document: exists, within 35,000 bytes, sections in order', () => {
   assert.ok(fs.existsSync(DOC), 'docs/nas-requirements.md is missing');
   const text = fs.readFileSync(DOC, 'utf8');
-  assert.ok(Buffer.byteLength(text) <= 34000, 'docs/nas-requirements.md is over 34,000 bytes');
+  assert.ok(Buffer.byteLength(text) <= 35000, 'docs/nas-requirements.md is over 35,000 bytes');
   const titles = [...text.matchAll(/^## (\d+)\. (.+)$/gm)].map((m) => [Number(m[1]), m[2]]);
   assert.deepEqual(titles.map((t) => t[0]), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   const expected = ['Summary', 'PocketBase', 'The site on the NAS', 'Access from outside', 'Sign-in', 'Server jobs', 'Backups', 'Data volume', 'Power and network', 'Acceptance checks', 'Open questions', 'What changes in later stages'];

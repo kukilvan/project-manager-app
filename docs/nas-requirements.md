@@ -1,6 +1,6 @@
 # What the Project Manager app needs from the NAS
 
-Version: 2026-12-05, after the move: R-PB-2 adds `--automigrate=false`; § 12 records the R-MOVE-3 report taken in. Previous version: 2026-11-28 (2), commit `df550a7`. Owned by this repo (`kukilvan/project-manager-app`); the NAS project proposes changes through the owner.
+Version: 2026-12-09, stage 5: the way back into Firebase is dropped (ADR 0023): R-MOVE-2 and § 12; `polevoy-backups` keeps 30 folders; the Drive file is «Автокопия данных.zip», renamed by the job; a weekly restore check runs in GitHub Actions of `polevoy-backups` (nothing on the NAS). Previous version: 2026-12-05 (R-PB-2 adds `--automigrate=false`; § 12 records the R-MOVE-3 report), commit `5001880`. Owned by this repo (`kukilvan/project-manager-app`); the NAS project proposes changes through the owner.
 
 This document tells the NAS project exactly what to set up so the owner's copy of the app (the **NAS copy**) can run on the home NAS, how to move the owner's data there, and how to check it. The decisions behind it are in ADR 0013, ADR 0014 and ADR 0019 of this repo.
 
@@ -21,7 +21,7 @@ Why: the NAS project needs the whole picture in one page before the details.
 | The NAS build, in the release `nas-build` on every push to `main` (R-SITE-1) | The site updater (R-SITE-2), monitoring |
 | Migrations and hooks with a version number (R-PB-8) | Installing them before the site that needs them |
 | Job scripts and the restore tool, in the same release (§ 6, § 12) | The agent that runs them (R-JOB-1), backups, restore drills |
-| This document, a new version line for every change | The data move, the switch-over, the way back, the report back (§ 12) |
+| This document, a new version line for every change | The data move, the switch-over, the report back (§ 12); the way back was dropped (ADR 0023) |
 
 **What runs on the NAS.** One `pocketbase` container (the data and the built site), one `cloudflared` container (the tunnel), from stage 4 the site updater, and from stage 5 one `agent` container (the server jobs). Users: the owner and 2–6 helpers, from phones, mostly outside home, without any VPN app.
 
@@ -282,14 +282,14 @@ None open. Relied on: `pb_data` on the Btrfs mirror; the domain and DNS at Cloud
 ## 12. What changes in later stages, and the move
 
 - **Stage 4** (done; its review may still change this): version 2026-11-28 (2) is its final one. New in it: the jobs touch the live files only from the switch-over on (R-JOB-1), the off-site copies start that day (R-BAK-2, A10), the phone instructions (R-MOVE-2). Earlier changes: this file's history in git.
-- **Stage 5** (the move, by the NAS project): the requirements below; this repo changes the document only if the NAS project's work shows something missing. Switch-over 2026-12-04; R-MOVE-3 report taken in 2026-12-05.
+- **Stage 5** (the move, by the NAS project): the requirements below; this repo changes the document only if the NAS project's work shows something missing. Switch-over 2026-12-04; R-MOVE-3 report taken in 2026-12-05. Version 2026-12-09 (line on top): the way back dropped (ADR 0023); `polevoy-backups` keeps 30 folders (about 660 MB in the agent's clone); no requirement added, the answers to `nas-message-8.md` may add some.
 
 Each stage of this repo that changes the NAS side updates this document in the same session, with a new version line on top.
 
 The move is the NAS project's (ADR 0019); this repo gives it the tools and needs to hear back.
 
 - **R-MOVE-1 (stage 5)** The data move: the NAS project loads the owner's newest full server backup (Firebase, from `polevoy-backups`) into an empty PocketBase with this repo's restore tool: `node scripts/pb-restore.mjs <backup folder> --write --verify` (in `nas-jobs.zip`; `PB_URL`, `PB_SUPERUSER_EMAIL`, the password in the file named by `PB_SUPERUSER_PASSWORD_FILE`; without `--write` only the plan; `--resume` continues). It creates a user per member e-mail (Google sign-in links to it), maps old user ids, checks counts and compares every document. Rehearsed on 2026-11-28: follow `docs/nas-move-rehearsal.md` (empty app data first, steps, times, checks, go / no-go; only a release with that rehearsal's fixes).
-- **R-MOVE-2 (stage 5)** A parallel test of several days with the owner, then the switch-over: the NAS copy becomes the main one, the phones move to `https://<host>`, and Firebase stays readable as the way back (`server-restore.mjs` loads a NAS export back into Firebase, mapping users by e-mail, with `--force` for a database that is not empty). The NAS project does its steps with the owner; the phone steps and the app check after the move are in `ПЕРЕЕЗД.md` of this repo (Russian; § 7 is the owner's part of the move day). In the parallel test the app's own Google buttons on a copy of the real data also write over the live files: the owner does not press them. A11 and A10's PocketBase backups must hold before the switch-over; R-BAK-2 holds from that day.
+- **R-MOVE-2 (stage 5)** A parallel test of several days with the owner, then the switch-over: the NAS copy becomes the main one, the phones move to `https://<host>`, and Firebase was frozen at the switch-over (export `2026-12-04_0839`); the way back into it was dropped on 2026-12-08 (ADR 0023): `server-restore.mjs` stays only as an untested last resort. The NAS project does its steps with the owner; the phone steps and the app check after the move are in `ПЕРЕЕЗД.md` of this repo (Russian; § 7 is the owner's part of the move day). In the parallel test the app's own Google buttons on a copy of the real data also write over the live files: the owner does not press them. A11 and A10's PocketBase backups must hold before the switch-over; R-BAK-2 holds from that day.
 - **R-MOVE-3 (stage 5)** When the move is done, the NAS project sends this repo, through the owner, a report: what runs where (stacks, containers, folders, versions); how a new build and new migrations reach the NAS and how long it takes; where and when the owner checks a change after a push to `main`; how to restore and where the copies are; what the Firebase jobs should do now; how to tell the NAS side when this repo changes something it needs.
 
   This repo's last NAS step takes the report in: ADR 0011, `docs/workflow.md`, `CLAUDE.md` and `ВОССТАНОВЛЕНИЕ.md`.
