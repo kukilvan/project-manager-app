@@ -1,10 +1,10 @@
 # Project context
 
-Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live in `docs/history.md`. Updated: 2026-12-08.
+Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live in `docs/history.md`. Updated: 2026-12-09.
 
 ## Next step
 
-«Тикет 5.2» — `.scratch/05-nas-move/issues/02-small-fixes.md`: 30 backup folders, the Drive file renamed by the job, the stale-copy line red after 2 days on the NAS copy (KI-22, KI-23). Sonnet 5.5, effort high. After it, in order: 5.3 the weekly copy check (complex), 5.4 the memo and `nas-message-8.md`; then «Ревью 5» with the phone check of spec § 6.
+«Тикет 5.3» — `.scratch/05-nas-move/issues/03-weekly-copy-check.md`: the weekly restore-and-compare of the off-site copies in GitHub Actions of `polevoy-backups` (complex). Opus 5.5, effort high. After it, in order: 5.4 the memo and `nas-message-8.md`; then «Ревью 5» with the phone check of spec § 6. The first night after ticket 5.2 (the one after 2026-12-09) is its real check: the Drive file «Автокопия данных.zip» with that date and no file of the old name; the owner reports it in the next session.
 
 Now: the NAS copy is the main one since 2026-12-04 10:58 Israel time (release 1.2.0, `schema` 2); the first night ran `catch-up`, `backup` and `tables` green. Firebase is frozen at that export and is no longer a way back (owner, 2026-12-08; ADR 0023 comes with ticket 5.4): «Server backup» and «Server tables» are disabled in GitHub Actions and stay so; «Export starter pool» reads the NAS export. A change with new migrations runs first on a copy of the real data on the PC (`docs/workflow.md`, NAS tickets). The NAS runs with `--automigrate=false` since 2026-12-05 15:32 UTC and keeps the way back's base folder `2026-12-04_0839` outside its clone (`nas-report-6.md`). Waiting from the NAS project: the agent's memory after the first night that rebuilds a drawing.
 
@@ -13,6 +13,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 ## State
 
 - Version 1.2.0 live on the NAS copy and at https://kukilvan.github.io/project-manager-app/; everything up to commit `2966523` checked by the owner on the phone (branch `rollback-2026-11-09b`; rollback point before stage 1: `rollback-2026-11-10`, same code). Stage 1 tickets 1.1–1.9 live 2026-11-10…15 (commits in `docs/history.md`), the built site byte-identical each time.
+- Stage 5, ticket 5.2 done 2026-12-09, checked by the owner on the NAS copy (build `2026-12-09 05:56`): `KEEP_BACKUPS` 30, `uploadDriveBackup` finds the Drive file by the new or the old name and renames the old one itself (the real rename waits for the first night), `backupAge` in `src/domain/sync.js`: the «Проект» line is red after 2 days on the NAS copy and 4 on Firebase; KI-22, KI-23 fixed.
 - Stage 5, ticket 5.1 done 2026-12-08, checked by the owner on the NAS copy: every build writes `build.json`, `node tools/nas-live.mjs` waits until the NAS serves the pushed build (ADR 0022); the NAS address is in `.nas-host` on the owner's PC. A new name in the shared pool without English stops the deploy (KI-25): after the Monday pool bot look at the deploy.
 - Stage 2 done 2026-11-15: «Ревью 2» accepted (15 findings, all fixed; no fix round). Output: `docs/nas-requirements.md` (the NAS document, version `11f01e9`: requirements R-…, checks A1–A14), ADR 0013 and 0014, `tools/nas-check.mjs` (checks A1–A9) with `tests/nas-check.test.js`. Checked on a local PocketBase 0.40.6 and the document's Dockerfile in Docker; through the real Cloudflare Tunnel by the NAS project on 2026-11-27 (8 pass, 3 skip). The site did not change. Details: `docs/history.md`.
 - Stage 1 done 2026-11-15: «Ревью 1» accepted (16 findings: 15 fixed, KI-3 deferred; no fix round), the owner checked the stage on the phone (spec 12).
@@ -35,7 +36,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 2 | What the app needs from the NAS | done | 6 | — |
 | 3 | Management sheets | done | 8 | — |
 | 4 | PocketBase storage (code here; the move by the NAS project, ADR 0019) | done | 21 | — |
-| 5 | After the move to the NAS (moved by the NAS project 2026-12-04; here: checks on the NAS, prevention instead of a way back) | tickets 1/4 | 8 | — |
+| 5 | After the move to the NAS (moved by the NAS project 2026-12-04; here: checks on the NAS, prevention instead of a way back) | tickets 2/4 | 8 | — |
 | 6 | Field improvements (now, before stage 4) | done | 15 | 001, 002, 003, 004, 005, 006 |
 | 7 | Field improvements 2 (now, before stage 4) | done | 11 | 007 |
 | 8 | Field improvements 3 (now, before stage 4) | done | 6 | 008, 009 |

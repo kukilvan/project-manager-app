@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-09 — Ticket 5.2 done, checked by the owner (small fixes)
+
+- Commit `da7d2dc`. `KEEP_BACKUPS` 30 (`scripts/server-backup-lib.mjs`); `scripts/drive-backup-lib.mjs`: `DRIVE_FILE_NAME` «Автокопия данных.zip», `OLD_DRIVE_FILE_NAMES`, `uploadDriveBackup` returns `{ name, notes }` (rename in the description's metadata change, a refused rename or description is a warning, both names → the new one used and the old one left); `nas-jobs.mjs` and `server-drive-backup.mjs` log the notes and the real name; `backupAge` and `BACKUP_STALE_DAYS` in `src/domain/sync.js` used by `autoBackupLine`; new name in `ПЕРЕЕЗД.md`, `ВОССТАНОВЛЕНИЕ.md` (also «каждую ночь» in its table) and `server-backup.yml`. KI-22, KI-23 fixed. Tests 619.
+- Decided in the ticket: the guide line «Копия делается и сама на сервере раз в несколько дней» lost «раз в несколько дней» (true on neither copy) — one translation key changed, no new string; metadata-change errors thrown by the network (not an HTTP answer) still fail the run, as before.
+- Self-check: `?mem=1` on the Pages build red after 4 days (3.9 not, 4.5 yes); the NAS build on the local PocketBase red after 2 days (1.5 not, 3 yes). Not proven here: the rename on the real Drive (the key is only on the NAS) — the first night after the release.
+
 ## 2026-12-08 — Ticket 5.1 done, checked by the owner (checks on the NAS)
 
 - Commit `ccfc76a`. Both builds write `build.json` (`vite.config.js`; `PM_BUILD_STAMP`, `PM_BUILD_COMMIT` for `tools/same-code.mjs`); new `tools/nas-live.mjs` with `tests/nas-live.test.js` and `tests/build-info.test.js` (two real builds); ADR 0022, `docs/workflow.md` (self-check step 5, where the owner checks, the build line first). The owner saw build `2026-12-08 18:13` in the icon «Проекты дом».
