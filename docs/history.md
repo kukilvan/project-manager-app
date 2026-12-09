@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-09 — Ticket 5.3 done, checked by the owner (the weekly copy check)
+
+- Commit `cdaf2e5`. `src/domain/backupcheck.js`: the six checks (fresh within 30 h, `source` pocketbase, files parse and «ИТОГ.json» matches, the restore, not smaller than the copy ≥ 6 days older — more than 10 % and more than 20 live documents, history left out — and the GitHub sizes) and the Russian summary; e-mails in keys shown as «<почта>», at most 20 difference lines. `scripts/backup-check.mjs`: a throwaway PocketBase (`startPocketBase`, `users: false`), `writeRestore` + `countCheck` + `verifyRestore`, `PM_CHECK_SIMULATE=broken` changes one record before the compare, exit 0 / 1 / 2. `.github/workflows/backup-check.yml` (only `workflow_call`, PocketBase cached by `PB_VERSION`, the fetch never fails the step so a missing binary reaches the check as «⚠️ Проверка не запустилась»); `tools/check-copies.yml` copied to `polevoy-backups/.github/workflows/check-copies.yml` (commit `b1c645e` there; nothing else touched). The summary texts are marked not-UI in `src/i18n/not-ui.json`. Tests 636.
+- Decided in the ticket: a red check wins over a part that could not run (exit 1, the reason still shown); a full copy that does not parse is check 3's, check 2 looks only at the parsed ones; a missing «ИТОГ.json» is red in check 3; a repository under 0.1 GB is shown in MB; a failed server start is «could not run», not a red check 4.
+- Self-check on a copy of the real `polevoy-backups` (scratchpad): green, and red with `broken`; then in GitHub the manual run `48243369752` green, the `broken` run `48243493584` red with one difference; the week-earlier folder compared was a Firebase one (2026-12-02_0600). The first scheduled run is Sunday 2026-12-13 04:17 UTC.
+
 ## 2026-12-09 — Quick fix: repeats of the Drive upload («Правка: повтор загрузки на Диск»)
 
 - Asked by the NAS project (its KI-53): on 2026-12-09 at 01:30 UTC Google answered HTTP 500 «Unknown Error» to the zip upload and the whole night `backup` failed; the same build `ccfc76a` uploaded fine by hand 4 hours later.
