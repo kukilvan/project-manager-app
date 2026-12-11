@@ -204,7 +204,7 @@ test('Drive copy: the newest folder zipped with its own name, the owner’s file
   } finally { remove(root); }
 });
 
-test('Drive copy: a file of the old name is renamed by the upload, a new one is preferred, a refused rename or description is a warning (spec 5 § 4.2)', async () => {
+test('Drive copy: a file of the old name is renamed by the upload, a new one is preferred, a rename or description refused or cut off by the network is a warning (spec 5 § 4.2)', async () => {
   const OLD = OLD_DRIVE_FILE_NAMES[0];
   assert.equal(DRIVE_FILE_NAME, 'Автокопия данных.zip');
   assert.deepEqual(OLD_DRIVE_FILE_NAMES, ['Автокопия данных (обновляется каждые 2 дня).zip']);
@@ -244,6 +244,17 @@ test('Drive copy: a file of the old name is renamed by the upload, a new one is 
 
   const undescribed = await send([fresh], 500);
   assert.deepEqual([undescribed.name, undescribed.notes], [DRIVE_FILE_NAME, ['::warning::Описание файла на Диске не обновлено (HTTP 500)']]);
+
+  // the network cuts the metadata change off after the upload: the copy is there, so a warning, not a failure (review 5, F1)
+  const cut = (files) => uploadDriveBackup({ token: 't', bytes: Buffer.from('zip'), folder: 'f', waits: [0, 0, 0], fetch: async (url, o = {}) => {
+    if (!o.method) return Response.json({ files });
+    if (String(url).includes('/upload/')) return new Response('{}');
+    throw Object.assign(new Error('fetch failed'), { cause: { code: 'ECONNRESET' } });
+  } });
+  const offline = await cut([old]);
+  assert.equal(offline.name, OLD);
+  assert.equal(offline.notes.at(-1), `::warning::Файл на Диске не переименован (нет связи): копия записана в «${OLD}», следующей ночью попробую снова`);
+  assert.equal((await cut([fresh])).notes.at(-1), '::warning::Описание файла на Диске не обновлено (нет связи)');
 
   // several of one name: the newest (first) one
   assert.equal((await send([{ id: 'LATER', name: DRIVE_FILE_NAME }, fresh])).into, 'LATER');

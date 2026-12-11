@@ -41,7 +41,8 @@ export function retrying(get, waits = DRIVE_RETRY_WAITS, onRetry = () => {}, wai
 
 // Replaces the Drive file's contents with `bytes`, describes which copy is inside and renames a file of an old name. Returns { name, notes }: the name the
 // file has now and lines for the caller's log (GitHub annotations), a repeat of a request among them. Throws with a one-line reason when the copy did
-// not get to the Drive; a refused rename or description is a warning, not a failure. `waits`: the pauses of `retrying` (tests give zeros).
+// not get to the Drive; a rename or description refused or cut off by the network is a warning, not a failure. `waits`: the pauses of `retrying`
+// (tests give zeros).
 export async function uploadDriveBackup({ token, bytes, folder, fetch: plain = fetch, waits = DRIVE_RETRY_WAITS }) {
   const H = { Authorization: `Bearer ${token}` };
   const notes = [];
@@ -66,10 +67,15 @@ export async function uploadDriveBackup({ token, bytes, folder, fetch: plain = f
   const up = await call('загрузка', `https://www.googleapis.com/upload/drive/v3/files/${file.id}?uploadType=media&fields=id,size`, { method: 'PATCH', headers: { ...H, 'Content-Type': 'application/zip' }, body: bytes });
   if (!up.ok) throw new Error(`загрузка: HTTP ${up.status} ${await up.text()}${up.tries}`);
   const rename = file === old;
-  const meta = await call('описание файла', `https://www.googleapis.com/drive/v3/files/${file.id}`, { method: 'PATCH', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ description: `Копия ${folder} (UTC). Внутри — папка автокопии, как в репозитории polevoy-backups. Как восстановить — ВОССТАНОВЛЕНИЕ.md`, ...(rename ? { name: DRIVE_FILE_NAME } : {}) }) });
+  // The copy is on the Drive now: from here a failure, of the network too (review 5, F1), is a warning and the run does not fail
+  let meta;
+  try {
+    meta = await call('описание файла', `https://www.googleapis.com/drive/v3/files/${file.id}`, { method: 'PATCH', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ description: `Копия ${folder} (UTC). Внутри — папка автокопии, как в репозитории polevoy-backups. Как восстановить — ВОССТАНОВЛЕНИЕ.md`, ...(rename ? { name: DRIVE_FILE_NAME } : {}) }) });
+  } catch { meta = { ok: false, status: 'нет связи' }; }
+  const why = typeof meta.status === 'number' ? `HTTP ${meta.status}` : meta.status;
   if (rename && meta.ok) notes.push(`::notice::Файл на Диске переименован: «${file.name}» → «${DRIVE_FILE_NAME}»`);
-  if (rename && !meta.ok) notes.push(`::warning::Файл на Диске не переименован (HTTP ${meta.status}): копия записана в «${file.name}», следующей ночью попробую снова`);
-  if (!rename && !meta.ok) notes.push(`::warning::Описание файла на Диске не обновлено (HTTP ${meta.status})`);
+  if (rename && !meta.ok) notes.push(`::warning::Файл на Диске не переименован (${why}): копия записана в «${file.name}», следующей ночью попробую снова`);
+  if (!rename && !meta.ok) notes.push(`::warning::Описание файла на Диске не обновлено (${why})`);
   if (!rename && old) notes.push(`::notice::На Диске есть и старый файл «${old.name}»: копия пишется в «${DRIVE_FILE_NAME}». Старый можно удалить вручную`);
   return { name: rename && !meta.ok ? file.name : DRIVE_FILE_NAME, notes };
 }

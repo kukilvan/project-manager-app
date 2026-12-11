@@ -63,15 +63,16 @@ export function readHostFile(cwd) {
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Replaces host:port, the host name and (for a name of three or more labels) its parent domain, which certificate errors name
+// Replaces host:port, the host name and (for a name of three or more labels) every parent domain of two or more labels, longest first, which
+// certificate errors name: so under a two-label suffix (pm.example.co.il) «example.co.il» goes too, not only «co.il» (review 5, F3)
 export function scrub(text, base) {
   let out = String(text);
   if (!base) return out;
   const { host, hostname } = new URL(base);
   const labels = hostname.split('.');
-  const parent = labels.length > 2 && !/^[\d.]+$/.test(hostname) ? labels.slice(-2).join('.') : null;
-  for (const secret of [host, hostname, parent]) {
-    if (secret) out = out.replace(new RegExp(escape(secret), 'gi'), '<host>');
+  const parents = labels.length > 2 && !/^[\d.]+$/.test(hostname) ? labels.slice(1, -1).map((_, i) => labels.slice(i + 1).join('.')) : [];
+  for (const secret of [host, hostname, ...parents]) {
+    out = out.replace(new RegExp(escape(secret), 'gi'), '<host>');
   }
   return out;
 }
@@ -90,7 +91,8 @@ export function judge(build, info, expected) {
   const same = Boolean(build.commit) && build.commit === expected.commit;
   const newer = !same && Boolean(build.commit) && expected.contains(build.commit);
   if (!same && !newer) return { kind: 'old', build };
-  if (info?.error) return { kind: 'down', error: info.error };
+  // the site answers with the build, so the NAS does: a failing /api/pm/info is told as such, not as an old build (review 5, F2)
+  if (info?.error) return { kind: 'noinfo', build, error: info.error };
   if (!info || !Number.isInteger(info.schema)) return { kind: 'noinfo', build };
   if (info.schema < expected.schema) return { kind: 'schema', build, schema: info.schema };
   return { kind: same ? 'ok' : 'newer', build, schema: info.schema };
@@ -105,7 +107,7 @@ export function lineFor(result, expected, waitMin) {
     case 'ok': return `NAS serves the build: ${served}.`;
     case 'newer': return `NAS serves a newer build that contains ${short(expected.commit)}: ${served}.`;
     case 'schema': return `NAS serves the new site but the database is at schema ${result.schema}, the build needs ${expected.schema}: the NAS holds the migration — tell the owner to ask the NAS project.`;
-    case 'noinfo': return 'NAS serves the new site but /api/pm/info does not answer as the app\'s server: tell the owner to ask the NAS project.';
+    case 'noinfo': return `NAS serves the new site but /api/pm/info does not answer as the app's server${result.error ? ` (${result.error})` : ''}: tell the owner to ask the NAS project.`;
     case 'old': return `NAS did not install ${short(expected.commit)} in ${waitMin} min: it serves build ${b.build} (commit ${short(b.commit)}).`;
     case 'nobuild': return 'NAS serves a build without build.json (older than ticket 5.1).';
     default: return `NAS does not answer (${result.error}): the owner checks later.`;

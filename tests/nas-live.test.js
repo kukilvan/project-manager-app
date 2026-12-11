@@ -72,6 +72,8 @@ test('scrub: host, port, any letter case and the parent domain of a certificate 
   assert.equal(scrub('PM.Home.Example is not in the cert: DNS:*.home.example', 'https://pm.home.example'), '<host> is not in the cert: DNS:*.<host>');
   assert.equal(scrub('connect ECONNREFUSED 127.0.0.1:8090, version 1.2.0', 'http://127.0.0.1:8090'), 'connect ECONNREFUSED <host>, version 1.2.0');
   assert.equal(scrub('no address yet', null), 'no address yet');
+  // a two-label suffix: the registrable domain goes, not only «co.il» (review 5, F3)
+  assert.equal(scrub('not in the cert: DNS:nas.example.co.il, DNS:example.co.il', 'https://pm.example.co.il'), 'not in the cert: DNS:nas.<host>, DNS:<host>');
 });
 
 test('judge and lineFor: every row of the results table', () => {
@@ -85,7 +87,7 @@ test('judge and lineFor: every row of the results table', () => {
   assert.deepEqual(line(buildOf(OLD, '2026-12-01 09:00'), INFO), ['old', 'NAS did not install bbbbbbb in 10 min: it serves build 2026-12-01 09:00 (commit aaaaaaa).']);
   assert.deepEqual(line(null, INFO), ['nobuild', 'NAS serves a build without build.json (older than ticket 5.1).']);
   assert.deepEqual(line({ error: 'HTTP 522' }, INFO), ['down', 'NAS does not answer (HTTP 522): the owner checks later.']);
-  assert.equal(line(buildOf(NEW), { error: 'timeout' })[0], 'down');
+  assert.deepEqual(line(buildOf(NEW), { error: 'timeout' }), ['noinfo', 'NAS serves the new site but /api/pm/info does not answer as the app\'s server (timeout): tell the owner to ask the NAS project.']);
   assert.equal(line(buildOf(NEW), null)[0], 'noinfo');
   assert.equal(line(buildOf(LATER), { app: 'pm', schema: 3 })[0], 'newer', 'a later push may bring a migration');
   assert.equal(line(buildOf(''), INFO, { commit: '' })[0], 'old', 'a build without a commit is never taken for the pushed one');
@@ -145,6 +147,10 @@ test('the loop, at the end of the wait: old build, no build.json, held migration
   assert.match(held.line, /database is at schema 1, the build needs 2/);
   const wentDown = await loop((await nas(t, [[200, buildOf(OLD)], [503, 'restarting']])).base, short);
   assert.match(wentDown.line, /^NAS did not install/, 'the last answer that came is told');
+  // the new build is served but /api/pm/info keeps failing: never «did not install» (review 5, F2)
+  const noInfo = await loop((await nas(t, [[200, buildOf(OLD)], [200, buildOf(NEW)]], [[502, 'bad gateway']])).base, short);
+  assert.equal(noInfo.code, 1);
+  assert.match(noInfo.line, /^NAS serves the new site but \/api\/pm\/info does not answer as the app's server \(HTTP 502\)/);
 });
 
 test('the loop when nothing answers: 5xx, a refused connection, a fetch error that names the host', async (t) => {

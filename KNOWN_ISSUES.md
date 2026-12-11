@@ -37,7 +37,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-22 | on the NAS the backup repository keeps 15 days, not ≈ 30: 15 kept folders, one a night instead of one every 2 days | `KEEP_BACKUPS` in `scripts/server-backup-lib.mjs` | fixed | stage 5, ticket 5.2 |
 | KI-23 | the Drive copy's file name and `ВОССТАНОВЛЕНИЕ.md` say «каждые 2 дня»; on the NAS the copy is written every night | `DRIVE_FILE_NAME` in `scripts/drive-backup-lib.mjs`, `ВОССТАНОВЛЕНИЕ.md` | fixed | stage 5, ticket 5.2 |
 | KI-24 | after a restore of the JSON export onto a new server the users get new ids, so writes still waiting on the phones stay unsent | `writeRestore` in `scripts/pb-restore.mjs`, the queue's `uid` in `src/app/pb/sender.js` | open | — (owner: the NAS-lost case is not considered) |
-| KI-25 | a new work, problem or type in the shared pool without an English name stops the deploy after the Monday pool bot: the NAS gets no builds | `src/data/starter-pool.json`, `tests/catalog-en.test.js` | open | quick fix or stage 5 review |
+| KI-25 | a new work, problem or type in the shared pool without an English name stops the deploy after the Monday pool bot: the NAS gets no builds | `src/data/starter-pool.json`, `tests/catalog-en.test.js` | open | — (review 5: kept, the deploy test guards the English names) |
 | KI-26 | the history test of the NAS backend failed once in CI: a save and a rollback in the same millisecond have equal `at`, so «newest first» is not decided | `tests/pbbackend.test.js` (edge case 21), `mergeHistory` in `src/app/pb/backend.js` | open | — |
 
 ## Entries
@@ -277,6 +277,7 @@ Entry format:
 - What's wrong: the test counts the starter pool's names as built in. A work, problem or type the owner adds in the app without «Название (English)», and not in the translation dictionaries, fails it after the bot's commit. The deploy then fails for every later push: neither the GitHub site nor the release `nas-build` changes until someone adds the translation.
 - How to reproduce: add a problem with a new Russian name, let «Export starter pool» run, look at «Deploy to GitHub Pages».
 - Likelihood / impact: likely with every new name; no data is touched, but fixes do not reach the NAS, and a docs-only session does not see the red deploy. Happened 2026-12-07 22:31 UTC with five «Проблемы» texts (translations added in ticket 5.1). Fix to choose: the test holds only the names of the code (`seed.js`, examples) to the rule and reports pool names without failing.
+- 2026-12-11, «Ревью 5» (F5): kept as it is. The failing test is what keeps the pool's names English for the owner's colleagues; every session that pushes waits for the deploy and `nas-live`, so it meets the red deploy before its own report, and the translations take minutes (`src/i18n/src/20-filters.json`, as in ticket 5.1). Nothing new reaches the NAS between the Monday bot and the next push anyway. Revisit if it blocks an urgent fix.
 - Status: open
 - Found: 2026-12-08, ticket 5.1 (self-check).
 
