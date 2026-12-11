@@ -106,6 +106,8 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **Rack sheet** (UI: «Итоги по шкафам», Hebrew «התקדמות לפי ארון») — the per-rack progress sheet in the same file.
 
+**Management folder** (code: `project.managers`, `src/app/views/managersfolder.js`; UI: «📁 Папка для руководства») — a view-only Google Drive folder shared by link: the management sheets marked «В папке», the rack and labels table and the **management drawings** — copies of «PDF с номерами» with their own names and a Hebrew legend (`project.managers.drawings`). From stage 9 a point of a management drawing links to its row of the main management sheet (**row link**, idea 010).
+
 **Update stamp** (code: `stamp`) — «עודכן: …» in E2, the time of the last refresh, written even when the data is unchanged.
 
 **Delta read** (code: `updatedAtServer`, `src/domain/sync.js`; on PocketBase the `updated` field) — reading only changes since the last load; a full read on Saturdays.

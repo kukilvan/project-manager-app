@@ -4,7 +4,9 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-No stage is planned: stages 1–8 are done. «дальше» asks the owner what is next: an idea («Идея: …», `/add-idea`, Opus 5.5, effort high; it opens a new stage with its description) or a quick fix («Правка: …»). The NAS project's report 8 is taken in (`.scratch/05-nas-move/nas-report-8.md`): the first Drive rename is in its log, memo § 3.11 corrected as it asked; nothing more is owed to it — the next message to it may say the § 3.11 wording was taken. Its Telegram watcher of «Проверка копий» comes in its own stage 5 (🟡 for any red run and for no run in 8 days; the owner gives its token «Actions: read-only» on `polevoy-backups` there); when it reports the watcher built, add that 🟡 to memo § 3.4. Waiting with the owner, not with a session: the night steps of the review's phone check (2026-12-12; the owner comes back only if something is wrong), the first scheduled «Проверка копий» on Sunday 2026-12-13 04:17 UTC (memo § 4), the account steps (memo § 5; not written into the repo). The helper step of the phone check (spec 5 § 6.5) is run by the first session after a helper joins.
+«Описание 9» — stage 9, field improvements 4 (`docs/project-spec.md`, stage 9; idea 010 in `docs/ideas/`: management drawings link each point to its row of the main management sheet). Model: Opus 5.5, effort high (`docs/models.md`, description).
+
+The NAS project's report 8 is taken in (`.scratch/05-nas-move/nas-report-8.md`): the first Drive rename is in its log, memo § 3.11 corrected as it asked; nothing more is owed to it — the next message to it may say the § 3.11 wording was taken. Its Telegram watcher of «Проверка копий» comes in its own stage 5 (🟡 for any red run and for no run in 8 days; the owner gives its token «Actions: read-only» on `polevoy-backups` there); when it reports the watcher built, add that 🟡 to memo § 3.4. Waiting with the owner, not with a session: the night steps of the review's phone check (2026-12-12; the owner comes back only if something is wrong), the first scheduled «Проверка копий» on Sunday 2026-12-13 04:17 UTC (memo § 4), the account steps (memo § 5; not written into the repo). The helper step of the phone check (spec 5 § 6.5) is run by the first session after a helper joins.
 
 Now: the NAS copy is the main one since 2026-12-04 10:58 Israel time (release 1.2.0, `schema` 2). Firebase is frozen at that export and is no longer a way back (owner, 2026-12-08; ADR 0023): «Server backup» and «Server tables» are disabled in GitHub Actions and stay so; «Export starter pool» reads the NAS export. A change with new migrations runs first on a copy of the real data on the PC (`docs/workflow.md`, NAS tickets). The NAS runs with `--automigrate=false` since 2026-12-05 15:32 UTC (`nas-report-6.md`). The agent's memory after drawing nights: peak 501 MiB of 1 GiB, the limit stays (`nas-report-7.md`). The base folder `2026-12-04_0839` is deleted from the NAS (it stays in the history of `polevoy-backups`).
 
@@ -39,6 +41,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 6 | Field improvements (now, before stage 4) | done | 15 | 001, 002, 003, 004, 005, 006 |
 | 7 | Field improvements 2 (now, before stage 4) | done | 11 | 007 |
 | 8 | Field improvements 3 (now, before stage 4) | done | 6 | 008, 009 |
+| 9 | Field improvements 4 | not started | 6 | 010 |
 
 Status values: not started · description · spec · tickets k/n · review · fix round k · done. Ideas: numbers of `docs/ideas/` files filed for the stage.
 

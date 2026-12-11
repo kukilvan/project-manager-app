@@ -139,3 +139,12 @@ Runs now, before stage 4, while the NAS is being checked; the owner finishes the
 - The owner sees at the end: a box «Учитывать в цвете точки на плане» on each work of «Каталог работ», ticked on every work by default and unticked by the owner per project (for example on the rack termination), so a point with everything but the rack termination done is dark green on the plan and in «PDF с номерами» (idea 008); «🗺 План» opening on the last drawing at the same place and zoom, each drawing keeping its own place, also after the app was closed (idea 009).
 - Data: one new optional field `planColour` on project catalog works only (a project setting, not carried by the shared pool) — stage 4's storage must carry it; one new device key `pz.planView.<projectId>` (not synced).
 - Sessions (est.): ≈ 7.
+
+### Stage 9. Field improvements 4
+
+Runs after stage 5 (the NAS copy is the main one); every change is checked on the NAS copy (ADR 0022).
+
+- Goal: the owner's next wishes, starting with idea 010 (filed 2026-12-11); the description takes it in and asks the owner for more.
+- The owner sees at the end: in the drawings of the management folder «Для руководства», a click on a point opens the main management sheet on that point's row, and the Hebrew legend says so (idea 010). The owner's own «PDF с номерами» do not change.
+- Data: no new stored data; the tabs of the management sheets get stable ids (invisible in the sheet).
+- Sessions (est.): ≈ 6.
