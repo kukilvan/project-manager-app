@@ -41,7 +41,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 6 | Field improvements (now, before stage 4) | done | 15 | 001, 002, 003, 004, 005, 006 |
 | 7 | Field improvements 2 (now, before stage 4) | done | 11 | 007 |
 | 8 | Field improvements 3 (now, before stage 4) | done | 6 | 008, 009 |
-| 9 | Field improvements 4 | not started | 6 | 010 |
+| 9 | Field improvements 4 | description | 6 | 010 |
 
 Status values: not started · description · spec · tickets k/n · review · fix round k · done. Ideas: numbers of `docs/ideas/` files filed for the stage.
 

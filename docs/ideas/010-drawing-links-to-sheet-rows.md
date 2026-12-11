@@ -1,6 +1,6 @@
 # Idea 010: Management drawings link each point to its row of the management sheet
 
-Status: planned — stage 9, taken in by its description
+Status: taken in — `.scratch/09-field-improvements-4/description.md`
 Added: 2026-12-11
 
 ## Why
