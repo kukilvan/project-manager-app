@@ -17,7 +17,7 @@ Yes, the run's `conclusion` from the REST API is the right thing. We plan no art
 ## 2. The first nights after our release
 
 - `polevoy-backups` has the nightly folders `2026-12-10_0130` and `2026-12-11_0130` from your agent. We ran the weekly check by hand on a copy of the repository on 2026-12-11: «✅ Копии в порядке», 18,277 documents restored into a throwaway PocketBase and equal to the export; the deliberately broken trial showed one difference, as it should. The first scheduled run is Sunday 2026-12-13, 04:17 UTC.
-- The Drive file: OWNER-DRIVE-LINE. Your log of 2026-12-10 01:30 UTC should have the line «Файл на Диске переименован: «Автокопия данных (обновляется каждые 2 дня).zip» → «Автокопия данных.zip»»; please tell us in your next report what it said.
+- The Drive file: on 2026-12-11 the owner sees only «Автокопия данных.zip» in the folder «Менеджер проектов», dated that day, and no file of the old name: the job's rename worked on the real Drive. Your log of 2026-12-10 01:30 UTC should have the line «Файл на Диске переименован: «Автокопия данных (обновляется каждые 2 дня).zip» → «Автокопия данных.zip»»; please tell us in your next report what it said.
 - A small change of ours comes with the next release, no action: when the Drive file's description or rename request is cut off by the network **after** the zip was uploaded, the `backup` run now ends with a warning instead of failing (the copy is on the Drive). A failed upload still fails the run, as before.
 - The agent's `memory.peak` of 501 MiB after the two drawing nights: thank you, noted. No new reading is needed from you unless the figure comes near the limit.
 

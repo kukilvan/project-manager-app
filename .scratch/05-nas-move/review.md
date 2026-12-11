@@ -45,7 +45,15 @@ Checked and left as they are:
 
 On the iPhone in «Проекты дом», real data; the NAS project's report 7 says the stage's jobs were installed on 2026-12-09 08:27 UTC, so the nights of 2026-12-10 and 2026-12-11 already ran them.
 
-PHONE-CHECK
+Done by the owner on 2026-12-11, all as expected (steps 1–6 of the session's list):
+1. The build line showed `2026-12-09 07:34`, the build `nas-live` saw.
+2. § 6.1: the project «Тест NAS» with two points, still there after closing and opening the icon.
+3. § 6.1: three points in airplane mode («⬆ 3»), sent within a minute after it; «🔌 Подключение к базе» → «Ждут отправки» 0.
+4. § 6.2: the phone and the PC browser at the NAS address with the same Google account: a point added on either shows on the other within seconds.
+5. § 6.3: ☰ → «Данные» → «🔄 Обновить таблицу для руководства»: the sheet fills.
+6. § 6.4: Google Drive → «Менеджер проектов»: only «Автокопия данных.zip», dated 2026-12-11, no file of the old name left — the job's rename (ticket 5.2) worked on the real Drive; «Проект» shows «🛡 Автокопия на сервере: 11.12.2026 …»; the folder `2026-12-11_0130` is in `polevoy-backups` (seen by the session).
+
+The night steps (the phone in airplane mode overnight gets the PC's point; the sheet's «Обновлено» shows the night and the evening's work; «Тест NAS» archived) are the owner's on 2026-12-12; the owner comes back only if something is wrong.
 
 - The helper step (§ 6.5: invite, the helper signs in, a delay reason on one phone shows on the other, the administrator's pool inbox) **waits until a helper joins**: run by the first session after that.
 - The first scheduled «Проверка копий» is Sunday 2026-12-13, 04:17 UTC: the owner looks at it by memo § 4 (GitHub → `polevoy-backups` → «Actions»); a red one sends the e-mail of memo § 3.4.
