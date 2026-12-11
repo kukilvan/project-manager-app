@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-11 — Description 9 accepted (field improvements 4, idea 010)
+
+- `.scratch/09-field-improvements-4/description.md`: idea 010 taken in — a click on a point in a drawing of the management folder opens the main management sheet «Для руководства» on its row; the idea's status points to the description.
+- Owner's decisions: the Hebrew legend line «לחצו על נקודה כדי לראות את הנקודה בטבלה» (Russian source «Нажмите на точку, чтобы увидеть её в таблице»); the target is ordinary PDF readers (Chrome, Edge, Firefox, Adobe Acrobat Reader, Preview where possible), not Google Drive's own viewer, which already leaves out part of the marks; no other wishes for stage 9.
+- Agent's decisions, agreed: `STYLE_V` +1 so every management sheet is rebuilt once with stable tab ids; no `NUMBERED_V` bump — the link data goes into the fingerprint of the management copies only, so the owner's own «PDF с номерами» are not rebuilt; KI-4 (an editor's sort) stays open and its entry will say the links are off in the same window; the rack and labels table keeps its own `rebuildRackSheets`.
+- `docs/project-spec.md` stage 9 updated (ordinary readers; sheets rebuilt once). Next step: «Спека 9».
+
 ## 2026-12-11 — The NAS project's report 8 taken in («Отчёт NAS 8»)
 
 - `.scratch/05-nas-move/nas-report-8.md` (answer to `nas-message-9.md`): the agent's log of 2026-12-10 01:30 UTC has the Drive rename line «Автокопия данных (обновляется каждые 2 дня).zip» → «Автокопия данных.zip»; the next night uploaded straight into the new name; both jobs `ok: true`. The Drive warning of review 5 F1 keeps `ok: true`, so the NAS project's Telegram watcher stays quiet on it, as it should.
