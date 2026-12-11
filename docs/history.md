@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-11 — The NAS project's report 8 taken in («Отчёт NAS 8»)
+
+- `.scratch/05-nas-move/nas-report-8.md` (answer to `nas-message-9.md`): the agent's log of 2026-12-10 01:30 UTC has the Drive rename line «Автокопия данных (обновляется каждые 2 дня).zip» → «Автокопия данных.zip»; the next night uploaded straight into the new name; both jobs `ok: true`. The Drive warning of review 5 F1 keeps `ok: true`, so the NAS project's Telegram watcher stays quiet on it, as it should.
+- `ВОССТАНОВЛЕНИЕ.md` § 3.11 corrected from the report: a routine UGOS update waits for the NAS project's monthly session, a security fix the owner installs alone at once; never in the agent's job hours, 00:00–02:30 and 07:15–08:00 UTC (Israel winter 02:00–04:30 and 09:15–10:00, summer 03:00–05:30 and 10:15–11:00); right after it the owner runs the NAS health check on the PC (`python tools/nas.py check`, the NAS project's guide), a NAS session only when it is not green. The rest of the memo's § 3 changes confirmed by the NAS project.
+- The NAS project's watcher of «Проверка копий» will be built in its stage 5 as our message 9 described (newest completed run of any event, 🟡 once per run id, 🟡 for no run in 8 days, token «Actions: read-only»); a `simulate: broken` trial of ours will reach the owner's Telegram too. Nothing needs code here.
+
 ## 2026-12-11 — Review 5 accepted, stage 5 closed (after the move to the NAS)
 
 - `.scratch/05-nas-move/review.md`: commits `445f355..57003d3` (tickets 5.1–5.4, the Drive retry quick fix, NAS message 8 and report 7) against the spec, the coding standards and report 7; the code-review skill at effort xhigh, then the spec pass. 636 tests at the start and the end (four extended), both builds, code map and Russian-comment checks clean.
