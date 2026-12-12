@@ -2,10 +2,11 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
-## 2026-12-12 — Fix: several works at once from the plan (idea 011), before the owner's check
+## 2026-12-12 — Fix accepted: several works at once from the plan (idea 011)
 
 - «Несколько работ» groups the works by type with an «all» box (not for «Перетяжка», «Перенос», «Доп. работа»), shows how many points wait for each work, and opens from the plan, a rack and a point card too; «Одна работа с подробностями» leads to the one-work form. New module `src/domain/batchworks.js`, `tests/batchworks.test.js`.
 - Also fixed on the way: a pull of «Несколько работ» wrote an already pulled point of the old scheme (no composition) again.
+- Checked by the owner on the NAS copy, build 2026-12-12 12:40 (commit `9dcfae6`); idea 011 is done.
 
 ## 2026-12-12 — Idea 011 accepted (several works at once from the plan)
 

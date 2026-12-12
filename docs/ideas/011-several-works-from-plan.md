@@ -1,6 +1,6 @@
 # Idea 011: Several works at once from the plan, grouped by work type
 
-Status: planned — one quick fix («Правка: несколько работ с плана»), no stage; this file is its spec
+Status: done — quick fix «Правка: несколько работ с плана» (commit `9dcfae6`), checked by the owner 2026-12-12; this file was its spec
 Added: 2026-12-12
 
 ## Why
