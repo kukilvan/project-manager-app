@@ -2,6 +2,11 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-12 — Ticket 9.1 accepted (fixed tab ids of the management sheets)
+
+- `src/domain/report.js`: every sheet of `buildReport` has `sheetId` `1000 + i`, the rack sheet last, not in the hash; `STYLE_V` 9, so every management sheet rebuilds once. `src/app/managers.js`, `rebuildSheets`: one batch — temporary tab `999`, old tabs deleted, new ones added under their ids with the final titles, the temporary tab deleted, formatting; no random ids and no rename step. ADR 0024.
+- Tests 638. In `?mem=1&memPlan=1` the request to the Google stub has that order and the same ids after a data change. Live on the NAS (build 2026-12-12 07:04, commit `d2074b5`); the owner checked it: «Работает».
+
 ## 2026-12-12 — Slicing 9 accepted (two tickets)
 
 - `.scratch/09-field-improvements-4/issues/`: 01 fixed tab ids of the management sheets (medium), 02 row links and marks drawn into the page in the management PDFs (complex, blocked by 01). Both follow spec 9; no new decision.
