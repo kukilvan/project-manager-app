@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-12 — Spec 9 accepted (row links in the management PDFs)
+
+- `.scratch/09-field-improvements-4/spec.md`: two tickets — 01 fixed tab ids of the management sheets (`1000 + i`, temporary tab `999`, one batch, `STYLE_V` 9, ADR 0024), 02 row links and flattened marks in the management PDFs.
+- Owner's decision: the marks of the management copies are drawn into the page («Впечатать»): in Edge an annotation tag swallows the click and every mark shows a comment icon. The hover text «FC/B09 — Камера» goes, the layers stay; the owner's own «PDF с номерами» do not change.
+- Changes to the description and the idea: the URL has `?gid=<id>#gid=<id>&range=<row>:<row>` (without `?gid=` the browser's «Back» stays on the sheet); rows by point id, not label; the tag is clickable too; links only when the main sheet is really in the folder and its nightly refresh is on; in a browser's reader the sheet opens in the same tab.
+- Checked: deleting and re-adding tabs with the same ids in one batch, twice, on the owner's test sheet through Google's API Explorer (the owner gave the access); the clicks in Chrome 158, Edge 158 (Adobe engine) and pdf.js 6.5; flattening with MuPDF pixel for pixel, layers kept, the drawing's own annotations set aside. Not checked: Acrobat Reader as a program, Firefox itself, Preview.
+- With the owner: delete the test sheet «Тест 9 — можно удалить», revoke the access of Google APIs Explorer.
+
 ## 2026-12-11 — Description 9 accepted (field improvements 4, idea 010)
 
 - `.scratch/09-field-improvements-4/description.md`: idea 010 taken in — a click on a point in a drawing of the management folder opens the main management sheet «Для руководства» on its row; the idea's status points to the description.

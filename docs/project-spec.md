@@ -145,6 +145,6 @@ Runs now, before stage 4, while the NAS is being checked; the owner finishes the
 Runs after stage 5 (the NAS copy is the main one); every change is checked on the NAS copy (ADR 0022).
 
 - Goal: the owner's next wishes, starting with idea 010 (filed 2026-12-11); the description takes it in and asks the owner for more.
-- The owner sees at the end: in the drawings of the management folder «Для руководства», opened in an ordinary PDF reader (not Google Drive's own viewer), a click on a point opens the main management sheet on that point's row, and the Hebrew legend says so (idea 010). The owner's own «PDF с номерами» do not change and are not rebuilt.
+- The owner sees at the end: in the drawings of the management folder «Для руководства», opened in an ordinary PDF reader (not Google Drive's own viewer), a click on a point opens the main management sheet on that point's row, and the Hebrew legend says so (idea 010); the marks of these copies are drawn into the page (owner, 2026-12-12). The owner's own «PDF с номерами» do not change and are not rebuilt.
 - Data: no new stored data; the tabs of the management sheets get stable ids (invisible in the sheet; every management sheet is rebuilt once).
 - Sessions (est.): ≈ 6.
