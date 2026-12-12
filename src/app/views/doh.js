@@ -7,10 +7,10 @@
 // - todayBlocked() — the check of the recording paths: today is a day off (here or in another project) — a message and nothing is written
 // - pointsPicker() — choose points with several-value filters by rack, type and door configuration
 // - entryForm() — one entry (one work): works that fit the chosen points, devices, quantities, delay, saving as several entries; a pull limited to some cables
-// - addWorkForPoints(), addWorkForPoint(), addWorksForPoints() — «add work to this point» as an entry of today; several works through «Несколько работ»
+// - addWorkForPoints(), addWorksForPoints() — work on chosen points in today's day: one work («Добавить работу») or several («Несколько работ»)
 // - markShilutForPoints(), releasePorts() — «Шилют поклеен» in one tap and the release of ports when such an entry is deleted
 // - syncJournal() — bring the journal rows of an entry in line with its points
-// - batchForm() — several works at once for the same points (with a preset from «Что осталось»: points, works, pull cables), written in one save
+// - batchForm() — several works at once for the same points, grouped by work type (from a day, the plan, a rack, a point card, «Что осталось»), one save
 // - dayScreen(), dohView() — the screen of one day and the tab itself
 import { lang as uiLang, tr } from '../../i18n/index.js';
 import { typeOptions as typeFilterItems } from '../typegroups.js';
@@ -23,7 +23,7 @@ import { h, formModal, openModal, confirmDialog, messageDialog, toast } from '..
 import { hint } from './guide.js';
 import { state, getRepo, currentProject, pointsSorted, infoOf, allDays, liveProjects } from '../store.js';
 import { newId } from '../repo.js';
-import { DAY_OFF_REASONS, isDayOff, dayOffText, dayConflict, doh, entryLine, dateText, dayEntries, workFits, workUsesPoints, openTasksFor, pullGroups, devicesForWork, compositionOf, workApplicable } from '../../domain/index.js';
+import { DAY_OFF_REASONS, isDayOff, dayOffText, dayConflict, doh, entryLine, dateText, dayEntries, workFits, workUsesPoints, openTasksFor, pullGroups, devicesForWork, compositionOf, workApplicable, batchGroups, groupState, toggleGroup, batchEntries } from '../../domain/index.js';
 
 let openDayId = null;
 const WORK_TYPES = ['Протяжка', 'Хивут', 'Установка', 'Проверка', 'Шилют', 'Перетяжка', 'Перенос', 'Доп. работа', 'Время', 'Текст'];
@@ -423,8 +423,7 @@ function entryForm(day, entry, preset) {
   });
 }
 
-// «Добавить работу на эту точку»: an entry in today's day (the day is created on saving)
-// a work on several points at once (for example those chosen on the plan)
+// «Добавить работу» on chosen points, in today's day (the day is created on saving): one work («Что осталось» with one ticked work, finishing a pull)
 export function addWorkForPoints(pointIds, preset = {}) {
   if (todayBlocked()) return;
   const p = currentProject(); const today = todayIso();
@@ -432,8 +431,8 @@ export function addWorkForPoints(pointIds, preset = {}) {
     || { id: newId(), date: today, helper: p.helper, helperHe: p.helperHe, _new: true };
   entryForm(day, null, { ...preset, pointIds: [...pointIds] });
 }
-// several works on several points at once («Что осталось» with two or more ticked works): «Несколько работ» in today's day
-// (the day is created in the same save as the entries). preset: { workIds, pullCables } — spec 7 § 4.3
+// several works on several points at once (the plan, a rack, a point card, «Что осталось» with two or more ticked works): «Несколько работ»
+// in today's day (the day is created in the same save as the entries). preset: { workIds, pullCables } — only from «Что осталось», spec 7 § 4.3
 export function addWorksForPoints(pointIds, preset = {}) {
   if (todayBlocked()) return;
   const p = currentProject(); const today = todayIso();
@@ -483,14 +482,6 @@ export function markShilutForPoints(pointIds, portsByPoint = null) {
   repo.save(p.id, ops); made.forEach(([id, ids]) => syncJournal(id, ids)); bumpLastWork(today);
   return { made: made.length, done, none };
 }
-export function addWorkForPoint(pointId) {
-  if (todayBlocked()) return;
-  const p = currentProject(); const today = todayIso();
-  const day = daysSorted().find((d) => d.date === today)
-    || { id: newId(), date: today, helper: p.helper, helperHe: p.helperHe, _new: true };
-  entryForm(day, null, { pointIds: [pointId] });
-}
-
 // when a «Шилют» entry by ports is deleted (or a point is removed from it): its ports count as not stuck again
 function releasePorts(entries, onlyPoints = null) {
   const drop = new Map();   // pointId -> ports to release
@@ -521,8 +512,8 @@ export function syncJournal(entryId, pointIds) {
 }
 
 // ---------- several works at once for the same points ----------
-// preset (from «Что осталось», spec 7 § 4.3): { pointIds, workIds, pullCables } — the points in the picker, the works ticked,
-// a pull limited to these cables. Without a preset (the day screen's button) the form starts empty. Everything goes in one save.
+// preset: { pointIds, workIds, pullCables } — the points in the picker; from «Что осталось» (spec 7 § 4.3) also the works ticked and a pull
+// limited to these cables. Without a preset (the day screen's button) the form starts empty. Nothing is ticked unless passed; one save.
 function batchForm(day, preset = null) {
   const repo = getRepo(); const pid = currentProject().id; const ctx = state.ctx;
   const pullCables = preset?.pullCables?.length ? [...preset.pullCables] : null;
@@ -531,29 +522,45 @@ function batchForm(day, preset = null) {
   const picker = pointsPicker({ fits: (pt) => anyOpen(pt) });
   if (preset?.pointIds) picker.set(preset.pointIds);
   let selected = new Set(preset?.workIds || []);
-  let box = null; let lastKey = '';
-  const applicable = (ptIds) => {
-    const pts = ptIds.map((id) => ctx.points.get(id)).filter(Boolean);
-    if (!pts.length) return [];
-    return [...ctx.catalog.values()].filter((w) => w.active !== false && w.workType !== 'Время' && pts.some((pt) => workApplicable(pt, ctx, w, infoOf)));
-  };
+  let box = null; let lastKey = null;
+  // state.ctx and not ctx: what another phone recorded while the window was open is not offered and not written
+  const chosenPts = (ids) => (ids || []).map((id) => state.ctx.points.get(id)).filter(Boolean);
+  const opts = { pullCables, infoFn: infoOf };
   // the pull work's line names the cables it is limited to: «Протяжка по точкам — только cat7, 6005»; the name is translated on its own,
   // otherwise the screen translation takes the pattern «Протяжка {}» for the whole line and leaves «по точкам» Russian
   const workText = (w) => (pullCables && w.workType === 'Протяжка' ? `${tr(w.name)} — только ${pullCables.join(', ')}` : w.name);
+  // the groups of works: a heading with the «all» box of its type, under it the works and how many of the chosen points wait for each
+  const draw = (groups, many) => {
+    const marks = [];   // bring every box in line with `selected` after a tap
+    const sync = () => marks.forEach((f) => f());
+    const rows = groups.flatMap((g) => {
+      let head;
+      if (g.all) {
+        const all = h('input', { type: 'checkbox', onchange: () => { selected = toggleGroup(g, selected); sync(); } });
+        const count = h('small', {});
+        marks.push(() => { const s = groupState(g, selected); all.checked = s.state === 'all'; all.indeterminate = s.state === 'some'; count.textContent = `${s.n} из ${s.of}`; });
+        head = h('label', { class: 'pickrow workhead' }, all, h('span', {}, g.type), count);
+      } else head = h('div', { class: 'pickrow workhead' }, h('span', {}, g.type));
+      return [head, ...g.works.map(({ work: w, waiting }) => {
+        const cb = h('input', { type: 'checkbox', onchange: () => { cb.checked ? selected.add(w.id) : selected.delete(w.id); sync(); } });
+        marks.push(() => { cb.checked = selected.has(w.id); });
+        return h('label', { class: 'pickrow workitem' }, cb, h('span', {}, workText(w)), many ? h('small', {}, `точек: ${waiting}`) : null);
+      })];
+    });
+    box.replaceChildren(...rows);
+    sync();
+  };
   const works = {
     el: (box = h('div', { class: 'picklist' }, h('div', { class: 'mut' }, 'Сначала выберите точки'))),
     get: () => [...selected],
     update: (v) => {
-      const list = applicable(v.pointIds || []);
-      const key = list.map((w) => w.id).join(',');
+      const pts = chosenPts(v.pointIds);
+      const groups = batchGroups(pts, state.ctx, opts);
+      const key = JSON.stringify([pts.length, groups.map((g) => g.works.map((x) => [x.work.id, x.waiting]))]);
       if (key === lastKey) return; lastKey = key;
-      selected = new Set([...selected].filter((id) => list.some((w) => w.id === id)));
-      box.replaceChildren();
-      if (!list.length) { box.append(h('div', { class: 'mut' }, (v.pointIds || []).length ? 'Для этих точек нет доступных работ' : 'Сначала выберите точки')); return; }
-      list.forEach((w) => {
-        const cb = h('input', { type: 'checkbox', checked: selected.has(w.id), onchange: () => { cb.checked ? selected.add(w.id) : selected.delete(w.id); } });
-        box.append(h('label', { class: 'pickrow' }, cb, h('span', {}, workText(w)), h('small', {}, w.workType)));
-      });
+      selected = new Set([...selected].filter((id) => groups.some((g) => g.works.some((x) => x.work.id === id))));
+      if (!groups.length) { box.replaceChildren(h('div', { class: 'mut' }, pts.length ? 'Для этих точек нет доступных работ' : 'Сначала выберите точки')); return; }
+      draw(groups, pts.length > 1);
     },
   };
   formModal({
@@ -563,21 +570,15 @@ function batchForm(day, preset = null) {
       { key: 'workIds', label: 'Работы', type: 'custom', required: true, build: () => works },
     ],
     values: { pointIds: preset?.pointIds },
+    // delay, note, devices, quantity, «Не работает» — the one-work form with the same points. Not after «Что осталось» (it came with works ticked):
+    // there one ticked work already opens that form, and a pull limited to some cables would lose its limit
+    extra: preset?.workIds?.length ? [] : [{ label: 'Одна работа с подробностями', closes: false, onClick: (v, { close }) => { close(); entryForm(day, null, { pointIds: v.pointIds }); } }],
     onSubmit: (v) => {
-      const pts = v.pointIds.map((id) => ctx.points.get(id)).filter(Boolean);
       const ops = []; const made = [];
-      v.workIds.forEach((wid) => {
-        const w = ctx.catalog.get(wid); if (!w) return;
-        // pulling: a separate entry for each cable kind, only what is not pulled (and only the preset's cables); other works — only where not done
-        const groups = w.workType === 'Протяжка'
-          ? pullGroups(pts, ctx, null, (pt) => infoOf(pt).cable, pullCables).groups
-          : [[undefined, pts.filter((pt) => workApplicable(pt, ctx, w, infoOf)).map((pt) => pt.id)]];
-        groups.forEach(([cableId, ids]) => {
-          if (!ids.length) return;
-          const id = newId();
-          ops.push({ coll: 'entries', id, data: { dayId: day.id, workType: w.workType, workId: w.id, pointIds: ids, cableId, result: w.workType === 'Проверка' ? 'Работает' : undefined } });
-          made.push([id, ids]);
-        });
+      batchEntries(chosenPts(v.pointIds), state.ctx, v.workIds, opts).forEach(({ work: w, cableId, pointIds }) => {
+        const id = newId();
+        ops.push({ coll: 'entries', id, data: { dayId: day.id, workType: w.workType, workId: w.id, pointIds, cableId, result: w.workType === 'Проверка' ? 'Работает' : undefined } });
+        made.push([id, pointIds]);
       });
       if (!made.length) { toast('Записей добавлено: 0'); return undefined; }   // nothing waits any more: no entry and no new day
       if (day._new) { // the day for today is created in the same save, exactly as the one-work form writes it

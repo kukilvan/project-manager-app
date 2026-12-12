@@ -20,7 +20,7 @@ import { pointCard, bulkEditForm, renameForm } from './points.js';
 import { problemButtons } from './problems.js';
 import { shilutSettings, panelModels, modelName } from './shilutsettings.js';
 import { rackTableCard } from './racktable.js';
-import { markShilutForPoints, addWorkForPoints } from './doh.js';
+import { markShilutForPoints, addWorksForPoints } from './doh.js';
 import { typeSetMatch } from '../../domain/filters.js';
 import { multiFilter, resetButton } from './multifilter.js';
 
@@ -348,7 +348,7 @@ function rackEditor(ui, cab) {
       h('div', { class: 'btns' },
         h('button', { disabled: !ids.length, onclick: () => bulkEditForm(ids, done) }, '✏️ Изменить'),
         h('button', { disabled: !ids.length, onclick: () => renameForm(ids, done) }, '🏷 Переименовать'),
-        h('button', { disabled: !ids.length, onclick: () => addWorkForPoints(ids) }, `➕ Работа (${ids.length})`)),
+        h('button', { disabled: !ids.length, onclick: () => addWorksForPoints(ids) }, `➕ Работа (${ids.length})`)),
       h('div', { class: 'btns' }, ...problemButtons(ids, () => ui.render())),
       h('div', { class: 'btns' }, h('button', { class: 'sec', onclick: () => { pickSel = null; ui.render(); } }, '✅ Готово')));
   };

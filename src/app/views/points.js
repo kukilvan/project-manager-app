@@ -21,7 +21,7 @@ import { statusClass } from './project.js';
 import { hint } from './guide.js';
 import { doorCfgOf, doorCfgShort, isDoorCfg } from '../../domain/index.js';
 import { dateText, cablesText, missingDetails, isComposedType, isSystemType, UNSORTED_TYPE, cableOverrideFor } from '../../domain/index.js';
-import { addWorkForPoint, addWorkForPoints, addWorksForPoints, todayBlocked } from './doh.js';
+import { addWorkForPoints, addWorksForPoints, todayBlocked } from './doh.js';
 import { whoIs } from './journal.js';
 import { unsortedModal } from './tohnitview.js';
 import { cablesField, cablesPicker } from './cablespick.js';
@@ -374,7 +374,7 @@ export function pointCard(startPoint, { fromPlan = false } = {}) {
         facts.flatMap(([k, v]) => [h('span', { class: 'mut' }, k), h('span', { style: { fontWeight: 600 } }, v instanceof Node ? v : String(v))])),
       problemsBlock(p),
       h('div', { class: 'btns' },
-        h('button', { onclick: () => { close(); setTimeout(() => addWorkForPoint(p.id), 60); } }, '➕ Добавить работу на эту точку')),
+        h('button', { onclick: () => { close(); setTimeout(() => addWorksForPoints([p.id]), 60); } }, '➕ Добавить работу на эту точку')),
       h('div', { class: 'btns' },
         h('button', { class: 'sec', onclick: () => { close(); setTimeout(() => meterForm(p), 60); } }, '📏 Длина'),
         p.cabinet && rackPortsOf(p, ctx) ? h('button', { class: 'sec', onclick: async () => { close(); const m = await import('./racks.js'); m.showCabinet(p.cabinet); nav.ui?.open('racks'); } }, '🗄 Шкаф') : null,

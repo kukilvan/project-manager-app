@@ -22,7 +22,7 @@ import { comparePoints, nextLabel, combineLabels, sameLabelClash } from '../../d
 import { newId } from '../repo.js';
 import { typePicker } from './tohnitview.js';
 import { cablesPicker } from './cablespick.js';
-import { addWorkForPoints } from './doh.js';
+import { addWorksForPoints } from './doh.js';
 import { makeWorker, pointsFromDrawing } from './tohnitview.js';
 import { newVersion, reviewOf, reviewModal } from './planversion.js';
 import { sameGroups, mergeModal } from './pointmerge.js';
@@ -415,7 +415,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
         bar.style.display = selMode ? 'flex' : 'none';
         bar.replaceChildren(h('b', {}, `Выбрано: ${sel.size}`),
           h('button', { class: rectSel ? '' : 'sec', onclick: () => { rectSel = !rectSel; selBar(); } }, rectSel ? '▭ Рамкой (вкл.)' : '▭ Рамкой'),
-          h('button', { disabled: !sel.size, onclick: () => { addWorkForPoints([...sel]); } }, `➕ Работа на выбранные (${sel.size})`),
+          h('button', { disabled: !sel.size, onclick: () => { addWorksForPoints([...sel]); } }, `➕ Работа на выбранные (${sel.size})`),
           h('button', { disabled: !sel.size, onclick: () => historyEditForm([...sel], () => { selBar(); viewer.draw(); }) }, `✔ Работы: сделано / не сделано (${sel.size})`),
           h('button', { disabled: !sel.size, onclick: () => bulkEditForm([...sel], () => { selBar(); viewer.draw(); }) }, `✏️ Изменить (${sel.size})`),
           h('button', { disabled: !sel.size, onclick: () => renameForm([...sel], () => { selBar(); viewer.draw(); }) }, '🏷 Переименовать'),
