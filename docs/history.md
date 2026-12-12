@@ -2,6 +2,10 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-12 — Slicing 9 accepted (two tickets)
+
+- `.scratch/09-field-improvements-4/issues/`: 01 fixed tab ids of the management sheets (medium), 02 row links and marks drawn into the page in the management PDFs (complex, blocked by 01). Both follow spec 9; no new decision.
+
 ## 2026-12-12 — Spec 9 accepted (row links in the management PDFs)
 
 - `.scratch/09-field-improvements-4/spec.md`: two tickets — 01 fixed tab ids of the management sheets (`1000 + i`, temporary tab `999`, one batch, `STYLE_V` 9, ADR 0024), 02 row links and flattened marks in the management PDFs.

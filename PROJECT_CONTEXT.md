@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-«Тикеты 9» — stage 9, field improvements 4: slice the accepted spec `.scratch/09-field-improvements-4/spec.md` (§ 11) into two ticket files in `.scratch/09-field-improvements-4/issues/`: 01 fixed tab ids of the management sheets (medium), 02 row links and marks drawn into the page in the management PDFs (complex, blocked by 01). Model: Sonnet 5.5, effort high (`docs/models.md`, slicing).
+«Тикет 9.1» — stage 9, field improvements 4: fixed tab ids of the management sheets (`.scratch/09-field-improvements-4/issues/01-fixed-tab-ids.md`, medium). Then 9.2, row links in the management PDFs (complex, Opus 5.5 high), which goes live only after the owner checked 9.1. Model: Sonnet 5.5, effort high (`docs/models.md`, ticket medium).
 
 The NAS project's report 8 is taken in (`.scratch/05-nas-move/nas-report-8.md`): the first Drive rename is in its log, memo § 3.11 corrected as it asked; nothing more is owed to it — the next message to it may say the § 3.11 wording was taken. Its Telegram watcher of «Проверка копий» comes in its own stage 5 (🟡 for any red run and for no run in 8 days; the owner gives its token «Actions: read-only» on `polevoy-backups` there); when it reports the watcher built, add that 🟡 to memo § 3.4. Waiting with the owner, not with a session: the night steps of the review's phone check (2026-12-12; the owner comes back only if something is wrong), the first scheduled «Проверка копий» on Sunday 2026-12-13 04:17 UTC (memo § 4), the account steps (memo § 5; not written into the repo). The helper step of the phone check (spec 5 § 6.5) is run by the first session after a helper joins.
 
