@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-12 — Ticket 9.2 accepted (row links in the management drawings)
+
+- `src/domain/report.js`: `pointRows` on every sheet (point id → row, not in the hash), `nightlyOn` shared with the night job. New `src/domain/rowlinks.js`: `rowLinks` (links only while the main sheet is in the folder and refreshed every night), `withRowLinks`, `managerExtra` (`MANAGER_V` 1: every management copy is rebuilt once). `NUMBERED_V` stays 5: the owner's own files keep their fingerprints.
+- `src/tohnit/numbered.js`, option `flat`: our marks are baked into the page with their layers, the drawing's own annotations and links kept; links over the frame or circle, then over the tags; the blue Hebrew line in the legend. The result is now a copy, not a view into MuPDF's memory. Callers: `updateManagersFolder` (takes the sheets' fresh patches by hand, so the first press already links) and `updateProjectNumbered`.
+- Guide line in three languages, KI-27 (links of a downloaded copy go off after points are added), KI-4, CONTEXT.md **Row link**.
+- Tests 646. Checked: 14 clicks in Chrome and Edge (frame, circle, tag, rotated page) with «Back» each time; flattened pages equal today's pixel by pixel; «🔄 Обновить всё сейчас» driven in the test mode with Google's network calls stubbed (`?mem=1` taken off the address after the start, so the upload runs). Live on the NAS (build 2026-12-12 07:24, commit `fae2eac`); the owner checked it with real Google: «Работает».
+
 ## 2026-12-12 — Ticket 9.1 accepted (fixed tab ids of the management sheets)
 
 - `src/domain/report.js`: every sheet of `buildReport` has `sheetId` `1000 + i`, the rack sheet last, not in the hash; `STYLE_V` 9, so every management sheet rebuilds once. `src/app/managers.js`, `rebuildSheets`: one batch — temporary tab `999`, old tabs deleted, new ones added under their ids with the final titles, the temporary tab deleted, formatting; no random ids and no rename step. ADR 0024.
