@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-12 — Review 9 accepted, stage 9 closed (field improvements 4)
+
+- `.scratch/09-field-improvements-4/review.md`: commits `3463a23..e14694d` (tickets 9.1 and 9.2) against the spec and the coding standards, plus the code-review skill at effort high. 646 tests at the start, 648 at the end.
+- Run here: 24 random projects against a simulated Drive and Sheets, 5,280 row links followed, none wrong; the app's fingerprint holds at night; the owner's own «PDF с номерами» byte-identical to the code before the stage; 11 unusual PDFs flattened without a pixel of difference; «🔄 Обновить всё сейчас» and «📁 Разложить файлы на Диске по папкам» in the app with Google stubbed.
+- Fixed now: F1 the Hebrew legend was a view into MuPDF's memory and could die before it was opened, so some management drawings failed to build (`legendhe.js`); F2 «📁 Разложить файлы на Диске по папкам» moved the management sheets out of their shared folder (`organizeDrive`); F3 a move refused by Drive was recorded as done (`moveInto` answers `null`, `syncTable`, `syncRackTable`); F4 a sheet created before a failure was forgotten and the next press made a second one (`updateManagersFolder`); F5 no row links to a sheet still empty after such a failure. F2–F4 are older than the stage.
+
 ## 2026-12-12 — Ticket 9.2 accepted (row links in the management drawings)
 
 - `src/domain/report.js`: `pointRows` on every sheet (point id → row, not in the hash), `nightlyOn` shared with the night job. New `src/domain/rowlinks.js`: `rowLinks` (links only while the main sheet is in the folder and refreshed every night), `withRowLinks`, `managerExtra` (`MANAGER_V` 1: every management copy is rebuilt once). `NUMBERED_V` stays 5: the owner's own files keep their fingerprints.
