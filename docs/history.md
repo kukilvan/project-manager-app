@@ -2,6 +2,10 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-12 — Idea 011 accepted (several works at once from the plan)
+
+- `docs/ideas/011-several-works-from-plan.md`, from the owner's voice note: «Несколько работ» grouped by work type with an «all» box, opened also from the plan, the rack and the point card; the one-work form behind «Одна работа с подробностями». The owner chose one quick fix instead of a stage; it is the Next step.
+
 ## 2026-12-12 — Review 9 accepted, stage 9 closed (field improvements 4)
 
 - `.scratch/09-field-improvements-4/review.md`: commits `3463a23..e14694d` (tickets 9.1 and 9.2) against the spec and the coding standards, plus the code-review skill at effort high. 646 tests at the start, 648 at the end.
