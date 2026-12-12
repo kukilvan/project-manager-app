@@ -4,7 +4,9 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-No stage is planned: stages 1–9 are done. «дальше» asks the owner what is next: an idea («Идея: …», `/add-idea`, Opus 5.5, effort high; it opens a new stage with its description) or a quick fix («Правка: …»). The night to 2026-12-13 is the first night run on stage 9's code: the next session asks the owner whether the management sheet and drawings look right.
+«Правка: несколько работ с плана» — quick fix by `docs/ideas/011-several-works-from-plan.md` (its spec; branch `claude/fix-several-works`), Sonnet 5.5, effort high. «дальше» does it. When it is accepted, the idea's `Status:` becomes «done» and this paragraph goes.
+
+After it no stage is planned: stages 1–9 are done. «дальше» asks the owner what is next: an idea («Идея: …», `/add-idea`, Opus 5.5, effort high; it opens a new stage with its description) or a quick fix («Правка: …»). The night to 2026-12-13 is the first night run on stage 9's code: the next session asks the owner whether the management sheet and drawings look right.
 
 The NAS project's report 8 is taken in (`.scratch/05-nas-move/nas-report-8.md`): the first Drive rename is in its log, memo § 3.11 corrected as it asked; nothing more is owed to it — the next message to it may say the § 3.11 wording was taken. Its Telegram watcher of «Проверка копий» comes in its own stage 5 (🟡 for any red run and for no run in 8 days; the owner gives its token «Actions: read-only» on `polevoy-backups` there); when it reports the watcher built, add that 🟡 to memo § 3.4. Waiting with the owner, not with a session: the night steps of the review's phone check (2026-12-12; the owner comes back only if something is wrong), the first scheduled «Проверка копий» on Sunday 2026-12-13 04:17 UTC (memo § 4), the account steps (memo § 5; not written into the repo). The helper step of the phone check (spec 5 § 6.5) is run by the first session after a helper joins.
 

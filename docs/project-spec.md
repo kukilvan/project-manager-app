@@ -34,6 +34,8 @@ Done (versions as `release-*` branches, `docs/rollback.md`):
 - **1.2** (2026-10-24): UI in Russian, English and Hebrew (ADR 0008).
 - **After 1.2** (version stays `1.2.0`; the build is shown in «Журнал событий»): pull «Предыдущая» and select-all; points without cable need no meters; new icon (`*-v2.png`), no double-tap zoom; equal works summed in the daily report; fast start without waiting for the network; offline changes visible at once (ADR 0010); «🔄 Новая версия чертежа»; «🔀 Одинаковые точки в разном виде»; cables by point label; own set of works on points (`ownWorks`).
 
+Next, as a quick fix (no stage): several works at once from the plan, the rack and the point card, grouped by work type (idea 011, `docs/ideas/011-several-works-from-plan.md`).
+
 Later (no stage yet): growing the drawing caption catalog as new drawings come (quick fixes); photos on points — only if the owner brings a concrete scenario; project files (spreadsheets, PDFs) kept on the NAS and downloaded by helpers only through the app — an idea after the move (owner, 2026-11-24; the NAS project proposed PocketBase protected file fields).
 
 Never (owner's decisions): copy yesterday's day, favourite work sets, «report not filled» reminder; routes and lengths on the plan, racks on the plan; Firebase Blaze, Firebase Hosting, a native app and an Apple developer account; own LiDAR apartment scanning (OpenPlan3D Capture exists); the manual «cat7×1» field; password sign-in. Technically failed: reading MAC from a photo (Hikvision labels print MAC as small text only) — MAC is typed.
