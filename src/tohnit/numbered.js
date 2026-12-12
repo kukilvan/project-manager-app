@@ -1,7 +1,7 @@
 // Builds «PDF с номерами»: the drawing PDF marked like the plan in the app, with a legend page at the end (in Russian or in Hebrew through legendhe.js).
 // Captions on the drawing get a frame in the point's color (planColor of plan.js: brown — pulled, yellow → green by the works after the pull; thicker for a finished point; no pull circles here) and icons get a circle; a tag of its own (framed, white background) is placed where it does not cover icons, frames or other captions.
 // Several points on one mark share one tag («TV13-14» or stacked). Hidden items are painted over in white. The PDF marks are split into layers «Номера: <тип>»,
-// so a viewer can keep only the needed ones. Works on MuPDF objects passed in by the caller (worker.js and scripts/server-tables-lib.mjs); uses src/domain/points.js and plan.js.
+// so a viewer can keep only the needed ones. With `flat` (the management copies) the marks are drawn into the page and a mark and its tag open the point's row (`url`, src/domain/rowlinks.js). Works on MuPDF objects passed in by the caller (worker.js and scripts/server-tables-lib.mjs); uses src/domain/points.js and plan.js.
 import { combineLabels } from '../domain/points.js';
 import { PLAN_LEGEND, FULL_WIDTH } from '../domain/plan.js';
 import { legendPdfHe } from './legendhe.js';
@@ -31,8 +31,28 @@ export function layoutTags(tags, { circles = [], frames = [], fs = 6 } = {}) {
   return out;
 }
 
-/** mupdf is the module; data is the PDF; points are [{ label, typeId, pos, color?, full? }] (full — a finished point, thicker frame); hidden is [{pos}] → Uint8Array */
-export function numberedPdf(mupdf, data, points, { title = '', icons = {}, hidden = [], fs = 7, lang = 'ru', typeNames = {}, updated = '' } = {}) {
+// Draws our annotations into the page content; the drawing's own ones stay annotations. own — how many annotations each page had before ours.
+// An annotation over a link swallows the click in Edge and hangs a comment icon over the mark; drawn into the page it does neither.
+const OWN_KEY = 'PZOwnAnnots';
+function flattenMarks(doc, own) {
+  const objs = own.map((_, i) => doc.findPage(i));
+  objs.forEach((page, i) => {
+    const all = page.get('Annots'); if (all.isNull()) return;
+    const mine = doc.newArray(); const theirs = doc.newArray();
+    for (let k = 0; k < all.length; k++) (k < own[i] ? theirs : mine).push(all.get(k));
+    for (let k = 0; k < mine.length; k++) { const a = mine.get(k); const oc = a.get('OC'); const ap = a.get('AP', 'N'); if (!oc.isNull() && ap.isStream()) ap.put('OC', oc); } // the layer moves to what stays on the page
+    if (theirs.length) page.put(OWN_KEY, theirs);
+    page.put('Annots', mine);
+  });
+  doc.bake(true, false);
+  objs.forEach((page) => {
+    const theirs = page.get(OWN_KEY);
+    if (theirs.isNull()) page.delete('Annots'); else { page.put('Annots', theirs); page.delete(OWN_KEY); }
+  });
+}
+
+/** mupdf is the module; data is the PDF; points are [{ label, typeId, pos, color?, full?, url? }] (full — a finished point, thicker frame; url — opened by a click, only with flat); hidden is [{pos}] → Uint8Array */
+export function numberedPdf(mupdf, data, points, { title = '', icons = {}, hidden = [], fs = 7, lang = 'ru', typeNames = {}, updated = '', flat = false } = {}) {
   const doc = mupdf.Document.openDocument(data, 'application/pdf').asPDF();
   const types = [...new Set(points.map((p) => p.typeId))].sort((a, b) => a.localeCompare(b, 'ru'));
   const typeColor = (t) => rgb(TYPE_COLORS[types.indexOf(t) % TYPE_COLORS.length]);
@@ -53,6 +73,10 @@ export function numberedPdf(mupdf, data, points, { title = '', icons = {}, hidde
   const stampOf = (t) => { if (!icons[t]) return null; if (!imgs.has(t)) { try { imgs.set(t, new mupdf.Image(b64(icons[t].png))); } catch { imgs.set(t, null); } } return imgs.get(t); };
   const pages = new Map(); const pageOf = (pi) => { if (!pages.has(pi)) pages.set(pi, doc.loadPage(pi)); return pages.get(pi); };
   const n = doc.countPages();
+  const own = flat ? Array.from({ length: n }, (_, i) => { const a = doc.findPage(i).get('Annots'); return a.isNull() ? 0 : a.length; }) : [];
+  const markLinks = []; const tagLinks = []; // [page, rectangle, url, layer]
+  // a copy: the buffer is a view into MuPDF's memory and dies when that memory grows
+  const save = () => doc.saveToBuffer('compress').asUint8Array().slice();
 
   // hidden items are painted white
   for (const m of hidden) {
@@ -65,7 +89,7 @@ export function numberedPdf(mupdf, data, points, { title = '', icons = {}, hidde
   for (const p of points) { if (!p.pos || (p.pos.page || 0) >= n) continue; const k = keyOf(p); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); }
   const perPage = new Map();
   for (const g of groups.values()) {
-    const p = g[0]; const pi = p.pos.page || 0; const page = pageOf(pi); const c = colorOf(p); const q = p.pos; const lyr = `Номера: ${p.typeId}`; const wm = p.full ? FULL_WIDTH : 1;
+    const p = g[0]; const pi = p.pos.page || 0; const page = pageOf(pi); const c = colorOf(p); const q = p.pos; const lyr = `Номера: ${p.typeId}`; const url = g.find((x) => x.url)?.url; const wm = p.full ? FULL_WIDTH : 1;
     if (!perPage.has(pi)) perPage.set(pi, { tags: [], circles: [], frames: [] });
     const pp = perPage.get(pi); const lines = combineLabels(g.map((x) => x.label));
     const img = q.icon ? stampOf(p.typeId) : null;
@@ -73,12 +97,13 @@ export function numberedPdf(mupdf, data, points, { title = '', icons = {}, hidde
     if (isText(q)) {
       const r = [q.x - q.w / 2 - 1.2, q.y - q.h / 2 - 1.2, q.x + q.w / 2 + 1.2, q.y + q.h / 2 + 1.2];
       const a = page.createAnnotation('Square'); a.setRect(r); a.setColor(c); a.setBorderWidth(wm); a.setContents(`${lines.join(', ')} — ${p.typeId}`); a.update(); inLayer(a, lyr);
-      pp.frames.push(r);
-      if (g.length > 1 || (q.text && q.text !== p.label)) pp.tags.push({ x: q.x, y: q.y, r: Math.max(q.w, q.h) / 2 + 1.5, lines, c, lyr, wm });
+      pp.frames.push(r); if (url) markLinks.push([pi, r, url, lyr]);
+      if (g.length > 1 || (q.text && q.text !== p.label)) pp.tags.push({ x: q.x, y: q.y, r: Math.max(q.w, q.h) / 2 + 1.5, lines, c, lyr, wm, url });
     } else {
       const rr = Math.max(q.w || 8, q.h || 8) / 2 + 1.2;
       const a = page.createAnnotation('Circle'); a.setRect([q.x - rr, q.y - rr, q.x + rr, q.y + rr]); a.setColor(c); a.setBorderWidth(wm); a.setContents(`${lines.join(', ')} — ${p.typeId}`); a.update(); inLayer(a, lyr);
-      pp.circles.push([q.x, q.y, rr]); pp.tags.push({ x: q.x, y: q.y, r: rr, lines, c, lyr, wm });
+      pp.circles.push([q.x, q.y, rr]); pp.tags.push({ x: q.x, y: q.y, r: rr, lines, c, lyr, wm, url });
+      if (url) markLinks.push([pi, [q.x - rr, q.y - rr, q.x + rr, q.y + rr], url, lyr]);
     }
   }
   // tags go on top of everything
@@ -90,12 +115,22 @@ export function numberedPdf(mupdf, data, points, { title = '', icons = {}, hidde
       const sq = page.createAnnotation('Square'); sq.setRect(b); sq.setColor(t.c); sq.setInteriorColor([1, 1, 1]); sq.setBorderWidth(0.8 * t.wm); sq.update(); inLayer(sq, t.lyr);
       const ft = page.createAnnotation('FreeText'); ft.setRect([b[0] + 0.5, b[1] + 0.5, b[2] - 0.2, b[3] - 0.2]); ft.setContents(t.lines.join('\n'));
       ft.setDefaultAppearance('Helv', fs, [0, 0, 0]); ft.setBorderWidth(0); ft.update(); inLayer(ft, t.lyr);
+      if (t.url) tagLinks.push([pi, b, t.url, t.lyr]);
+    }
+  }
+  if (flat) {
+    pages.clear(); flattenMarks(doc, own);
+    // the tags' links come last: where a tag lies over a neighbor's mark the tag is on top, for the eye and for the click
+    for (const [pi, r, url, lyr] of [...markLinks, ...tagLinks]) {
+      const page = pageOf(pi); page.createLink(r, url);
+      const ref = layer(lyr); const all = page.getObject().get('Annots'); if (ref) all.get(all.length - 1).put('OC', ref);
     }
   }
   // the Hebrew legend: separate pages with the embedded font
   if (lang === 'he') {
     const L = [{ text: `מקרא: ${title}`, size: 16 }];
     if (updated) L.push({ text: `עודכן: ${updated}`, size: 10, color: [0.3, 0.3, 0.3] });
+    if (flat && points.some((p) => p.url)) L.push({ text: 'לחצו על נקודה כדי לראות את הנקודה בטבלה', size: 12, color: [0.04, 0.33, 0.7] });
     L.push({ text: 'צבע המסגרת = השחלה ועבודות אחריה', size: 10, color: [0.3, 0.3, 0.3] });
     LEGEND.forEach((x) => L.push({ text: x.he, size: 10, swatch: rgb(x.color) }));
     for (const t of types) {
@@ -107,7 +142,7 @@ export function numberedPdf(mupdf, data, points, { title = '', icons = {}, hidde
     }
     const leg = mupdf.Document.openDocument(legendPdfHe(mupdf, L), 'application/pdf').asPDF();
     for (let i = 0; i < leg.countPages(); i++) doc.graftPage(-1, leg, i);
-    return doc.saveToBuffer('compress').asUint8Array();
+    return save();
   }
   // the legend: progress colors and points by type
   const W = 842; const H = 595; const lines = [];
@@ -128,5 +163,5 @@ export function numberedPdf(mupdf, data, points, { title = '', icons = {}, hidde
     const a = lp.createAnnotation('FreeText'); a.setRect([30, y, W - 30, y + size * 1.4]); a.setContents(text); a.setDefaultAppearance('Helv', size, c); a.setBorderWidth(0); a.update();
     y += size * 1.6;
   }
-  return doc.saveToBuffer('compress').asUint8Array();
+  return save();
 }

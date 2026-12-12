@@ -131,6 +131,56 @@ test('тохнит: PDF с номерами — пометки у точек и 
   assert.equal(an.length, 4); assert.ok(an.some((a) => a.getType() === 'FreeText' && a.getContents() === 'TV13-14'));
 });
 
+// A drawing of two pages (the second rotated) whose fonts come from the parent node, with a note and a link of its own on the first page
+async function ownedPdf(mupdf) {
+  const body = 'BT /F1 20 Tf 60 150 Td (PAGE) Tj ET';
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 400 300] /Resources << /Font << /F1 6 0 R >> >> >>',
+    '<< /Type /Page /Parent 2 0 R /Contents 5 0 R >>', '<< /Type /Page /Parent 2 0 R /Rotate 90 /Contents 5 0 R >>', `<< /Length ${body.length} >>\nstream\n${body}\nendstream`, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  let out = '%PDF-1.4\n'; const off = []; objs.forEach((b, i) => { off.push(out.length); out += `${i + 1} 0 obj\n${b}\nendobj\n`; }); const x = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${off.map((v) => `${String(v).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`;
+  const doc = mupdf.Document.openDocument(Buffer.from(out, 'latin1'), 'application/pdf').asPDF(); const page = doc.loadPage(0);
+  const a = page.createAnnotation('Square'); a.setRect([300, 30, 340, 60]); a.setContents('own note'); a.update(); page.createLink([300, 70, 340, 90], 'https://own.example/');
+  return doc.saveToBuffer('').asUint8Array().slice();
+}
+const pixelsOf = (mupdf, page) => Buffer.from(page.toPixmap(mupdf.Matrix.identity, mupdf.ColorSpace.DeviceRGB).getPixels());
+const linksOf = (page) => page.getLinks().map((l) => [l.getURI(), l.getBounds().map((v) => Math.round(v * 10) / 10)]);
+
+test('тохнит: копия для руководства — пометки впечатаны в страницу, клик по рамке, кружку и подписи открывает строку', async () => {
+  const mupdf = await import('mupdf'); const { numberedPdf } = await import('../src/tohnit/numbered.js');
+  const data = await ownedPdf(mupdf); const pos = (page, x, y, w, h) => ({ page, x, y, w, h });
+  const points = [
+    { label: 'A1', typeId: 'T', pos: pos(0, 60, 50, 30, 8), url: 'https://s/a1' },       // a text frame, no tag
+    { label: 'C01', typeId: 'Камера', pos: pos(0, 150, 60, 10, 10), url: 'https://s/c1' }, // a circle with a tag
+    { label: 'TV13', typeId: 'TV', pos: pos(0, 200, 200, 10, 10) },                        // a shared mark: the first point has no row
+    { label: 'TV14', typeId: 'TV', pos: pos(0, 200, 200, 10, 10), url: 'https://s/tv14' },
+    { label: 'X9', typeId: 'T', pos: pos(0, 60, 250, 10, 10) },                            // no row, no link
+    { label: 'C02', typeId: 'Камера', pos: pos(1, 100, 100, 10, 10), url: 'https://s/c2' }, // the rotated page
+  ];
+  const opts = { lang: 'he', title: 'T', updated: 'X', hidden: [{ pos: pos(0, 320, 200, 20, 20) }] };
+  const open = (out) => mupdf.Document.openDocument(out, 'application/pdf').asPDF();
+  const plain = open(numberedPdf(mupdf, data, points, opts)); const flat = open(numberedPdf(mupdf, data, points, { ...opts, flat: true }));
+  // without flat: annotations and no links of ours, even when the points carry an address
+  assert.equal(plain.loadPage(0).getAnnotations().length, 12); assert.deepEqual(linksOf(plain.loadPage(0)), [['https://own.example/', [300, 70, 340, 90]]]);
+  // with flat: only the drawing's own note is left, the pages look the same
+  assert.deepEqual(flat.loadPage(0).getAnnotations().map((a) => a.getContents()), ['own note']); assert.equal(flat.loadPage(1).getAnnotations().length, 0);
+  for (const i of [0, 1]) assert.ok(pixelsOf(mupdf, plain.loadPage(i)).equals(pixelsOf(mupdf, flat.loadPage(i))), `page ${i} looks the same`);
+  // the marks first, the tags after them
+  const links = linksOf(flat.loadPage(0));
+  assert.deepEqual(links.slice(0, 4), [['https://own.example/', [300, 70, 340, 90]], ['https://s/a1', [43.8, 44.8, 76.2, 55.2]], ['https://s/c1', [143.8, 53.8, 156.2, 66.2]], ['https://s/tv14', [193.8, 193.8, 206.2, 206.2]]]);
+  assert.deepEqual(links.slice(4).map(([u]) => u), ['https://s/c1', 'https://s/tv14']);
+  const tag = plain.loadPage(0).getAnnotations().find((a) => a.getType() === 'FreeText' && a.getContents() === 'C01').getBounds(); const box = links[4][1];
+  assert.ok(box[0] <= tag[0] && box[1] <= tag[1] && box[2] >= tag[2] && box[3] >= tag[3], 'the link covers the tag');
+  const rot = linksOf(flat.loadPage(1)); assert.deepEqual(rot.map(([u]) => u), ['https://s/c2', 'https://s/c2']); assert.deepEqual(rot[0][1], [93.8, 93.8, 106.2, 106.2]);
+  // every link of ours is in the layer of its mark; with the layers off only the drawing is left
+  const annots = flat.loadPage(0).getObject().get('Annots'); const layerOf = (k) => annots.get(k).get('OC').get('Name').asString();
+  assert.equal(annots.length, 2 + 5); assert.deepEqual([2, 3, 4, 5, 6].map(layerOf), ['Номера: T', 'Номера: Камера', 'Номера: TV', 'Номера: Камера', 'Номера: TV']);
+  assert.ok(flat.countLayers() >= 4); for (let i = 0; i < flat.countLayers(); i++) flat.setLayerVisible(i, false);
+  assert.ok(pixelsOf(mupdf, flat.loadPage(0)).equals(pixelsOf(mupdf, open(data).loadPage(0))), 'the marks are gone with their layers');
+  // the Hebrew legend gets its line only when a point has a row
+  const legend = (pts, o) => pixelsOf(mupdf, open(numberedPdf(mupdf, data, pts, { ...opts, ...o })).loadPage(2)); const bare = points.map(({ url, ...p }) => { void url; return p; });
+  assert.ok(legend(bare, { flat: true }).equals(legend(points, {})), 'no links — the legend as before'); assert.ok(!legend(points, { flat: true }).equals(legend(points, {})));
+});
+
 test('тохнит: нумерация по областям — сначала одна кучка строками, потом следующая', async () => {
   const { regionOrder } = await import('../src/tohnit/icons.js');
   const it = (x, y) => ({ page: 0, x, y });
@@ -195,6 +245,29 @@ test('сервер: копия тохнита для руководства — 
   const r = await updateProjectNumbered(api, mupdf, project, data);
   assert.deepEqual(up, ['MGR']); assert.ok(r.mgrPatches.D1.hash);
   assert.equal(applyManagerPatches(project, r.mgrPatches).drawings.D1.name, 'קומה 0');
+});
+
+test('сервер: в копии для руководства точка ведёт в свою строку основной таблицы, в своём файле ссылок нет', async () => {
+  const mupdf = await import('mupdf'); const pdf = await ownedPdf(mupdf);
+  const { updateProjectNumbered, applyManagerPatches, applyDrawingPatches } = await import('../scripts/server-tables-lib.mjs');
+  const { defaultTables } = await import('../src/domain/index.js');
+  const d = { id: 'D1', name: 'a.pdf', fileId: 'SRC', numberedFileId: 'NUM' };
+  const project = { id: 'P', name: 'P', drawings: [d], managers: { drawings: { D1: { on: true, fileId: 'MGR', lang: 'he' } } }, tables: [{ ...defaultTables()[0], fileId: 'SHEET', inFolder: true, placedKind: 'managers' }] };
+  const point = (id, label, pos) => ({ id, label, typeId: 'Камера', projectId: 'P', ...(pos ? { pos } : {}) });
+  const data = { points: [point('p1', 'C05', { page: 0, x: 50, y: 50, w: 10, h: 10, sheet: 'a.pdf' })], types: [{ id: 'Камера', stages: ['Протяжка'] }] };
+  let up = {}; const api = { download: async () => pdf, upload: async (id, b) => { up[id] = mupdf.Document.openDocument(b.slice(), 'application/pdf').asPDF().loadPage(0); } };
+  const run = async () => { up = {}; const r = await updateProjectNumbered(api, mupdf, project, data); project.drawings = applyDrawingPatches(project, r.patches); project.managers = applyManagerPatches(project, r.mgrPatches); return Object.keys(up).sort(); };
+  const rowOf = (page) => linksOf(page).map(([u]) => u).filter((u) => u.includes('/SHEET/')).map((u) => Number(/range=(\d+):/.exec(u)[1]));
+  assert.deepEqual(await run(), ['MGR', 'NUM']);
+  const first = rowOf(up.MGR); assert.equal(first.length, 2); assert.equal(first[0], first[1]);  // the circle and its tag
+  assert.deepEqual(rowOf(up.NUM), []); assert.equal(up.NUM.getAnnotations().length, 4); assert.equal(up.MGR.getAnnotations().length, 1);
+  assert.deepEqual(await run(), [], 'nothing changed — nothing is uploaded');
+  // a point that is not on the drawing is added above: the row moves, only the management copy is rebuilt
+  data.points.push(point('p0', 'C01'));
+  assert.deepEqual(await run(), ['MGR']); assert.equal(rowOf(up.MGR)[0], first[0] + 1);
+  // the main sheet leaves the folder: rebuilt once without links
+  project.tables[0].inFolder = false;
+  assert.deepEqual(await run(), ['MGR']); assert.deepEqual(rowOf(up.MGR), []);
 });
 
 test('план: подпись без шкафа при одинаковом номере в двух шкафах — не привязывается сама, а идёт на распределение', async () => {

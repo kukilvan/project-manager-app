@@ -2,7 +2,7 @@
 // It makes no network calls itself: Drive and Sheets go through the `api` object and the project data through a job source (scripts/fs-source.mjs, scripts/pb-source.mjs),
 // so tests can check it. `shared` — the pool's shared lists read once per run (ADR 0016). Called by server-tables.mjs (runTables) and the job sources (the list patches);
 // uses src/domain, src/app/managers.js, src/app/racktablecore.js and src/tohnit/numbered.js.
-import { buildContext, tablesOf, numberedInput, numberedHash } from '../src/domain/index.js';
+import { buildContext, tablesOf, numberedInput, numberedHash, nightlyOn, rowLinks, withRowLinks, managerExtra } from '../src/domain/index.js';
 import { numberedPdf } from '../src/tohnit/numbered.js';
 import { syncTable } from '../src/app/managers.js';
 import { syncRackTable, rackAuto } from '../src/app/racktablecore.js';
@@ -18,7 +18,7 @@ export function nameByUid(p, uid) {
 }
 
 // Which tables to update at night: those with a file and the checkbox on (the main one is on by default)
-export const autoTables = (project) => tablesOf(project).filter((t) => t.fileId && (t.auto === undefined ? !!t.main : t.auto));
+export const autoTables = (project) => tablesOf(project).filter((t) => t.fileId && nightlyOn(t));
 
 // Updates the tables of one project. Returns { patches: {tableId: fields}, report: [lines] }
 export async function updateProjectTables(api, project, data, now = new Date(), shared = {}) {
@@ -64,14 +64,15 @@ export async function updateProjectNumbered(api, mupdf, project, data, now = new
   for (const d of (project.drawings || []).filter((x) => !x.deleted && x.fileId)) {
     if (d.numberedFileId) jobs.push({ d, fileId: d.numberedFileId, old: d.numberedHash, title: d.title || d.name, lang: 'ru', what: 'PDF с номерами', put: (pt) => { patches[d.id] = pt.ok ? { numberedHash: pt.hash, numberedAt: pt.at, numberedError: '' } : { numberedError: pt.error, numberedTried: pt.at }; } });
     const md = project.managers?.drawings?.[d.id];
-    if (md?.on && md.fileId) jobs.push({ d, fileId: md.fileId, old: md.hash, title: (md.name || '').trim() || (d.title || d.name).replace(/\.pdf$/i, ''), lang: md.lang || 'ru', what: 'для руководства', put: (pt) => { mgrPatches[d.id] = pt.ok ? { hash: pt.hash, at: pt.at, error: '' } : { error: pt.error }; } });
+    if (md?.on && md.fileId) jobs.push({ d, fileId: md.fileId, old: md.hash, title: (md.name || '').trim() || (d.title || d.name).replace(/\.pdf$/i, ''), lang: md.lang || 'ru', manager: true, what: 'для руководства', put: (pt) => { mgrPatches[d.id] = pt.ok ? { hash: pt.hash, at: pt.at, error: '' } : { error: pt.error }; } });
   }
+  const links = jobs.some((j) => j.manager) ? rowLinks(project, ctx) : null; // the management copies open the rows of the main sheet
   for (const j of jobs) {
     try {
-      const input = numberedInput(ctx.points.values(), ctx, j.d);
-      const hash = numberedHash(input, { ...j.d, title: j.title }, icons, j.lang);  // the same as in the app
+      const points = numberedInput(ctx.points.values(), ctx, j.d); const input = j.manager ? withRowLinks(points, links) : points;
+      const hash = numberedHash(input, { ...j.d, title: j.title }, icons, j.manager ? managerExtra(input, j.lang) : j.lang);  // the same as in the app
       if (hash === j.old) { report.push(`${j.title} (${j.what}): без изменений`); continue; }
-      const out = numberedPdf(mupdf, await src(j.d.fileId), input, { title: j.title, icons, hidden: j.d.hidden || [], lang: j.lang, typeNames, updated });
+      const out = numberedPdf(mupdf, await src(j.d.fileId), input, { title: j.title, icons, hidden: j.d.hidden || [], lang: j.lang, typeNames, updated, flat: !!j.manager });
       await api.upload(j.fileId, out);
       j.put({ ok: true, hash, at: now.toISOString() });
       report.push(`${j.title} (${j.what}): обновлён (точек ${input.length})`);

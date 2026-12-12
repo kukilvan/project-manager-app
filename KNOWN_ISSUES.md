@@ -39,6 +39,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-24 | after a restore of the JSON export onto a new server the users get new ids, so writes still waiting on the phones stay unsent | `writeRestore` in `scripts/pb-restore.mjs`, the queue's `uid` in `src/app/pb/sender.js` | open | — (owner: the NAS-lost case is not considered) |
 | KI-25 | a new work, problem or type in the shared pool without an English name stops the deploy after the Monday pool bot: the NAS gets no builds | `src/data/starter-pool.json`, `tests/catalog-en.test.js` | open | — (review 5: kept, the deploy test guards the English names) |
 | KI-26 | the history test of the NAS backend failed once in CI: a save and a rollback in the same millisecond have equal `at`, so «newest first» is not decided | `tests/pbbackend.test.js` (edge case 21), `mergeHistory` in `src/app/pb/backend.js` | open | — |
+| KI-27 | the row links of a management PDF someone downloaded earlier are a few rows off after points are added, removed or renamed | management drawings, `src/domain/rowlinks.js` | open | — |
 
 ## Entries
 
@@ -87,7 +88,7 @@ Entry format:
 - Where: the points sheet of a management file; sections come from `sectionRows` in `src/domain/report.js`.
 - What's wrong: when someone with edit access sorts the sheet (Data → Sort range), the section heading rows and the empty rows between sections move with the points and end up scattered, until the next rebuild.
 - How to reproduce: open the management sheet with edit rights, select the points, sort by any column → section rows are mixed into the points.
-- Likelihood / impact: rare (the sheet is for reading; a viewer's sort or filter is temporary and only theirs, so other people do not see it); cosmetic and temporary. Workaround: change anything in the app or wait for a data change, the next refresh writes the sheet again from scratch. Not fixed because rebuilding on every press of «Обновить» would cost a full rewrite even when nothing changed (ADR 0009).
+- Likelihood / impact: rare (the sheet is for reading; a viewer's sort or filter is temporary and only theirs, so other people do not see it); cosmetic and temporary. In the same window the row links of the management drawings open other rows (stage 9). Workaround: change anything in the app or wait for a data change, the next refresh writes the sheet again from scratch. Not fixed because rebuilding on every press of «Обновить» would cost a full rewrite even when nothing changed (ADR 0009).
 - Status: open
 - Found: 2026-11-16, spec 3 (§9).
 
@@ -289,3 +290,12 @@ Entry format:
 - Likelihood / impact: rare; a red deploy that a re-run clears. In the app a rollback is never in the same millisecond as the save it undoes, so users are not affected. Fix to choose: the test gives the two entries different times (a fake clock), or `mergeHistory` breaks a tie by the entry's order of creation.
 - Status: open
 - Found: 2026-12-09, ticket 5.4 (the deploy of the previous commit failed).
+
+## KI-27. Links of a downloaded management PDF are off after points are added
+
+- Where: the drawings of the folder «Для руководства»; the links are written by `src/tohnit/numbered.js` from `src/domain/rowlinks.js`.
+- What's wrong: a link names a row number of the main sheet. A copy saved on a computer keeps the rows (and the colors) of its download day; when points are added, removed, renamed or change type, the links of the points below open a row nearby.
+- How to reproduce: download a management drawing, add a point that sorts above, press «🔄 Обновить всё сейчас», click a lower point in the old file → the row above its own opens.
+- Likelihood / impact: likely for a manager who keeps a file for weeks; nothing is lost, the right row is a few lines away. Recording progress does not move rows (unless the profile filters by status). Workaround: take a fresh copy from the folder (the guide says so). Not fixed: a PDF outside Drive cannot be updated, and a named range per point would fill the managers' name list (ADR 0024).
+- Status: open
+- Found: 2026-12-12, spec 9 (§ 6).

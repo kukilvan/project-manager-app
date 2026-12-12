@@ -12,6 +12,7 @@ export * from './generator.js';
 export * from './month.js';
 export * from './managers.js';
 export * from './report.js';
+export * from './rowlinks.js';
 export * from './sync.js';
 export * from './deviceid.js';
 export * from './remaining.js';

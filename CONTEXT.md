@@ -106,7 +106,9 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **Rack sheet** (UI: «Итоги по шкафам», Hebrew «התקדמות לפי ארון») — the per-rack progress sheet in the same file.
 
-**Management folder** (code: `project.managers`, `src/app/views/managersfolder.js`; UI: «📁 Папка для руководства») — a view-only Google Drive folder shared by link: the management sheets marked «В папке», the rack and labels table and the **management drawings** — copies of «PDF с номерами» with their own names and a Hebrew legend (`project.managers.drawings`). From stage 9 a point of a management drawing links to its row of the main management sheet (**row link**, idea 010).
+**Management folder** (code: `project.managers`, `src/app/views/managersfolder.js`; UI: «📁 Папка для руководства») — a view-only Google Drive folder shared by link: the management sheets marked «В папке», the rack and labels table and the **management drawings** — copies of «PDF с номерами» with their own names and a Hebrew legend (`project.managers.drawings`). In a management drawing the marks are drawn into the page, not annotations as in the owner's own «PDF с номерами».
+
+**Row link** (code: `src/domain/rowlinks.js`) — a click on a point's frame, circle or tag in a management drawing opens the point's row in the main management sheet: the main sheet only, by point id, and only while that sheet is in the management folder and refreshed every night.
 
 **Update stamp** (code: `stamp`) — «עודכן: …» in E2, the time of the last refresh, written even when the data is unchanged.
 

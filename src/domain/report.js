@@ -1,6 +1,6 @@
 // Management sheets: profiles (what to show) and building the sheets (colour legend, update stamp, point rows, the last rack sheet «Итоги по шкафам») with values only, no formulas.
 // Profile: { id, name, main, lang: 'he'|'ru', cabinets: [], types: [], statuses: [], columns: [id…], layout: 'one'|'perCabinet', summary, sections, rackSheet, typeOrder: [type id…] }
-// Every sheet of a report has a fixed tab id, `SHEET_ID0` + its place: saved links point at it (ADR 0024).
+// Every sheet of a report has a fixed tab id, `SHEET_ID0` + its place: saved links point at it (ADR 0024). `pointRows` tells the row of every point (rowlinks.js).
 // An empty list of racks/types/statuses = «all». `sections` (absent = on) puts a heading row «<type> — <count>» before the points of each type, in `typeOrderOf` order.
 // `rackSheet` (absent = on) adds the last sheet with the progress of every rack: per stage the done count and the percent (rounded down) of the points whose type has the stage.
 // The «Проблема» column lists the open problems of a point (one per line, oldest first) and colors its row `PROBLEM_COLOR`; the legend has a cell for it.
@@ -89,6 +89,8 @@ export const defaultTables = () => [
 const fixColumns = (t) => ({ ...t, columns: [...new Set((t.columns || []).map((c) => (c === 'metrage' ? 'length' : c)))] });
 export const tablesOf = (project) => (project?.tables?.length ? project.tables.map(fixColumns) : defaultTables());
 export const mainTable = (project) => { const t = tablesOf(project); return t.find((x) => x.main) || t[0]; };
+// Refreshed by the night job: by its tick, the main profile without one too
+export const nightlyOn = (table) => (table.auto === undefined ? !!table.main : !!table.auto);
 // A new list of profiles with the changes to one of them (patch); there is always exactly one main profile
 export function withTable(project, id, patch) {
   const list = tablesOf(project).map((t) => (t.id === id ? { ...t, ...patch } : t));
@@ -271,8 +273,8 @@ function sheetOf(title, items, project, ctx, table, cols, nameOf, now) {
   const headerRow = rows.length;
   rows.push(cols.map((c) => c[lang]));
   const first = rows.length;
-  const sectionRows = []; const pointRuns = []; const rowColors = [];
-  const pushPoint = ({ point, info }) => { rows.push(cols.map((c) => cellOf(c, point, info, ctx, project, lang, nameOf))); rowColors.push(openProblemsOf(point, ctx).length ? PROBLEM_COLOR : (ROW_COLOR[statusKeyOf(info)] || '')); };
+  const sectionRows = []; const pointRuns = []; const rowColors = []; const pointRows = [];
+  const pushPoint = ({ point, info }) => { rows.push(cols.map((c) => cellOf(c, point, info, ctx, project, lang, nameOf))); pointRows.push([point.id, rows.length]); rowColors.push(openProblemsOf(point, ctx).length ? PROBLEM_COLOR : (ROW_COLOR[statusKeyOf(info)] || '')); };
   if (table.sections !== false) {
     // a section row (the name and the count in column A), its points, two empty rows before the next section; section and empty rows get no color
     groupsByType(items, table, ctx, lang).forEach((g, i) => {
@@ -289,7 +291,7 @@ function sheetOf(title, items, project, ctx, table, cols, nameOf, now) {
     cols: cols.map((c) => ({ id: c.id, kind: c.kind || 'text', width: c.w })), rules: rulesFor(cols, lang), count: items.length,
     stamp: { row: 1, col: 4, text: stampText(now, lang) }, frozenRows: headerRow + 1, frozenCols: 0,
     legendRow, legend: LEGEND.map((l) => ({ color: l.color, textColor: l.textColor })), sectionRows,
-    pointRuns, rowColors };
+    pointRuns, rowColors, pointRows }; // pointRows: [point id, row as Google numbers it, from 1]; not in the hash
 }
 
 // The four stages of the rack sheet (the same as the totals row; shilut is not in it): done = the point has finished it
@@ -338,7 +340,7 @@ function rackSheetOf(title, items, project, ctx, table, now) {
   tallies.forEach((tl) => rows.push(rowOf(tl)));
   const widths = [110, 95, ...RACK_STAGES.flatMap(() => [70, 60]), 110, 85];
   return { kind: 'racks', title, rtl: lang === 'he', rows, headerRow: 3, headerRows: [3, 5], rackRows: [first, rows.length - 1], totalRow: rows.length - 1, stageCols: [2, 4, 6, 8],
-    cols: widths.map((w, i) => ({ id: `rack${i}`, kind: i === 0 ? 'text' : 'num', width: w })), rules: [], summaryRows: [], rowColors: [], count: items.length,
+    cols: widths.map((w, i) => ({ id: `rack${i}`, kind: i === 0 ? 'text' : 'num', width: w })), rules: [], summaryRows: [], rowColors: [], pointRows: [], count: items.length,
     stamp: { row: 1, col: 4, text: stampText(now, lang) }, frozenRows: 5, frozenCols: 1 };
 }
 

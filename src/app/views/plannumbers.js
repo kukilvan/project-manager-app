@@ -4,19 +4,20 @@ import { makeWorker } from './tohnitview.js';
 import { toast } from '../ui.js';
 import { state, currentProject, getRepo } from '../store.js';
 import { drawingTitle, putNumbered, shareWithServer, updateDrawing } from '../drawings.js';
-import { numberedInput, numberedHash } from '../../domain/index.js';
+import { numberedInput, numberedHash, withRowLinks, managerExtra } from '../../domain/index.js';
 
 export const numberedName = (d) => `${drawingTitle(d).replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]/g, '_')}_с_номерами.pdf`;
-export async function build(drawing, buf, { title = drawingTitle(drawing), lang = 'ru', quiet = false } = {}) {
-  const input = numberedInput(state.ctx.points.values(), state.ctx, drawing);
+// manager — a copy of the management folder: the marks drawn into the page, every point opening its row by `links` (rowLinks)
+export async function build(drawing, buf, { title = drawingTitle(drawing), lang = 'ru', quiet = false, manager = false, links = null } = {}) {
+  const points = numberedInput(state.ctx.points.values(), state.ctx, drawing); const input = manager ? withRowLinks(points, links) : points;
   if (!input.length) { if (!quiet) toast('На этом чертеже нет точек'); return null; }
   const icons = currentProject()?.typeIcons || {};
   const typeNames = Object.fromEntries([...state.ctx.types.values()].map((t) => [t.id, t.nameHe || t.id]));
   const updated = new Date().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'short', timeStyle: 'short' });
   const wk = makeWorker();
   try {
-    const out = await wk.call('numbered', { data: buf.slice(0), title, points: input, icons, hidden: drawing.hidden || [], lang, typeNames, updated });
-    return { out, hash: numberedHash(input, { ...drawing, title }, icons, lang) };
+    const out = await wk.call('numbered', { data: buf.slice(0), title, points: input, icons, hidden: drawing.hidden || [], lang, typeNames, updated, flat: manager });
+    return { out, hash: numberedHash(input, { ...drawing, title }, icons, manager ? managerExtra(input, lang) : lang) };
   } finally { wk.stop(); }
 }
 

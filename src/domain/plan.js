@@ -171,12 +171,12 @@ export const onDrawing = (p, d) => !!p.pos && !p.deleted && (p.pos.sheet === d.n
 // One mark on the sheet: the same rounding as posKey of src/app/drawings.js and the groups of numbered.js
 const markKey = (pos) => `${pos.page || 0}|${Math.round(pos.x)}|${Math.round(pos.y)}`;
 
-/** The drawing's points for the PDF: [{ label, typeId, pos, color, full }] — the color of the point's mark (shared marks follow markColor) */
+/** The drawing's points for the PDF: [{ id, label, typeId, pos, color, full }] — the color of the point's mark (shared marks follow markColor) */
 export function numberedInput(points, ctx, d) {
   const list = [...points].filter((p) => onDrawing(p, d));
   const groups = new Map(); list.forEach((p) => { const k = markKey(p.pos); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); });
   const colors = new Map([...groups].map(([k, g]) => [k, markColor(g, ctx)]));
-  return list.map((p) => { const c = colors.get(markKey(p.pos)); return { label: p.label, typeId: p.typeId, pos: p.pos, color: c.color, full: c.full }; })
+  return list.map((p) => { const c = colors.get(markKey(p.pos)); return { id: p.id, label: p.label, typeId: p.typeId, pos: p.pos, color: c.color, full: c.full }; })
     .sort((a, b) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
 }
 // The look of «PDF с номерами» (colors, legend): a new value changes every fingerprint, so the nightly job re-renders each file once

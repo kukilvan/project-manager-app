@@ -1,9 +1,9 @@
 // Management folder «Для руководства»: a view-only shared Google Drive folder of a project with its management sheets and numbered drawings.
-// Anyone with the link can view it. The drawings are separate copies with their own names and a Hebrew legend. Updated by the «🔄 Обновить всё сейчас» button and by the server every night (when something changed).
+// Anyone with the link can view it. The drawings are separate copies with their own names and a Hebrew legend, where a click on a point opens its row of the main sheet. Updated by the «🔄 Обновить всё сейчас» button and by the server every night (when something changed).
 // Talks to Google Drive through google.js and drawings.js, builds the sheets with managers.js and racktablecore.js, and keeps its state in project.managers (repo.saveProject).
 import { h, toast } from '../ui.js';
 import { state, getRepo, currentProject } from '../store.js';
-import { tablesOf, withTable } from '../../domain/index.js';
+import { tablesOf, withTable, rowLinks } from '../../domain/index.js';
 import { getToken, realApi, clearToken, storedTokenValid } from '../google.js';
 import { syncTable } from '../managers.js';
 import { syncRackTable, rackAuto, RACK_TITLE } from '../racktablecore.js';
@@ -50,13 +50,13 @@ export async function updateManagersFolder(retried = false) {
     m.folderId = folder; m.link = `https://drive.google.com/drive/folders/${folder}`;
     getRepo().saveProject(p.id, { managers: m });
     // sheets
-    let nt = 0;
+    let nt = 0; const synced = {};
     for (const t of tablesOf(p)) {
       if (!t.inFolder && !t.fileId) continue;
       if (!t.inFolder && (t.placedKind ?? '') !== 'managers') continue;
       try {
         const res = await syncTable(api, p, state.ctx, t, { uid: getRepo().user.uid, nameOf: (u) => memberNameByUid(p, u), shareWith: p.serverEmail || '' });
-        getRepo().saveProject(p.id, { tables: withTable(currentProject(), t.id, { ...res.patch, serverError: '' }) }); if (t.inFolder) nt++;
+        synced[t.id] = res.patch; getRepo().saveProject(p.id, { tables: withTable(currentProject(), t.id, { ...res.patch, serverError: '' }) }); if (t.inFolder) nt++;
       } catch (e) { toast(`Таблица «${t.name}»: ${e.message}`); }
     }
     // rack and shilut sheet (plan + shilut)
@@ -69,13 +69,14 @@ export async function updateManagersFolder(retried = false) {
         getRepo().saveProject(p.id, { rackTable: { ...rt, ...r.patch, serverError: '' } }); nr = 1;
       } catch (e) { if (e.patch) getRepo().saveProject(p.id, { rackTable: { ...currentProject().rackTable, ...e.patch } }); toast(`«${RACK_TITLE}»: ${e.message}`); }
     }
-    // drawings
+    // drawings; the sheets just made or moved above are put in by hand: the saved project may reach `state` a moment later
+    const cur = currentProject(); const links = rowLinks({ ...cur, tables: tablesOf(cur).map((t) => ({ ...t, ...synced[t.id] })) }, state.ctx);
     let nd = 0; const ds = { ...(m.drawings || {}) };
     for (const d of drawingsOf(p)) {
       const md = ds[d.id]; if (!md?.on) continue;
       try {
         const name = managerName(d, md); const buf = await loadDrawing(d);
-        const r = await build(d, buf, { title: name, lang: HE_LEGEND ? 'he' : 'ru', quiet: true }); if (!r) continue;
+        const r = await build(d, buf, { title: name, lang: HE_LEGEND ? 'he' : 'ru', quiet: true, manager: true, links }); if (!r) continue;
         const id = await putNumbered(`${name}.pdf`, r.out, p, md.fileId || '', 'managers');
         const patch = { fileId: id, hash: r.hash, at: new Date().toISOString(), error: '', lang: HE_LEGEND ? 'he' : 'ru' };
         if (p.serverEmail && md.server !== p.serverEmail) { try { await shareWithServer(id, p.serverEmail, 'writer'); await shareWithServer(d.fileId, p.serverEmail, 'reader'); patch.server = p.serverEmail; } catch (e) { console.warn('share', e); } }
