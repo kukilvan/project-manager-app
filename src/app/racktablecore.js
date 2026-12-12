@@ -23,7 +23,7 @@ export async function syncRackTable(api, project, ctx, { force = false, uid = ''
   if (!file) { file = await api.create(RACK_TITLE); if (uid) patch.by = uid; }
   patch.fileId = file.id; patch.link = `https://docs.google.com/spreadsheets/d/${file.id}/edit`;
   // the file goes into the «Для руководства» folder (once)
-  if (api.placeIn && (rt.placedKind !== 'managers' || patch.by)) { try { await api.placeIn(file.id, project, 'managers'); patch.placedKind = 'managers'; } catch (e) { console.warn('placeIn', e); } }
+  if (api.placeIn && (rt.placedKind !== 'managers' || patch.by)) { try { if ((await api.placeIn(file.id, project, 'managers')) !== null) patch.placedKind = 'managers'; } catch (e) { console.warn('placeIn', e); } }
   // share the file with the server (night auto-update)
   if (shareWith && api.share && rt.sharedWith !== shareWith) { try { await api.share(file.id, shareWith); patch.sharedWith = shareWith; } catch (e) { console.warn('share', e); } }
   const hash = hashOf([RACK_V, res.sheets.map((s) => [s.title, s.rtl, s.rows, s.fills, s.widths])]);

@@ -32,14 +32,14 @@ export async function projectFolder(req, project, kind = '') {
   cache.set(key, p); p.catch(() => cache.delete(key));
   return p;
 }
-// Move a file into a folder (nothing if it is already there); Drive will not move someone else's file (created by another member) — then false
+// Move a file into a folder: true — moved, false — it is already there, null — Drive did not move it (no network, or the file was created by another member)
 export async function moveInto(req, fileId, parent) {
   try {
     const f = await req('GET', `${D}/${fileId}?fields=parents,ownedByMe`);
     if ((f.parents || []).includes(parent)) return false;
     await req('PATCH', `${D}/${fileId}?addParents=${parent}&removeParents=${(f.parents || []).join(',')}&fields=id`, {});
     return true;
-  } catch { return false; }
+  } catch { return null; }
 }
 // Find files by name in the old folder (backups from before project folders existed)
 export async function filesIn(req, folderName, nameStart) {

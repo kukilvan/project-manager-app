@@ -181,6 +181,14 @@ test('тохнит: копия для руководства — пометки 
   assert.ok(legend(bare, { flat: true }).equals(legend(points, {})), 'no links — the legend as before'); assert.ok(!legend(points, { flat: true }).equals(legend(points, {})));
 });
 
+test('тохнит: страницы ивритской легенды — своя копия байтов, а не вид в память MuPDF', async () => {
+  const mupdf = await import('mupdf'); const { legendPdfHe } = await import('../src/tohnit/legendhe.js');
+  const out = legendPdfHe(mupdf, [{ text: 'מקרא: T', size: 16 }]);
+  // a view dies when the memory grows while numberedPdf opens these pages: «Cannot perform Construct on a detached ArrayBuffer»
+  assert.equal(out.byteLength, out.buffer.byteLength);
+  assert.equal(mupdf.Document.openDocument(out, 'application/pdf').countPages(), 1);
+});
+
 test('тохнит: нумерация по областям — сначала одна кучка строками, потом следующая', async () => {
   const { regionOrder } = await import('../src/tohnit/icons.js');
   const it = (x, y) => ({ page: 0, x, y });

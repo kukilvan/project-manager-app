@@ -33,6 +33,17 @@ test('папки Диска: Менеджер проектов / проект / 
   files.set('X', { id: 'X', parents: ['OLD'] });
   assert.equal(await moveInto(req, 'X', dr), true); assert.deepEqual(files.get('X').parents, [dr]);
   assert.equal(await moveInto(req, 'X', dr), false);
+  assert.equal(await moveInto(async () => { throw new Error('403'); }, 'X', dr), null); // refused or no network: not the same as «already there»
+});
+
+test('таблица: место в папке руководства записывается, только если Диск переложил файл', async () => {
+  const { syncTable } = await import('../src/app/managers.js'); const { buildContext, defaultTables } = await import('../src/domain/index.js');
+  const project = { id: 'P', name: 'P' }; const ctx = buildContext({ projects: [project] }); const table = { ...defaultTables()[0], inFolder: true };
+  let moved = null; const kinds = [];
+  const api = { fileInfo: async (id) => ({ id, name: 'x' }), create: async (name) => ({ id: 'F', name }), rename: async () => {}, sheetsOf: async () => [], batch: async () => {}, write: async () => {}, placeIn: async (id, p, kind) => { kinds.push(kind); return moved; } };
+  const r1 = await syncTable(api, project, ctx, table, { uid: 'u' }); assert.equal(r1.patch.fileId, 'F'); assert.ok(!('placedKind' in r1.patch) && !('placed' in r1.patch));
+  for (moved of [true, false]) { const r = await syncTable(api, project, ctx, { ...table, ...r1.patch }, { uid: 'u' }); assert.equal(r.patch.placedKind, 'managers'); assert.equal(r.patch.placed, true); } // tried again
+  assert.deepEqual(kinds, ['managers', 'managers', 'managers']);
 });
 
 test('параллельные запросы папок проектов не плодят второй корень «Менеджер проектов»', async () => {

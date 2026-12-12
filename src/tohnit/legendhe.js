@@ -44,5 +44,5 @@ export function legendPdfHe(mupdf, lines, { W = 842, H = 595 } = {}) {
     y += ln.size * 1.7;
   }
   if (dev) w.endPage(); w.close();
-  return buf.asUint8Array();
+  return buf.asUint8Array().slice(); // a copy: the view dies when MuPDF's memory grows, for example while the caller opens these pages
 }

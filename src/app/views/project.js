@@ -71,7 +71,7 @@ export async function organizeDrive(retried = false) {
         try { await pushDrawing(d, buf, p); uploaded++; } catch (e) { console.warn('push', e); missing.push(d.title || d.name); }
       }
       for (const d of (p.drawings || []).filter((x) => x.fileId && !x.deleted)) if (await api.placeIn(d.fileId, p, 'drawings')) moved++;
-      for (const t of (p.tables || []).filter((x) => x.fileId)) if (await api.placeIn(t.fileId, p)) moved++;
+      for (const t of (p.tables || []).filter((x) => x.fileId)) if (await api.placeIn(t.fileId, p, t.inFolder ? 'managers' : '')) moved++; // the sheets for management stay in their shared folder
       const prefix = backupName(p, new Date()).replace(/ \d{4}-\d{2}-\d{2}\.json$/, ' ');
       const olds = (await filesIn(api.req, BACKUP_FOLDER, prefix)).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f.name.slice(prefix.length)));
       for (const f of olds) if (await api.placeIn(f.id, p, 'backups')) moved++;

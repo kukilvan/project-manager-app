@@ -57,7 +57,12 @@ export async function updateManagersFolder(retried = false) {
       try {
         const res = await syncTable(api, p, state.ctx, t, { uid: getRepo().user.uid, nameOf: (u) => memberNameByUid(p, u), shareWith: p.serverEmail || '' });
         synced[t.id] = res.patch; getRepo().saveProject(p.id, { tables: withTable(currentProject(), t.id, { ...res.patch, serverError: '' }) }); if (t.inFolder) nt++;
-      } catch (e) { toast(`Таблица «${t.name}»: ${e.message}`); }
+      } catch (e) {
+        // a file made before the failure is remembered, so the next press does not make another; it is still empty, so no links to it in this run
+        if (e.patch && Object.keys(e.patch).length) getRepo().saveProject(p.id, { tables: withTable(currentProject(), t.id, e.patch) });
+        if (e.patch?.fileId) synced[t.id] = { fileId: '' };
+        toast(`Таблица «${t.name}»: ${e.message}`);
+      }
     }
     // rack and shilut sheet (plan + shilut)
     let nr = 0;

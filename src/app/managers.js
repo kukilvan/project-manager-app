@@ -167,10 +167,10 @@ export async function syncTable(api, project, ctx, table, { force = false, uid =
   }
   if (!file) { file = await api.create(rep.title); fileId = file.id; oldHash = ''; if (uid) patch.by = uid; }
   if (uid && !table.by && !patch.by) patch.by = uid;
-  // the sheet goes into a Drive folder (once; the server does not move files)
+  // the sheet goes into a Drive folder (once, a failed move is tried again at the next refresh; the server does not move files)
   // into «Для руководства» if marked (a shared link for management), otherwise into the project folder
   const kind = table.inFolder ? 'managers' : '';
-  if (api.placeIn && ((table.placedKind ?? '') !== kind || !table.placed || patch.by)) { try { await api.placeIn(fileId, project, kind); patch.placed = true; patch.placedKind = kind; } catch (e) { console.warn('placeIn', e); } }
+  if (api.placeIn && ((table.placedKind ?? '') !== kind || !table.placed || patch.by)) { try { if ((await api.placeIn(fileId, project, kind)) !== null) { patch.placed = true; patch.placedKind = kind; } } catch (e) { console.warn('placeIn', e); } }
   const link = `https://docs.google.com/spreadsheets/d/${fileId}/edit`;
   if (fileId !== table.fileId) patch.fileId = fileId;
   if (link !== table.link) patch.link = link;
