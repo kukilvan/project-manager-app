@@ -1,5 +1,6 @@
 // Management sheets: profiles (what to show) and building the sheets (colour legend, update stamp, point rows, the last rack sheet «Итоги по шкафам») with values only, no formulas.
 // Profile: { id, name, main, lang: 'he'|'ru', cabinets: [], types: [], statuses: [], columns: [id…], layout: 'one'|'perCabinet', summary, sections, rackSheet, typeOrder: [type id…] }
+// Every sheet of a report has a fixed tab id, `SHEET_ID0` + its place: saved links point at it (ADR 0024).
 // An empty list of racks/types/statuses = «all». `sections` (absent = on) puts a heading row «<type> — <count>» before the points of each type, in `typeOrderOf` order.
 // `rackSheet` (absent = on) adds the last sheet with the progress of every rack: per stage the done count and the percent (rounded down) of the points whose type has the stage.
 // The «Проблема» column lists the open problems of a point (one per line, oldest first) and colors its row `PROBLEM_COLOR`; the legend has a cell for it.
@@ -116,7 +117,9 @@ const stagesOf = (type) => (type ? [...(type.stages || [])] : null);
 
 
 // layout version: when it changes the tables are rebuilt even if the data is the same
-const STYLE_V = 8;
+const STYLE_V = 9;
+// tab id of a report's first sheet, the next ones follow by one; never change: links saved outside the file point at these ids (ADR 0024)
+const SHEET_ID0 = 1000;
 const COLORS = { green: '#C6E5C9', grey: '#EFEFEF', orange: '#FFE0B2', red: '#F4B6B6', yellow: '#FFF2B3' };
 // Row color of a point with an open problem: darker than the fault red, over any status color
 export const PROBLEM_COLOR = '#E57373';
@@ -359,6 +362,7 @@ export function buildReport(project, ctx, table, { nameOf, now = new Date() } = 
     });
   } else sheets = [sheetOf(lang === 'he' ? 'סטטוס' : 'Статус', items, project, ctx, table, cols, nameOf, now)];
   if (withRacks) sheets.push(rackSheetOf(rackSheetName(lang), items, project, ctx, table, now)); // the last sheet; being in `sheets` it is in the hash
+  sheets.forEach((sh, i) => { sh.sheetId = SHEET_ID0 + i; }); // the fixed tab id; not in the hash
   const title = fileTitle(project, table);
   return { title, sheets, pointCount: items.length, colCount: cols.length, hash: hashOf([STYLE_V, title, lang, sheets.map((x) => [x.title, x.rtl, x.rows, x.cols.map((c) => c.id), x.rowColors])]) };
 }

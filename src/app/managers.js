@@ -1,4 +1,5 @@
 // Management sheets: the app itself creates a Google Sheet (no template) and writes the ready values and the update stamp into it.
+// A rebuild replaces all tabs in one batch, each under its fixed id (ADR 0024).
 // The report content comes from src/domain (`buildReport`); `sheetRequests` formats the legend, the section rows (thick frame, 28 px), the point blocks and the rack sheet (merged two-level header, progress colours, framed blocks, percents, frozen column); the Sheets api object is passed in (`realApi` of google.js in the app, the server job's own one in scripts/server-tables-lib.mjs).
 import { buildReport } from '../domain/index.js';
 
@@ -131,17 +132,19 @@ export function sheetRequests(sheetId, sh) {
   return out;
 }
 
-// Rebuilds all sheets of the file: adds the new ones, deletes the old ones (in one request), then writes the values
+// Id of the tab that only holds the file open while the old tabs are deleted and the new ones take over their ids
+const TEMP_SHEET_ID = 999;
+
+// Rebuilds all sheets of the file in one batch (all or nothing): a temporary tab, the old tabs deleted, the new ones added under
+// the fixed ids of the report (`sheetId`, ADR 0024) with their final titles, the temporary tab deleted, the formatting; then the values
 export async function rebuildSheets(api, fileId, sheets) {
   const old = await api.sheetsOf(fileId);
-  const base = 100000 + Math.floor(Math.random() * 800000);
-  const ids = sheets.map((_, i) => base + i);
-  const requests = [];
-  sheets.forEach((sh, i) => requests.push({ addSheet: { properties: { sheetId: ids[i], title: `__pz${i}`, index: i, rightToLeft: sh.rtl,
-    gridProperties: { rowCount: Math.max(50, sh.rows.length + 20), columnCount: Math.max(sh.cols.length, ...sh.rows.map((r) => r.length), 7), frozenRowCount: sh.frozenRows ?? sh.headerRow + 1, frozenColumnCount: sh.frozenCols || 0 } } } }));
+  const requests = [{ addSheet: { properties: { sheetId: TEMP_SHEET_ID, title: '__pz' } } }];
   old.forEach((o) => requests.push({ deleteSheet: { sheetId: o.sheetId } }));
-  sheets.forEach((sh, i) => requests.push({ updateSheetProperties: { properties: { sheetId: ids[i], title: sh.title, rightToLeft: !!sh.rtl }, fields: 'title,rightToLeft' } }));
-  sheets.forEach((sh, i) => requests.push(...sheetRequests(ids[i], sh)));
+  sheets.forEach((sh, i) => requests.push({ addSheet: { properties: { sheetId: sh.sheetId, title: sh.title, index: i, rightToLeft: sh.rtl,
+    gridProperties: { rowCount: Math.max(50, sh.rows.length + 20), columnCount: Math.max(sh.cols.length, ...sh.rows.map((r) => r.length), 7), frozenRowCount: sh.frozenRows ?? sh.headerRow + 1, frozenColumnCount: sh.frozenCols || 0 } } } }));
+  requests.push({ deleteSheet: { sheetId: TEMP_SHEET_ID } });
+  sheets.forEach((sh) => requests.push(...sheetRequests(sh.sheetId, sh)));
   await api.batch(fileId, requests);
   // the stamp cell goes into the same values write
   await api.write(fileId, sheets.flatMap((sh) => [{ range: `'${esc(sh.title)}'!A1`, values: sh.rows }, stampWrite(sh)]));

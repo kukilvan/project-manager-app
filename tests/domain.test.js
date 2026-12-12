@@ -280,6 +280,9 @@ test('таблица: основная всегда одна, профили п�
   assert.deepEqual(next.map((t) => t.main), [false, true]);
 });
 
+// The first real tab of a rebuild batch: the first `addSheet` with a grid (before it comes the temporary tab, which has none)
+const firstTab = (reqs) => reqs.find((q) => q.addSheet?.properties.gridProperties).addSheet.properties;
+
 test('таблица: создание файла и пересборка листов через Google API (заглушка)', async () => {
   const { syncTable } = await import('../src/app/managers.js');
   const { defaultTables } = await import('../src/domain/index.js');
@@ -297,8 +300,8 @@ test('таблица: создание файла и пересборка лис
   const r1 = await syncTable(api, project, ctx, table, { uid: 'u1' });
   assert.equal(r1.changed, true); assert.equal(r1.patch.fileId, 'F1'); assert.equal(r1.patch.by, 'u1');
   const reqs = calls.find((c) => c[0] === 'batch')[1];
-  assert.ok(reqs[0].addSheet && reqs.some((q) => q.deleteSheet) && reqs.some((q) => q.setBasicFilter) && reqs.some((q) => q.addConditionalFormatRule));
-  assert.equal(reqs[0].addSheet.properties.rightToLeft, true);
+  assert.ok(reqs.some((q) => q.deleteSheet) && reqs.some((q) => q.setBasicFilter) && reqs.some((q) => q.addConditionalFormatRule));
+  assert.equal(firstTab(reqs).rightToLeft, true);
   const wr = calls.find((c) => c[0] === 'write')[1][0];
   assert.equal(wr.range, "'סטטוס'!A1");
   // unchanged data on a repeat run: the file is not touched; a foreign file — a clear error
@@ -389,7 +392,7 @@ test('таблица: пересборка пишет время в E2 вмес�
   };
   const table = { ...defaultTables()[0], fileId: 'F1' };
   await syncTable(api, project, ctx, table, { now: new Date('2026-11-16T00:00:00Z') });
-  assert.equal(calls.find((c) => c[0] === 'batch')[1][0].addSheet.properties.gridProperties.frozenRowCount, 7);
+  assert.equal(firstTab(calls.find((c) => c[0] === 'batch')[1]).gridProperties.frozenRowCount, 7);
   const data = calls.find((c) => c[0] === 'write')[1];
   assert.deepEqual(data.map((d) => d.range), ["'סטטוס'!A1", "'סטטוס'!E2", "'התקדמות לפי ארון'!A1", "'התקדמות לפי ארון'!E2"]);
   assert.deepEqual(data[1].values, [['עודכן: 16/11/2026 02:00']]);
@@ -1213,7 +1216,7 @@ test('лист шкафов: запросы — слияния, проценты
   // rebuild: the rack sheet is added with one frozen column and five frozen rows
   const calls = [];
   await rebuildSheets({ sheetsOf: async () => [], batch: async (id, q) => calls.push(q), write: async () => {} }, 'F', [sh]);
-  const grid = calls[0][0].addSheet.properties.gridProperties;
+  const grid = firstTab(calls[0]).gridProperties;
   assert.equal(grid.frozenColumnCount, 1); assert.equal(grid.frozenRowCount, 5);
 });
 
@@ -1271,4 +1274,49 @@ test('общий пул: «не в цвете плана» (planColour) оста
   const bundleOps = addBundleOps(empty, { type: { id: 'Камера' }, devices: [], cables: [], catalog: [{ ...W, planColour: false }] });
   assert.ok(bundleOps.every((o) => !('planColour' in o.data)));
   assert.deepEqual(addBundleOps(ctx, { type: { id: 'Новый' }, catalog: [{ ...W }] }).map((o) => o.coll), ['types']);   // the work exists in the project: untouched
+});
+
+test('таблица: постоянные номера вкладок — по месту листа, в хеш не входят', async () => {
+  const { buildReport, defaultTables } = await import('../src/domain/index.js');
+  const { ctx, project } = await reportData();
+  const one = buildReport(project, ctx, { ...defaultTables()[1], columns: ['label'] });
+  assert.deepEqual(one.sheets.map((x) => [x.sheetId, x.kind || 'points']), [[1000, 'points'], [1001, 'racks']]);
+  const racks = buildReport(project, ctx, { ...defaultTables()[1], columns: ['label'], layout: 'perCabinet' });
+  assert.ok(racks.sheets.length > 2);
+  assert.deepEqual(racks.sheets.map((x) => x.sheetId), racks.sheets.map((_, i) => 1000 + i));
+  assert.equal(racks.sheets.at(-1).kind, 'racks');
+  // the hash does not see the ids
+  const { hashOf } = await import('../src/domain/managers.js');
+  const noIds = one.sheets.map((x) => [x.title, x.rtl, x.rows, x.cols.map((c) => c.id), x.rowColors]);
+  assert.equal(one.hash, hashOf([9, one.title, 'ru', noIds]));
+});
+
+test('таблица: пересборка — одним запросом: временная вкладка, удаление старых, новые с теми же номерами и итоговыми названиями', async () => {
+  const { rebuildSheets } = await import('../src/app/managers.js');
+  const { buildReport, defaultTables } = await import('../src/domain/index.js');
+  const { ctx, project } = await reportData();
+  const { sheets } = buildReport(project, ctx, { ...defaultTables()[1], columns: ['label'], layout: 'perCabinet' });
+  let tabs = [{ sheetId: 0, title: 'Sheet1' }]; // a file just made by api.create
+  const batches = [];
+  const api = { sheetsOf: async () => tabs, batch: async (id, q) => batches.push(q), write: async () => {} };
+  const rebuild = async () => {
+    await rebuildSheets(api, 'F', sheets);
+    const reqs = batches.at(-1);
+    const old = tabs.map((t) => ({ deleteSheet: { sheetId: t.sheetId } }));
+    assert.deepEqual(reqs[0], { addSheet: { properties: { sheetId: 999, title: '__pz' } } });
+    assert.deepEqual(reqs.slice(1, 1 + old.length), old);
+    const added = reqs.slice(1 + old.length, 1 + old.length + sheets.length).map((q) => q.addSheet.properties);
+    assert.deepEqual(added.map((p) => [p.sheetId, p.title, p.index, p.rightToLeft]), sheets.map((sh, i) => [1000 + i, sh.title, i, sh.rtl]));
+    const drop = 1 + old.length + sheets.length;
+    assert.deepEqual(reqs[drop], { deleteSheet: { sheetId: 999 } });
+    const rest = reqs.slice(drop + 1);
+    assert.ok(rest.length && !rest.some((q) => q.addSheet || q.deleteSheet)); // only formatting after the tabs
+    assert.ok(!reqs.some((q) => q.updateSheetProperties)); // no rename step
+    tabs = added.map((p) => ({ sheetId: p.sheetId, title: p.title }));
+    return added.map((p) => p.sheetId);
+  };
+  const first = await rebuild();
+  assert.equal(new Set([999, ...first]).size, sheets.length + 1);
+  assert.deepEqual(await rebuild(), first); // the second rebuild deletes those tabs and adds the same ids again
+  assert.equal(batches.length, 2);
 });
