@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-13 — Fix accepted: extra hours of a day (idea 012)
+
+- New `src/domain/extrahours.js` (value, word by the number, report addition, keypad rules) and `src/app/views/hourspad.js` (the field and its keypad); `days.extraHours`, no migration. The addition is in `headerParts`, so every report text gets it; «Отчёт за месяц» ends with the total; the list of days, the month card and the Excel column «Доп. часы». `tests/extrahours.test.js`; tests 664.
+- The build failed on the way: the main chunk was 5 KB under workbox's 2 MiB precache limit; `maximumFileSizeToCacheInBytes` is now 3 MiB.
+- KI-28: the first scheduled «Проверка копий» (2026-12-13 04:17 UTC) had not started 13 hours later.
+- Checked by the owner on the NAS copy, build 2026-12-13 17:28 (commit `2267493`); idea 012 is done. The owner also found the management sheet and drawings right after the first night run on stage 9's code.
+
 ## 2026-12-13 — Idea 012 accepted (extra hours of a day)
 
 - `docs/ideas/012-extra-hours.md`: «Дополнительные часы» in the day form («−» / «+» by 0.5 and the app's own keypad), added to the place line of the daily report in three languages and of «Отчёт за месяц», with the month's total. The owner chose one quick fix instead of a stage; it is the Next step.
