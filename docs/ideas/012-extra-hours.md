@@ -27,7 +27,7 @@ The owner sometimes works longer than the normal day and bills it as overtime (�
 
 - «−» and «+» change the number by 0.5, from 0 to 24; at 0 «−» is disabled, at 24 «+» is disabled. The buttons are big enough for a thumb; fast taps do not zoom the page.
 - The middle is one button: the number and its word. A tap opens the keypad.
-- The word follows the number in Russian: 1 and 21 — «час»; 2–4, 22–24 and every fraction — «часа»; 0 and 5–20 — «часов».
+- The word follows the number by the usual Russian rule, also for a month's total: 1, 21, 31 — «час»; 2–4, 22–24, 32–34 and every fraction — «часа»; 0, 5–20, 25–30, 111 — «часов».
 - The number is written with a dot, without «.0»: `1`, `1.5`, `5`.
 - The value is saved with the day by «Сохранить»; closing the form saves nothing.
 
@@ -128,7 +128,7 @@ On the NAS copy («Проекты дом»), after the build check:
 
 ## Tests
 
-- The word for 0, 0.5, 1, 1.5, 2, 5, 11, 21, 22, 24; the Hebrew and English forms for 0.5, 1, 1.5.
+- The word for 0, 0.5, 1, 1.5, 2, 5, 11, 21, 22, 24, 31, 111; the Hebrew and English forms for 0.5, 1, 1.5.
 - Rounding of typed values: 1.2, 1.25, 1.3, 0.2, empty, comma instead of a dot, more than 24.
 - `doh` in three languages, `dohTop` and `dohHeader` with extra hours; with 0, `null`, missing and wrong values the texts equal today's.
 - A day off with `extraHours`: no addition, not in the sum.
