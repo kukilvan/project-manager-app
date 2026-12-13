@@ -45,6 +45,8 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 
 **Day off** (code: `day.off`, `offReason`, `offText`, `src/domain/dayoff.js`; UI: «🌴 Выходной») — a day of a project with no work and a reason («Праздник», «Болезнь»… or own text); shown in «Отчёты» and «Месяц», not counted as a working day; blocked on a date that is a working day in another project.
 
+**Extra hours** «шаот носафот» (Hebrew שעות נוספות; code: `day.extraHours`; UI: «Дополнительные часы», short «доп. часы») — hours worked over the normal day, one number per day in steps of 0.5; added to the place line of the daily report and summed in «Отчёт за месяц». Idea 012. _Avoid_: time (that is the «Время» work, in minutes).
+
 **Shared list** (code: `pool_delayReasons`, `pool_culprits`, `pool_problems`, `src/app/shared.js`) — a reference list kept once per database in the shared pool and read directly by every project: any member adds and edits, only the administrator deletes (a `deleted` mark). Old per-project lists are merged in once and kept read-only (ADR 0016).
 
 **Delay reason** (code: `pool_delayReasons`, `point.delayReasonId`; UI: «Причина задержки») — why a point is not done, in general (also the delay of a day entry, `entry.delayReason`); does not make a point red. A shared list (ADR 0016).
