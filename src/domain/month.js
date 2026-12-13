@@ -1,7 +1,8 @@
 // Month report: the sum of all daily reports of a month (RU) and «דוח חודשי» in Hebrew (section 5.2 of the technical specification).
-// Built from the daily-report parts of doh.js; the employer bills by it. A day off (dayoff.js) is a line in the texts and is not counted as a working day. Pure.
+// Built from the daily-report parts of doh.js and the extra hours of extrahours.js; the employer bills by it. A day off (dayoff.js) is a line in the texts and is not counted as a working day. Pure.
 import { round2 } from './points.js';
 import { isDayOff } from './dayoff.js';
+import { extraHoursOf, overtimeText } from './extrahours.js';
 import { doh, dohTop, dohHeader, dayEntries, itogShtuk, pullFigures } from './doh.js';
 
 export const MONTHS_RU = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
@@ -62,18 +63,20 @@ function workdaysParts(days, projects, ym) {
   const ctx = { projects: new Map(projects.map((p) => [p.id, p])) };
   const sorted = days.filter((d) => !d.deleted && String(d.date).startsWith(ym) && ctx.projects.has(d.projectId))
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.createdAt ?? 0) - (b.createdAt ?? 0)));
-  const offSeen = new Set(); const blocks = []; let count = 0; let offCount = 0;
+  const offSeen = new Set(); const blocks = []; let count = 0; let offCount = 0; let extra = 0;
   sorted.forEach((d) => {
     if (isDayOff(d)) { if (offSeen.has(d.date)) return; offSeen.add(d.date); offCount += 1; } else count += 1;
     blocks.push(dohTop(d, ctx, 'ru'));
+    extra += extraHoursOf(d);
   });
-  return { blocks, count, offCount };
+  return { blocks, count, offCount, extra: round2(extra) };
 }
 export const workdaysList = (days, projects, ym) => workdaysParts(days, projects, ym).blocks;
 export function workdaysReport(days, projects, ym) {
-  const { blocks, count, offCount } = workdaysParts(days, projects, ym);
+  const { blocks, count, offCount, extra } = workdaysParts(days, projects, ym);
   const [y, m] = ym.split('-').map(Number);
-  return { count, offCount, text: [`Рабочие дни за ${MONTHS_RU[m - 1].toLowerCase()} ${y}`, ...blocks].join('\n\n') };
+  const total = extra ? [`Всего: ${overtimeText(extra)}`] : [];   // extra hours of the days in the text (idea 012)
+  return { count, offCount, extra, text: [`Рабочие дни за ${MONTHS_RU[m - 1].toLowerCase()} ${y}`, ...blocks, ...total].join('\n\n') };
 }
 
 // Downtime of the month by culprit: entries that name a culprit (with minutes or without). Longest first.

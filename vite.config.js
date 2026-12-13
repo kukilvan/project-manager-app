@@ -81,6 +81,8 @@ export default defineConfig({
       injectRegister: 'auto',
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest}'],
+        // the app's main chunk (code and both dictionaries) passed workbox's default of 2 MiB; a file over the limit fails the build
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: BASE + 'index.html',
         // never answer these with the app: Firebase/Google (`__/`), and on the NAS copy PocketBase's API with its OAuth redirect page (`api/`) and dashboard (`_/`), spec 4 § 3.9
         navigateFallbackDenylist: [/^\/__\//, new RegExp(`^${BASE}__/`), new RegExp(`^${BASE}api/`), new RegExp(`^${BASE}_/`)],

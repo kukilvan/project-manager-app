@@ -1,9 +1,10 @@
 // «Отчёты» tab: working days, the entries of a day, the daily report text in Russian and Hebrew, copying, and the link to the iPhone Shortcuts command «Doh».
 // Reads days, entries and the context from store.js and writes through repo.save; the report text, statuses and applicability of works come from src/domain; other views reuse its point picker and the «add work» helpers.
+// The «Дополнительные часы» field of the day form is views/hourspad.js.
 //
 // Contents:
 // - copyText(), shortcutUrl() — copy to the clipboard and the link to the iPhone Shortcuts command «Doh»
-// - dayForm() — create and edit a day (one day per date, «🌴 Выходной» with a reason, a warning for a suspicious date)
+// - dayForm() — create and edit a day (one day per date, «🌴 Выходной» with a reason, extra hours, a warning for a suspicious date)
 // - todayBlocked() — the check of the recording paths: today is a day off (here or in another project) — a message and nothing is written
 // - pointsPicker() — choose points with several-value filters by rack, type and door configuration
 // - entryForm() — one entry (one work): works that fit the chosen points, devices, quantities, delay, saving as several entries; a pull limited to some cables
@@ -19,11 +20,12 @@ import { rackPortsOf, stuckPortsOf } from '../../domain/rack.js';
 import { cfgSetMatch, cfgOptions } from '../cfgfilter.js';
 import { rackMatch, typeSetMatch, rackOptions } from '../../domain/filters.js';
 import { multiFilter, resetButton } from './multifilter.js';
+import { hoursField } from './hourspad.js';
 import { h, formModal, openModal, confirmDialog, messageDialog, toast } from '../ui.js';
 import { hint } from './guide.js';
 import { state, getRepo, currentProject, pointsSorted, infoOf, allDays, liveProjects } from '../store.js';
 import { newId } from '../repo.js';
-import { DAY_OFF_REASONS, isDayOff, dayOffText, dayConflict, doh, entryLine, dateText, dayEntries, workFits, workUsesPoints, openTasksFor, pullGroups, devicesForWork, compositionOf, workApplicable, batchGroups, groupState, toggleGroup, batchEntries } from '../../domain/index.js';
+import { DAY_OFF_REASONS, isDayOff, dayOffText, dayConflict, doh, entryLine, dateText, dayEntries, workFits, workUsesPoints, openTasksFor, pullGroups, devicesForWork, compositionOf, workApplicable, batchGroups, groupState, toggleGroup, batchEntries, validHours, extraHoursOf } from '../../domain/index.js';
 
 let openDayId = null;
 const WORK_TYPES = ['Протяжка', 'Хивут', 'Установка', 'Проверка', 'Шилют', 'Перетяжка', 'Перенос', 'Доп. работа', 'Время', 'Текст'];
@@ -93,10 +95,11 @@ function dayForm(day, ui) {
       { key: 'helper', label: 'Помощник (пусто = сам)', type: 'text', placeholder: 'сам', visible: (v) => !v.off },
       { key: 'helperHe', label: 'Помощник на иврите', type: 'text', visible: (v) => !v.off },
       { key: 'object', label: 'Объект (для разового выезда)', type: 'text', visible: (v) => !!p.oneOff && !v.off },
+      { key: 'extraHours', label: 'Дополнительные часы', type: 'custom', visible: (v) => !v.off, build: (api) => hoursField(api.value) },
       { key: 'comment', label: 'Комментарий в конце отчёта', type: 'textarea' },
     ],
     values: {
-      date: day.date, comment: day.comment, object: day.object,
+      date: day.date, comment: day.comment, object: day.object, extraHours: validHours(day.extraHours),
       off: wasOff, offReason: day.offReason, offText: day.offText,
       helper: day.helper === undefined ? p.helper : (day.helper === 'сам' ? '' : day.helper),
       helperHe: day.helperHe === undefined ? p.helperHe : (day.helperHe === 'сам' ? '' : day.helperHe),
@@ -134,10 +137,10 @@ function dayForm(day, ui) {
         if (!(await confirmDialog(`Дата ${dateText(v.date)} — ${diff > 0 ? 'в будущем' : 'очень давно'}. Всё верно?`, { yes: 'Да, сохранить' }))) return false;
       }
       const id = day.id || newId();
-      // helper fields are not touched while the day is off, so they come back when it is a working day again
+      // helper fields and extra hours are not touched while the day is off, so they come back when it is a working day again
       const data = v.off
         ? { date: v.date, off: true, offReason: v.offReason, offText: v.offReason === 'other' ? v.offText : null, comment: v.comment }
-        : { date: v.date, helper: v.helper || 'сам', helperHe: v.helperHe || 'сам', object: v.object, comment: v.comment,
+        : { date: v.date, helper: v.helper || 'сам', helperHe: v.helperHe || 'сам', object: v.object, comment: v.comment, extraHours: v.extraHours || null,
           ...(wasOff ? { off: false, offReason: null, offText: null } : {}) };
       repo.save(p.id, [{ coll: 'days', id, data }]);
       if (!v.off) bumpLastWork(v.date);   // a day off is not a working day: it does not move the last work date
@@ -658,9 +661,10 @@ export function dohView(ui) {
       h('button', { class: 'sec', onclick: () => dayForm({ date: todayIso() }, ui) }, 'Другой день'),
       h('button', { class: 'sec', onclick: () => ui.open('month') }, '📅 Отчёт за месяц')),
     days.length ? h('div', { class: 'card', style: { padding: 0, marginTop: '10px' } }, days.map((d) => {
-      const n = dayEntries(d, ctx).length;
+      const n = dayEntries(d, ctx).length; const extra = extraHoursOf(d);
       return h('div', { class: 'item', onclick: () => { openDayId = d.id; ui.render(); } },
         h('div', { class: 'name' }, dateText(d.date), dayEntries(d, ctx).some((e) => changedSince(e, ctx)) ? h('span', { style: { color: RED, fontWeight: 700 } }, '  ⚠ данные изменились') : null,
-          h('div', { class: 'sub' }, `${isDayOff(d) ? `🌴 Выходной: ${dayOffText(d, 'ru')}` : n ? `записей: ${n}` : 'пока без записей'}${d.createdByName ? ` · ${d.createdByName}` : ''}`)));
+          h('div', { class: 'sub' }, isDayOff(d) ? `🌴 Выходной: ${dayOffText(d, 'ru')}` : n ? `записей: ${n}` : 'пока без записей',
+            extra ? [' · ', `доп. часы: +${extra}`] : null, d.createdByName ? ` · ${d.createdByName}` : null)));
     })) : hint(ui, 'Дней пока нет. Нажмите «Сегодня» и внесите сделанные работы: из них соберётся отчёт за день.', 'doh', '📖 Что такое отчёт и как его заполнять'));
 }

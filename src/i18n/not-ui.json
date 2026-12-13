@@ -107,5 +107,9 @@
  "🧪 Пробный запуск: поломка показана нарочно, копии не трогались.": "summary of the copy check on the GitHub run page of polevoy-backups (Russian, not the app UI)",
  "Что делать: откройте сессию проекта «Менеджер проектов» и пришлите снимок этой страницы (ВОССТАНОВЛЕНИЕ.md, § 3.4).": "summary of the copy check on the GitHub run page of polevoy-backups (Russian, not the app UI)",
  "Копии не проверены из-за сбоя GitHub или сети. Проверка повторится в следующее воскресенье; если так два раза подряд — сообщите в сессию проекта.": "summary of the copy check on the GitHub run page of polevoy-backups (Russian, not the app UI)",
- "Причина: {}": "summary of the copy check on the GitHub run page of polevoy-backups (Russian, not the app UI)"
+ "Причина: {}": "summary of the copy check on the GitHub run page of polevoy-backups (Russian, not the app UI)",
+ "час": "word of a number of hours: a report text, or chosen by language in hoursWord (never laid over the screen)",
+ "часа": "word of a number of hours: a report text, or chosen by language in hoursWord (never laid over the screen)",
+ "часов": "word of a number of hours: a report text, or chosen by language in hoursWord (never laid over the screen)",
+ "+{} {} шаот носафот": "report text sent to the employer (extra hours)"
 }

@@ -1,9 +1,10 @@
 // Text of the daily report («дох») in Russian, Hebrew and English (section 3.5, Appendix A).
 // English names of works, cables, units etc. come from the interface dictionary (setNameTranslator).
-// Built on points.js, compose.js and dayoff.js; month.js, merge.js, export.js and the report views reuse its figures.
+// Built on points.js, compose.js, dayoff.js and extrahours.js; month.js, merge.js, export.js and the report views reuse its figures.
 import { round2, cableCountFor } from './points.js';
 import { taskQty } from './compose.js';
 import { isDayOff, dayOffLine } from './dayoff.js';
+import { extraHoursOf, overtimeText } from './extrahours.js';
 
 // Report format as in Ivan's real daily reports (WhatsApp): the date, on the next line the project and the helper,
 // then each work as a separate paragraph. The one-line header (date project helper) is for the month list.
@@ -129,7 +130,9 @@ function headerParts(day, ctx, lang) {
     : he ? `${p.nameHe || p.name} ${p.objectHe ?? ''}`.trim() : `${p.contractor ?? ''} ${p.object ?? ''}`.trim();
   const helper = he ? (day.helperHe ?? p.helperHe) : (day.helper ?? p.helper);
   const who = helperIsSelf(helper) ? (he ? ' לבד' : lang === 'en' ? ' alone' : ' сам') : (he ? ` עם ${helper}` : lang === 'en' ? ` with ${helper}` : ` с ${helper}`);
-  return { date: dateText(day.date), place: `${where ?? ''}${who}` };
+  const hours = extraHoursOf(day);   // idea 012: at the end of the line with the place, in every report text
+  const extra = hours ? ` — ${overtimeText(hours, lang)}` : '';
+  return { date: dateText(day.date), place: `${where ?? ''}${who}${extra}` };
 }
 
 // The line of a day off: «DD.MM.YYYY — выходной — Праздник»

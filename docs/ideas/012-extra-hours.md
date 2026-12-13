@@ -1,6 +1,6 @@
 # Idea 012: Extra hours of a day, in the daily and month reports
 
-Status: planned — quick fix «Правка: дополнительные часы» (no stage), this file is its spec
+Status: in review — quick fix «Правка: дополнительные часы» (no stage), this file is its spec
 Added: 2026-12-13
 
 ## Why
