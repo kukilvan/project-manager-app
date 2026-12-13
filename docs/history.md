@@ -2,6 +2,10 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-13 — KI-29 accepted (the top of a note under the status bar)
+
+- From the owner's screenshot of a new note, filed as a bug, not an idea: with the iPhone keyboard open, the title and «✓ Готово» of a note and the head of tall windows are under the status bar. The owner chose one header row that is always visible (it replaces hiding the title while typing, `3c2536a`), the windows in the same fix, and the fix as the Next step.
+
 ## 2026-12-13 — Fix accepted: extra hours of a day (idea 012)
 
 - New `src/domain/extrahours.js` (value, word by the number, report addition, keypad rules) and `src/app/views/hourspad.js` (the field and its keypad); `days.extraHours`, no migration. The addition is in `headerParts`, so every report text gets it; «Отчёт за месяц» ends with the total; the list of days, the month card and the Excel column «Доп. часы». `tests/extrahours.test.js`; tests 664.
