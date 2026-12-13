@@ -2,6 +2,10 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-13 — Idea 012 accepted (extra hours of a day)
+
+- `docs/ideas/012-extra-hours.md`: «Дополнительные часы» in the day form («−» / «+» by 0.5 and the app's own keypad), added to the place line of the daily report in three languages and of «Отчёт за месяц», with the month's total. The owner chose one quick fix instead of a stage; it is the Next step.
+
 ## 2026-12-12 — Fix accepted: several works at once from the plan (idea 011)
 
 - «Несколько работ» groups the works by type with an «all» box (not for «Перетяжка», «Перенос», «Доп. работа»), shows how many points wait for each work, and opens from the plan, a rack and a point card too; «Одна работа с подробностями» leads to the one-work form. New module `src/domain/batchworks.js`, `tests/batchworks.test.js`.
