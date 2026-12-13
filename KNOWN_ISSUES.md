@@ -325,5 +325,5 @@ Entry format:
   - Mind: a tap on `✓` first takes the focus from the text; if `🗑` comes back at that moment, the same tap may land on it. Keep the room for the strip also when the page is shifted (`--vvt` above 0). A Safari tab and a computer have no strip (inset 0) and no extra gap.
   - The guide line «Пока вы печатаете текст заметки, заголовок и кнопки прячутся…» (`src/app/views/guide.js`) and its translations change too.
   - Owner's check on the NAS copy: a new note — the title field is visible below the clock; type a title, go to the text, type several lines — the title stays; correct it without closing the keyboard; `✓` closes the keyboard, `🗑` is back; open the note again — title and text are saved. «Точки» → «Новая точка» → tap «Обозначение» — the window's name and ✕ are visible. The real iPhone keyboard can be checked only by the owner.
-- Status: fixed (checked in the browser with a simulated strip, no automated test) — 2026-12-13, quick fix «Правка: заголовок заметки»; the check on the iPhone is the owner's.
+- Status: fixed (checked in the browser with a simulated strip, no automated test) — 2026-12-13, quick fix «Правка: заголовок заметки»; checked by the owner on the iPhone (build 2026-12-13 18:20).
 - Found: 2026-12-13, owner (screenshot of a new note); the windows by reading the styles in the same session.

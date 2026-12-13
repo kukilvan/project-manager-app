@@ -2,6 +2,11 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-13 — Fix accepted: the note header and tall windows (KI-29)
+
+- Checked by the owner on the NAS copy, build 2026-12-13 18:20 (commit `aafc09c`). No stage and no fix is waiting: «дальше» asks the owner what is next.
+- The session had first answered «дальше» from a checkout that was not fetched and missed the Next step; `git fetch` comes before reading `PROJECT_CONTEXT.md`.
+
 ## 2026-12-13 — Fix: the note header and tall windows under the status bar (KI-29)
 
 - A note has one header row, always visible; «✓» (mousedown cancelled) stands in place of «🗑» while a field has the focus, the «✓ Готово» row is gone. With the keyboard open `.noteed` and `.sheet` keep the room of the status strip. Guide line and its translations changed. Tests 664; checked in the browser at 402 × 874 with a simulated strip of 59 px and visible height 530 px; the real iPhone keyboard waits for the owner's check.
