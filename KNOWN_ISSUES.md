@@ -41,7 +41,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-26 | the history test of the NAS backend failed once in CI: a save and a rollback in the same millisecond have equal `at`, so «newest first» is not decided | `tests/pbbackend.test.js` (edge case 21), `mergeHistory` in `src/app/pb/backend.js` | open | — |
 | KI-27 | the row links of a management PDF someone downloaded earlier are a few rows off after points are added, removed or renamed | management drawings, `src/domain/rowlinks.js` | open | — |
 | KI-28 | the first scheduled «Проверка копий» (Sunday 2026-12-13 04:17 UTC) had not started 13 hours later | `tools/check-copies.yml` in `polevoy-backups` | open | — |
-| KI-29 | on the iPhone, with the keyboard open, the top of a note (title, «✓ Готово») and of a tall window (its name and ✕) is under the status bar | `src/style.css` (`:root.kb .noteed`, `:root.kb .sheet`), `noteEditor` in `src/app/views/todos.js` | open | next quick fix «Правка: заголовок заметки» |
+| KI-29 | on the iPhone, with the keyboard open, the top of a note (title, «✓ Готово») and of a tall window (its name and ✕) is under the status bar | `src/style.css` (`:root.kb .noteed`, `:root.kb .sheet`), `noteEditor` in `src/app/views/todos.js` | fixed | quick fix «Правка: заголовок заметки» |
 
 ## Entries
 
@@ -325,5 +325,5 @@ Entry format:
   - Mind: a tap on `✓` first takes the focus from the text; if `🗑` comes back at that moment, the same tap may land on it. Keep the room for the strip also when the page is shifted (`--vvt` above 0). A Safari tab and a computer have no strip (inset 0) and no extra gap.
   - The guide line «Пока вы печатаете текст заметки, заголовок и кнопки прячутся…» (`src/app/views/guide.js`) and its translations change too.
   - Owner's check on the NAS copy: a new note — the title field is visible below the clock; type a title, go to the text, type several lines — the title stays; correct it without closing the keyboard; `✓` closes the keyboard, `🗑` is back; open the note again — title and text are saved. «Точки» → «Новая точка» → tap «Обозначение» — the window's name and ✕ are visible. The real iPhone keyboard can be checked only by the owner.
-- Status: open
+- Status: fixed (checked in the browser with a simulated strip, no automated test) — 2026-12-13, quick fix «Правка: заголовок заметки»; the check on the iPhone is the owner's.
 - Found: 2026-12-13, owner (screenshot of a new note); the windows by reading the styles in the same session.

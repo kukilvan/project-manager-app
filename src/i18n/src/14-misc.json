@@ -395,9 +395,9 @@
 "Note: “▸/▾” on the left collapses it to its title, “Collapse all” does all at once (remembered). Tap the title to open the note full screen.",
 "הערה: „▸/▾” משמאל מצמצם אותה לכותרת, „צמצום הכול” — את כולן יחד (נזכר). לחיצה על הכותרת פותחת את ההערה במסך מלא."
 ],
-"Пока вы печатаете текст заметки, заголовок и кнопки прячутся — текст занимает всё место над клавиатурой. «✓ Готово» возвращает их. Сохраняется само; «←» — выйти, «🗑» — удалить.": [
-"While you type a note, the title and buttons hide — the text fills all the space above the keyboard. “✓ Done” brings them back. It saves by itself; “←” exits, “🗑” deletes.",
-"בזמן הקלדת הערה הכותרת והכפתורים מוסתרים — הטקסט תופס את כל המקום מעל המקלדת. „✓ סיום” מחזיר אותם. נשמר אוטומטית; „←” — יציאה, „🗑” — מחיקה."
+"Строка сверху с заголовком видна всегда, и пока вы печатаете. Во время набора вместо «🗑» стоит «✓» — она убирает клавиатуру. Сохраняется само; «←» — выйти, «🗑» — удалить.": [
+"The top row with the title stays visible while you type. While typing, “✓” stands in place of “🗑” — it closes the keyboard. It saves by itself; “←” exits, “🗑” deletes.",
+"השורה העליונה עם הכותרת מוצגת תמיד, גם בזמן ההקלדה. בזמן ההקלדה מופיע „✓” במקום „🗑” — הוא סוגר את המקלדת. נשמר אוטומטית; „←” — יציאה, „🗑” — מחיקה."
 ],
 "Новое дело…": [
 "New task…",
@@ -442,10 +442,6 @@
 "Заголовок": [
 "Title",
 "כותרת"
-],
-"✓ Готово": [
-"✓ Done",
-"✓ סיום"
 ],
 "Дел пока нет. Напишите дело выше и нажмите Enter.": [
 "No tasks yet. Type a task above and press Enter.",

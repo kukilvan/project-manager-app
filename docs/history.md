@@ -2,6 +2,10 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-13 — Fix: the note header and tall windows under the status bar (KI-29)
+
+- A note has one header row, always visible; «✓» (mousedown cancelled) stands in place of «🗑» while a field has the focus, the «✓ Готово» row is gone. With the keyboard open `.noteed` and `.sheet` keep the room of the status strip. Guide line and its translations changed. Tests 664; checked in the browser at 402 × 874 with a simulated strip of 59 px and visible height 530 px; the real iPhone keyboard waits for the owner's check.
+
 ## 2026-12-13 — KI-29 accepted (the top of a note under the status bar)
 
 - From the owner's screenshot of a new note, filed as a bug, not an idea: with the iPhone keyboard open, the title and «✓ Готово» of a note and the head of tall windows are under the status bar. The owner chose one header row that is always visible (it replaces hiding the title while typing, `3c2536a`), the windows in the same fix, and the fix as the Next step.

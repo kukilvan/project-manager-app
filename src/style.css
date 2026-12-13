@@ -186,7 +186,8 @@ html, body { overflow-x: hidden; }
 
 /* keyboard open: the input window takes only the visible part of the screen, the bottom bar hides */
 :root.kb .backdrop { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100%); }
-:root.kb .sheet { max-height: 100%; padding-bottom: 0; }
+/* the status strip of the icon app stays free: the name of a tall window and ✕ are not under the clock */
+:root.kb .sheet { max-height: calc(100% - env(safe-area-inset-top)); padding-bottom: 0; }
 :root.kb nav { display: none; }
 :root.kb .wrap { padding-bottom: 40vh; }
 /* the «variant × quantity» list */
@@ -241,13 +242,12 @@ body.tour-on .sheet { max-height: 100%; }
 .note-chev:disabled { opacity: .4; }
 /* full-screen note; with the keyboard open, exactly above it (--vvh/--vvt are set by keyboard.js) */
 .noteed { position: fixed; left: 0; right: 0; top: 0; height: 100dvh; z-index: 70; background: var(--bg); display: flex; flex-direction: column; gap: 8px; padding: calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 8px); box-sizing: border-box; }
-:root.kb .noteed { top: var(--vvt, 0px); height: var(--vvh, 100%); padding-top: 8px; padding-bottom: 8px; }
+:root.kb .noteed { top: var(--vvt, 0px); height: var(--vvh, 100%); padding-bottom: 8px; }
 .noteed-head { display: flex; gap: 8px; align-items: center; }
-.noteed-head button { flex: none; }
-.noteed-done { display: none; justify-content: flex-end; }
-.noteed-done button { padding: 4px 14px; }
-.noteed.typing .noteed-head { display: none; }
-.noteed.typing .noteed-done { display: flex; }
+.noteed-head button { flex: none; min-width: 52px; }
+/* while a field has the focus, «✓» stands in place of «🗑» */
+.noteed-ok, .noteed.editing .noteed-del { display: none; }
+.noteed.editing .noteed-ok { display: block; }
 /* problems on points: open marks red-bordered, solved ones grey; the red line under a point label; the «Проект» link line */
 .prob { border: 2px solid var(--err); background: rgba(239,68,68,.10); border-radius: 8px; padding: 8px 10px; margin: 4px 0; display: flex; align-items: center; gap: 8px; }
 .prob.solved { border: 1px solid var(--line); background: transparent; color: var(--mut); }

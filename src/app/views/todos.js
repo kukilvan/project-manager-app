@@ -28,7 +28,8 @@ const DONE_KEY = 'pm.todosDoneOpen';
 let quickDraft = ''; let quickRefocus = false;
 let doneOpen = false; try { doneOpen = localStorage.getItem(DONE_KEY) === '1'; } catch { /* ok */ }
 
-// A note on the full screen. While you type and the keyboard is open, the header and buttons are hidden so the text takes all the room above the keyboard.
+// A note on the full screen. The header row (back, title, delete) stays visible while you type; while the title or the text has the focus, «✓» stands
+// in place of «🗑» and closes the keyboard.
 // It saves itself (a couple of seconds after typing and on exit); there is no «Сохранить» button.
 function noteEditor(note) {
   const repo = getRepo(); const pid = currentProject().id;
@@ -55,16 +56,17 @@ function noteEditor(note) {
   const close = () => { save(); ed.remove(); if (!root.children.length) document.body.classList.remove('noscroll'); };
   const head = h('div', { class: 'noteed-head' },
     h('button', { class: 'sec', type: 'button', onclick: close, 'aria-label': 'Назад' }, '←'), title,
-    note ? h('button', { class: 'sec', type: 'button', 'aria-label': 'Удалить', onclick: async () => {
+    note ? h('button', { class: 'sec noteed-del', type: 'button', 'aria-label': 'Удалить', onclick: async () => {
       if (!(await confirmDialog('Удалить заметку?', { yes: 'Удалить', danger: true }))) return;
       removed = true; clearTimeout(timer); repo.remove(pid, 'notes', note.id); ed.remove(); if (!root.children.length) document.body.classList.remove('noscroll');
     } }, '🗑') : null);
-  const doneBar = h('div', { class: 'noteed-done' }, h('button', { type: 'button', onclick: () => { text.blur(); save(); } }, '✓ Готово'));
-  // typing: hide the header; title focused: the header stays
-  text.addEventListener('focus', () => ed.classList.add('typing'));
-  text.addEventListener('blur', () => { ed.classList.remove('typing'); save(); });
-  title.addEventListener('blur', save);
-  ed.append(head, doneBar, text);
+  // mousedown is cancelled so the field keeps the focus until the click: else «🗑» would come back under the same tap
+  head.appendChild(h('button', { class: 'noteed-ok', type: 'button', 'aria-label': 'Готово', onmousedown: (e) => e.preventDefault(), onclick: () => { title.blur(); text.blur(); save(); } }, '✓'));
+  [title, text].forEach((field) => {
+    field.addEventListener('focus', () => ed.classList.add('editing'));
+    field.addEventListener('blur', () => { ed.classList.remove('editing'); save(); });
+  });
+  ed.append(head, text);
   root.appendChild(ed); document.body.classList.add('noscroll');
   if (!note) title.focus();
 }
