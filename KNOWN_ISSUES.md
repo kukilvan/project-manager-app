@@ -41,6 +41,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-26 | the history test of the NAS backend failed once in CI: a save and a rollback in the same millisecond have equal `at`, so «newest first» is not decided | `tests/pbbackend.test.js` (edge case 21), `mergeHistory` in `src/app/pb/backend.js` | open | — |
 | KI-27 | the row links of a management PDF someone downloaded earlier are a few rows off after points are added, removed or renamed | management drawings, `src/domain/rowlinks.js` | open | — |
 | KI-28 | the first scheduled «Проверка копий» (Sunday 2026-12-13 04:17 UTC) had not started 13 hours later | `tools/check-copies.yml` in `polevoy-backups` | open | — |
+| KI-29 | on the iPhone, with the keyboard open, the top of a note (title, «✓ Готово») and of a tall window (its name and ✕) is under the status bar | `src/style.css` (`:root.kb .noteed`, `:root.kb .sheet`), `noteEditor` in `src/app/views/todos.js` | open | next quick fix «Правка: заголовок заметки» |
 
 ## Entries
 
@@ -309,3 +310,20 @@ Entry format:
 - Likelihood / impact: the weekly restore-and-compare does not happen, and nothing e-mails the owner about a run that never started. Look again after Sunday 2026-12-20; a run by hand (Actions → «Проверка копий» → Run workflow) does the same check.
 - Status: open
 - Found: 2026-12-13, the quick fix of idea 012 (start of the session).
+
+## KI-29. With the keyboard open, the top of a note and of a tall window is under the status bar
+
+- Where: `src/style.css`, the rules `:root.kb .noteed` and `:root.kb .sheet`; `noteEditor` in `src/app/views/todos.js`.
+- What's wrong: two things.
+  1. In the icon app the page goes under the iPhone's status bar (`viewport-fit=cover`, `black-translucent`), and `body::before` (z-index 100) paints that strip. With the keyboard closed, `.noteed` and `.sheet` leave room for it (`env(safe-area-inset-top)`); the `:root.kb` rules drop that room: `.noteed` gets `padding-top: 8px`, `.sheet` gets `max-height: 100%`.
+  2. While the text of a note is typed, the title is hidden on purpose (class `typing`, commit `3c2536a`, 2026-10-24) and only «✓ Готово» is shown — the button that point 1 hides. So nothing of the header is left.
+- How to reproduce: the icon app on the iPhone → «Дела и заметки» → «📌 Заметка»: no title field, though it has the focus; tap the text: no «✓ Готово», the first line touches the clock. Measured in the browser at 402 × 874 with a strip of 59 px and a visible height of 530 px: title 8–56 px, «✓ Готово» 8–40 px, both under the strip; the text box starts at 48 px, as on the owner's screenshot. «Новая точка» in the same conditions: the window's head 1–56 px, under the strip too (simulated, not seen on the phone).
+- Likelihood / impact: every note typed on the iPhone in the icon app. Nothing is lost: the note saves itself and takes its first line as the title. Workaround: close the keyboard with its own ✓, then the title is visible.
+- Fix agreed with the owner, 2026-12-13:
+  - One header row, always visible, also while the text is typed: `←`, the title field, and on the right `✓` in place of `🗑` while the title or the text has the focus (a new note has no `🗑`, the `✓` is shown all the same). `✓` closes the keyboard and saves; then `🗑` is back. The separate row «✓ Готово» goes away; `✓` keeps the name «Готово» for screen readers.
+  - The header starts below the status bar, the bottom of the text stays right above the keyboard. The same room on top for every window (`.sheet`) while the keyboard is open, so its name and ✕ stay visible; short windows look as today.
+  - Mind: a tap on `✓` first takes the focus from the text; if `🗑` comes back at that moment, the same tap may land on it. Keep the room for the strip also when the page is shifted (`--vvt` above 0). A Safari tab and a computer have no strip (inset 0) and no extra gap.
+  - The guide line «Пока вы печатаете текст заметки, заголовок и кнопки прячутся…» (`src/app/views/guide.js`) and its translations change too.
+  - Owner's check on the NAS copy: a new note — the title field is visible below the clock; type a title, go to the text, type several lines — the title stays; correct it without closing the keyboard; `✓` closes the keyboard, `🗑` is back; open the note again — title and text are saved. «Точки» → «Новая точка» → tap «Обозначение» — the window's name and ✕ are visible. The real iPhone keyboard can be checked only by the owner.
+- Status: open
+- Found: 2026-12-13, owner (screenshot of a new note); the windows by reading the styles in the same session.
