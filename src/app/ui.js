@@ -146,7 +146,7 @@ export function formModal({ title, fields, values = {}, submitLabel = 'Сохр�
   };
   const form = h('form', { onsubmit: submit },
     fields.map((f) => rows[f.key]), previewBox, errBox,
-    h('div', { class: 'row' },
+    h('div', { class: 'row formbtns' },
       h('button', { type: 'submit', class: 'grow' }, submitLabel),
       extra.map((x) => h('button', { type: 'button', class: x.kind === 'danger' ? 'danger' : 'sec', onclick: async () => {
         const res = await x.onClick(read(), { close });

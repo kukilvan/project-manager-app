@@ -17,6 +17,9 @@ h2 { font-size: 15px; margin: 18px 0 8px; color: var(--mut); font-weight: 600; t
 .card { background: var(--card); border:1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
 .row { display:flex; gap:8px; align-items:center; flex-wrap: wrap; }
 .grow { flex:1; min-width: 0; }
+/* the buttons under a form keep their captions whole: one that does not fit goes to the next line; the main one takes the free space */
+.formbtns > button { flex: 1 0 auto; max-width: 100%; }
+.formbtns > button.grow { flex-grow: 999; }
 button, input { font: inherit; border-radius: 10px; border:1px solid var(--line); background:var(--inset); color: var(--txt); padding: 12px 14px; }
 button { background: var(--acc); border-color: var(--acc); color:var(--on-acc); font-weight: 600; cursor:pointer; }
 button.sec { background: transparent; color: var(--txt); border-color: var(--line); }
