@@ -2,9 +2,9 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
-## 2026-12-14 — Fix: the buttons under a form keep their captions whole, before the owner's check
+## 2026-12-14 — Fix accepted: the buttons under a form keep their captions whole
 
-- On the iPhone «Сохранить всё» of «Несколько работ» was squeezed by «Одна работа с подробностями» and its text ran out of the button. All form buttons now wrap to the next line instead (`.formbtns`, `src/style.css`).
+- On the iPhone «Сохранить всё» of «Несколько работ» was squeezed by «Одна работа с подробностями» and its text ran out of the button. All form buttons now wrap to the next line instead (`.formbtns`, `src/style.css`). Checked by the owner on the iPhone, build 2026-12-14 13:55 (commit `0725c86`).
 
 ## 2026-12-13 — Fix accepted: the note header and tall windows (KI-29)
 
