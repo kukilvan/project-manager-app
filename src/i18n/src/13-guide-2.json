@@ -7,9 +7,9 @@
 "Point statuses",
 "סטטוסי נקודה"
 ],
-"Статус считается сам по отметкам, вручную его менять не нужно: Новая → Посчитана → Протянута → Захивучена → Установлена → Проверена. Красный «Неисправна» — если последняя проверка не прошла.": [
-"The status is calculated from the records, no need to change it manually: New → Measured → Pulled → Terminated → Installed → Tested. Red “Faulty” — if the last test failed.",
-"הסטטוס מחושב מהרישומים, אין צורך לשנות ידנית: חדשה ← נמדדה ← הושחלה ← חווטה ← הותקנה ← נבדקה. אדום „תקולה” — אם הבדיקה האחרונה נכשלה."
+"Статус считается сам по отметкам, вручную его менять не нужно: Новая → Посчитана → Протянута → Захивучена → Установлена → Проверена. Красный «Неисправна» — если хотя бы одна проверка точки не прошла.": [
+"The status is calculated from the records, no need to change it manually: New → Measured → Pulled → Terminated → Installed → Tested. Red “Faulty” — if at least one test of the point failed.",
+"הסטטוס מחושב מהרישומים, אין צורך לשנות ידנית: חדשה ← נמדדה ← הושחלה ← חווטה ← הותקנה ← נבדקה. אדום „תקולה” — אם לפחות בדיקה אחת של הנקודה נכשלה."
 ],
 "Новая — точка создана, больше ничего нет.": [
 "New — the point is created, nothing else yet.",
@@ -31,9 +31,9 @@
 "Tested — there's a test with the “Working” result.",
 "נבדקה — יש בדיקה עם התוצאה „עובד”."
 ],
-"Неисправна — последняя проверка «Не работает». Исправьте и сделайте проверку заново.": [
-"Faulty — the last test is “Not working”. Fix it and test again.",
-"תקולה — הבדיקה האחרונה „לא עובד”. תקנו ובדקו שוב."
+"Неисправна — хотя бы одна проверка точки «Не работает» (кабеля, двери, кивун камеры…). Исправьте и сделайте ту же проверку заново: другая проверка красный цвет не снимает.": [
+"Faulty — at least one test of the point is “Not working” (cable, door, camera aiming…). Fix it and do the same test again: another test does not clear the red color.",
+"תקולה — לפחות בדיקה אחת של הנקודה היא „לא עובד” (כבל, דלת, כיוון מצלמה…). תקנו ובצעו שוב את אותה בדיקה: בדיקה אחרת לא מבטלת את הצבע האדום."
 ],
 "Если статус неверный, значит, где-то неверная запись: найдите её в ☰ → Проект → История или в нужном дне отчёта.": [
 "If the status is wrong, some record is wrong: find it in ☰ → Project → History or in the relevant report day.",

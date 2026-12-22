@@ -65,7 +65,7 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 
 **Wiring standard** (idea 014, planned, stage 10; UI: «Текен хивута») — T568A or T568B, the order of the wires in the connector; a project setting, B by default.
 
-**Cable index** (code: `portIdx`, `cableFaults.i`; planned, stage 10) — the number of a cat7 cable in its point, from 0: the identity of a cable for checks, faults, labels and panel ports; its name («B19») is made from the point's label. ADR 0025.
+**Cable index** (code: `portIdx`, `cableFaults.i`, `src/domain/cablefaults.js`) — the number of a cat7 cable in its point, from 0: the identity of a cable for checks, faults, labels and panel ports; its name («B19») is made from the point's label. Each cable has its own state — good, faulty or unchecked (`info.cables7.states`). ADR 0025.
 
 **Window entry** (code: `entry.src = 'checks'`; planned, stage 10) — a day entry recorded by one tap in the checks window: one point, one cable (or the point's labels), a fixed id; the day shows them as one line. ADR 0025. _Avoid_: tap, check record.
 

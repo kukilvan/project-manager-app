@@ -20,6 +20,7 @@ export * from './remaining.js';
 export * from './batchworks.js';
 export * from './export.js';
 export * from './compose.js';
+export * from './cablefaults.js';
 export * from './pointsimport.js';
 export * from './typelib.js';
 export * from './plan.js';

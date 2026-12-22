@@ -9,7 +9,7 @@ import { todayIso, syncJournal } from './doh.js';
 const COLL_NAMES = {
   points: 'Точка', days: 'День', entries: 'Запись дня', journal: 'Журнал', catalog: 'Каталог', types: 'Тип точек', cables: 'Кабель',
   configs: 'Конфигурация', units: 'Единица', culprits: 'Виновник', delayReasons: 'Причина задержки', cabinetSettings: 'Настройка шкафа',
-  todos: 'Дело', notes: 'Заметка', devices: 'Устройство', pulls: 'Протяжка', problemMarks: 'Проблема на точке',
+  todos: 'Дело', notes: 'Заметка', devices: 'Устройство', pulls: 'Протяжка', problemMarks: 'Проблема на точке', cableFaults: 'Ошибка кабеля',
 };
 const ACTIONS = { create: 'создал', update: 'изменил', delete: 'удалил', restore: 'вернул', rollback: 'откатил' };
 
@@ -31,6 +31,7 @@ export function describe(coll, data) {
       case 'notes': return data.title;
       case 'cabinetSettings': return `шкаф ${data.cabinet} · ${data.typeId}`;
       case 'problemMarks': return `${ctx.points.get(data.pointId)?.label ?? data.pointId ?? ''} · ${problemLabel(data, ctx, uiLang() === 'he' ? 'he' : 'ru')}`;
+      case 'cableFaults': return [data.name || ctx.points.get(data.pointId)?.label || data.pointId, data.note].filter(Boolean).join(' · ');
       default: return data.name || data.id;
     }
   } catch { return data.id || ''; }

@@ -5,7 +5,7 @@ import { h, confirmDialog, toast } from '../ui.js';
 import { state, getRepo, currentProject } from '../store.js';
 import { sharedImportOps } from '../../domain/index.js';
 
-const COLLS = ['points', 'journal', 'days', 'entries', 'cabinetSettings', 'todos', 'notes', 'pulls', 'problemMarks'];
+const COLLS = ['points', 'journal', 'days', 'entries', 'cabinetSettings', 'todos', 'notes', 'pulls', 'problemMarks', 'cableFaults'];
 const REFS = ['catalog', 'types', 'cables', 'devices', 'configs', 'units'];
 
 export function parseImport(text) {

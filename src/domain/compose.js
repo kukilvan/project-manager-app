@@ -4,10 +4,11 @@
 // Point type (types) — the default composition: devices: [{ deviceId, count }] + works for the whole point (workIds, e.g. checking a door).
 // A point may have its own composition (point.devices). A type without the devices field works the old way (status.js).
 // A work in a report is marked on a point; entry.deviceIds (if present) — only for those devices, entry.cableId — only that cable kind.
-// Built on doorcfg.js and points.js; used by status.js, doh.js, merge.js and ownworks.js.
+// Built on doorcfg.js, points.js and cablefaults.js (the state of every cat7 cable, ADR 0025); used by status.js, doh.js, merge.js and ownworks.js.
 
 import { doorCfgOf } from './doorcfg.js';
 import { cablesCountOf } from './points.js';
+import { BAD_RESULT, cableStates, badWorksOf, checkResultOf, cableWorksOf } from './cablefaults.js';
 
 const blank = (v) => v === undefined || v === null || v === '';
 const maxDate = (rows) => rows.reduce((m, r) => (r.date && (!m || r.date > m) ? r.date : m), '');
@@ -126,17 +127,46 @@ export function doneByPorts(task, hit, cableList) {
   if (task.stage !== 'Шилют') return true;
   const part = hit.filter((r) => r.ports != null);
   if (!part.length || hit.some((r) => r.ports == null)) return true;
-  const total = (cableList || []).filter((c) => isPortCable(c.cable)).reduce((n, c) => n + c.count, 0);
-  return !total || part.reduce((n, r) => n + Number(r.ports || 0), 0) >= total;
+  const total = portCablesIn(cableList);
+  // rows that name their ports count each port once (after a point merge two rows may name the same one)
+  const named = new Set(part.flatMap((r) => r.idx || []));
+  return !total || named.size + part.filter((r) => !r.idx).reduce((n, r) => n + Number(r.ports || 0), 0) >= total;
+}
+// How many cat7 cables a list of cables [{ cable, count }] has
+export const portCablesIn = (cableList) => (cableList || []).filter((c) => isPortCable(c.cable)).reduce((n, c) => n + c.count, 0);
+// Which device each cat7 cable of a composite point belongs to: [deviceId by cable index]
+function cableOwners(point, ctx, comp, cableList) {
+  const parts = partsOf(point, ctx, comp);
+  return cableList.filter((c) => isPortCable(c.cable)).flatMap(({ cable }) => parts.flatMap(({ deviceId, count, dev }) => {
+    const n = count * cleanList(dev.cables).filter((c) => c.cable === cable).reduce((s, c) => s + c.count, 0);
+    return Array.from({ length: n }, () => deviceId);
+  }));
+}
+// A row of the cable check whose entry names devices reaches only their cables (`reach`). A failed one that names no device with cables stays for the whole point.
+function withReach(row, owners) {
+  if (row.idx || !row.deviceIds?.length) return row;
+  const reach = owners.map((d, i) => (row.deviceIds.includes(d) ? i : -1)).filter((i) => i >= 0);
+  return reach.length || row.result !== BAD_RESULT ? { ...row, reach } : row;
 }
 // Summary of a composite point in the same form as pointInfo of the old scheme (+ tasks, stages)
 export function composedInfo(point, ctx, comp) {
   const rows = ctx.journalByPoint.get(point.id) || [];
   const cableList = composedCables(point, ctx, comp);
   const kinds = cableList.map((c) => c.cable);
-  const tasks = tasksOf(point, ctx, comp).map((t) => {
+  const plain = tasksOf(point, ctx, comp);
+  // the cat7 cables: their check and label works and the state of each one
+  const faults = ctx.faultsByPoint?.get(point.id) || [];
+  const works = cableWorksOf(kinds.filter(isPortCable), plain, ctx);
+  const owners = cableOwners(point, ctx, comp, cableList);
+  const wholePoint = plain.some((t) => t.workId === works.workId && t.deviceId === null);   // the check is one task for all the devices
+  const cableRows = works.workId ? rows.filter((r) => r.workId === works.workId).map((r) => (wholePoint ? r : withReach(r, owners))) : [];
+  const states = cableStates(cableRows, faults, owners.length);
+  const tasks = plain.map((t) => {
     const hit = rowsForTask(t, rows, kinds);
-    return { ...t, done: hit.length > 0 && doneByPorts(t, hit, cableList), date: maxDate(hit) };
+    const mine = t.workId === works.workId ? states.filter((_, i) => t.deviceId === null || owners[i] === t.deviceId) : [];
+    // the cable check is done when each cable of the task has a state; a device without cat7 cables — as any other work
+    const done = mine.length ? mine.every(Boolean) : hit.length > 0 && doneByPorts(t, hit, cableList);
+    return { ...t, done, date: maxDate(hit) };
   });
   const stage = (s) => {
     const list = tasks.filter((t) => t.stage === s);
@@ -146,9 +176,10 @@ export function composedInfo(point, ctx, comp) {
   const st = Object.fromEntries(STAGES.map((s) => [s, stage(s)]));
   const stages = STAGES.filter((s) => st[s].total > 0);
 
-  const checks = rows.filter((r) => r.action === 'Проверка')
-    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.order - a.order));
-  const checkResult = checks.length ? checks[0].result : undefined;
+  // faulty: any check work whose latest row is «Не работает» (the cable check — any of its cables)
+  const checks = rows.filter((r) => r.action === 'Проверка');
+  const badWorks = badWorksOf(checks, works.workId, states);
+  const checkResult = checkResultOf(checks, badWorks, faults);
 
   const pulled = st['Протяжка'].date; const hived = st['Хивут'].date; const checked = st['Проверка'].date; const shilut = st['Шилют'].date;
   const ins = st['Установка'];
@@ -173,7 +204,7 @@ export function composedInfo(point, ctx, comp) {
   return {
     composed: true, tasks, stages, stageStats: st,
     pulled, pullDone, pullTotal, pulledKinds: kinds.filter((k) => tasks.filter((t) => t.cable === k).every((t) => t.done)), cableList,
-    hived, checked, shilut, checkResult,
+    hived, checked, shilut, checkResult, badWorks, cables7: { ...works, states },
     installedIds: [...new Set(tasks.filter((t) => t.stage === 'Установка' && t.done).map((t) => t.workId))],
     install, installHe, installDone: ins.done, installTotal: ins.total, status, statusHe,
     cable: cableList[0]?.cable, cables, metrage: round2((Number(point.length) || 0) * cables),

@@ -1,10 +1,25 @@
 // Builds the calculation context: lookup indexes over a project's data. Softly deleted records (deleted: true) are skipped.
 // Pure; reached through src/domain/index.js. `data.shared` holds the pool's shared lists (shared.js); without it only the project's old lists are seen.
-// Problem marks (`data.problemMarks`, ADR 0017) are indexed by point in the order of problems.js; marks of deleted points are left out.
+// Problem marks (`data.problemMarks`, ADR 0017) and cable faults (`data.cableFaults`, ADR 0025) are indexed by point in the order of problems.js and cablefaults.js;
+// those of deleted points are left out.
 import { sharedView } from './shared.js';
 import { sortMarks } from './problems.js';
+import { sortFaults } from './cablefaults.js';
 const live = (arr) => (arr || []).filter((x) => !x.deleted);
 const byId = (arr) => new Map(live(arr).map((x) => [x.id, x]));
+// Live records with a `pointId` → Map point id → its records in the given order; only points that exist
+function byPoint(arr, points, sort) {
+  const out = new Map();
+  live(arr).forEach((x) => {
+    if (!points.has(x.pointId)) return;
+    if (!out.has(x.pointId)) out.set(x.pointId, []);
+    out.get(x.pointId).push(x);
+  });
+  out.forEach((list, id) => out.set(id, sort(list)));
+  return out;
+}
+// The cables of the point a report entry names (`portIdx`); undefined — the whole point
+const portIdxOf = (entry, pointId) => { const q = Array.isArray(entry.portIdx) ? entry.portIdx.find((x) => x && x.id === pointId) : null; return Array.isArray(q?.i) ? q.i : undefined; };
 
 export function buildContext(data) {
   const ctx = {
@@ -23,7 +38,8 @@ export function buildContext(data) {
     delayReasons: sharedView(data.delayReasons, data.shared?.delayReasons),
     // problems of the shared pool, deleted ones too (marks keep their label)
     problems: new Map((data.shared?.problems || []).filter((x) => x?.id != null).map((x) => [x.id, x])),
-    marksByPoint: new Map(),
+    marksByPoint: null,
+    faultsByPoint: null,
     todos: byId(data.todos),
     notes: byId(data.notes),
     pulls: byId(data.pulls),
@@ -31,6 +47,7 @@ export function buildContext(data) {
     journalByPoint: new Map(),
   };
   // Journal: one row = point × work. Rows without an entry are «edits» (the date and the work are stored in the row itself).
+  // idx — the cables the row is about (undefined — all of them), at — the time of the record: which of two rows of one date is later.
   live(data.journal).forEach((row, order) => {
     const point = ctx.points.get(row.pointId);
     if (!point) return;
@@ -39,11 +56,13 @@ export function buildContext(data) {
       const entry = ctx.entries.get(row.entryId);
       const day = entry && ctx.days.get(entry.dayId);
       if (!entry || !day) return; // entry or day deleted: the row is not counted
-      resolved = { date: day.date, action: entry.workType, workId: entry.workId, cableId: entry.cableId, deviceIds: entry.deviceIds, result: entry.result, ports: Array.isArray(entry.portQty) ? (entry.portQty.find((q) => q && q.id === row.pointId)?.v ?? undefined) : undefined, projectId: day.projectId, by: entry.updatedBy || entry.createdBy };
+      resolved = { date: day.date, action: entry.workType, workId: entry.workId, cableId: entry.cableId, deviceIds: entry.deviceIds, result: entry.result, ports: Array.isArray(entry.portQty) ? (entry.portQty.find((q) => q && q.id === row.pointId)?.v ?? undefined) : undefined, projectId: day.projectId, by: entry.updatedBy || entry.createdBy,
+        idx: portIdxOf(entry, row.pointId), at: entry.checkedAt ?? entry.createdAt, entryId: row.entryId };
     } else {
       resolved = {
         date: row.editDate, workId: row.editWorkId, cableId: row.editCableId, deviceIds: row.editDeviceIds, action: ctx.catalog.get(row.editWorkId)?.workType,
         result: undefined, projectId: point.projectId, by: row.updatedBy || row.createdBy,
+        idx: undefined, at: row.createdAt, entryId: undefined,
       };
     }
     const full = { id: row.id, pointId: row.pointId, order, fromEdit: !row.entryId, ...resolved };
@@ -51,11 +70,8 @@ export function buildContext(data) {
     ctx.journalByPoint.get(row.pointId).push(full);
   });
   // Problem marks: one list per existing point, open first (newest marked), then solved (newest solved)
-  live(data.problemMarks).forEach((m) => {
-    if (!ctx.points.has(m.pointId)) return;
-    if (!ctx.marksByPoint.has(m.pointId)) ctx.marksByPoint.set(m.pointId, []);
-    ctx.marksByPoint.get(m.pointId).push(m);
-  });
-  ctx.marksByPoint.forEach((list, id) => ctx.marksByPoint.set(id, sortMarks(list)));
+  ctx.marksByPoint = byPoint(data.problemMarks, ctx.points, sortMarks);
+  // Cable faults: the same, open first (newest marked), then closed (newest closed)
+  ctx.faultsByPoint = byPoint(data.cableFaults, ctx.points, sortFaults);
   return ctx;
 }

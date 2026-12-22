@@ -1,7 +1,7 @@
-// Checks point merge (src/domain/merge.js): the same points in different forms — a double FC/B05-06 and singles FC/B05 + FC/B06 — found and merged, carrying the works over.
+// Checks point merge (src/domain/merge.js): the same points in different forms — a double FC/B05-06 and singles FC/B05 + FC/B06 — found and merged, carrying the works over; checks, port labels and faults of cat7 cables move by cable (ADR 0025).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildContext, findSameGroups, singlesOf, previewMerge, mergeOps, pullFigures, itogShtuk } from '../src/domain/index.js';
+import { buildContext, findSameGroups, singlesOf, previewMerge, mergeOps, pullFigures, itogShtuk, pointInfo } from '../src/domain/index.js';
 
 function project() {
   const pts = [
@@ -129,4 +129,99 @@ test('кабели по номеру: тип бакара приходит из 
   const plan = planPointsImport(ctx, { points: [{ label: 'FC/B70', typeId: 'Бакар', cabinet: 'FC' }, { label: 'FC/B71-72', typeId: 'Бакар', cabinet: 'FC' }] }, pool);
   const ops = pointsImportOps(plan, (() => { let i = 0; return () => `n${i++}`; })(), {}).filter((o) => o.coll === 'points');
   assert.deepEqual(ops.map((o) => o.data.cableOverride ?? null), [[{ cable: 'cat7', count: 1 }], null]);
+});
+
+// ---------- by cable (ADR 0025) ----------
+const CHECKS = {
+  types: [{ id: 'T', cables: [{ cable: 'cat7', count: 2 }] }], cables: [{ id: 'cat7', accounting: 'Точки', workIds: ['CHK', 'SHL'] }], devices: [], configs: [], units: [],
+  catalog: [{ id: 'CHK', name: 'Проверка', workType: 'Проверка', unit: 'шт' }, { id: 'SHL', name: 'Шилют', workType: 'Шилют', unit: 'мин' }],
+  projects: [{ id: 'P' }], days: [{ id: 'D1', date: '2026-12-20' }, { id: 'D2', date: '2026-12-21' }], pulls: [],
+};
+const one = [{ cable: 'cat7', count: 1 }];
+function cabled({ entries = [], cableFaults = [], points = {}, double = true }) {
+  const list = [{ id: 'a', label: 'FC/B05', typeId: 'T', cabinet: 'FC', cableOverride: one }, { id: 'b', label: 'FC/B06', typeId: 'T', cabinet: 'FC', cableOverride: one }];
+  if (double) list.push({ id: 'd', label: 'FC/B05-06', typeId: 'T', cabinet: 'FC' });
+  else list.forEach((p) => { p.pos = { sheet: 's', page: 0, x: 1, y: 1 }; });
+  const es = entries.map((e, n) => ({ dayId: 'D1', createdAt: n + 1, ...e }));
+  return { ...CHECKS, points: list.map((p) => ({ ...p, ...points[p.id] })), entries: es, cableFaults,
+    journal: es.flatMap((e) => e.pointIds.map((p) => ({ id: `${e.id}_${p}`, entryId: e.id, pointId: p }))) };
+}
+function merged(data, mode) {
+  let ctx = buildContext(data); const g = findSameGroups([...ctx.points.values()])[0]; const pv = previewMerge(g, mode, data, ctx);
+  apply(data, mergeOps(g, mode, pv, data, ctx, { by: { uid: 'u1', name: 'Иван' }, now: 777 })); ctx = buildContext(data);
+  const at = (id) => pointInfo(ctx.points.get(id), ctx);
+  return { pv, ctx, at, entry: (id) => { const { pointIds, portIdx, portQty } = data.entries.find((e) => e.id === id); return { pointIds, portIdx, portQty }; }, fault: (id) => data.cableFaults.find((f) => f.id === id) };
+}
+const chk = (id, point, result, o = {}) => ({ id, workType: 'Проверка', workId: 'CHK', pointIds: [point], result, ...o });
+const tap = (id, point, i, result, o = {}) => chk(id, point, result, { portIdx: [{ id: point, i: [i] }], portQty: [{ id: point, v: 1 }], src: 'checks', ...o });
+const lbl = (id, point, i, o = {}) => ({ id, workType: 'Шилют', workId: 'SHL', pointIds: [point], ...(i ? { portIdx: [{ id: point, i }] } : {}), ...o });
+
+test('by cable, singles → double: checks, labels, stuck ports and faults take the single\'s place in the range', () => {
+  for (const double of [true, false]) {
+    const k = double ? 'd' : 'a';   // without a double the first single becomes it
+    const data = cabled({ double, entries: [tap('e1', 'a', 0, 'Работает'), tap('e2', 'b', 0, 'Не работает'), lbl('e3', 'b', [0])], points: { b: { shStuck: [0] } },
+      cableFaults: [{ id: 'f1', pointId: 'b', i: 0, name: 'FC/B06', markedAt: 5 }, { id: 'f2', pointId: 'a', i: 0, name: 'FC/B05', markedAt: 1, solvedAt: 2, solvedEntry: 'e1' }] });
+    const m = merged(data, 'double');
+    assert.deepEqual(m.entry('e1'), { pointIds: [k], portIdx: [{ id: k, i: [0] }], portQty: [{ id: k, v: 1 }] });
+    assert.deepEqual(m.entry('e2'), { pointIds: [k], portIdx: [{ id: k, i: [1] }], portQty: [{ id: k, v: 1 }] });
+    assert.deepEqual(m.entry('e3'), { pointIds: [k], portIdx: [{ id: k, i: [1] }], portQty: [{ id: k, v: 1 }] }, 'a «Поклеил» entry');
+    assert.deepEqual(m.ctx.points.get(k).shStuck, [1]); assert.equal(m.at(k).shilut, '', 'one label of two');
+    assert.deepEqual([m.fault('f1').pointId, m.fault('f1').i, m.fault('f1').name], [k, 1, 'FC/B06']);
+    assert.deepEqual([m.fault('f2').pointId, m.fault('f2').i, m.fault('f2').solvedAt], [k, 0, 2], 'closed faults move too');
+    assert.deepEqual(m.at(k).cables7.states, ['ok', 'bad']); assert.equal(m.at(k).status, 'Неисправна');
+    assert.ok(m.pv.entries.every((x) => x.before === x.after), 'the report counts stay, nothing to ask');
+    assert.deepEqual([...m.ctx.journalByPoint.get(k)].map((r) => r.entryId).sort(), ['e1', 'e2', 'e3']);
+  }
+});
+
+test('by cable, double → singles: each cable goes to its own single only', () => {
+  const data = cabled({ entries: [tap('e1', 'd', 0, 'Работает'), tap('e2', 'd', 1, 'Не работает'), lbl('e3', 'd', [1]), chk('e4', 'd', 'Работает', { dayId: 'D1', createdAt: 0 })], points: { d: { shStuck: [1] } },
+    cableFaults: [{ id: 'f1', pointId: 'd', i: 1, name: 'FC/B06', markedAt: 5 }] });
+  const m = merged(data, 'singles');
+  assert.deepEqual(m.entry('e1'), { pointIds: ['a'], portIdx: [{ id: 'a', i: [0] }], portQty: [{ id: 'a', v: 1 }] });
+  assert.deepEqual(m.entry('e2'), { pointIds: ['b'], portIdx: [{ id: 'b', i: [0] }], portQty: [{ id: 'b', v: 1 }] });
+  assert.deepEqual(m.entry('e4'), { pointIds: ['a', 'b'], portIdx: undefined, portQty: undefined }, 'an ordinary whole-point entry goes to both, as before');
+  assert.equal(m.ctx.points.get('a').shStuck, undefined); assert.deepEqual(m.ctx.points.get('b').shStuck, [0]);
+  assert.deepEqual([m.at('a').shilut, m.at('b').shilut], ['', '2026-12-20']);
+  assert.deepEqual([m.fault('f1').pointId, m.fault('f1').i], ['b', 0]);
+  assert.deepEqual([m.at('a').status, m.at('b').status], ['Проверена', 'Неисправна']);
+  assert.deepEqual(data.journal.map((r) => r.id).sort(), ['e1_a', 'e2_b', 'e3_b', 'e4_a', 'e4_b']);
+});
+
+test('by cable: an ordinary failed check of one single is not hidden by the good check of the other', () => {
+  const m = merged(cabled({ entries: [chk('e1', 'a', 'Не работает'), chk('e2', 'b', 'Работает', { dayId: 'D2' })] }), 'double');
+  assert.deepEqual(m.at('d').cables7.states, ['bad', 'ok']); assert.equal(m.at('d').status, 'Неисправна');
+  // one entry for both singles stays an ordinary whole-point entry
+  const both = merged(cabled({ entries: [{ ...chk('e1', 'a', 'Работает'), pointIds: ['a', 'b'] }] }), 'double');
+  assert.deepEqual(both.entry('e1'), { pointIds: ['d'], portIdx: undefined, portQty: undefined }); assert.equal(both.at('d').status, 'Проверена');
+});
+
+test('by cable: a failed entry with details keeps the state of every cable', () => {
+  // both singles failed in one entry, only the first has details
+  const f = { id: 'f1', pointId: 'a', i: 0, coversEntry: 'e1', markedAt: 5 };
+  const into = merged(cabled({ entries: [{ ...chk('e1', 'a', 'Не работает'), pointIds: ['a', 'b'] }], cableFaults: [f] }), 'double');
+  assert.deepEqual(into.at('d').cables7.states, ['bad', 'bad'], 'the second one is faulty without details, not unchecked');
+  // a double failed as a whole, the details name cable 1: cable 0 was unchecked and stays so
+  const back = merged(cabled({ entries: [chk('e1', 'd', 'Не работает')], cableFaults: [{ ...f, pointId: 'd', i: 1 }] }), 'singles');
+  assert.deepEqual([back.at('a').cables7.states, back.at('b').cables7.states], [[null], ['bad']]);
+});
+
+test('by cable: two open faults on one cable — the newer stays open, the merge closes the other', () => {
+  for (const [old, fresh] of [['f1', 'f2'], ['f2', 'f1']]) {
+    const t = { [old]: 1, [fresh]: 9 };
+    const m = merged(cabled({ cableFaults: [{ id: 'f1', pointId: 'b', i: 0, markedAt: t.f1 }, { id: 'f2', pointId: 'd', i: 1, markedAt: t.f2 }, { id: 'f3', pointId: 'd', i: 0, markedAt: 3 }] }), 'double');
+    assert.deepEqual([m.fault('f1').pointId, m.fault('f1').i], ['d', 1]);
+    assert.equal(m.fault(fresh).solvedAt, undefined);
+    assert.deepEqual([m.fault(old).solvedAt, m.fault(old).solvedBy, m.fault(old).solvedByName, m.fault(old).solvedEntry], [777, 'u1', 'Иван', null]);
+    assert.equal(m.fault('f3').solvedAt, undefined, 'another cable is not touched');
+  }
+});
+
+test('by cable: singles without their own cable count become a double with a cable each (the type alone would give one)', () => {
+  const none = { cableOverride: undefined };
+  const data = cabled({ double: false, points: { a: none, b: none }, entries: [tap('e1', 'b', 0, 'Не работает'), tap('e2', 'a', 0, 'Работает')] });
+  data.types = [{ id: 'T', defaultCable: 'cat7', defaultCables: 1, cables: [{ cable: 'cat7', count: 1 }] }];
+  const m = merged(data, 'double');
+  assert.deepEqual(m.ctx.points.get('a').cableOverride, [{ cable: 'cat7', count: 2 }]);
+  assert.deepEqual(m.at('a').cables7.states, ['ok', 'bad'], 'the failed cable is not hidden by the later good one');
 });

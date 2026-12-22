@@ -1,7 +1,8 @@
 // Point statuses, installation and completeness (sections 3.1–3.3, Appendix A): pointInfo and the cable helpers around it.
-// Built on points.js and compose.js; used by the report, plan, rack and remaining modules.
+// Built on points.js, compose.js and cablefaults.js; used by the report, plan, rack and remaining modules.
 import { cableOf, cablesCountOf, metrageOf, cableListOf } from './points.js';
-import { compositionOf, composedInfo, composedCables as composedCablesOf, doneByPorts, workFits, STAGES } from './compose.js';
+import { compositionOf, composedInfo, composedCables as composedCablesOf, doneByPorts, workFits, portCablesIn, STAGES } from './compose.js';
+import { cableStates, badWorksOf, checkResultOf, legacyCableWorks } from './cablefaults.js';
 
 // Door types (they pick a door configuration): the «Дверь» type and every type of the «Дверь» group
 export const usesConfig = (type) => !!type && (type.id === 'Дверь' || type.group === 'Дверь');
@@ -37,14 +38,20 @@ export function pointInfo(point, ctx) {
     if (pullDone === pullTotal) pulled = dates.reduce((m, d) => (d > m ? d : m), '');
   }
   const hived = dateOf('Хивут');
-  const checked = dateOf('Проверка');
   const shRows = rows.filter((r) => r.action === 'Шилют');
   const shilut = shRows.length && doneByPorts({ stage: 'Шилют' }, shRows, cableList) ? maxDate(shRows) : '';
 
-  // Result of the latest check (on equal dates, the later row)
-  const checks = rows.filter((r) => r.action === 'Проверка')
-    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.order - a.order));
-  const checkResult = checks.length ? checks[0].result : undefined;
+  // The cat7 cables: their check and label works and the state of each one (ADR 0025)
+  const faults = ctx.faultsByPoint?.get(point.id) || [];
+  const n7 = portCablesIn(cableList);
+  const works = n7 ? legacyCableWorks(point.typeId, ctx) : { workId: null, labelWorkId: null };
+  const checks = rows.filter((r) => r.action === 'Проверка');
+  const states = cableStates(works.workId ? checks.filter((r) => r.workId === works.workId) : [], faults, n7);
+  // checked: any check, but the check of the cables counts only when each of them has a state
+  const checked = maxDate(checks.filter((r) => !works.workId || r.workId !== works.workId || states.every(Boolean)));
+  // faulty: any check work whose latest row is «Не работает» (the cable check — any of its cables)
+  const badWorks = badWorksOf(checks, works.workId, states);
+  const checkResult = checkResultOf(checks, badWorks, faults);
 
   const installedIds = [...new Set(rows.filter((r) => r.action === 'Установка').map((r) => r.workId))];
   const type = ctx.types.get(point.typeId);
@@ -70,14 +77,14 @@ export function pointInfo(point, ctx) {
   const installHe = install === 'Установлено' ? 'הותקן' : install ? `הותקן חלקית ${installDone}/${installTotal}` : '';
 
   return {
-    pulled, pullDone, pullTotal, pulledKinds, cableList, hived, checked, shilut, checkResult, installedIds, install, installHe, status, statusHe,
+    pulled, pullDone, pullTotal, pulledKinds, cableList, hived, checked, shilut, checkResult, badWorks, cables7: { ...works, states }, installedIds, install, installHe, status, statusHe,
     cable: cableOf(point, ctx), cables: cablesCountOf(point, ctx), metrage: metrageOf(point, ctx),
   };
 }
 
 /**
  * Whether the point is waiting for this work: it fits the point by composition/type AND is not done yet.
- * Re-pulling and moving are always allowed; «Проверка» again if the point is «Не работает»; «Время», «Доп. работа» — no tasks.
+ * Re-pulling and moving are always allowed; «Проверка» again if this check work is «Не работает» (`badWorks`); «Время», «Доп. работа» — no tasks.
  * infoFn — the point status function (in the app, the cached infoOf).
  */
 export function workApplicable(point, ctx, work, infoFn = pointInfo) {
@@ -88,14 +95,14 @@ export function workApplicable(point, ctx, work, infoFn = pointInfo) {
     if (!STAGES.includes(work.workType)) return true;   // free work (extra work etc.) — the point has no tasks
     const mine = info.tasks.filter((t) => (work.workType === 'Протяжка' ? t.stage === 'Протяжка' : t.workId === work.id));
     if (!mine.length) return false;                      // the point's composition has no such work
-    if (work.workType === 'Проверка' && info.checkResult === 'Не работает') return true;
+    if (info.badWorks.has(work.id)) return true;
     return mine.some((t) => !t.done);
   }
   switch (work.workType) {
     case 'Протяжка': return !info.pulled;
     case 'Хивут': return work.id === 'HIV_DEV' || !info.hived;
     case 'Установка': return !info.installedIds.includes(work.id);
-    case 'Проверка': return !info.checked || info.checkResult === 'Не работает';
+    case 'Проверка': return !info.checked || info.badWorks.has(work.id);
     case 'Шилют': return !info.shilut;
     default: return true;
   }

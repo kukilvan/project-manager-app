@@ -1,11 +1,14 @@
 // Point merge: the same point recorded in two ways — a double «FC/B05-06» and singles «FC/B05» + «FC/B06» (the old drawing parsing split doubles into singles, the new one keeps them double).
-// This module finds such groups and works out the merge: which form to keep, where the works go (daily report entries, journal, pulls, open problem marks),
+// This module finds such groups and works out the merge: which form to keep, where the works go (daily report entries, journal, pulls, open problem marks, cable faults),
 // and what does not add up (the quantity in the report, a work the kept point lacks, different meters).
-// Built on doh.js, compose.js and points.js; used by pointsimport.js and the point merge and drawing views.
+// Checks, port labels and faults of cat7 cables move by cable, not only by point (ADR 0025): the cable of a single is its place in the double's range, and back.
+// Built on doh.js, compose.js, status.js, cablefaults.js and points.js; used by pointsimport.js and the point merge and drawing views.
 import { itogShtuk, pullFigures } from './doh.js';
 import { taskQty, compositionOf, isPortCable } from './compose.js';
 import { cableListOf } from './points.js';
 import { isOpenMark } from './problems.js';
+import { pointInfo } from './status.js';
+import { BAD_RESULT, isOpenFault } from './cablefaults.js';
 
 const RANGE = /^(.*?)(\d+)-(\d+)$/;
 const blank = (v) => v === undefined || v === null || v === '';
@@ -56,9 +59,9 @@ function summedCables(singles) {
   const m = new Map(); singles.forEach((x) => x.cableOverride.forEach((c) => m.set(c.cable, (m.get(c.cable) || 0) + (Number(c.count) || 0))));
   return [...m.entries()].map(([cable, count]) => ({ cable, count }));
 }
-/** What changes on the point that becomes double (if there is no double point yet) */
-export function newDoublePatch(group) {
-  return group.double ? null : { label: group.newLabel, cableOverride: summedCables(group.singles) };
+/** What changes on the point that becomes double (if there is no double point yet). Singles without their own cables: the count by the new label, so each single keeps its cable */
+export function newDoublePatch(group, ctx) {
+  return group.double ? null : { label: group.newLabel, cableOverride: summedCables(group.singles) || cablesByLabel({ ...group.singles[0], label: group.newLabel, cableOverride: undefined }, ctx) };
 }
 
 /** The project's single points for a double label («FC/B05-06» → [FC/B05, FC/B06]) or null */
@@ -81,6 +84,46 @@ export function countIn(e, id, ctx) {
   return isPull(e) ? pullFigures(one, ctx).count : itogShtuk(one, ctx);
 }
 
+// The kept double as it will be after the merge (its new name and cables), when the first single becomes the double
+const afterCtx = (ctx, id, patch) => (patch ? { ...ctx, points: new Map(ctx.points).set(id, { ...ctx.points.get(id), ...patch, cableOverride: patch.cableOverride ?? undefined }) } : ctx);
+
+/**
+ * How the cat7 cables of a group move (ADR 0025) → { place, cablesOf }.
+ * place(id, i) → { id, i }: the kept point and cable that cable i of point id becomes. Into a double: the single's place in the range; into singles: the single number i.
+ * cablesOf(entry) → Map kept id → [cables] for a check of the cables, a port label entry, or any entry that names its cables (`portIdx`);
+ * null — the entry is about whole points and moves as before.
+ */
+function cableMover(group, toDouble, kept, data, ctx, ctxA) {
+  const singles = group.singles.map((s) => s.id);
+  const members = new Set([...singles, ...(group.double ? [group.double.id] : [])]);
+  const now = new Map([...members].map((id) => [id, pointInfo(ctx.points.get(id), ctx).cables7]));
+  const after = new Map(kept.map((id) => [id, pointInfo(ctxA.points.get(id), ctxA).cables7]));
+  const checkWorks = new Set([...now.values(), ...after.values()].map((c) => c.workId).filter(Boolean));
+  const faults = (data.cableFaults || []).filter((f) => !f.deleted && members.has(f.pointId));
+  const place = (id, i) => {
+    if (toDouble) return singles.includes(id) ? { id: kept[0], i: singles.indexOf(id) } : { id, i };
+    return id === group.double?.id ? { id: singles[Math.min(i, singles.length - 1)], i: 0 } : { id, i };
+  };
+  const named = (e, id) => (Array.isArray(e.portIdx) ? e.portIdx.find((q) => q && q.id === id)?.i : undefined);
+  const detailsOf = (e, id) => (e.result === BAD_RESULT ? faults.filter((f) => f.pointId === id && f.coversEntry === e.id) : []);
+  const cablesOf = (e) => {
+    const ids = (e.pointIds || []).filter((id) => members.has(id));
+    const exact = ids.some((id) => named(e, id));
+    if (!kept.every((id) => after.get(id).states.length)) return null;
+    if (!exact && (e.deviceIds?.length || !(e.workType === 'Шилют' || (e.workType === 'Проверка' && checkWorks.has(e.workId))))) return null;
+    const out = new Map(); let detailed = false;
+    ids.forEach((id) => {
+      const details = named(e, id) ? [] : detailsOf(e, id); if (details.length) detailed = true;
+      const list = named(e, id) || (details.length ? details.map((f) => f.i) : now.get(id).states.map((_, i) => i));
+      list.forEach((i) => { const to = place(id, i); if (!out.has(to.id)) out.set(to.id, new Set()); out.get(to.id).add(to.i); });
+    });
+    // every cable of every kept point: an ordinary entry stays an ordinary one
+    if (!exact && !detailed && kept.every((id) => out.get(id)?.size >= after.get(id).states.length)) return null;
+    return new Map([...out].map(([id, set]) => [id, [...set].sort((a, b) => a - b)]));
+  };
+  return { place, cablesOf, faults };
+}
+
 /**
  * What happens when the group is merged. mode: 'double' — keep the double, remove the singles; 'singles' — the opposite.
  * data: { entries, journal, pulls } — the project's live records. ctx — the context (points, reference lists).
@@ -90,9 +133,10 @@ export function previewMerge(group, mode, data, ctx) {
   const make = !group.double;   // there is no double — the first single becomes the double
   const kept = make ? [group.singles[0].id] : mode === 'double' ? [group.double.id] : group.singles.map((s) => s.id);
   const removed = make ? group.singles.slice(1).map((s) => s.id) : mode === 'double' ? group.singles.map((s) => s.id) : [group.double.id];
-  const patch = newDoublePatch(group);
+  const patch = newDoublePatch(group, ctx);
   // the «after» quantity is already counted with the new name and cables of the kept point
-  const ctxA = patch ? { ...ctx, points: new Map(ctx.points).set(kept[0], { ...ctx.points.get(kept[0]), ...patch, cableOverride: patch.cableOverride ?? undefined }) } : ctx;
+  const ctxA = afterCtx(ctx, kept[0], patch);
+  const mover = cableMover(group, make || mode === 'double', kept, data, ctx, ctxA);
   const all = new Set([...kept, ...removed]);
   const entries = [];
   for (const e of data.entries) {
@@ -100,7 +144,9 @@ export function previewMerge(group, mode, data, ctx) {
     const day = ctx.days.get(e.dayId);
     const work = ctx.catalog.get(e.workId);
     const before = ids.filter((id) => all.has(id)).reduce((n, id) => n + countIn(e, id, ctx), 0);
-    const after = kept.reduce((n, id) => n + countIn({ ...e, portQty: (e.portQty || []).filter((q) => q.id !== id) }, id, ctxA), 0);
+    const cables = mover.cablesOf(e);
+    const after = cables ? [...cables].reduce((n, [id, list]) => n + countIn({ ...e, portQty: [{ id, v: list.length }] }, id, ctxA), 0)
+      : kept.reduce((n, id) => n + countIn({ ...e, portQty: (e.portQty || []).filter((q) => q.id !== id) }, id, ctxA), 0);
     // the work is «foreign» to the kept point: it has no such task (a pull is always its own)
     const unexpected = !isPull(e) && !!work && !['Время', 'Текст'].includes(e.workType) && kept.every((id) => { const p = ctxA.points.get(id); return p && compositionOf(p, ctxA) && taskQty(p, ctxA, e) === null; });
     entries.push({ id: e.id, date: day?.date || '', name: work?.name || e.workType, workType: e.workType, before, after, unexpected, transfer: true, keepCount: before !== after && (mode === 'double' || make) });
@@ -126,6 +172,8 @@ export function previewMerge(group, mode, data, ctx) {
  * Write operations for the merge (after the person has looked at the preview and maybe changed transfer/keepCount).
  * data.problemMarks (optional): the open marks of the removed points move to the kept point; a problem the kept point already has open
  * is solved by the merge in the name of `by` ({ uid, name }) at `now`.
+ * data.cableFaults (optional): the faults of the removed points, closed ones too, move to their cable of the kept point; of two open faults on one cable
+ * the newer stays open, the merge closes the other.
  * → { ops: [{ coll, id, data }], remove: [{ coll, id }] }
  */
 export function mergeOps(group, mode, pv, data, ctx, { by = {}, now = Date.now() } = {}) {
@@ -134,14 +182,26 @@ export function mergeOps(group, mode, pv, data, ctx, { by = {}, now = Date.now()
   const choice = new Map(pv.entries.map((x) => [x.id, x]));
   const replace = (ids) => { const out = []; ids.forEach((id) => { const list = rem.has(id) ? kept : [id]; list.forEach((k) => { if (!out.includes(k)) out.push(k); }); }); return out; };
   const transferred = new Set();
+  const make = !group.double;
+  const mover = cableMover(group, make || mode === 'double', kept, data, ctx, afterCtx(ctx, kept[0], pv.patch));
+  const reached = new Map();                              // entry by cable → the kept points it is about
+  const stuck = new Map(kept.map((k) => [k, new Set()]));   // kept point → the ports whose label moves to it
   // daily report entries
   for (const e of data.entries) {
     const ids = e.pointIds || []; if (!ids.some((id) => rem.has(id) || (pv.patch && id === kept[0]))) continue;
     const c = choice.get(e.id) || { transfer: true };
     let portQty = (e.portQty || []).filter((q) => !rem.has(q.id));
+    let portIdx = (e.portIdx || []).filter((q) => !rem.has(q.id));
     let pointIds;
     if (c.transfer) {
       pointIds = replace(ids); transferred.add(e.id);
+      const cables = mover.cablesOf(e);
+      if (cables) {   // by cable: only the kept points whose cables the entry is about, with these cables
+        pointIds = pointIds.filter((id) => !kept.includes(id) || cables.has(id)); reached.set(e.id, [...cables.keys()]);
+        portQty = [...portQty.filter((q) => !cables.has(q.id)), ...[...cables].map(([id, i]) => ({ id, v: i.length }))];
+        portIdx = [...portIdx.filter((q) => !cables.has(q.id)), ...[...cables].map(([id, i]) => ({ id, i }))];
+        if (e.workType === 'Шилют') cables.forEach((list, id) => list.forEach((i) => stuck.get(id).add(i)));
+      }
       // keep the quantity as it was in the report: the kept point gets as many units as the removed ones gave
       if (c.keepCount && c.before !== c.after && kept.length === 1) {
         const k = kept[0]; const others = ids.filter((id) => rem.has(id) || id === k);
@@ -151,6 +211,7 @@ export function mergeOps(group, mode, pv, data, ctx, { by = {}, now = Date.now()
     } else pointIds = ids.filter((id) => !rem.has(id));
     const data1 = { pointIds };
     if (portQty.length || (e.portQty || []).length) data1.portQty = portQty;
+    if (portIdx.length || (e.portIdx || []).length) data1.portIdx = portIdx;
     ops.push({ coll: 'entries', id: e.id, data: data1 });
   }
   // journal: the removed points' rows → the kept ones
@@ -158,7 +219,7 @@ export function mergeOps(group, mode, pv, data, ctx, { by = {}, now = Date.now()
   for (const r of data.journal) {
     if (!rem.has(r.pointId)) continue;
     if (r.entryId) {
-      if (transferred.has(r.entryId)) kept.forEach((k) => { const id = `${r.entryId}_${k}`; if (!have.has(id)) { have.add(id); ops.push({ coll: 'journal', id, data: { entryId: r.entryId, pointId: k, deleted: false } }); } });
+      if (transferred.has(r.entryId)) (reached.get(r.entryId) || kept).forEach((k) => { const id = `${r.entryId}_${k}`; if (!have.has(id)) { have.add(id); ops.push({ coll: 'journal', id, data: { entryId: r.entryId, pointId: k, deleted: false } }); } });
     } else if (r.editWorkId) {
       kept.forEach((k) => { const id = `edit_${k}_${r.editWorkId}`; if (!have.has(id)) { have.add(id); ops.push({ coll: 'journal', id, data: { pointId: k, entryId: null, editDate: r.editDate ?? null, editWorkId: r.editWorkId, ...(r.editCableId ? { editCableId: r.editCableId } : {}), ...(r.editDeviceIds ? { editDeviceIds: r.editDeviceIds } : {}), deleted: false } }); } });
     }
@@ -184,6 +245,9 @@ export function mergeOps(group, mode, pv, data, ctx, { by = {}, now = Date.now()
   }
   // point fields: what the kept point lacks is taken from the removed ones
   const src = removed.map((id) => ctx.points.get(id)).filter(Boolean);
+  // stuck port labels by cable; a point without a label record has none, whatever its field says
+  const stuckOf = (id) => ((ctx.journalByPoint.get(id) || []).some((r) => r.action === 'Шилют') ? ctx.points.get(id)?.shStuck || [] : []);
+  (make ? [...removed, ...kept] : removed).forEach((id) => stuckOf(id).forEach((i) => { const to = mover.place(id, i); stuck.get(to.id).add(to.i); }));
   for (const kid of kept) {
     const k = ctx.points.get(kid); if (!k) continue; const patch = {};
     if (pv.patch && kid === kept[0]) { patch.label = pv.patch.label; patch.cableOverride = pv.patch.cableOverride; }
@@ -192,6 +256,10 @@ export function mergeOps(group, mode, pv, data, ctx, { by = {}, now = Date.now()
     for (const f of ['panel', 'port', 'mac', 'serial', 'configId', 'delayReasonId']) { if (blank(k[f])) { const v = src.map((p) => p[f]).find((x) => !blank(x)); if (!blank(v)) patch[f] = v; } }
     const notes = [...new Set([k.note, ...src.map((p) => p.note)].filter((v) => !blank(v)))];
     if (notes.length > 1 || (notes.length === 1 && blank(k.note))) patch.note = notes.join('; ');
+    if (stuck.get(kid).size) {
+      const all = [...new Set([...(make ? [] : stuckOf(kid)), ...stuck.get(kid)])].sort((a, b) => a - b);
+      if (JSON.stringify(all) !== JSON.stringify(k.shStuck || [])) patch.shStuck = all;
+    }
     if (Object.keys(patch).length) ops.push({ coll: 'points', id: kid, data: patch });
   }
   // problem marks (ADR 0017): the first kept point takes the mark itself, other kept points get a copy; a problem already open there is solved
@@ -208,6 +276,19 @@ export function mergeOps(group, mode, pv, data, ctx, { by = {}, now = Date.now()
     });
     if (!moved) ops.push({ coll: 'problemMarks', id: m.id, data: { solvedAt: now, solvedBy: by.uid || '', solvedByName: by.name || '' } });
   });
+  // cable faults (ADR 0025): each goes to its cable of the kept point; two open ones on a cable — the newer stays open
+  const moved = new Map(); const openAt = new Map();
+  mover.faults.forEach((f) => {
+    const to = rem.has(f.pointId) || make ? mover.place(f.pointId, f.i) : { id: f.pointId, i: f.i };
+    if (to.id !== f.pointId || to.i !== f.i) moved.set(f.id, { pointId: to.id, i: to.i });
+    if (isOpenFault(f)) { const k = `${to.id}|${to.i}`; openAt.set(k, [...(openAt.get(k) || []), f]); }
+  });
+  openAt.forEach((list) => {
+    if (list.length < 2 || !list.some((f) => moved.has(f.id))) return;
+    list.sort((a, b) => (b.markedAt || 0) - (a.markedAt || 0)).slice(1)
+      .forEach((f) => moved.set(f.id, { ...moved.get(f.id), solvedAt: now, solvedBy: by.uid || '', solvedByName: by.name || '', solvedEntry: null }));
+  });
+  moved.forEach((data1, id) => ops.push({ coll: 'cableFaults', id, data: data1 }));
   removed.forEach((id) => remove.push({ coll: 'points', id }));
   return { ops, remove };
 }

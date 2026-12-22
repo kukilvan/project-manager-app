@@ -42,8 +42,10 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-27 | the row links of a management PDF someone downloaded earlier are a few rows off after points are added, removed or renamed | management drawings, `src/domain/rowlinks.js` | open | — |
 | KI-28 | the first scheduled «Проверка копий» (Sunday 2026-12-13 04:17 UTC) had not started 13 hours later | `tools/check-copies.yml` in `polevoy-backups` | closed | GitHub starts the schedule hours late |
 | KI-29 | on the iPhone, with the keyboard open, the top of a note (title, «✓ Готово») and of a tall window (its name and ✕) is under the status bar | `src/style.css` (`:root.kb .noteed`, `:root.kb .sheet`), `noteEditor` in `src/app/views/todos.js` | fixed | quick fix «Правка: заголовок заметки» |
-| KI-30 | a later «Кивун камер» (a work of the type «Проверка») hides a failed cable check: the point is no longer «Неисправна» | `checkResult` in `src/domain/compose.js` and `src/domain/status.js` | open | stage 10 (idea 014) |
+| KI-30 | a later «Кивун камер» (a work of the type «Проверка») hides a failed cable check: the point is no longer «Неисправна» | `checkResult` in `src/domain/compose.js` and `src/domain/status.js` | fixed | stage 10, ticket 10.1 |
 | KI-31 | two devices that start the same day of a project offline make two days of one date, each with its own report | `dayForm`, `entryForm`, `batchForm`, `markShilutForPoints` in `src/app/views/doh.js` | open | — (the checks window of stage 10 avoids it for its own taps) |
+| KI-32 | after a point merge a check recorded in «Правка» for one single counts for every cable of the double | `mergeOps` in `src/domain/merge.js` | open | — |
+| KI-33 | singles merged into an existing double that has fewer cables than its label says: the check of the missing cable is not seen until the count is fixed | `cableMover` in `src/domain/merge.js` | open | — |
 
 ## Entries
 
@@ -338,7 +340,7 @@ Entry format:
 - When: a camera has two such works, «Проверка кабеля Fluke» (from its cat7) and «Кивун камер» (from the device). The cable check is «Не работает», then the aiming is recorded with the result «Работает» on a later date (or later on the same day).
 - What happens: the latest row wins, the point stops being «Неисправна», is no longer red on the plan and in the management sheet, and «Что осталось» does not ask for the cable check again. The reverse too: a failed aiming is cleared by a later cable check.
 - Fix idea: the latest result per work; the point is faulty when any of its check works is. Stage 10 rebuilds the check results per cable (idea 014).
-- Status: open.
+- Status: fixed (test: `tests/cablefaults.test.js`, «KI-30, composite…» and «KI-30, legacy…»; ticket 10.1: `badWorks`, the latest row of every check work; statuses are computed, so old records are covered too).
 - Found: 2026-12-22, by reading the code for idea 014; reproduced on `pointInfo` with a made-up camera («Неисправна» becomes «Проверена»), not looked for in the owner's data.
 
 ## KI-31. Two days of one date after two devices start it offline
@@ -350,3 +352,23 @@ Entry format:
 - Fix idea: a day id made from the date (`d<date>`) in every one of these places, as the checks window of stage 10 does (spec 10, D8); a deleted day of that id needs a random one.
 - Status: open
 - Found: 2026-12-22, by reading the code for spec 10; not looked for in the owner's data beyond the backup of 2026-12-22 (no such pair there).
+
+## KI-32. A check recorded in «Правка» loses its cable when points are merged
+
+- Where: `mergeOps` in `src/domain/merge.js`, the journal rows `edit_<point>_<work>`.
+- What's wrong: report entries move by cable (`portIdx`, ticket 10.1), but a row made in «Правка» has no field for the cable. Merged into a double, the row of one single covers both cables: the other one looks checked, and an earlier failed check of it without a cable fault is hidden.
+- How to reproduce: singles FC/B05 and FC/B06; a report check «Не работает» on FC/B06, then a check of FC/B05 added on «История» → «Правка» with a later date; merge into FC/B05-06. The double is «Проверена».
+- Likelihood / impact: rare: a check added by hand in «Правка», on one of two singles, then a merge. An open cable fault is not hidden (ADR 0025). Workaround: record the check of the double again.
+- Fix idea: the journal row gets its own list of cables (`editIdx`), read by `buildContext` as `idx`.
+- Status: open
+- Found: 2026-12-22, ticket 10.1, by reading the code; not looked for in the owner's data (no groups to merge there).
+
+## KI-33. Merging into a double with too few cables
+
+- Where: `cableMover` in `src/domain/merge.js`.
+- What's wrong: a check of the second single becomes cable 1 of the double. When the double has one cable (by its type, against its label), cable 1 does not exist yet, so a failed check of it without a cable fault is not counted.
+- How to reproduce: a double FC/C-05-06 of a type with cat7×1 and no own cables, singles FC/C-05 and FC/C-06, a check «Не работает» on FC/C-06; merge, keep the double. The point is not «Неисправна».
+- Likelihood / impact: rare; nothing is lost. The app offers «🔌 Кабели не по номеру» for such a double; after it the failed cable shows. An open cable fault is seen at once.
+- Fix idea: set the cables by the label in the same merge, as for a double made from singles.
+- Status: open
+- Found: 2026-12-22, ticket 10.1, by reading the code; no such points in the owner's data.

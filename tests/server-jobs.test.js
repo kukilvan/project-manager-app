@@ -1,6 +1,6 @@
 // Checks the job sources of ticket 4.11 (spec 4 § 5.2, § 5.3) without a server: the Firestore path of server-backup.mjs, server-cleanup.mjs and
 // server-tables.mjs gives the same files, log lines and database as the scripts did before the sources (tests/fixtures/jobs-golden/, recorded from
-// commit 307a0f9 with the same harness), the source switch of job-source.mjs and where firebase-admin may be imported.
+// commit 307a0f9 with the same harness; ticket 10.1 added the empty `cableFaults` to the import files), the source switch of job-source.mjs and where firebase-admin may be imported.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

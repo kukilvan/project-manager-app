@@ -1,0 +1,160 @@
+// Checks the state of every cat7 cable (src/domain/cablefaults.js, spec 10 § 1): the rules of cableStates, which work checks and labels the cables, statuses per check work
+// for composite and legacy points (KI-30), faults in the context, and that every list of project collections has `cableFaults`.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  buildContext, pointInfo, workApplicable, planColor, cableStates, sortFaults, CATALOG, CABLES, DEVICES, UNITS, POINT_TYPES, composedTypes,
+} from '../src/domain/index.js';
+
+// repo.js touches window and localStorage when loaded
+globalThis.window ??= { addEventListener() {} };
+globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+
+const BAD = 'Не работает'; const OK = 'Работает';
+const AIM = { id: 'AIM', name: 'Кивун камер', workType: 'Проверка', unit: 'шт', forTypes: ['Камера'], active: true };
+const DAYS = { d1: '2026-12-20', d2: '2026-12-21', d3: '2026-12-22' };
+
+// rec: [entry id, day, work, result, { at, idx, points, deviceIds, checkedAt }]
+function make({ points, recs = [], faults = [], types = composedTypes(POINT_TYPES), catalog = [...CATALOG, AIM], cables = CABLES, devices, edits = [] }) {
+  const entries = recs.map(([id, dayId, workId, result, o = {}]) => ({ id, dayId, workId, workType: catalog.find((w) => w.id === workId).workType, result, pointIds: o.points || [points[0].id],
+    createdAt: o.at ?? 1, ...(o.checkedAt ? { checkedAt: o.checkedAt } : {}), ...(o.deviceIds ? { deviceIds: o.deviceIds } : {}),
+    ...(o.idx ? { portIdx: [{ id: points[0].id, i: o.idx }], portQty: [{ id: points[0].id, v: o.idx.length }] } : {}) }));
+  return buildContext({
+    projects: [{ id: 'P' }], points, days: Object.entries(DAYS).map(([id, date]) => ({ id, date })), entries, catalog, types, cables, units: UNITS, configs: [],
+    devices: devices || DEVICES.map((d) => (d.id === 'DV_CAM' ? { ...d, workIds: [...d.workIds, 'AIM'] } : d)),
+    journal: [...entries.flatMap((e) => e.pointIds.map((p) => ({ id: `${e.id}_${p}`, entryId: e.id, pointId: p }))), ...edits], cableFaults: faults,
+  });
+}
+const cam = { id: 'c', label: 'FA/C-01', typeId: 'Камера', cabinet: 'FA' };
+const dbl = { id: 'b', label: 'FA/B19-20', typeId: 'Бакар', cabinet: 'FA' };
+const info = (ctx, id) => pointInfo(ctx.points.get(id), ctx);
+const work = (ctx, id) => ctx.catalog.get(id);
+
+// ---------- cableStates ----------
+
+test('cableStates: no rows — null; the latest row of a cable decides, by date, then time, then order', () => {
+  assert.deepEqual(cableStates([], [], 2), [null, null]);
+  assert.deepEqual(cableStates([], [], 0), []);
+  const row = (o) => ({ result: OK, order: 0, at: 0, ...o });
+  assert.deepEqual(cableStates([row({ date: '2026-12-20', idx: [1] })], [], 2), [null, 'ok']);
+  assert.deepEqual(cableStates([row({ date: '2026-12-20', result: BAD })], [], 2), ['bad', 'bad'], 'a row without idx covers every cable');
+  assert.deepEqual(cableStates([row({ date: '2026-12-20', result: BAD }), row({ date: '2026-12-21', idx: [0] })], [], 2), ['ok', 'bad']);
+  // the same day: the later time wins whatever the order in the journal
+  assert.deepEqual(cableStates([row({ date: '2026-12-20', at: 200, order: 0 }), row({ date: '2026-12-20', at: 100, order: 1, result: BAD })], [], 1), ['ok']);
+  assert.deepEqual(cableStates([row({ date: '2026-12-20', at: 100, order: 0 }), row({ date: '2026-12-20', at: 200, order: 1, result: BAD })], [], 1), ['bad']);
+  assert.deepEqual(cableStates([row({ date: '2026-12-20', order: 0 }), row({ date: '2026-12-20', order: 1, result: BAD })], [], 1), ['bad'], 'no time: the order');
+  assert.deepEqual(cableStates([row({ date: '2026-12-20', result: undefined })], [], 1), ['ok'], 'an edit row without a result');
+});
+
+test('cableStates: an open fault keeps its cable bad whatever is recorded later; a closed or deleted one does not', () => {
+  const ok = { date: '2026-12-22', at: 9, order: 1, result: OK };
+  assert.deepEqual(cableStates([ok], [{ i: 1, markedAt: 1 }], 2), ['ok', 'bad']);
+  assert.deepEqual(cableStates([ok], [{ i: 1, markedAt: 1, solvedAt: 2 }], 2), ['ok', 'ok']);
+  assert.deepEqual(cableStates([ok], [{ i: 1, markedAt: 1, deleted: true }], 2), ['ok', 'ok']);
+  assert.deepEqual(cableStates([], [{ i: 5, markedAt: 1 }], 2), [null, null], 'a cable the point no longer has');
+});
+
+test('cableStates: a failed whole-point row with details covers only the cables of its faults, also after the repair', () => {
+  const failed = { entryId: 'e1', date: '2026-12-20', at: 1, order: 0, result: BAD };
+  assert.deepEqual(cableStates([failed], [{ i: 0, coversEntry: 'e1', markedAt: 1 }], 2), ['bad', null]);
+  assert.deepEqual(cableStates([failed, { entryId: 'e2', date: '2026-12-21', at: 2, order: 1, result: OK, idx: [0] }], [{ i: 0, coversEntry: 'e1', markedAt: 1, solvedAt: 2 }], 2), ['ok', null],
+    'the repaired cable is good, the other one is unchecked: not faulty and not good');
+  assert.deepEqual(cableStates([failed], [{ i: 0, coversEntry: 'other', markedAt: 1, solvedAt: 2 }], 2), ['bad', 'bad'], 'details of another entry');
+});
+
+// ---------- the context ----------
+
+test('context: rows carry idx, at and entryId; faults by existing point, open first (newest), then closed (newest)', () => {
+  const faults = [{ id: 'f1', pointId: 'b', i: 0, markedAt: 1 }, { id: 'f2', pointId: 'b', i: 0, markedAt: 5 }, { id: 'f3', pointId: 'b', i: 1, markedAt: 9, solvedAt: 10 }, { id: 'f4', pointId: 'b', i: 1, markedAt: 2, solvedAt: 20 },
+    { id: 'f5', pointId: 'b', i: 1, markedAt: 3, deleted: true }, { id: 'f6', pointId: 'gone', i: 0, markedAt: 3 }];
+  const ctx = make({ points: [dbl], recs: [['e1', 'd1', 'CHK_FLUKE', OK, { idx: [1], at: 5, checkedAt: 7 }], ['e2', 'd1', 'HIV_KEY', undefined, { at: 6 }]], faults,
+    edits: [{ id: 'edit_b_SHL', entryId: null, pointId: 'b', editWorkId: 'SHL', editDate: '2026-12-19', createdAt: 3 }] });
+  assert.deepEqual(ctx.journalByPoint.get('b').map((r) => [r.entryId, r.idx, r.at]), [['e1', [1], 7], ['e2', undefined, 6], [undefined, undefined, 3]]);
+  assert.deepEqual(ctx.faultsByPoint.get('b').map((f) => f.id), ['f2', 'f1', 'f4', 'f3']);
+  assert.equal(ctx.faultsByPoint.has('gone'), false);
+  assert.deepEqual(sortFaults([]), []);
+});
+
+// ---------- KI-30: statuses per check work ----------
+
+test('KI-30, composite: a failed cable check is not hidden by a later good aiming, and the reverse', () => {
+  for (const [bad, good] of [['CHK_FLUKE', 'AIM'], ['AIM', 'CHK_FLUKE']]) {
+    for (const day of ['d2', 'd1']) {   // the good one on the next day; on the same day, later
+      const ctx = make({ points: [cam], recs: [['e1', 'd1', bad, BAD, { at: 1 }], ['e2', day, good, OK, { at: 2 }]] });
+      const i = info(ctx, 'c');
+      assert.equal(i.status, 'Неисправна', `${bad} failed, ${good} good on ${day}`); assert.equal(i.statusHe, 'תקלה'); assert.equal(i.checkResult, BAD);
+      assert.deepEqual([...i.badWorks], [bad]); assert.equal(planColor(cam, ctx).red, true);
+      assert.equal(workApplicable(cam, ctx, work(ctx, bad)), true, 'the failed work is offered again');
+      assert.equal(workApplicable(cam, ctx, work(ctx, good)), false, 'the good one is not');
+      const fixed = make({ points: [cam], recs: [['e1', 'd1', bad, BAD, { at: 1 }], ['e2', day, good, OK, { at: 2 }], ['e3', 'd3', bad, OK, { at: 3 }]] });
+      assert.equal(info(fixed, 'c').status, 'Проверена'); assert.equal(info(fixed, 'c').badWorks.size, 0); assert.equal(info(fixed, 'c').checkResult, OK);
+    }
+  }
+});
+
+test('KI-30, legacy: the same per work', () => {
+  const o = { points: [cam], types: POINT_TYPES };
+  for (const [bad, good] of [['CHK_FLUKE', 'AIM'], ['AIM', 'CHK_FLUKE']]) {
+    const ctx = make({ ...o, recs: [['e1', 'd1', bad, BAD], ['e2', 'd2', good, OK]] }); const i = info(ctx, 'c');
+    assert.equal(i.composed, undefined); assert.equal(i.status, 'Неисправна'); assert.deepEqual([...i.badWorks], [bad]);
+    assert.equal(workApplicable(cam, ctx, work(ctx, bad)), true); assert.equal(workApplicable(cam, ctx, work(ctx, good)), false);
+    assert.equal(info(make({ ...o, recs: [['e1', 'd1', bad, BAD], ['e2', 'd2', good, OK], ['e3', 'd3', bad, OK]] }), 'c').status, 'Проверена');
+  }
+});
+
+// ---------- cables of a double point ----------
+
+test('a double point: the check is done when both cables have a state; one bad cable makes it faulty', () => {
+  const st = (recs, faults, types) => { const i = info(make({ points: [dbl], recs, faults, types }), 'b'); return [i.cables7.states, i.checked, i.status]; };
+  for (const types of [composedTypes(POINT_TYPES), POINT_TYPES]) {
+    assert.deepEqual(st([['e1', 'd1', 'CHK_FLUKE', OK, { idx: [0] }]], [], types), [['ok', null], '', 'Новая']);
+    assert.deepEqual(st([['e1', 'd1', 'CHK_FLUKE', OK, { idx: [0] }], ['e2', 'd2', 'CHK_FLUKE', OK, { idx: [1] }]], [], types), [['ok', 'ok'], '2026-12-21', 'Проверена']);
+    assert.deepEqual(st([['e1', 'd1', 'CHK_FLUKE', OK]], [], types), [['ok', 'ok'], '2026-12-20', 'Проверена'], 'an ordinary entry covers the whole point');
+    assert.deepEqual(st([['e1', 'd1', 'CHK_FLUKE', BAD, { idx: [1] }]], [], types), [[null, 'bad'], '', 'Неисправна']);
+    assert.deepEqual(st([['e1', 'd1', 'CHK_FLUKE', OK]], [{ id: 'f', pointId: 'b', i: 1, markedAt: 1 }], types), [['ok', 'bad'], '2026-12-20', 'Неисправна']);
+    assert.deepEqual(st([['e1', 'd1', 'CHK_FLUKE', BAD]], [{ id: 'f', pointId: 'b', i: 0, coversEntry: 'e1', markedAt: 1, solvedAt: 2, deleted: false }, { id: 'g', pointId: 'b', i: 0, markedAt: 3, deleted: true }], types)[0], ['bad', null]);
+  }
+});
+
+test('a point that lost a cable stays faulty while its fault is open, and the check is not offered for it', () => {
+  const one = { ...dbl, cableOverride: [{ cable: 'cat7', count: 1 }] };
+  const fault = { id: 'f', pointId: 'b', i: 1, markedAt: 1 };
+  const ctx = make({ points: [one], recs: [['e1', 'd1', 'CHK_FLUKE', OK]], faults: [fault] }); const i = info(ctx, 'b');
+  assert.deepEqual(i.cables7.states, ['ok']); assert.equal(i.status, 'Неисправна'); assert.equal(i.badWorks.size, 0);
+  assert.equal(workApplicable(one, ctx, work(ctx, 'CHK_FLUKE')), false);
+  assert.equal(info(make({ points: [one], recs: [['e1', 'd1', 'CHK_FLUKE', OK]], faults: [{ ...fault, solvedAt: 5 }] }), 'b').status, 'Проверена');
+  // a failed check of the lost cable, without a fault, no longer counts
+  assert.equal(info(make({ points: [one], recs: [['e0', 'd1', 'CHK_FLUKE', OK, { idx: [0] }], ['e1', 'd2', 'CHK_FLUKE', BAD, { idx: [1] }]] }), 'b').status, 'Проверена');
+});
+
+test('which works: from the cable kind in its order, active and among the tasks; labels fall back to the point; legacy by forTypes', () => {
+  const of = (o, id = 'c') => { const { workId, labelWorkId } = info(make({ points: [cam], ...o }), id).cables7; return [workId, labelWorkId]; };
+  assert.deepEqual(of({}), ['CHK_FLUKE', 'SHL']);
+  const cat = (id, patch) => [...CATALOG, AIM].map((w) => (w.id === id ? { ...w, ...patch } : w));
+  assert.deepEqual(of({ catalog: cat('CHK_FLUKE', { active: false }) }), [null, 'SHL'], 'an inactive work counts as removed');
+  assert.deepEqual(of({ points: [{ ...cam, ownWorks: [{ workId: 'CHK_FLUKE', qty: 0 }, { workId: 'SHL', qty: 0 }] }] }), [null, null], 'removed from the point');
+  assert.deepEqual(of({ cables: CABLES.map((c) => ({ ...c, workIds: c.workIds.filter((w) => w !== 'SHL') })), points: [{ ...cam, ownWorks: [{ workId: 'SHL', qty: 1 }] }] }), ['CHK_FLUKE', 'SHL'], 'labels among the own works');
+  assert.deepEqual(of({ types: POINT_TYPES }), ['CHK_FLUKE', 'SHL']);
+  assert.deepEqual(of({ points: [{ id: 'c', label: 'G-1', typeId: 'Галай' }] }), [null, null], 'no cat7 cable');
+});
+
+test('several devices: a check entry that names devices covers only their cables, as before the stage', () => {
+  const types = [{ id: 'T', devices: [{ deviceId: 'DV_CAM', count: 1 }, { deviceId: 'DV_AP', count: 1 }] }];
+  const pt = { id: 'x', label: 'X-1', typeId: 'T' };
+  const st = (recs) => { const ctx = make({ points: [pt], types, recs }); const i = info(ctx, 'x'); return [i.cables7.states, i.tasks.filter((t) => t.workId === 'CHK_FLUKE').map((t) => t.done), i.checkResult]; };
+  assert.deepEqual(st([['e1', 'd1', 'CHK_FLUKE', OK, { deviceIds: ['DV_AP'] }]]), [[null, 'ok'], [false, true], OK]);
+  assert.deepEqual(st([['e1', 'd1', 'CHK_FLUKE', BAD, { deviceIds: ['DV_CAM'] }], ['e2', 'd2', 'CHK_FLUKE', OK, { deviceIds: ['DV_AP'] }]]), [['bad', 'ok'], [true, true], BAD]);
+  assert.deepEqual(st([['e1', 'd1', 'CHK_FLUKE', BAD, { deviceIds: ['DV_GONE'] }]])[2], BAD, 'a failed check of a device the point no longer has is not lost');
+});
+
+test('port labels: two rows that name the same port count it once', () => {
+  const st = (...idx) => info(make({ points: [dbl], recs: idx.map((i, n) => [`e${n}`, 'd1', 'SHL', undefined, { idx: i }]) }), 'b').shilut;
+  assert.equal(st([0], [0]), ''); assert.equal(st([0], [1]), '2026-12-20'); assert.equal(st([0, 1]), '2026-12-20');
+});
+
+// ---------- where the subcollection is listed ----------
+
+test('every list of project collections has cableFaults', async () => {
+  const { COLLECTIONS } = await import('../src/app/repo.js'); const { NEED } = await import('../scripts/server-tables-lib.mjs');
+  assert.ok(COLLECTIONS.includes('cableFaults')); assert.ok(NEED.includes('cableFaults'), 'a new fault rebuilds the sheets at night');
+});

@@ -1,6 +1,6 @@
 // Checks the rest of the NAS copy's backend against a real PocketBase 0.42.3 (spec 4 § 3.5–3.7, § 10 cases 3, 18, 21, 26; ticket 4.7): two phones, each with the app's
 // own repo, PocketBase backend, local copy (memory only), sender (real fetch) and reader (the real SDK over the small EventSource of tests/pb-helper.js).
-// The invitation round trip with capital letters, the shared lists and their deletion rights, the administrator's inbox, the history with names and a rollback,
+// The invitation round trip with capital letters, a record of `cableFaults` (ADR 0025), the shared lists and their deletion rights, the administrator's inbox, the history with names and a rollback,
 // and a member removed while their change waits: the change is refused with `forbidden` and the project leaves the phone.
 // Needs `node tools/pb-dev.mjs fetch`; skipped with a message without the binary, fails then in CI (PB_TESTS_REQUIRED=1), as tests/pb-server.test.js.
 import { describe, test, before, after } from 'node:test';
@@ -171,6 +171,21 @@ describe('the rest of the backend against PocketBase', { skip: missing ? missing
     assert.equal(h2[0].action, 'rollback');
     assert.equal(h2[0].byName, A.name || A.email);
     assert.equal(h2.length, h.length + 1);
+  });
+
+  test('cable faults: a record of the new subcollection goes through the write route, a second member sees it, a reloaded phone reads it back (ticket 10.1)', async () => {
+    const data = { pointId: 'pt1', i: 1, name: 'C1.2', side: 'field', std: 'B', cut: [3, 9], pin: [2, 1, 3, 4, 5, 6, 7, 8], shorts: [{ w: [1, 6] }], note: 'обрыв на 27 м',
+      markedAt: 1000, markedBy: A.id, markedByName: 'A', checkEntry: 'd2026-12-22_CHK_pt1_1', coversEntry: null, solvedAt: null, solvedBy: null, solvedByName: null, solvedEntry: null, deleted: false };
+    const got = (doc) => Object.fromEntries(Object.keys(data).map((k) => [k, doc?.[k]]));
+    a.repo.save(pid, [{ coll: 'cableFaults', id: 'cf1', data }]);
+    assert.ok(await a.sent()); assert.equal(rejectedList().length, 0, 'the server took it');
+    const onB = async () => (await b.coll('cableFaults')).find((x) => x.id === 'cf1');
+    assert.ok(await until(async () => !!(await onB())), 'B sees the fault');
+    assert.deepEqual(got(await onB()), data);
+    b.repo.save(pid, [{ coll: 'cableFaults', id: 'cf1', data: { solvedAt: 2000, solvedBy: B.id } }]);
+    assert.ok(await b.sent());
+    const again = await phone(A);   // an empty local copy: everything comes from the server
+    assert.deepEqual(got((await again.coll('cableFaults')).find((x) => x.id === 'cf1')), { ...data, solvedAt: 2000, solvedBy: B.id });
   });
 
   test('A removes B; a change B made meanwhile is refused with `forbidden` and the project leaves B\'s phone (edge case 3)', async () => {

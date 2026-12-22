@@ -231,10 +231,10 @@ function entryForm(day, entry, preset) {
   const appl = (pt, w) => workApplicable(pt, ctx, w, infoOf);
   const ownPts = new Set(entry?.pointIds || []);
   const okFor = (pt, w) => appl(pt, w) || (!!entry && entry.workId === w.id && ownPts.has(pt.id));
-  // the work on a point is already done (taking the chosen devices into account); a repeated check of a non-working point is not «done»
+  // the work on a point is already done (taking the chosen devices into account); a check work that is «Не работает» on the point is not «done»
   const isDoneFor = (p, v) => {
     const w = workOf(v); if (!w) return false;
-    if (w.workType === 'Проверка' && infoOf(p).checkResult === 'Не работает') return false;
+    if (infoOf(p).badWorks.has(w.id)) return false;
     if (v.deviceIds?.length && infoOf(p).composed && ['Хивут', 'Установка', 'Проверка', 'Шилют'].includes(w.workType)) return !(openTasksFor(p, ctx, w, v.deviceIds) || []).length;
     return !appl(p, w);
   };
