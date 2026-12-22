@@ -1,6 +1,6 @@
 # Idea 013: Readiness by rack counts the same works as the plan colour
 
-Status: in review — quick fix «Правка: готовность по шкафам как на плане» (no stage)
+Status: done (2026-12-22) — quick fix «Правка: готовность по шкафам как на плане» (no stage)
 Added: 2026-12-22
 
 ## Why

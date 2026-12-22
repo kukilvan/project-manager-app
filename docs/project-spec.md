@@ -38,7 +38,7 @@ Done as a quick fix (2026-12-12): several works at once from the plan, the rack 
 
 Done as a quick fix (2026-12-13): extra hours of a day, in the daily and month reports (idea 012, `docs/ideas/012-extra-hours.md`).
 
-Next, as a quick fix (no stage): the readiness bars per rack on «Проект» count a point as done by the plan's rule, without the works left out of the plan colour (idea 013, `docs/ideas/013-readiness-as-on-plan.md`).
+Done as a quick fix (2026-12-22): the readiness bars per rack on «Проект» count a point as done by the plan's rule, without the works left out of the plan colour (idea 013, `docs/ideas/013-readiness-as-on-plan.md`).
 
 Later (no stage yet): growing the drawing caption catalog as new drawings come (quick fixes); photos on points — only if the owner brings a concrete scenario; project files (spreadsheets, PDFs) kept on the NAS and downloaded by helpers only through the app — an idea after the move (owner, 2026-11-24; the NAS project proposed PocketBase protected file fields).
 

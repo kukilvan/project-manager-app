@@ -8,7 +8,7 @@ Dated details of every accepted step, newest first. Read only when a session nee
 
 ## 2026-12-22 — Fix: readiness by rack counts the same works as the plan colour (idea 013)
 
-- The bars on «Проект» count a point as done when `planColor` gives it dark green: `readinessByCabinet` moved to `src/domain/plan.js`, `isFinished` removed. The box of idea 008 is now «Учитывать в готовности точки» (mark «· не в готовности»), the field stays `planColour`. KI-28 closed: the weekly copy check runs, hours late.
+- The bars on «Проект» count a point as done when `planColor` gives it dark green: `readinessByCabinet` moved to `src/domain/plan.js`, `isFinished` removed. The box of idea 008 is now «Учитывать в готовности точки» (mark «· не в готовности»), the field stays `planColour`. KI-28 closed: the weekly copy check runs, hours late. Commit `dafcded`; checked by the owner («Работает», build 2026-12-22 16:37).
 
 ## 2026-12-22 — Idea 013 accepted (readiness by rack as on the plan)
 
