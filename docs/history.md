@@ -2,6 +2,10 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-22 — Idea 015 accepted (time in hours and minutes)
+
+- `docs/ideas/015-time-in-hours-and-minutes.md`, filed into stage 10: «Время», «⏱ Задержка: время» and the day's time of «Шилют» open the app's own window with the boxes «часы» and «минуты»; still stored in minutes, so reports and Excel do not change. «Дополнительные часы» stay as they are (owner). The slicing makes it a ticket of its own before the checks window. The Next step did not change.
+
 ## 2026-12-22 — «Спека 10» accepted (checks and labels)
 
 - `.scratch/10-checks-and-labels/spec.md`, seven tickets proposed; ADR 0025; KI-31 (two devices starting one day offline make two days); terms «Cable index» and «Window entry» in `CONTEXT.md`. No code changed.
