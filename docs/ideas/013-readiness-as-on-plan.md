@@ -98,4 +98,4 @@ None for the owner. For the fix session:
 - `src/domain/plan.js` already imports `src/domain/remaining.js`, so `readinessByCabinet` calling `planColor` from there would make an import circle: move it (for example into `plan.js`). `isFinished` has no other caller in `src/` or `scripts/`: drop it or make it the same rule.
 - Pass the app's cached `infoOf` as `infoFn` from `src/app/views/project.js`; today every point is computed again for the bars.
 - Rename in `src/i18n/src/08-settings.json` and `12-guide-1.json`, then `node scripts/i18n-build.mjs`; update the comment above `planColourPatch` and the entries **Readiness** and **Not in the plan colour** of `CONTEXT.md`.
-- Check in `?mem=1&memPlan=1`: its catalog has «HIV_DEV» unticked, and FA/C-06 is the point that is finished without it.
+- Check in `?mem=1&memPlan=1`: every box is ticked there at the start, and FA/C-06 has everything done except «HIV_DEV»; untick that work and FA/C-06 must turn dark green and add one to the bar of rack FA.
