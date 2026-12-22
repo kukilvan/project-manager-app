@@ -168,5 +168,5 @@ Every change is checked on the NAS copy (ADR 0022).
 - The owner sees at the end: the window «Проверки/Шилют» on «Точки» — the drawing with only the points ready for checking, «ОК», «Ошибка», «Шилют», «Дальше» and an automatic move to the next point by names or by distance; the fault window with an RJ45 connector (cut, swapped, shorted wires, the shield, standard A or B); «Проверки с ошибками» in «Что осталось» with «Решено»; the project setting «Текен хивута»; the daily report with the count of checks and no results; the fault details in Hebrew in the management sheets.
 - Data: the check result and the fault per cat7 cable of a point (a check is a day entry of its own per cable, faults are the new project subcollection `cableFaults`; ADR 0025); one new optional project field for the wiring standard; no migration expected.
 - Pulled in: KI-30.
-- Also in this stage: time is entered in hours and minutes on the app's own keypad, in the entry form and in the time of «Шилют» (idea 015, filed 2026-12-22, `docs/ideas/015-time-in-hours-and-minutes.md`); the slicing takes it in as one more ticket before the checks window.
-- Sessions (est.): ≈ 11.
+- Also in this stage: time is entered in hours and minutes on the app's own keypad, in the entry form and in the time of «Шилют» (idea 015, filed 2026-12-22, `docs/ideas/015-time-in-hours-and-minutes.md`); ticket 08, done before the checks window (04).
+- Sessions (est.): ≈ 12.

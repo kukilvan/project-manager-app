@@ -1,6 +1,6 @@
 # Idea 015: Time is entered in hours and minutes on the app's own keypad
 
-Status: planned — stage 10, taken in by its slicing
+Status: sliced into `.scratch/10-checks-and-labels/issues/08-time-window.md` (stage 10); the time of «Шилют» in the checks window — `.scratch/10-checks-and-labels/issues/04-checks-window.md`
 Added: 2026-12-22
 
 ## Why
@@ -126,6 +126,4 @@ On the NAS copy («Проекты дом»), after the build check:
 
 ## Open questions for the stage
 
-None for the owner. For the slicing of stage 10:
-- one ticket of its own (medium, blocked by nothing) that stands before the ticket of the checks window (04 in the spec's § 14), which becomes blocked by it; the numbers after it shift;
-- the ticket of the checks window uses this field for «Время за день» instead of a plain number field.
+None.

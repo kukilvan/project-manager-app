@@ -4,7 +4,12 @@ Dated details of every accepted step, newest first. Read only when a session nee
 
 ## 2026-12-22 — Idea 015 accepted (time in hours and minutes)
 
-- `docs/ideas/015-time-in-hours-and-minutes.md`, filed into stage 10: «Время», «⏱ Задержка: время» and the day's time of «Шилют» open the app's own window with the boxes «часы» and «минуты»; still stored in minutes, so reports and Excel do not change. «Дополнительные часы» stay as they are (owner). The slicing makes it a ticket of its own before the checks window. The Next step did not change.
+- `docs/ideas/015-time-in-hours-and-minutes.md`, filed into stage 10: «Время», «⏱ Задержка: время» and the day's time of «Шилют» open the app's own window with the boxes «часы» and «минуты»; still stored in minutes, so reports and Excel do not change. «Дополнительные часы» stay as they are (owner). Stage 10 was sliced while the idea was being written, so this session added its ticket: 08, medium, done before 04, which now waits for it. The Next step is still «Тикет 10.1»; 08 is in the order after it.
+
+## 2026-12-22 — «Тикеты 10» accepted (seven tickets)
+
+- `.scratch/10-checks-and-labels/issues/`: 01 data per cable and statuses (complex), 02 reports (medium), 03 rules of the round, operations and the shared drawing module (complex), 04 the checks window and its day row (complex), 05 the fault window (complex), 06 the list, card, rack panel and ordinary forms (medium), 07 the management sheet, night job and guide (medium). 02 and 03 follow 01; 04 needs both; then in order.
+- Changed against spec 10 § 14: the drawing module of D13 moved from 04 to 03 (04 gets smaller, 03 gets an owner check: «План» works as before); the walk of two phones offline moved from 01 to 04 (nothing to tap before it); the coding rule on the plain hyphen (D9) comes with 05, where wire numbers first show.
 
 ## 2026-12-22 — «Спека 10» accepted (checks and labels)
 
