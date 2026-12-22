@@ -1,5 +1,5 @@
-// Drawing plan, the part shared by the app and the server: the color of a point (planColor), the plan legend, the drawing's points for the «PDF с номерами» and its fingerprint.
-// Works marked «not in the plan colour» (planColour false, idea 008) are left out of the color only; the card, reports and sheets keep them.
+// Drawing plan, shared by the app and the server: the color of a point (planColor), readiness by rack, the legend, the drawing's points for the «PDF с номерами» and its fingerprint.
+// Works with planColour false (idea 008) are left out of the color and of readiness (idea 013); the card, reports and sheets keep them.
 // Statuses come from status.js, stages from compose.js, open problems from problems.js, what is left from remaining.js (the plan filter); the server side is src/tohnit/numbered.js. statusColor stays for the pull screen.
 import { pointInfo } from './status.js';
 import { STAGES } from './compose.js';
@@ -85,8 +85,8 @@ function worksAfterPull(info, list) {
   return { M: w.length, j: w.filter((x) => x.done).length };
 }
 
-// ---- works kept out of the plan colour (idea 008): a project setting `planColour: false` on a catalog work ----
-/** Does the work count in the plan colour? A missing work and a «Протяжка» work always count; otherwise unless `planColour` is exactly false */
+// ---- works kept out of the plan colour and of readiness (ideas 008, 013): a project setting `planColour: false` on a catalog work ----
+/** Does the work count in the plan colour?A missing work and a «Протяжка» work always count; otherwise unless `planColour` is exactly false */
 export const inPlanColour = (work) => !work || work.workType === 'Протяжка' || work.planColour !== false;
 // The point status for the colour: a composite point without the tasks of the works kept out of the colour (stage counts recounted, empty stages gone).
 // Returns `info` itself when nothing is dropped and never changes it (the app passes its cached infoOf); a legacy point has no such works.
@@ -98,7 +98,7 @@ function colourInfo(info, ctx) {
   return { ...info, tasks, stageStats, stages: STAGES.filter((s) => stageStats[s].total > 0) };
 }
 /**
- * What the work form of the project writes for the box «Учитывать в цвете точки на плане» (merged into the work's data): nothing for a «Протяжка» work (the field is ignored),
+ * What the work form of the project writes for the box «Учитывать в готовности точки» (merged into the work's data): nothing for a «Протяжка» work (the field is ignored),
  * `{ planColour: false }` when unticked, `{ planColour: true }` when ticked again on a work that had false, else nothing (a never-unticked work keeps no field).
  */
 export const planColourPatch = (ticked, existing, workType) => (workType === 'Протяжка' ? {} : !ticked ? { planColour: false } : existing?.planColour === false ? { planColour: true } : {});
@@ -125,6 +125,20 @@ export function planColor(point, ctx, infoFn = pointInfo) {
   if (k === n) return { ...on, color: PLAN_PALETTE.full, full: true, width: FULL_WIDTH };
   if (j >= 1) return { ...on, color: gradientColor(M > 1 ? (j - 1) / (M - 1) : 1) };
   return { ...on, color: PLAN_PALETTE.pulled };
+}
+
+/**
+ * Readiness by rack, the bars on «Проект» → [{ cabinet, done, total }] ordered by rack. A point is done when planColor gives it `full` (dark green), so the bars
+ * and the plan cannot disagree: works out of the plan colour are left out, an open problem, «Неисправна» or no works to count mean not done. infoFn — as in planColor.
+ */
+export function readinessByCabinet(ctx, infoFn = pointInfo) {
+  const by = new Map();
+  ctx.points.forEach((p) => {
+    const k = p.cabinet || '';
+    const r = by.get(k) || { cabinet: k, done: 0, total: 0 };
+    r.total += 1; if (planColor(p, ctx, infoFn).full) r.done += 1; by.set(k, r);
+  });
+  return [...by.values()].sort((a, b) => a.cabinet.localeCompare(b.cabinet, 'ru', { numeric: true }));
 }
 
 // How far a point is: not started < pull unfinished (by the share of cables) < pulled only < works after the pull (by j / M) < finished

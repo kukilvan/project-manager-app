@@ -182,7 +182,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/pbrestore.js` — Restore rules of the NAS copy: a full server backup (Firebase or a PocketBase export) → the users, records and checks of a restore into PocketBase.
 - `src/domain/pbstate.js` — What the NAS copy's screens show about the server: which one banner is under the top bar, the «Сейчас» line of «Подключение к базе», the last update and the «⬇» parts.
 - `src/domain/pbwrite.js` — Write semantics and rules of the NAS copy's write route: app writes → ops, Firestore-like merges, a copy of the Firestore rules, and the whole route logic over a small store.
-- `src/domain/plan.js` — Drawing plan, the part shared by the app and the server: the color of a point (planColor), the plan legend, the drawing's points for the «PDF с номерами» and its fingerprint.
+- `src/domain/plan.js` — Drawing plan, shared by the app and the server: the color of a point (planColor), readiness by rack, the legend, the drawing's points for the «PDF с номерами» and its fingerprint.
 - `src/domain/planfilters.js` — Pure rules of the plan's filters: the stage options of one drawing, several-value stage matching and the focus-point rule (spec 7 § 2.3).
 - `src/domain/planmemory.js` — The plan's view memory: the record kept on this device (last drawing, and per drawing the page, centre and zoom), its validation, the choice of the drawing to open and centre ↔ corner of a view.
 - `src/domain/points.js` — Points: natural sorting, cables and metrage (sections 3.4, 3.8, Appendix A).
@@ -191,7 +191,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/problems.js` — Problems on points (ADR 0017): which shared problems fit a point, the open and solved marks of a point, the write operations for marking and solving, labels and counts.
 - `src/domain/pull.js` — Cable pulls («Протяжки»): choose points on the plan → «до шкафа» (to the rack) → meters per point → checklist → finish (written into the daily report).
 - `src/domain/rack.js` — Racks and port labels: panel ports of cat7 points, the rack plan, automatic port assignment, label colors and caption texts.
-- `src/domain/remaining.js` — «What is left»: the stages and works a point still lacks (taking the point type's stages into account), readiness by rack, and what the record button records.
+- `src/domain/remaining.js` — «What is left»: the stages and works a point still lacks (taking the point type's stages into account), and what the record button records.
 - `src/domain/report.js` — Management sheets: profiles (what to show) and building the sheets (colour legend, update stamp, point rows, the last rack sheet «Итоги по шкафам») with values only, no formulas.
 - `src/domain/rowlinks.js` — Row links of the management drawings: for every point the address of its row in the main management sheet, put on the points of a drawing, and the fingerprint of such a copy.
 - `src/domain/seed.js` — Starting reference lists for a new project: work catalog, point types, cables, devices, units, culprits and delay reasons (section 4 of the functional description).

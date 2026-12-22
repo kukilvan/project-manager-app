@@ -90,7 +90,7 @@ export const REFS = {
     idMode: 'generated', prefix: 'W_', nameKey: 'name',
     items: () => [...ctx().catalog.values()],
     group: (x) => x.workType, groupOrder: WORK_TYPES,
-    line: (x) => [x.name, `${x.nameHe || '—'} · ${(x.forTypes || []).join(', ') || 'без точек'}${x.active === false ? ' · скрыта' : ''}${x.planColour === false && x.workType !== 'Протяжка' ? ' · не в цвете плана' : ''}`],
+    line: (x) => [x.name, `${x.nameHe || '—'} · ${(x.forTypes || []).join(', ') || 'без точек'}${x.active === false ? ' · скрыта' : ''}${x.planColour === false && x.workType !== 'Протяжка' ? ' · не в готовности' : ''}`],
     fields: ({ pool } = {}) => [
       { key: 'name', label: 'Название (русский)', required: true },
       { key: 'nameHe', label: 'Название (иврит)', required: true },
@@ -98,8 +98,8 @@ export const REFS = {
       { key: 'workType', label: 'Тип работы', type: 'select', required: true, options: WORK_TYPES.map((t) => ({ value: t, label: t })), emptyLabel: 'Выберите',
         hint: 'Установка — влияет на статус «Установлено»; Протяжка, Хивут, Проверка, Шилют — на этапы точки; Время и Доп. работа — только в отчёт.' },
       // a project setting (ADR 0018): hidden for «Протяжка» (it always counts) and in the pool administrator's forms
-      { key: 'inPlanColour', label: 'Учитывать в цвете точки на плане', type: 'checkbox', visible: (v) => !pool && v.workType !== 'Протяжка',
-        hint: 'Снимите для работ, которые делаются отдельным этапом (например, подключение в шкафу): точка станет зелёной без них. В отчёте и таблицах работа остаётся.' },
+      { key: 'inPlanColour', label: 'Учитывать в готовности точки', type: 'checkbox', visible: (v) => !pool && v.workType !== 'Протяжка',
+        hint: 'Снимите для работ, которые делаются отдельным этапом (например, подключение в шкафу): без них точка станет зелёной на плане и войдёт в готовые на вкладке «Проект». В отчёте и таблицах работа остаётся.' },
       { key: 'unit', label: 'Единица измерения', type: 'select', required: true, options: opts(ctx().units, (u) => u.id), emptyLabel: 'Выберите' },
       { key: 'multiplier', label: 'Множитель', type: 'number', hint: 'Обычно 1' },
       custom('forTypes', 'Для каких типов точек', opts(ctx().types, (t) => t.id), { hint: 'Ничего не выбрано — работа без точек (доп. работа, время).' }),

@@ -114,7 +114,7 @@ export function statusClass(status) {
 
 // Readiness bars per rack: the color goes smoothly from red through yellow to green
 function readiness() {
-  const rows = readinessByCabinet(state.ctx);
+  const rows = readinessByCabinet(state.ctx, infoOf);
   if (!rows.length) return null;
   return h('div', { class: 'ready' }, rows.map((r) => {
     const k = r.total ? r.done / r.total : 0; const hue = Math.round(k * 120);

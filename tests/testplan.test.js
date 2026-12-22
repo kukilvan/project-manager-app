@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CATALOG, POINT_TYPES, CABLES, DEVICES, UNITS, EXAMPLE_PROBLEMS, composedTypes,
-  buildContext, planColor, markColor, PLAN_PALETTE, gradientColor, pointInfo, doorCfgOf, comparePoints,
+  buildContext, planColor, markColor, readinessByCabinet, PLAN_PALETTE, gradientColor, pointInfo, doorCfgOf, comparePoints,
 } from '../src/domain/index.js';
 import { testPlanPdf, testPlanData, captionWidth, TEST_PAGE, TEST_SHEET, TEST_SHEET_2 } from '../src/domain/testplan.js';
 
@@ -128,6 +128,14 @@ test('test plan look: FA/C-06 — everything done but the rack termination: a sh
   // FA/C-05 stays dark green, FA/C-04 keeps its shade
   assert.equal(planColor(ctx2.points.get(point('FA/C-05').id), ctx2).color, PLAN_PALETTE.full);
   assert.equal(planColor(ctx2.points.get(point('FA/C-04').id), ctx2).color, look('FA/C-04').color);
+});
+
+test('test plan readiness: a point counts in the bar of its rack exactly when it is dark green (idea 013)', () => {
+  ctx.points.forEach((p, id) => {
+    const [r] = readinessByCabinet({ ...ctx, points: new Map([[id, p]]) });
+    assert.equal(r.done, planColor(p, ctx).full ? 1 : 0, p.label);
+  });
+  assert.ok(readinessByCabinet(ctx).some((r) => r.done > 0), 'at least one point of the drawing is done');
 });
 
 test('test plan data: «Test drawing 2» — the same sheet under its own file name, its own id, no points on it (idea 009)', () => {

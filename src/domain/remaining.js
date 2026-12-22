@@ -1,4 +1,4 @@
-// «What is left»: the stages and works a point still lacks (taking the point type's stages into account), readiness by rack, and what the record button records.
+// «What is left»: the stages and works a point still lacks (taking the point type's stages into account), and what the record button records.
 // Built on pointInfo from status.js; pure. leftTasks feeds «Что осталось», the point card and the plan filter «Работа»; remainingPreset feeds the record button of «Что осталось».
 import { pointInfo } from './status.js';
 import { comparePoints } from './points.js';
@@ -61,30 +61,6 @@ export function remaining(ctx) {
   });
   return [...by.entries()].sort((a, b) => a[0].localeCompare(b[0], 'ru', { numeric: true }))
     .map(([cabinet, items]) => ({ cabinet, items }));
-}
-
-// A point is fully finished: every stage of its type is done (pull, termination, installation if needed, checking with no fault, port labels)
-export function isFinished(point, ctx) {
-  const type = ctx.types.get(point.typeId);
-  const stages = type?.stages || ['Протяжка', 'Хивут', 'Установка', 'Проверка', 'Шилют'];
-  const info = pointInfo(point, ctx);
-  if (info.composed) return info.tasks.every((t) => t.done) && info.checkResult !== 'Не работает';
-  const ok = {
-    'Протяжка': !!info.pulled, 'Хивут': !!info.hived, 'Проверка': !!info.checked && info.checkResult !== 'Не работает', 'Шилют': !!info.shilut,
-    'Установка': info.install === 'Установлено',
-  };
-  return stages.every((s) => ok[s] !== false);
-}
-
-// Readiness by rack: [{ cabinet, done, total }]
-export function readinessByCabinet(ctx) {
-  const by = new Map();
-  [...ctx.points.values()].forEach((p) => {
-    const k = p.cabinet || '';
-    const r = by.get(k) || { cabinet: k, done: 0, total: 0 };
-    r.total += 1; if (isFinished(p, ctx)) r.done += 1; by.set(k, r);
-  });
-  return [...by.values()].sort((a, b) => a.cabinet.localeCompare(b.cabinet, 'ru', { numeric: true }));
 }
 
 // The work a pull from «Что осталось» is recorded with: the first active catalog work of type «Протяжка» that applies to points

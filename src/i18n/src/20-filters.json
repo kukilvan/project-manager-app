@@ -36,6 +36,7 @@
 "Нужно заменить": ["Needs replacing","צריך להחליף"],
 "Нет цинора": ["No conduit","אין צינור"],
 "Нет кидуаха": ["Not drilled","אין קידוח"],
+"Нет таалот": ["No cable tray","אין תעלה"],
 "Нет нагадим": ["No resistors","אין נגדים"],
 "Нужно увеличить дырку для магнита в двери": ["The magnet hole in the door needs enlarging","צריך להגדיל את החור למגנט בדלת"],
 "Английское название своей работы, типа, устройства, кабеля или проблемы — поле «Название (English)» в справочнике. Без него в английском интерфейсе видно русское название.": ["An English name for your own work, type, device, cable or problem: the “Name (English)” field in the reference list. Without it the English interface shows the Russian name.","שם באנגלית לעבודה, סוג, אביזר, כבל או בעיה משלכם — השדה „שם (אנגלית)” ברשימה. בלעדיו הממשק באנגלית מציג את השם ברוסית."]

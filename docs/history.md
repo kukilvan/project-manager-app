@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-22 — The deploy is green again (KI-25)
+
+- The deploys of 2026-12-15, 2026-12-21 and 2026-12-22 failed on the pool text «Нет таалот» without English; added «No cable tray» (`src/i18n/src/20-filters.json`); it went to `main` with the quick fix below.
+
+## 2026-12-22 — Fix: readiness by rack counts the same works as the plan colour (idea 013)
+
+- The bars on «Проект» count a point as done when `planColor` gives it dark green: `readinessByCabinet` moved to `src/domain/plan.js`, `isFinished` removed. The box of idea 008 is now «Учитывать в готовности точки» (mark «· не в готовности»), the field stays `planColour`. KI-28 closed: the weekly copy check runs, hours late.
+
 ## 2026-12-22 — Idea 013 accepted (readiness by rack as on the plan)
 
 - `docs/ideas/013-readiness-as-on-plan.md`: the bars «Шкаф FA — 2 из 171» on «Проект» count a point as done when the plan's rule makes it dark green (no unticked works, no open problem); the box of idea 008 becomes «Учитывать в готовности точки», one for both. The table by type, reports and management sheets stay. The owner chose one quick fix instead of a stage; it is the Next step.

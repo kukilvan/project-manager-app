@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {
   CATALOG, POINT_TYPES, CABLES, UNITS, CULPRITS, DELAY_REASONS, EXAMPLE_PROBLEMS,
   buildContext, pointInfo, missingStages, leftTasks,
-  planColor, markColor, pointStages, gradientColor, inPlanColour, planColourPatch, PLAN_PALETTE, PLAN_LEGEND, FULL_WIDTH, numberedInput, numberedHash, planFilterMatch, planFilterGroups, LEFT_FILTERS,
+  planColor, markColor, pointStages, gradientColor, inPlanColour, planColourPatch, readinessByCabinet, PLAN_PALETTE, PLAN_LEGEND, FULL_WIDTH, numberedInput, numberedHash, planFilterMatch, planFilterGroups, LEFT_FILTERS,
 } from '../src/domain/index.js';
 
 const project = { id: 'P1', name: 'Mega Or' };
@@ -388,6 +388,53 @@ test('общая отметка: точка с открытой работой �
   assert.equal(planColor(a, ctx).full, true);
   assert.equal(markColor([a, b], ctx).color, PLAN_PALETTE.pulled);
   assert.equal(markColor([a], ctx).color, PLAN_PALETTE.full);
+});
+
+// ---- readiness by rack (idea 013): a point is done when planColor gives it `full` ----
+// «done из total» of the one rack of point «a», with the works `ids` out of the colour
+const ready = (ids, works, { pt = {}, typeId = 'Комп', extra = {} } = {}) => {
+  const ctx = make([{ id: 'a', label: 'A-01', typeId, ...pt }], works, { catalog: without(...ids), ...extra });
+  const [r] = readinessByCabinet(ctx); return `${r.done}/${r.total}`;
+};
+const ALL_WORKS = ['PR_PTS', 'HIV_KEY', 'HIV_DEV', 'INS_CAM', 'CHK_FLUKE', 'SHL'].map((w) => ['a', w]);
+
+test('готовность по шкафам: всё сделано, кроме работы вне цвета, — готова; с галочкой — нет', () => {
+  const works = FIVE_NO_DEV.map((w) => ['a', w]);
+  assert.equal(ready(['HIV_DEV'], works), '1/1');
+  assert.equal(ready([], works), '0/1');
+  assert.equal(ready(['HIV_KEY', 'HIV_DEV', 'INS_CAM', 'CHK_FLUKE', 'SHL'], [['a', 'PR_PTS']]), '1/1');   // only the pull counts
+});
+
+test('готовность по шкафам: открытая проблема и «Не работает» — не готова; решённая проблема не мешает', () => {
+  const mark = (solvedAt) => ({ problemMarks: [{ id: 'm1', projectId: 'P1', pointId: 'a', problemId: 'x', markedAt: 1, ...(solvedAt ? { solvedAt } : {}) }] });
+  assert.equal(ready([], ALL_WORKS), '1/1');
+  assert.equal(ready([], ALL_WORKS, { extra: mark(null) }), '0/1');
+  assert.equal(ready([], ALL_WORKS, { extra: mark(2) }), '1/1');
+  const failed = ALL_WORKS.map(([p, w]) => (w === 'CHK_FLUKE' ? [p, w, { result: 'Не работает' }] : [p, w]));
+  assert.equal(ready(['CHK_FLUKE'], failed), '0/1');
+});
+
+test('готовность по шкафам: точка без работ — не готова, и когда все её работы вне цвета', () => {
+  assert.equal(ready([], [], { typeId: 'Пусто' }), '0/1');
+  const extra = { devices: [{ id: 'DV', name: 'Прибор', cables: [], workIds: ['INS_CAM'] }], types: [...TYPES, { id: 'Без кабеля', devices: [{ deviceId: 'DV', count: 1 }] }] };
+  assert.equal(ready(['INS_CAM'], [['a', 'INS_CAM']], { typeId: 'Без кабеля', extra }), '0/1');
+  assert.equal(ready([], [['a', 'INS_CAM']], { typeId: 'Без кабеля', extra }), '1/1');
+});
+
+test('готовность по шкафам: старая точка — по этапам типа, галочка на неё не влияет', () => {
+  const all = first('a', 5);
+  assert.equal(ready([], all, { typeId: 'Камера' }), '1/1');
+  assert.equal(ready(['HIV_KEY'], first('a', 4), { typeId: 'Камера' }), '0/1');
+  assert.equal(ready(['SHL'], first('a', 4), { typeId: 'Камера' }), '0/1');
+});
+
+test('готовность по шкафам: шкафы по порядку, «без шкафа» отдельно, infoFn используется', () => {
+  const ctx = make([{ id: 'a', label: '10-1', cabinet: '10', typeId: 'Комп' }, { id: 'b', label: '2-1', cabinet: '2', typeId: 'Комп' }, { id: 'c', label: 'X-1', cabinet: '', typeId: 'Комп' }],
+    [['b', 'PR_PTS'], ...['HIV_KEY', 'HIV_DEV', 'INS_CAM', 'CHK_FLUKE', 'SHL'].map((w) => ['b', w])]);
+  let calls = 0;
+  const rows = readinessByCabinet(ctx, (p, c) => { calls += 1; return pointInfo(p, c); });
+  assert.deepEqual(rows.map((r) => [r.cabinet, r.done, r.total]), [['', 0, 1], ['2', 1, 1], ['10', 0, 1]]);
+  assert.equal(calls, 3);
 });
 
 test('PDF с номерами: цвета и отпечаток меняются у чертежа с такой точкой, у другого чертежа — нет', () => {

@@ -40,7 +40,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-25 | a new work, problem or type in the shared pool without an English name stops the deploy after the Monday pool bot: the NAS gets no builds | `src/data/starter-pool.json`, `tests/catalog-en.test.js` | open | — (review 5: kept, the deploy test guards the English names) |
 | KI-26 | the history test of the NAS backend failed once in CI: a save and a rollback in the same millisecond have equal `at`, so «newest first» is not decided | `tests/pbbackend.test.js` (edge case 21), `mergeHistory` in `src/app/pb/backend.js` | open | — |
 | KI-27 | the row links of a management PDF someone downloaded earlier are a few rows off after points are added, removed or renamed | management drawings, `src/domain/rowlinks.js` | open | — |
-| KI-28 | the first scheduled «Проверка копий» (Sunday 2026-12-13 04:17 UTC) had not started 13 hours later | `tools/check-copies.yml` in `polevoy-backups` | open | — |
+| KI-28 | the first scheduled «Проверка копий» (Sunday 2026-12-13 04:17 UTC) had not started 13 hours later | `tools/check-copies.yml` in `polevoy-backups` | closed | GitHub starts the schedule hours late |
 | KI-29 | on the iPhone, with the keyboard open, the top of a note (title, «✓ Готово») and of a tall window (its name and ✕) is under the status bar | `src/style.css` (`:root.kb .noteed`, `:root.kb .sheet`), `noteEditor` in `src/app/views/todos.js` | fixed | quick fix «Правка: заголовок заметки» |
 
 ## Entries
@@ -281,6 +281,7 @@ Entry format:
 - How to reproduce: add a problem with a new Russian name, let «Export starter pool» run, look at «Deploy to GitHub Pages».
 - Likelihood / impact: likely with every new name; no data is touched, but fixes do not reach the NAS, and a docs-only session does not see the red deploy. Happened 2026-12-07 22:31 UTC with five «Проблемы» texts (translations added in ticket 5.1). Fix to choose: the test holds only the names of the code (`seed.js`, examples) to the rule and reports pool names without failing.
 - 2026-12-11, «Ревью 5» (F5): kept as it is. The failing test is what keeps the pool's names English for the owner's colleagues; every session that pushes waits for the deploy and `nas-live`, so it meets the red deploy before its own report, and the translations take minutes (`src/i18n/src/20-filters.json`, as in ticket 5.1). Nothing new reaches the NAS between the Monday bot and the next push anyway. Revisit if it blocks an urgent fix.
+- 2026-12-22: again. «Нет таалот» (a description of the problem «Таштит») kept the deploy red from 2026-12-15 to 2026-12-22; translation added in the session of idea 013.
 - Status: open
 - Found: 2026-12-08, ticket 5.1 (self-check).
 
@@ -308,7 +309,8 @@ Entry format:
 - What's wrong: by 2026-12-13 17:26 UTC there was no run with the event `schedule`; the workflow is active and both runs by hand of 2026-12-09 worked (the second failed on purpose). The cause is not known; GitHub may delay or drop a scheduled run.
 - How to reproduce: `gh run list --repo kukilvan/polevoy-backups --workflow check-copies.yml`.
 - Likelihood / impact: the weekly restore-and-compare does not happen, and nothing e-mails the owner about a run that never started. Look again after Sunday 2026-12-20; a run by hand (Actions → «Проверка копий» → Run workflow) does the same check.
-- Status: open
+- 2026-12-22: both scheduled runs happened and are green, hours late: 2026-12-13 19:14 UTC and 2026-12-20 10:14 UTC (planned 04:17 UTC). GitHub delays the schedule; nothing to fix.
+- Status: closed
 - Found: 2026-12-13, the quick fix of idea 012 (start of the session).
 
 ## KI-29. With the keyboard open, the top of a note and of a tall window is under the status bar
