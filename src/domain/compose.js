@@ -148,6 +148,13 @@ function withReach(row, owners) {
   const reach = owners.map((d, i) => (row.deviceIds.includes(d) ? i : -1)).filter((i) => i >= 0);
   return reach.length || row.result !== BAD_RESULT ? { ...row, reach } : row;
 }
+// The cat7 cables a check entry reaches when it names devices (as `withReach` does for a journal row); null — every cable
+export function reachedCables(point, ctx, entry) {
+  const comp = compositionOf(point, ctx);
+  if (!comp || !entry.deviceIds?.length || tasksOf(point, ctx, comp).some((t) => t.workId === entry.workId && t.deviceId === null)) return null;
+  const reach = cableOwners(point, ctx, comp, composedCables(point, ctx, comp)).map((d, i) => (entry.deviceIds.includes(d) ? i : -1)).filter((i) => i >= 0);
+  return reach.length ? reach : null;
+}
 // Summary of a composite point in the same form as pointInfo of the old scheme (+ tasks, stages)
 export function composedInfo(point, ctx, comp) {
   const rows = ctx.journalByPoint.get(point.id) || [];

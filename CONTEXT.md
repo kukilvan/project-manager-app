@@ -76,7 +76,7 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 **Readiness** (code: `readinessByCabinet` in `src/domain/plan.js`; UI: the bars «Шкаф FA — 2 из 171» on «Проект») — how many points of a rack are done. A point is done when it is dark green by the progress colour: works not in the plan colour are left out, an open problem, «Неисправна» or no works to count mean not done (idea 013). _Avoid_: progress colour (that is one point on the plan).
 
 **Daily report** «дох» (Hebrew דו"ח; code: `src/domain/doh.js`; UI: «Отчёты»)
-The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. _Avoid_: log, journal.
+The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. Its lines show no check result and count checks by cable, a cable once a day (`reportLine`, `checkCount`); the line in the app and in `entry.snap` keeps «(не работает)» (`entryLine`). _Avoid_: log, journal.
 
 **Month report** (code: `src/domain/month.js`) — sum of a month's daily reports; the employer bills by it.
 

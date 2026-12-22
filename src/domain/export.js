@@ -1,7 +1,11 @@
 // Export of a whole project to Excel: sheets with values only (no formulas). A pure function; the app builds the file.
-// Built on the management-sheet columns of report.js, the pull figures of doh.js, dayoff.js (a day off is one row) and the extra hours of extrahours.js.
+// Built on the management-sheet columns of report.js, the pull figures of doh.js, the cable names of rack.js, dayoff.js (a day off is one row) and the extra hours of extrahours.js.
+// The entries of the checks window (`src: 'checks'`) take one row per work and result of a day (spec 10 § 6.5).
 import { COLUMNS, buildReport } from './report.js';
 import { pullFigures, itogShtuk } from './doh.js';
+import { pointInfo } from './status.js';
+import { cableShortName } from './rack.js';
+import { round2 } from './points.js';
 import { isDayOff, dayOffText } from './dayoff.js';
 import { extraHoursOf } from './extrahours.js';
 import { choiceList } from './shared.js';
@@ -27,10 +31,16 @@ export function exportSheets(project, ctx, { nameOf = (u) => s(u) } = {}) {
     rows.forEach((r) => jr.push({ date: r.date || '', p, r }));
   });
   jr.sort((a, b) => byDate(a, b) || a.r.order - b.r.order);
+  // a record of some cables of a point with several cables names them: «Проверка кабеля Fluke · B19»
+  const workText = (p, r) => {
+    const name = s(ctx.catalog.get(r.workId)?.name || r.workId);
+    const n = r.idx?.length ? pointInfo(p, ctx).cables7.states.length : 0;
+    return n > 1 ? `${name} · ${r.idx.map((i) => cableShortName(p, i, n)).join(', ')}` : name;
+  };
   sheets.push({
     name: 'История по точкам',
     rows: [['Дата', 'Точка', 'Шкаф', 'Тип', 'Этап', 'Работа', 'Результат', 'Кто внёс', 'Правка без записи'],
-      ...jr.map(({ date, p, r }) => [date, p.label, s(p.cabinet), s(p.typeId), s(r.action), s(ctx.catalog.get(r.workId)?.name || r.workId), s(r.result), nameOf(r.by), r.fromEdit ? 'да' : ''])],
+      ...jr.map(({ date, p, r }) => [date, p.label, s(p.cabinet), s(p.typeId), s(r.action), workText(p, r), s(r.result), nameOf(r.by), r.fromEdit ? 'да' : ''])],
     widths: [12, 16, 10, 14, 12, 28, 14, 18, 10],
   });
 
@@ -42,13 +52,28 @@ export function exportSheets(project, ctx, { nameOf = (u) => s(u) } = {}) {
     const ents = [...ctx.entries.values()].filter((e) => e.dayId === d.id).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
     // a day off: one row — «Выходной» as the type, the reason in the work column
     if (isDayOff(d)) er.push([d.date, s(d.object), s(d.helper), 'Выходной', dayOffText(d, 'ru'), '', '', '', '', '', '', '', '', s(d.comment), '', '', '', '']);
+    const windowRows = new Map(); // work and result → { at: the row's place, list: the entries of the checks window }
     ents.forEach((e) => {
+      if (e.src === 'checks') {
+        const key = JSON.stringify([e.workId, e.result ?? '']);
+        if (!windowRows.has(key)) { windowRows.set(key, { at: er.length, list: [] }); er.push(null); }
+        windowRows.get(key).list.push(e);
+        return;
+      }
       const w = ctx.catalog.get(e.workId);
       const pts = (e.pointIds || []).map((id) => ctx.points.get(id)?.label).filter(Boolean);
       const f = e.workType === 'Протяжка' ? pullFigures(e, ctx) : null;
       er.push([d.date, s(d.object), s(d.helper), s(e.workType), s(w?.name), pts.join(', '), pts.length || (blank(e.quantity) ? '' : Number(e.quantity)),
         f ? f.meters : s(e.meters), blank(e.minutes) ? '' : Number(e.minutes), e.workType === 'Текст' ? '' : itogShtuk(e, ctx), s(e.culprit), s(e.result), s(e.note), s(d.comment),
         s(e.delayReason), s(e.delayCulprit), s(e.delayNote), blank(e.delayMinutes) ? '' : Number(e.delayMinutes)]);
+    });
+    windowRows.forEach(({ at, list }) => {
+      const [e] = list;
+      const pts = [...new Set(list.flatMap((x) => x.pointIds || []))].map((id) => ctx.points.get(id)?.label).filter(Boolean);
+      const timed = list.filter((x) => !blank(x.minutes));
+      er[at] = [d.date, s(d.object), s(d.helper), s(e.workType), s(ctx.catalog.get(e.workId)?.name), pts.join(', '), pts.length || '', '',
+        timed.length ? round2(timed.reduce((n, x) => n + Number(x.minutes), 0)) : '', round2(list.reduce((n, x) => n + itogShtuk(x, ctx), 0)),
+        '', s(e.result), '', s(d.comment), '', '', '', ''];
     });
     if (!ents.length && !isDayOff(d)) er.push([d.date, s(d.object), s(d.helper), '', '', '', '', '', '', '', '', '', '', s(d.comment), '', '', '', '']);
     // extra hours on the first row of the day only, so the column can be summed

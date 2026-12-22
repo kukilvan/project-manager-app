@@ -1,8 +1,10 @@
 // Text of the daily report («дох») in Russian, Hebrew and English (section 3.5, Appendix A).
 // English names of works, cables, units etc. come from the interface dictionary (setNameTranslator).
-// Built on points.js, compose.js, dayoff.js and extrahours.js; month.js, merge.js, export.js and the report views reuse its figures.
+// The text in the app (`entryLine`) shows the check result, the report sent to the employer (`reportLine`, `doh`) does not; checks are counted by cable (ADR 0025).
+// Built on points.js, compose.js, status.js, dayoff.js and extrahours.js; month.js, merge.js, export.js and the report views reuse its figures.
 import { round2, cableCountFor } from './points.js';
-import { taskQty } from './compose.js';
+import { taskQty, tasksOf, compositionOf, reachedCables } from './compose.js';
+import { pointInfo } from './status.js';
 import { isDayOff, dayOffLine } from './dayoff.js';
 import { extraHoursOf, overtimeText } from './extrahours.js';
 
@@ -25,6 +27,9 @@ export function dateText(iso) { // 'YYYY-MM-DD' → 'DD.MM.YYYY'
 
 const isTime = (entry, work) => entry.workType === 'Время' || work?.unit === 'мин';
 const entryPoints = (entry, ctx) => (entry.pointIds || []).map((id) => ctx.points.get(id)).filter(Boolean);
+const timesOf = (work) => (blank(work?.multiplier) ? 1 : Number(work.multiplier));
+// how many of the point's cables (or ports) the entry has, when it says so (`portQty`)
+const portsOf = (entry, pointId) => (Array.isArray(entry.portQty) ? entry.portQty.find((q) => q && q.id === pointId)?.v : undefined);
 
 // «Итог шт» (total pieces): how many units of work (0 for time)
 export function itogShtuk(entry, ctx) {
@@ -32,16 +37,59 @@ export function itogShtuk(entry, ctx) {
   if (isTime(entry, work)) return 0;
   const pts = entryPoints(entry, ctx);
   // a point made of devices: as many units as this work has tasks (two doors with two readers — 4); otherwise 1 per point
-  const portsOf = (p) => (Array.isArray(entry.portQty) ? entry.portQty.find((q) => q && q.id === p.id)?.v : undefined);   // port labels on some of the point's ports
-  const base = pts.length ? pts.reduce((n, p) => n + (portsOf(p) ?? taskQty(p, ctx, entry) ?? 1), 0) : num(entry.quantity);
-  return round2(base * (blank(work?.multiplier) ? 1 : Number(work.multiplier)));
+  // portsOf: port labels on some of the point's ports
+  const base = pts.length ? pts.reduce((n, p) => n + (portsOf(entry, p.id) ?? taskQty(p, ctx, entry) ?? 1), 0) : num(entry.quantity);
+  return round2(base * timesOf(work));
+}
+
+// ---------- counting checks (spec 10 § 6.2) ----------
+export const isCheckEntry = (e, ctx) => e.workType === 'Проверка' && !!e.workId && !isTime(e, ctx.catalog.get(e.workId));
+
+/**
+ * The units a check entry counts on its points → Map key → weight. For the check of the cables a unit is a point and a cable
+ * (`portIdx`, else the first `portQty` cables, else all of them or those of the named devices); for another check — a point, a task and a number.
+ */
+export function checkUnits(entry, ctx) {
+  const units = new Map();
+  const count = (key, n) => { for (let k = 0; k < n; k++) units.set(`${key}#${k}`, Math.min(1, n - k)); };
+  entryPoints(entry, ctx).forEach((p) => {
+    const { workId, states } = pointInfo(p, ctx).cables7;
+    const given = portsOf(entry, p.id);
+    if (workId && workId === entry.workId) {
+      const named = Array.isArray(entry.portIdx) ? entry.portIdx.find((x) => x && x.id === p.id)?.i : null;
+      const first = (n) => Array.from({ length: n }, (_, i) => i);
+      (named || (given != null ? first(given) : reachedCables(p, ctx, entry) || first(states.length))).forEach((i) => units.set(`${p.id}/${i}`, 1));
+      return;
+    }
+    const tasks = given == null && compositionOf(p, ctx)
+      ? tasksOf(p, ctx).filter((t) => t.workId === entry.workId && (!entry.deviceIds?.length || t.deviceId === null || entry.deviceIds.includes(t.deviceId))) : [];
+    if (tasks.length) tasks.forEach((t) => count(`${p.id}|${t.key}`, t.qty));
+    else count(`${p.id}|`, given ?? taskQty(p, ctx, entry) ?? 1);
+  });
+  return units;
+}
+const unitsOfAll = (entries, ctx) => {
+  const all = new Map();
+  entries.forEach((e) => checkUnits(e, ctx).forEach((w, k) => all.set(k, Math.max(w, all.get(k) || 0))));
+  return all;
+};
+/**
+ * The number on a line of one check work of a day: the different units of `entries` without those of `without`, times the work's multiplier.
+ * Entries without points add their quantity. null — `without` took every unit, there is no line to print.
+ */
+export function checkCount(entries, ctx, without = []) {
+  const all = unitsOfAll(entries, ctx); const taken = unitsOfAll(without, ctx);
+  let n = 0; let left = 0;
+  all.forEach((w, k) => { if (!taken.has(k)) { n += w; left += 1; } });
+  const loose = entries.filter((e) => !entryPoints(e, ctx).length).reduce((s, e) => s + num(e.quantity), 0);
+  if (all.size && !left && !loose) return null;
+  return round2((n + loose) * timesOf(ctx.catalog.get(entries[0]?.workId)));
 }
 
 export function pullFigures(entry, ctx) {
   const pts = entryPoints(entry, ctx);
   // portQty — how many of the point's cables are in this entry, if not all (for example after merging singles into a double)
-  const portsOf = (p) => (Array.isArray(entry.portQty) ? entry.portQty.find((q) => q && q.id === p.id)?.v : undefined);
-  const cablesIn = (p) => portsOf(p) ?? taskQty(p, ctx, entry) ?? cableCountFor(p, ctx, entry.cableId);
+  const cablesIn = (p) => portsOf(entry, p.id) ?? taskQty(p, ctx, entry) ?? cableCountFor(p, ctx, entry.cableId);
   if (pts.length) {
     return {
       // only cables of this entry's kind (a point may have several kinds)
@@ -89,13 +137,16 @@ export function delayLine(entry, ctx, lang = 'ru') {
   return `${head}: ${parts.join(', ')}${parts.length && mins ? ' — ' : ''}${mins}`;
 }
 
-/** The work line and right under it the delay (if any) */
-export function entryLine(entry, ctx, lang = 'ru') {
-  const main = workLine(entry, ctx, lang); const d = delayLine(entry, ctx, lang);
+const withDelay = (entry, ctx, lang, opts) => {
+  const main = workLine(entry, ctx, lang, opts); const d = delayLine(entry, ctx, lang);
   return d ? `${main}${main ? '\n' : ''}${d}` : main;
-}
+};
+/** The work line and right under it the delay (if any), as the app shows it and `snap` stores it */
+export const entryLine = (entry, ctx, lang = 'ru') => withDelay(entry, ctx, lang);
+/** The same for the report sent to the employer: no check result (spec 10 § 6.1) */
+export const reportLine = (entry, ctx, lang = 'ru') => withDelay(entry, ctx, lang, { result: false });
 
-function workLine(entry, ctx, lang = 'ru', sum = null) {
+function workLine(entry, ctx, lang = 'ru', { sum = null, result = true } = {}) {
   const he = lang === 'he'; const eng = lang === 'en';
   const work = ctx.catalog.get(entry.workId);
   const name = he ? work?.nameHe : eng ? en(work?.name) : work?.name;
@@ -105,7 +156,9 @@ function workLine(entry, ctx, lang = 'ru', sum = null) {
   if (entry.workType === 'Текст') return String(entry.note ?? ''); // a free line without figures
 
   if (isTime(entry, work)) { // «Время» and any works measured in minutes
-    return `${[name, dur(sum?.minutes ?? entry.minutes ?? '', langOf(he, eng))].filter(Boolean).join(' ')}${t.culprit}${t.note}`;
+    // an entry of the checks window always shows its time, zero too: «Шилют 0 мин» until the time of the day is written (spec 10 § 6.3)
+    const mins = sum?.minutes ?? entry.minutes ?? (entry.src === 'checks' ? 0 : '');
+    return `${[name, dur(mins, langOf(he, eng))].filter(Boolean).join(' ')}${t.culprit}${t.note}`;
   }
   if (entry.workType === 'Протяжка') {
     const cable = ctx.cables.get(entry.cableId);
@@ -117,7 +170,7 @@ function workLine(entry, ctx, lang = 'ru', sum = null) {
     if (eng) return `Cable pull ${en(entry.cableId ?? '')}: ${count}${meterMode ? ` cables, ${meters} m` : ' points'}${t.minutes}${t.culprit}${t.note}`;
     return `Протяжка ${entry.cableId ?? ''}: ${count}${meterMode ? ` каб., ${meters} м` : ' точек'}${t.minutes}${t.culprit}${t.note}`;
   }
-  const bad = entry.result === 'Не работает' ? (he ? ' (לא תקין)' : eng ? ' (not working)' : ' (не работает)') : '';
+  const bad = result && entry.result === 'Не работает' ? (he ? ' (לא תקין)' : eng ? ' (not working)' : ' (не работает)') : '';
   return `${name} ${sum?.shtuk ?? itogShtuk(entry, ctx)} ${he ? (unit?.he ?? work?.unit) : eng ? en(work?.unit) : work?.unit}${bad}${t.minutes}${t.culprit}${t.note}`;
 }
 
@@ -151,12 +204,16 @@ export function dayEntries(day, ctx) {
 }
 
 // Identical works of a day are written as one line with the sum (a cat7 pull in different places: 4 and 8 → 12).
-// «Identical» — the same work, cable, result, note, culprit, minutes; an entry with a delay, with free text
+// «Identical» — the same work, cable, note, culprit, minutes (the check result is not in the report); an entry with a delay, with free text
 // or without a work stays a separate line. For works measured in time (min) the minutes are added up.
+// Checks of one work share a line counted by units; with a note, minutes, a culprit or a delay an entry keeps a line of its own.
+const delayed = (e) => [e.delayReason, e.delayCulprit, e.delayNote, e.delayMinutes].some((v) => !blank(v));
+const ownCheckLine = (e) => delayed(e) || [e.note, e.minutes, e.culprit].some((v) => !blank(v));
 const mergeKey = (e, ctx) => {
-  if (e.workType === 'Текст' || !e.workId && e.workType !== 'Протяжка' || [e.delayReason, e.delayCulprit, e.delayNote, e.delayMinutes].some((v) => !blank(v))) return null;
+  if (e.workType === 'Текст' || !e.workId && e.workType !== 'Протяжка' || delayed(e)) return null;
+  if (isCheckEntry(e, ctx)) return ownCheckLine(e) ? null : JSON.stringify([e.workType, e.workId]);
   const work = ctx.catalog.get(e.workId); const time = isTime(e, work);
-  return JSON.stringify([e.workType, e.workId, e.cableId ?? '', e.result ?? '', e.culprit ?? '', e.note ?? '', time ? '' : (e.minutes ?? '')]);
+  return JSON.stringify([e.workType, e.workId, e.cableId ?? '', e.culprit ?? '', e.note ?? '', time ? '' : (e.minutes ?? '')]);
 };
 export function dohLines(entries, ctx, lang = 'ru') {
   const groups = []; const byKey = new Map();
@@ -166,12 +223,17 @@ export function dohLines(entries, ctx, lang = 'ru') {
     else { const g = { list: [e] }; groups.push(g); if (k !== null) byKey.set(k, g); }
   }
   return groups.map(({ list }) => {
-    if (list.length === 1) return entryLine(list[0], ctx, lang);
-    const e = list[0]; const work = ctx.catalog.get(e.workId); let sum;
+    const e = list[0];
+    if (isCheckEntry(e, ctx) && !ownCheckLine(e)) {
+      const shtuk = checkCount(list, ctx, entries.filter((x) => x.workId === e.workId && isCheckEntry(x, ctx) && ownCheckLine(x)));
+      return shtuk === null ? '' : workLine(e, ctx, lang, { sum: { shtuk }, result: false });
+    }
+    if (list.length === 1) return reportLine(e, ctx, lang);
+    const work = ctx.catalog.get(e.workId); let sum;
     if (isTime(e, work)) sum = { minutes: round2(list.reduce((n, x) => n + num(x.minutes), 0)) };
     else if (e.workType === 'Протяжка') { const f = list.map((x) => pullFigures(x, ctx)); sum = { pull: { count: round2(f.reduce((n, x) => n + x.count, 0)), meters: round2(f.reduce((n, x) => n + x.meters, 0)) } }; }
     else sum = { shtuk: round2(list.reduce((n, x) => n + itogShtuk(x, ctx), 0)) };
-    return workLine(e, ctx, lang, sum);
+    return workLine(e, ctx, lang, { sum, result: false });
   });
 }
 

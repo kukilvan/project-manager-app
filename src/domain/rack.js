@@ -62,6 +62,13 @@ export function defaultPortLabels(label, n) {
   return Array.from({ length: n }, (_, i) => `${l}.${i + 1}`);
 }
 
+// The name of cable i of a point with n cables without its rack: «FA/B19-20», 1 → «B20»
+export function cableShortName(point, i, n) {
+  const name = defaultPortLabels(point.label, n)[i] ?? String(point.label || '');
+  const rack = point.cabinet ? `${point.cabinet}/` : '';
+  return rack && name.startsWith(rack) ? name.slice(rack.length) : name;
+}
+
 // Occupied ports: «rack|U|port» → [{ point, i }]; conflicts — where there is more than one point
 export function panelOccupancy(points) {
   const map = new Map();

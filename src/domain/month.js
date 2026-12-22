@@ -3,7 +3,7 @@
 import { round2 } from './points.js';
 import { isDayOff } from './dayoff.js';
 import { extraHoursOf, overtimeText } from './extrahours.js';
-import { doh, dohTop, dohHeader, dayEntries, itogShtuk, pullFigures } from './doh.js';
+import { doh, dohTop, dohHeader, dayEntries, itogShtuk, pullFigures, isCheckEntry, checkCount } from './doh.js';
 
 export const MONTHS_RU = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 export const MONTHS_HE = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
@@ -31,20 +31,27 @@ export function monthSummary(ctx, ym) {
   const days = workingDays(ctx, ym);
   let minutes = 0;
   const works = new Map(); const pulls = new Map();
-  days.forEach((d) => dayEntries(d, ctx).forEach((e) => {
-    if (!blank(e.minutes)) minutes += Number(e.minutes);
-    if (e.workType === 'Текст') return;
-    const w = ctx.catalog.get(e.workId);
-    if (e.workType === 'Протяжка') {
-      const f = pullFigures(e, ctx); const key = e.cableId || '—';
-      const r = pulls.get(key) || { cableId: key, nameHe: ctx.cables.get(key)?.nameHe ?? key, accounting: ctx.cables.get(key)?.accounting, count: 0, meters: 0 };
-      r.count = round2(r.count + f.count); r.meters = round2(r.meters + f.meters); pulls.set(key, r);
-      return;
-    }
-    if (e.workType === 'Время' || w?.unit === 'мин') return;
-    const r = works.get(e.workId) || { id: e.workId, name: w?.name ?? e.workId, nameHe: w?.nameHe ?? e.workId, unit: w?.unit, unitHe: ctx.units.get(w?.unit)?.he ?? w?.unit, qty: 0 };
-    r.qty = round2(r.qty + itogShtuk(e, ctx)); works.set(e.workId, r);
-  }));
+  days.forEach((d) => {
+    const checks = new Map(); // work id → the day's entries of a check work: a cable checked twice on one day counts once
+    dayEntries(d, ctx).forEach((e) => {
+      if (!blank(e.minutes)) minutes += Number(e.minutes);
+      if (e.workType === 'Текст') return;
+      const w = ctx.catalog.get(e.workId);
+      if (e.workType === 'Протяжка') {
+        const f = pullFigures(e, ctx); const key = e.cableId || '—';
+        const r = pulls.get(key) || { cableId: key, nameHe: ctx.cables.get(key)?.nameHe ?? key, accounting: ctx.cables.get(key)?.accounting, count: 0, meters: 0 };
+        r.count = round2(r.count + f.count); r.meters = round2(r.meters + f.meters); pulls.set(key, r);
+        return;
+      }
+      if (e.workType === 'Время' || w?.unit === 'мин') return;
+      const r = works.get(e.workId) || { id: e.workId, name: w?.name ?? e.workId, nameHe: w?.nameHe ?? e.workId, unit: w?.unit, unitHe: ctx.units.get(w?.unit)?.he ?? w?.unit, qty: 0 };
+      works.set(e.workId, r);
+      if (!isCheckEntry(e, ctx)) r.qty = round2(r.qty + itogShtuk(e, ctx));
+      else if (checks.has(e.workId)) checks.get(e.workId).push(e);
+      else checks.set(e.workId, [e]);
+    });
+    checks.forEach((list, id) => { const r = works.get(id); r.qty = round2(r.qty + checkCount(list, ctx)); });
+  });
   return { days: days.length, minutes, hours: round2(minutes / 60), works: [...works.values()], pulls: [...pulls.values()] };
 }
 
