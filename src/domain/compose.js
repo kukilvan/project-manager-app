@@ -8,7 +8,7 @@
 
 import { doorCfgOf } from './doorcfg.js';
 import { cablesCountOf } from './points.js';
-import { BAD_RESULT, cableStates, badWorksOf, checkResultOf, cableWorksOf } from './cablefaults.js';
+import { BAD_RESULT, cableStates, decidingRows, badWorksOf, checkResultOf, cableWorksOf } from './cablefaults.js';
 
 const blank = (v) => v === undefined || v === null || v === '';
 const maxDate = (rows) => rows.reduce((m, r) => (r.date && (!m || r.date > m) ? r.date : m), '');
@@ -211,7 +211,7 @@ export function composedInfo(point, ctx, comp) {
   return {
     composed: true, tasks, stages, stageStats: st,
     pulled, pullDone, pullTotal, pulledKinds: kinds.filter((k) => tasks.filter((t) => t.cable === k).every((t) => t.done)), cableList,
-    hived, checked, shilut, checkResult, badWorks, cables7: { ...works, states },
+    hived, checked, shilut, checkResult, badWorks, cables7: { ...works, states, last: decidingRows(cableRows, faults, owners.length) },
     installedIds: [...new Set(tasks.filter((t) => t.stage === 'Установка' && t.done).map((t) => t.workId))],
     install, installHe, installDone: ins.done, installTotal: ins.total, status, statusHe,
     cable: cableList[0]?.cable, cables, metrage: round2((Number(point.length) || 0) * cables),

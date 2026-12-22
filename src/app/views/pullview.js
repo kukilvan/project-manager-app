@@ -1,6 +1,6 @@
 // Pulls «🧵 Протяжки»: pick points on the plan → «До шкафа» → meters per point (own numeric keypad) → checklist → «Завершить» (the report form).
 // Every action is saved at once on the phone (localStorage, key pz.pull.<pid>.<id>) and on the server (the pulls collection), so reopening continues from the same place.
-// The point filters of steps 1 and 3 are several-value buttons (multifilter.js, rules in src/domain/filters.js). Pull logic comes from src/domain/pull.js; the plan is shown with planview.js and planmodal.js helpers, the work is recorded through doh.js.
+// The point filters of steps 1 and 3 are several-value buttons (multifilter.js, rules in src/domain/filters.js). Pull logic comes from src/domain/pull.js; the plan is shown with planview.js and plandraw.js helpers, the work is recorded through doh.js.
 //
 // Contents:
 // - localAll(), allPulls(), savePull() — storage: phone + server, the fresher copy wins
@@ -15,7 +15,7 @@ import { comparePoints, statusColor, workFits, hasCablesOf } from '../../domain/
 import { pullStatus, pullColor, pullTotal, reconcilePull, isMeasured, nearestPoint, pullTitle, canDeletePull, mergeRemote, pairsToMap, mapToPairs } from '../../domain/pull.js';
 import { createViewer } from './planview.js';
 import { makeWorker } from './tohnitview.js';
-import { outline, placeTags, tagOf, shOf, isText } from './planmodal.js';
+import { outline, placeTags, tagOf, shOf, isText, nearestMark } from './plandraw.js';
 import { addWorkForPoints } from './doh.js';
 import { latinKey } from '../../domain/index.js';
 import { typeOptions as typeFilterItems } from '../typegroups.js';
@@ -109,10 +109,6 @@ function newPull() {
 }
 
 // ---------- working with a pull ----------
-const hitDist = (s, pos, x, y) => { const pad = 2 + 10 / s;
-  if (isText(pos)) { const dx = Math.max(0, Math.abs(x - pos.x) - pos.w / 2 - pad); const dy = Math.max(0, Math.abs(y - pos.y) - pos.h / 2 - pad); return Math.hypot(dx, dy); }
-  return Math.max(0, Math.hypot(x - pos.x, y - pos.y) - Math.max(pos.w || 8, pos.h || 8) / 2 - pad); };
-
 export async function openPull(id) {
   let P = getPull(id); if (!P) { toast('Протяжка не найдена'); return; }
   { const fixed = reconcilePull(P, (x) => state.ctx.points.get(x)); if (fixed !== P) P = savePull(fixed); }   // the length was changed/erased in the point card — the pull picks it up
@@ -163,8 +159,7 @@ export async function openPull(id) {
     onRect: (b, page) => { toggle(visible().filter((p) => (p.pos.page || 0) === page && p.pos.x >= b[0] && p.pos.x <= b[2] && p.pos.y >= b[1] && p.pos.y <= b[3]), true); screen(); },
     onTap: (x, y, page) => {
       const pool = P.screen === 'measure' ? mchosen() : visible();
-      let best = null; let bd = Infinity; for (const p of pool) { if ((p.pos.page || 0) !== page) continue; const dd = hitDist(viewer.view.s, p.pos, x, y); if (dd < bd) { bd = dd; best = p; } }
-      if (bd !== 0 || !best) return;
+      const best = nearestMark(viewer.view.s, pool, (p) => p.pos, x, y, page); if (!best) return;
       const group = pool.filter((p) => posKey(p.pos) === posKey(best.pos));
       if (P.screen === 'select') { const on = !selSet().has(best.id); toggle(group, on); if (on && group.some(pulledBefore)) toast(`${best.label}: уже протянута`); screen(); return; }
       if (P.screen === 'measure') { hist.length = 0; origin = null; numpad(best.id); }

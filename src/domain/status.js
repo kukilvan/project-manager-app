@@ -2,7 +2,7 @@
 // Built on points.js, compose.js and cablefaults.js; used by the report, plan, rack and remaining modules.
 import { cableOf, cablesCountOf, metrageOf, cableListOf } from './points.js';
 import { compositionOf, composedInfo, composedCables as composedCablesOf, doneByPorts, workFits, portCablesIn, STAGES } from './compose.js';
-import { cableStates, badWorksOf, checkResultOf, legacyCableWorks } from './cablefaults.js';
+import { cableStates, decidingRows, badWorksOf, checkResultOf, legacyCableWorks } from './cablefaults.js';
 
 // Door types (they pick a door configuration): the «Дверь» type and every type of the «Дверь» group
 export const usesConfig = (type) => !!type && (type.id === 'Дверь' || type.group === 'Дверь');
@@ -46,7 +46,8 @@ export function pointInfo(point, ctx) {
   const n7 = portCablesIn(cableList);
   const works = n7 ? legacyCableWorks(point.typeId, ctx) : { workId: null, labelWorkId: null };
   const checks = rows.filter((r) => r.action === 'Проверка');
-  const states = cableStates(works.workId ? checks.filter((r) => r.workId === works.workId) : [], faults, n7);
+  const cableRows = works.workId ? checks.filter((r) => r.workId === works.workId) : [];
+  const states = cableStates(cableRows, faults, n7);
   // checked: any check, but the check of the cables counts only when each of them has a state
   const checked = maxDate(checks.filter((r) => !works.workId || r.workId !== works.workId || states.every(Boolean)));
   // faulty: any check work whose latest row is «Не работает» (the cable check — any of its cables)
@@ -77,7 +78,7 @@ export function pointInfo(point, ctx) {
   const installHe = install === 'Установлено' ? 'הותקן' : install ? `הותקן חלקית ${installDone}/${installTotal}` : '';
 
   return {
-    pulled, pullDone, pullTotal, pulledKinds, cableList, hived, checked, shilut, checkResult, badWorks, cables7: { ...works, states }, installedIds, install, installHe, status, statusHe,
+    pulled, pullDone, pullTotal, pulledKinds, cableList, hived, checked, shilut, checkResult, badWorks, cables7: { ...works, states, last: decidingRows(cableRows, faults, n7) }, installedIds, install, installHe, status, statusHe,
     cable: cableOf(point, ctx), cables: cablesCountOf(point, ctx), metrage: metrageOf(point, ctx),
   };
 }

@@ -11,9 +11,9 @@ export const isRackCable = (cableId) => /cat\s*-?\s*7/i.test(String(cableId || '
 export const rackPortsOf = (point, ctx) => effectiveCablesOf(point, ctx).filter((c) => isRackCable(c.cable)).reduce((n, c) => n + c.count, 0);
 
 /** Which of the point's ports (numbers in order) are already stuck: all of them if the point's port labels are marked as a whole; otherwise only those marked with the «Поклеил» button */
-export function stuckPortsOf(point, ctx) {
+export function stuckPortsOf(point, ctx, info = pointInfo(point, ctx)) {
   const n = rackPortsOf(point, ctx);
-  if (pointInfo(point, ctx).shilut) return new Set(Array.from({ length: n }, (_, i) => i));
+  if (info.shilut) return new Set(Array.from({ length: n }, (_, i) => i));
   const any = (ctx.journalByPoint.get(point.id) || []).some((r) => r.action === 'Шилют');
   return any ? new Set((point.shStuck || []).filter((i) => i < n)) : new Set();
 }

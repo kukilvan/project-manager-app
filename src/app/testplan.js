@@ -1,4 +1,4 @@
-// Creates the test drawing project in test mode: «Test drawing» with the generated PDF, points at every progress stage, journal rows, a problem mark and an unlinked and a hidden caption.
+// Creates the test drawing project in test mode: «Test drawing» with the generated PDF, points at every progress stage, journal rows, a problem mark, a cable fault and an unlinked and a hidden caption.
 // It also adds «Test drawing 2» (the same PDF, no points) for switching drawings.
 // Started only by `?mem=1&memPlan=1` from src/main.js, which imports this module dynamically (its own chunk, so the live bundle never loads it). Data comes from src/domain/testplan.js (spec 7 § 6).
 // Writes through the repo (createProject, save, savePool) and `patchDrawings`; the PDF goes to the device copy `pz-drawings` through `cachePut`; opens «Точки» when done.
@@ -35,6 +35,7 @@ export async function startTestPlan() {
     ...t.points.map(({ id, ...data }) => ({ coll: 'points', id, data })),
     ...t.journal.map(({ id, ...data }) => ({ coll: 'journal', id, data })),
     ...t.marks.map(({ id, ...data }) => ({ coll: 'problemMarks', id, data: { ...data, problemId: problem.id, descId: problem.descId } })),
+    ...t.faults.map(({ id, ...data }) => ({ coll: 'cableFaults', id, data })),
   ]);
   nav.ui?.go('meter');
   info(`Тестовый чертёж: проект создан, точек ${t.points.length}`);

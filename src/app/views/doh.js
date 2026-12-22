@@ -9,7 +9,7 @@
 // - pointsPicker() — choose points with several-value filters by rack, type and door configuration
 // - entryForm() — one entry (one work): works that fit the chosen points, devices, quantities, delay, saving as several entries; a pull limited to some cables
 // - addWorkForPoints(), addWorksForPoints() — work on chosen points in today's day: one work («Добавить работу») or several («Несколько работ»)
-// - markShilutForPoints(), releasePorts() — «Шилют поклеен» in one tap and the release of ports when such an entry is deleted
+// - markShilutForPoints(), releaseChecks() — «Шилют поклеен» in one tap; the release of ports and the reopening of cable faults when an entry is deleted
 // - syncJournal() — bring the journal rows of an entry in line with its points
 // - batchForm() — several works at once for the same points, grouped by work type (from a day, the plan, a rack, a point card, «Что осталось»), one save
 // - dayScreen(), dohView() — the screen of one day and the tab itself
@@ -26,6 +26,7 @@ import { hint } from './guide.js';
 import { state, getRepo, currentProject, pointsSorted, infoOf, allDays, liveProjects } from '../store.js';
 import { newId } from '../repo.js';
 import { DAY_OFF_REASONS, isDayOff, dayOffText, dayConflict, doh, entryLine, dateText, dayEntries, workFits, workUsesPoints, openTasksFor, pullGroups, devicesForWork, compositionOf, workApplicable, batchGroups, groupState, toggleGroup, batchEntries, validHours, extraHoursOf } from '../../domain/index.js';
+import { freePorts, reopenFaults } from '../../domain/checkrecord.js';
 
 let openDayId = null;
 const WORK_TYPES = ['Протяжка', 'Хивут', 'Установка', 'Проверка', 'Шилют', 'Перетяжка', 'Перенос', 'Доп. работа', 'Время', 'Текст'];
@@ -149,7 +150,7 @@ function dayForm(day, ui) {
     extra: isNew ? [] : [{ label: 'Удалить день', kind: 'danger', closes: false, onClick: async (v, { close }) => {
       const msg = wasOff ? `Удалить выходной ${dateText(day.date)}? Его можно будет вернуть из истории.` : 'Удалить день вместе с записями? Его можно будет вернуть из истории.';
       if (!(await confirmDialog(msg, { yes: 'Удалить', danger: true }))) return;
-      releasePorts(state.data.entries.filter((e) => e.dayId === day.id && !e.deleted));
+      releaseChecks(state.data.entries.filter((e) => e.dayId === day.id && !e.deleted));
       repo.remove(p.id, 'days', day.id); openDayId = null; close(); ui?.render();
     } }],
   });
@@ -421,7 +422,7 @@ function entryForm(day, entry, preset) {
     },
     extra: entry ? [{ label: 'Удалить', kind: 'danger', closes: false, onClick: async (v, { close }) => {
       if (!(await confirmDialog('Удалить запись? Её можно будет вернуть из истории.', { yes: 'Удалить', danger: true }))) return;
-      releasePorts(entry); repo.remove(pid, 'entries', entry.id); close();
+      releaseChecks(entry); repo.remove(pid, 'entries', entry.id); close();
     } }] : [],
   });
 }
@@ -485,19 +486,11 @@ export function markShilutForPoints(pointIds, portsByPoint = null) {
   repo.save(p.id, ops); made.forEach(([id, ids]) => syncJournal(id, ids)); bumpLastWork(today);
   return { made: made.length, done, none };
 }
-// when a «Шилют» entry by ports is deleted (or a point is removed from it): its ports count as not stuck again
-function releasePorts(entries, onlyPoints = null) {
-  const drop = new Map();   // pointId -> ports to release
-  [].concat(entries || []).forEach((entry) => {
-    if (!entry || entry.workType !== 'Шилют' || !Array.isArray(entry.portIdx)) return;
-    entry.portIdx.forEach((q) => { if (!onlyPoints || onlyPoints.has(q.id)) drop.set(q.id, [...(drop.get(q.id) || []), ...q.i]); });
-  });
-  const ops = [];
-  drop.forEach((list, id) => {
-    const pt = state.data.points.find((x) => x.id === id && !x.deleted); if (!pt) return;
-    const rest = (pt.shStuck || []).filter((i) => !list.includes(i));
-    if (rest.length !== (pt.shStuck || []).length) ops.push({ coll: 'points', id, data: { shStuck: rest } });
-  });
+// when entries are deleted (or a point is removed from them): the ports they labelled are not stuck again, the cable faults they closed are open again
+export function releaseChecks(entries, onlyPoints = null) {
+  const list = [].concat(entries || []).filter(Boolean);
+  const ops = [...freePorts((id) => state.data.points.find((x) => x.id === id && !x.deleted), list, onlyPoints),
+    ...reopenFaults(state.data.cableFaults, list.map((e) => e.id), onlyPoints)];
   if (ops.length) getRepo().save(currentProject().id, ops);
 }
 
@@ -510,7 +503,7 @@ export function syncJournal(entryId, pointIds) {
   const ops = pointIds.filter((pt) => !live.has(pt)).map((pt) => ({ coll: 'journal', id: `${entryId}_${pt}`, data: { entryId, pointId: pt, deleted: false } }));
   if (ops.length) repo.save(pid, ops);
   const gone = have.filter((r) => !r.deleted && !want.has(r.pointId));
-  if (gone.length) releasePorts(state.data.entries.find((e) => e.id === entryId), new Set(gone.map((r) => r.pointId)));
+  if (gone.length) releaseChecks(state.data.entries.find((e) => e.id === entryId), new Set(gone.map((r) => r.pointId)));
   gone.forEach((r) => repo.remove(pid, 'journal', r.id));
 }
 

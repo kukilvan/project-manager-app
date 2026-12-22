@@ -1,4 +1,5 @@
-// The test drawing: a generated one-page PDF and the points, journal rows, problem marks and door configuration that show every progress look of the plan.
+// The test drawing: a generated one-page PDF and the points, journal rows, problem marks, a cable fault and door configuration that show every progress look of the plan.
+// Five points of the lower room are ready for the checks window (spec 10 § 9).
 // A second entry, «Test drawing 2», is the same PDF under its own file name with no points, for switching drawings.
 // Pure, no DOM and no network; built on seed.js (types, devices) and doorcfg.js (the standard «ЭМ» door). The app side is src/app/testplan.js, started by `?mem=1&memPlan=1` (spec 7 § 6).
 // Positions are PDF points; `pos` is the caption's center from the top-left corner, as the plan reads it.
@@ -23,6 +24,7 @@ const CAPTIONS = [
   ['FA/C-01', 50, 340], ['FA/C-02', 150, 340], ['FA/C-03', 50, 300], ['FA/C-04', 150, 300], ['FA/C-05', 50, 260], ['FA/W-01', 150, 260], ['FA/B-01-02', 210, 225], ['FA/C-06', 50, 225],
   ['FB/K-01', 340, 340], ['FB/D-01', 440, 340], ['FB/D-02', 340, 300], ['FB/G-01', 440, 300], ['FB/C-10 FB/C-11', 340, 260], ['G-02', 500, 260],
   ['X-99', 60, 120], ['X-98', 160, 120],
+  ['FA/C-07', 60, 85], ['FA/C-08', 160, 85], ['FA/B-03-04', 60, 50], ['FB/C-12', 330, 85], ['FB/B-05-06', 430, 50],
 ];
 const placeOf = ([text, x, y]) => {
   const w = Math.round(captionWidth(text) * 10) / 10;
@@ -55,6 +57,7 @@ export function testPlanPdf() {
 
 // the points of spec 7 § 6.3: [label, type, rack, state] — state: what the journal and the point itself carry
 const slug = (s) => s.replace(/[^A-Za-z0-9]+/g, '_');
+const READY = [['PR_PTS'], ['HIV_KEY'], ['HIV_DEV']];   // cat7 pulled and terminated at both ends: ready for checking
 const POINTS = [
   ['FA/C-01', 'Камера', 'FA'],
   ['FA/C-02', 'Камера', 'FA', { length: 25 }],
@@ -74,28 +77,35 @@ const POINTS = [
   ['G-02', 'Галай', ''],
   ['FC/C-01', 'Камера', 'FC', { off: true }],
   ['FC/C-02', 'Камера', 'FC', { off: true }],
+  ['FA/C-07', 'Камера', 'FA', { works: READY }],
+  ['FA/C-08', 'Камера', 'FA', { works: READY, shHave: [0] }],
+  ['FA/B-03-04', 'Бакар', 'FA', { works: READY }],
+  ['FB/C-12', 'Камера', 'FB', { works: READY }],
+  ['FB/B-05-06', 'Бакар', 'FB', { works: READY, fault: { i: 0, name: 'FB/B-05', side: 'rack', std: 'B', cut: [3], pin: null, shorts: [{ w: [1, 6] }], note: '' } }],
 ];
 
 /**
- * Everything the app writes for the test drawing: { drawing, drawing2, points, journal, marks, unlinked, hidden, configs }.
+ * Everything the app writes for the test drawing: { drawing, drawing2, points, journal, marks, faults, unlinked, hidden, configs }.
  * The drawing entry has no size, author or time (the app adds them); the problem mark points at the example problem `pr_cable` (the app re-points it at the pool's «Кабель»).
  */
 export function testPlanData() {
   const types = composedTypes(POINT_TYPES);
   const dctx = { devices: new Map(DEVICES.map((d) => [d.id, d])) };
   const door = standardDoorCfgs(dctx).find((c) => doorLockOf(dctx, c)?.role === 'em');   // the standard electromagnet door
-  const points = []; const journal = []; const marks = [];
+  const points = []; const journal = []; const marks = []; const faults = [];
+  const at = { markedAt: Date.parse(`${DATE}T08:00:00Z`), markedBy: 'test-user', markedByName: 'Test user', solvedAt: null, solvedBy: null, solvedByName: null };
   POINTS.forEach(([label, typeId, cabinet, o = {}]) => {
     if (!types.some((t) => t.id === typeId)) throw new Error(`test drawing: no type ${typeId}`);
     const id = slug(label);
-    points.push({ id, label, typeId, cabinet, ...(o.off ? {} : { pos: posByText.get(o.at || label) }), ...(o.length ? { length: o.length } : {}), ...(o.door ? { configId: door.id } : {}), deleted: false });
+    points.push({ id, label, typeId, cabinet, ...(o.off ? {} : { pos: posByText.get(o.at || label) }), ...(o.length ? { length: o.length } : {}), ...(o.shHave ? { shHave: o.shHave } : {}), ...(o.door ? { configId: door.id } : {}), deleted: false });
     (o.works || []).forEach(([workId, cableId]) => journal.push({ id: `edit_${id}_${workId}`, pointId: id, editDate: DATE, editWorkId: workId, ...(cableId ? { editCableId: cableId } : {}), entryId: null, deleted: false }));
-    if (o.problem) marks.push({ id: `mark_${id}`, pointId: id, problemId: 'pr_cable', descId: 'd_damaged', text: null, markedAt: Date.parse(`${DATE}T08:00:00Z`), markedBy: 'test-user', markedByName: 'Test user', solvedAt: null, solvedBy: null, solvedByName: null, deleted: false });
+    if (o.problem) marks.push({ id: `mark_${id}`, pointId: id, problemId: 'pr_cable', descId: 'd_damaged', text: null, ...at, deleted: false });
+    if (o.fault) faults.push({ id: `fault_${id}`, pointId: id, ...o.fault, ...at, checkEntry: null, coversEntry: null, solvedEntry: null, deleted: false });
   });
   return {
     drawing: { id: 'DR_test', name: TEST_SHEET, title: 'Test drawing', pages: [{ ...TEST_PAGE }] },
     drawing2: { id: 'DR_test2', name: TEST_SHEET_2, title: 'Test drawing 2', pages: [{ ...TEST_PAGE }] },   // the same PDF under its own file name, no points: to switch drawings (spec 8 D12)
-    points, journal, marks, configs: [{ id: door.id, name: door.name, devices: door.devices, cables: door.cables, kind: 'door', deleted: false }],
+    points, journal, marks, faults, configs: [{ id: door.id, name: door.name, devices: door.devices, cables: door.cables, kind: 'door', deleted: false }],
     unlinked: [{ label: 'X-99', typeId: '', pos: posByText.get('X-99') }],
     hidden: [{ label: 'X-98', typeId: '', pos: posByText.get('X-98') }],
   };

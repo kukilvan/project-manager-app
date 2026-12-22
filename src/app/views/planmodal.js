@@ -1,10 +1,9 @@
 // «🗺 План»: the project's drawing with points colored by progress (brown — pulled, then yellow → green); tapping a point opens its card, and «📍 На чертеже» on a card opens the plan there.
-// Draws the sheets with the planview.js viewer through the tohnit worker (MuPDF), reads and writes drawings with drawings.js, and saves points through repo.save;
+// Draws the sheets with the planview.js viewer through the tohnit worker (MuPDF) and the points with plandraw.js, reads and writes drawings with drawings.js, and saves points through repo.save;
 // the tools on the plan call planversion.js (new drawing version), planlink.js (link points), plannumbers.js (PDF with numbers), tohnitview.js (parse, icons) and pointmerge.js.
 // It remembers on this device the last drawing and each drawing's place and zoom (`pz.planView.<projectId>`, planmemory.js), so the plan opens where the owner left it.
 //
 // Contents:
-// - shOf(), tagOf(), outline(), placeTags(), iconImg() — drawing helpers: door short labels, frames, non-overlapping tags, type icons
 // - planModal() — the plan screen: sheet pages, several-value filters (types with the two modes, door configurations, racks — shared with «Точки» through
 //   sharedfilters.js; stages: what is left, works, problems), the focus point shown through the filters, the legend, layers, the «🚪 Двери» wizard and the brush
 // - addPdf() — add a drawing to the project from a PDF
@@ -17,7 +16,7 @@ import { pickPdf } from './pdfpick.js';
 import { h, openModal, toast, confirmDialog, mousePc } from '../ui.js';
 import { info } from '../../log.js';
 import { state, currentProject, infoOf, getRepo, subscribe } from '../store.js';
-import { drawingsOf, drawingTitle, drawingFor, loadDrawing, addDrawing, pushDrawing, removeDrawing, updateDrawing, patchDrawings, posKey } from '../drawings.js';
+import { drawingsOf, drawingTitle, drawingFor, addDrawing, pushDrawing, removeDrawing, updateDrawing, patchDrawings, posKey } from '../drawings.js';
 import { comparePoints, nextLabel, combineLabels, sameLabelClash } from '../../domain/index.js';
 import { newId } from '../repo.js';
 import { typePicker } from './tohnitview.js';
@@ -27,6 +26,7 @@ import { makeWorker, pointsFromDrawing } from './tohnitview.js';
 import { newVersion, reviewOf, reviewModal } from './planversion.js';
 import { sameGroups, mergeModal } from './pointmerge.js';
 import { createViewer } from './planview.js';
+import { openSheet, nearestMark, chooseOnMark, drawPoints, outline, PULL_DOT } from './plandraw.js';
 import { parsePlanMemory, viewFor, rememberView, drawingToOpen } from '../../domain/planmemory.js';
 import { exportNumberedPdf, publishNumbered } from './plannumbers.js';
 import { linkPoints } from './planlink.js';
@@ -34,7 +34,7 @@ import { choosePoint } from './pointchooser.js';
 import { bulkEditForm, renameForm } from './points.js';
 import { problemButtons } from './problems.js';
 import { editForm as historyEditForm } from './journal.js';
-import { doorCfgOf, doorCfgShort, usesConfig } from '../../domain/index.js';
+import { doorCfgOf, usesConfig } from '../../domain/index.js';
 import { latinKey } from '../../domain/index.js';
 import { cfgOptions, cfgSetMatch } from '../cfgfilter.js';
 import { rackMatch, typeSetMatch, rackOptions, missingValues, isOff, prune } from '../../domain/filters.js';
@@ -44,82 +44,13 @@ import { multiFilter, resetButton } from './multifilter.js';
 import { allDoorCfgs, pinsOf as doorPins, ensureDoorCfg } from '../doorpool.js';
 import { doorPicker } from './doorcfgview.js';
 import { doorChips } from './doorchips.js';
-import { doorShortColor } from '../../domain/index.js';
-// the point's tag on the plan: a door with a configuration also gets «ЭМ» / «МХ»
-export const shOf = (p) => { const c = doorCfgOf(p, state.ctx); const t = c ? doorCfgShort(state.ctx, c) : ''; return t ? { text: t, color: doorShortColor(state.ctx, c) || '#111' } : null; };
-export const tagOf = (p) => { const c = doorCfgOf(p, state.ctx); const sh = c ? doorCfgShort(state.ctx, c) : ''; return sh ? `${p.label} ${sh}` : p.label; };
 import { typeOptions } from '../typegroups.js';
 
-import { markColor, gradientColor, PLAN_LEGEND, PLAN_PALETTE, planFilterGroups, problemName } from '../../domain/index.js';
+import { markColor, gradientColor, PLAN_LEGEND, planFilterGroups, problemName } from '../../domain/index.js';
 import { lang, tr } from '../../i18n/index.js';
-// a caption on the drawing — a frame around the text; an icon without a caption — a circle of its size
-export const isText = (pos) => { const w = pos.w || 0; const hh = pos.h || 0; return w && hh && Math.max(w, hh) / Math.min(w, hh) > 1.6; };
-export function outline(g, api, pos, color, { width = 1.5, pad = 1.5, fill = null } = {}) {
-  const s = api.view.s; const [x, y] = api.toScr(pos.x, pos.y);
-  g.strokeStyle = color; g.lineWidth = width; g.beginPath();
-  if (isText(pos)) { const w = (pos.w / 2 + pad) * s; const hh = (pos.h / 2 + pad) * s; g.rect(x - Math.max(w, 4), y - Math.max(hh, 3), 2 * Math.max(w, 4), 2 * Math.max(hh, 3)); }
-  else g.arc(x, y, Math.max(5, (Math.max(pos.w || 8, pos.h || 8) / 2 + pad) * s), 0, Math.PI * 2);
-  if (fill) { g.fillStyle = fill; g.fill(); }
-  g.stroke();
-}
-// the font of the tags and the pull circles: they grow with the zoom
-const tagFont = (api) => Math.round(Math.min(26, Math.max(12, 5.5 * api.view.s)));
-// the circles of an unfinished pull: one per cable (at most 10 shown), filled for a pulled one
-const PULL_DOT = PLAN_PALETTE.pulled;
-const dotsRad = (fs) => Math.max(2.5, fs * 0.22);
-const dotsRow = (fs) => 2 * dotsRad(fs) + 3;
-const dotsCount = (pull) => Math.min(pull.total, 10);
-const dotsWidth = (pull, fs) => dotsCount(pull) * (2 * dotsRad(fs) + 2) - 2;
-function drawPullDots(g, pull, x0, cy, fs) {
-  const rad = dotsRad(fs); const n = dotsCount(pull);
-  const filled = n === pull.total ? pull.done : Math.min(n - 1, Math.max(pull.done > 0 ? 1 : 0, Math.round((pull.done / pull.total) * n)));
-  g.lineWidth = 1; g.strokeStyle = PULL_DOT;
-  for (let i = 0; i < n; i++) { g.beginPath(); g.arc(x0 + rad + i * (2 * rad + 2), cy, rad - 0.5, 0, Math.PI * 2); g.fillStyle = i < filled ? PULL_DOT : '#fff'; g.fill(); g.stroke(); }
-}
 const labelLike = (t = '') => /\d/.test(t) && !/[\u0590-\u05FF]/.test(t) && t.length <= 24 && !/\s{2,}/.test(t);
-// tags of icons (points with no caption on the drawing): they grow with the zoom, sit in a frame of the point's color,
-// and are placed where they do not cover icons and other tags; t.width thickens the frame (a finished point), t.line — all lines (2 on a computer, 0.75 on a phone);
-// t.pull ({ done, total }) adds a row of circles to the tag, one per cable of an unfinished pull
-export function placeTags(g, api, tags, circles, frames = []) {
-  const fs = tagFont(api);
-  g.font = `bold ${fs}px system-ui`; g.textBaseline = 'middle';
-  const placed = [...frames]; const padX = 4;
-  const hitsBox = (b) => placed.some((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
-  const hitsCircle = (b) => circles.some(([cx, cy, cr]) => { const dx = Math.max(b[0] - cx, 0, cx - b[2]); const dy = Math.max(b[1] - cy, 0, cy - b[3]); return dx * dx + dy * dy < cr * cr; });
-  for (const t of tags.sort((a, b) => a.y - b.y || a.x - b.x)) {
-    const lines = combineLabels(t.labels || [t.p.label]); const lh = fs + 2; const hh = lines.length * lh + 4 + (t.pull ? dotsRow(fs) : 0);
-    const w = Math.max(...lines.map((l) => g.measureText(l).width), t.pull ? dotsWidth(t.pull, fs) : 0) + 2 * padX; const gap = 3; const r = t.r;
-    const opts = [[t.x + r + gap, t.y - r - hh + 4], [t.x + r + gap, t.y - hh / 2], [t.x + r + gap, t.y + r - 4], [t.x - w / 2, t.y - r - hh - gap], [t.x - w / 2, t.y + r + gap],
-      [t.x - r - gap - w, t.y - r - hh + 4], [t.x - r - gap - w, t.y - hh / 2], [t.x - r - gap - w, t.y + r - 4],
-      [t.x + r + gap, t.y - r - 2 * hh], [t.x - w / 2, t.y + r + gap + hh], [t.x - w / 2, t.y - r - 2 * hh - gap], [t.x + r + gap, t.y + r + hh]];
-    const box = ([x0, y0]) => [x0, y0, x0 + w, y0 + hh];
-    const best = opts.map(box).find((b) => !hitsBox(b) && !hitsCircle(b)) || opts.map(box).find((b) => !hitsCircle(b)) || box(opts[0]);
-    placed.push(best);
-    // a line from the icon to its tag when the tag is moved aside
-    const cx = Math.max(best[0], Math.min(t.x, best[2])); const cy = Math.max(best[1], Math.min(t.y, best[3]));
-    if (Math.hypot(cx - t.x, cy - t.y) > r + gap + 4) { g.strokeStyle = t.col; g.lineWidth = t.line || 1; g.beginPath(); g.moveTo(t.x, t.y); g.lineTo(cx, cy); g.stroke(); }
-    g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(best[0], best[1], w, hh);
-    g.strokeStyle = t.col; g.lineWidth = 2 * (t.width || 1) * (t.line || 1); g.strokeRect(best[0], best[1], w, hh);
-    g.fillStyle = '#111'; lines.forEach((l, i) => {
-      const yy = best[1] + 2 + lh * i + lh / 2 + 1;
-      if (t.sh && lines.length === 1 && l.endsWith(` ${t.sh.text}`)) {  // «ЭМ» / «МХ» — by color
-        const main = l.slice(0, -t.sh.text.length); g.fillText(main, best[0] + padX, yy);
-        g.fillStyle = t.sh.color; g.fillText(t.sh.text, best[0] + padX + g.measureText(main).width, yy); g.fillStyle = '#111'; return;
-      }
-      g.fillText(l, best[0] + padX, yy);
-    });
-    if (t.pull) drawPullDots(g, t.pull, best[0] + padX, best[1] + 2 + lines.length * lh + dotsRad(fs) + 1, fs);
-  }
-  g.textBaseline = 'alphabetic';
-}
 const UNL = '__unlinked'; const HID = '__hidden';
 
-// type icons (an image taken from the drawing): they draw the points added on site, on the plan and in the «PDF с номерами»
-const iconImgs = new Map();
-function iconImg(t, png, redraw) {
-  const k = `${t}|${png.length}`; if (iconImgs.has(k)) return iconImgs.get(k);
-  const im = new Image(); im.onload = redraw; im.src = png; iconImgs.set(k, im); return im;
-}
 const toDataUrl = (bytes) => { let s = ''; const u = new Uint8Array(bytes); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return `data:image/png;base64,${btoa(s)}`; };
 
 // the swatch of a legend line: a frame in the color, a strip for the gradient, two circles (filled and empty) for the cables
@@ -189,14 +120,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
     const perf = h('div', { class: 'mut', style: { fontSize: '12px', margin: '0 0 4px' } });
     const holder = h('div', {}); body.replaceChildren(status, perf, holder);
     try {
-      // the PDF reader module loads and starts at the same time as the drawing file is read
-      const t0 = performance.now(); const warm = wk.call('warm').then(() => performance.now() - t0, () => 0);
-      const buf = await loadDrawing(d); const from = loadDrawing.from || 'устройства'; const t1 = performance.now();
-      if (from === 'Диска') status.textContent = 'Чертёж скачан с Google Диска (раньше на этом устройстве не был)…';
-      const o = await wk.call('openDoc', { data: buf.slice(0) }); const t2 = performance.now();
-      const tw = await warm;
-      const offLayers = (() => { try { return JSON.parse(localStorage.getItem(`pz.layers.${d.id}`) || '[]'); } catch { return []; } })();
-      if (offLayers.length) await wk.call('setLayers', { off: offLayers });
+      const { buf, from, pages, t0, t1, t2, tw } = await openSheet(d, wk, { onDownload: () => { status.textContent = 'Чертёж скачан с Google Диска (раньше на этом устройстве не был)…'; } });
       const cur = () => drawingsOf().find((x) => x.id === d.id) || d;
       const unl = () => (cur().unlinked || []); const hid = () => (cur().hidden || []);
       // a point passes the type, rack and door-configuration filters (the shared sets; values of one filter add up)
@@ -207,61 +131,28 @@ export function planModal({ point = null, placeFor = null } = {}) {
       const pts = () => (fMode ? [] : shownPoints(sheetPts(d), pass, focusId));
       const lit = (p) => stageOk(p) || p.id === focusId;
       const marks = () => (fMode === UNL ? unl() : fMode === HID ? hid() : []);
-      // hit test: inside the frame or circle with a 10 px margin; of several, the nearest edge wins
-      const hitDist = (pos, x, y) => { const s = viewer.view.s; const pad = 2 + 10 / s;
-        if (isText(pos)) { const dx = Math.max(0, Math.abs(x - pos.x) - pos.w / 2 - pad); const dy = Math.max(0, Math.abs(y - pos.y) - pos.h / 2 - pad); return Math.hypot(dx, dy); }
-        return Math.max(0, Math.hypot(x - pos.x, y - pos.y) - Math.max(pos.w || 8, pos.h || 8) / 2 - pad); };
-      const nearest = (list, getPos, x, y, page) => { let best = null; let bd = Infinity; for (const it of list) { const pos = getPos(it); if ((pos.page || 0) !== page) continue; const dd = hitDist(pos, x, y); if (dd < bd) { bd = dd; best = it; } } return bd === 0 ? best : null; };
-      viewer = createViewer({ wk, pages: o.pages, height: '62vh', dim: () => (dimDrawing ? 0.35 : 1), rectMode: () => selMode && rectSel,
+      const nearest = (list, getPos, x, y, page) => nearestMark(viewer.view.s, list, getPos, x, y, page);
+      viewer = createViewer({ wk, pages, height: '62vh', dim: () => (dimDrawing ? 0.35 : 1), rectMode: () => selMode && rectSel,
         onView: () => { if (current !== d || !settled) return; const c = viewer?.centre(); if (c) queueView(d.id, c); },
         onRect: (b, page) => { pts().filter((p) => lit(p) && (p.pos.page || 0) === page && p.pos.x >= b[0] && p.pos.x <= b[2] && p.pos.y >= b[1] && p.pos.y <= b[3]).forEach((p) => sel.add(p.id)); selBar(); viewer.draw(); },
         onTap: (x, y, page) => {
           if (tool === 'doors') { const p = nearest(doorPts(), (q) => q.pos, x, y, page); if (p) (doorMode === 'brush' ? brushTap(p) : goDoor(p)); else if (nearest(sheetPts(d), (q) => q.pos, x, y, page)) toast('Это не дверь'); return; }
-          if (tool) { toolTap(d, o.pages, x, y, page, nearest); return; }
+          if (tool) { toolTap(d, pages, x, y, page, nearest); return; }
           if (fMode) { const m = nearest(marks(), (it) => it.pos, x, y, page); if (m) markCard(d, m, fMode === HID); return; }
           const best = nearest(pts().filter(lit), (p) => p.pos, x, y, page); if (!best) { if (focusId) { focusId = null; viewer.draw(); } return; }  // a tap on an empty spot drops the focus frame
           if (selMode) sel.has(best.id) ? sel.delete(best.id) : sel.add(best.id);
           const group = pts().filter((p) => p.id !== best.id && posKey(p.pos) === posKey(best.pos));
           if (selMode) { [best, ...group].forEach((p) => (sel.has(best.id) ? sel.add(p.id) : sel.delete(p.id))); selBar(); viewer.draw(); return; }
           focusId = best.id; viewer.draw();
-          if (group.length) { const all = [best, ...group].sort(comparePoints); const cc = openModal('Точки на этой отметке', h('div', { class: 'card', style: { padding: 0 } }, all.map((p) => h('div', { class: 'item', onclick: () => { cc(); openCard?.(p); } }, h('div', { class: 'name' }, p.label, h('div', { class: 'sub' }, p.typeId))))), {}); return; }
+          if (group.length) { chooseOnMark([best, ...group], (p) => openCard?.(p)); return; }
           openCard?.(best);
         },
         overlay: (g, api) => {
-          const big = api.view.s > 0.6;
           if (fMode) { for (const m of marks()) { if ((m.pos.page || 0) !== api.page) continue; if (fMode === HID) { outline(g, api, m.pos, '#c7c7cc', { width: 1, fill: 'rgba(255,255,255,.9)' }); } else outline(g, api, m.pos, '#ff9500', { width: 2 }); } return; }
           // hidden captions and icons are painted white so they do not get in the way
           for (const m of hid()) { if ((m.pos.page || 0) === api.page) outline(g, api, m.pos, '#ffffff', { width: 2, pad: 2, fill: '#ffffff' }); }
-          const icons = currentProject()?.typeIcons || {}; const tags = []; const circles = []; const frames = [];
-          // several points on one mark share one frame, color and tag: the color of the least finished point (markColor)
-          const groups = new Map();
           // on a computer the colored lines are twice as thick: on a big screen without zooming in the color is hard to tell (the owner's wish); on a phone every point frame is a quarter thinner (ticket 6.8)
-          const lineK = mousePc() ? 2 : 0.75; const capDots = [];
-          for (const p of pts()) { if ((p.pos.page || 0) !== api.page) continue; const k = posKey(p.pos); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); }
-          for (const grp of groups.values()) {
-            const p = grp[0]; const on = grp.some(lit); const pc = markColor(grp, state.ctx, infoOf); const col = on ? pc.color : '#d0d0d0';
-            for (const q of grp) {
-              const ic = q.pos.icon && icons[q.typeId];
-              if (ic) { const im = iconImg(q.typeId, ic.png, () => viewer?.draw()); if (im.complete && im.naturalWidth) { const [sx, sy] = api.toScr(q.pos.x, q.pos.y); const w = (ic.w || 12) * api.view.s; const hh = (ic.h || 12) * api.view.s; g.globalAlpha = on ? 1 : 0.4; g.drawImage(im, sx - w / 2, sy - hh / 2, w, hh); g.globalAlpha = 1; } }
-            }
-            outline(g, api, p.pos, col, { width: (on ? (big ? 1.5 : 2) * pc.width : 1) * lineK });
-            if (grp.some((q) => sel.has(q.id))) outline(g, api, p.pos, '#00b7ff', { width: 3, pad: 1.5 + 3 / api.view.s });
-            const labels = grp.map(tagOf); const [x, y] = api.toScr(p.pos.x, p.pos.y);
-            if (!isText(p.pos)) {
-              const r = Math.max(5, (Math.max(p.pos.w || 8, p.pos.h || 8) / 2 + 1.5) * api.view.s); circles.push([x, y, r]);
-              if (on && big) tags.push({ p, col, x, y, r, labels, sh: shOf(p), width: pc.width, line: lineK, pull: pc.pull });
-            } else {
-              // a caption on the drawing: no tag of our own is needed if there is one point and it is named the same; otherwise (several points, another name) — a tag
-              const hw = (p.pos.w / 2 + 2) * api.view.s; const hh2 = (p.pos.h / 2 + 2) * api.view.s;
-              const need = grp.length > 1 || !!(p.pos.text && p.pos.text !== p.label);
-              // no tag of its own: the circles of an unfinished pull go right under the caption's frame, and the tags keep that room
-              const dots = on && big && !need && pc.pull; frames.push([x - hw, y - hh2, x + hw, y + hh2 + (dots ? dotsRow(tagFont(api)) : 0)]);
-              if (dots) capDots.push({ pull: pc.pull, x: x - dotsWidth(pc.pull, tagFont(api)) / 2, y: y + hh2 + dotsRow(tagFont(api)) / 2 });
-              if (on && big && need) tags.push({ p, col, x, y, r: Math.max(hw, hh2), labels, sh: shOf(p), width: pc.width, line: lineK, pull: pc.pull });
-            }
-          }
-          placeTags(g, api, tags, circles, frames);
-          capDots.forEach((c) => drawPullDots(g, c.pull, c.x, c.y, tagFont(api)));
+          drawPoints(g, api, pts(), { lit, look: (grp) => markColor(grp, state.ctx, infoOf), selected: (q) => sel.has(q.id), lineK: mousePc() ? 2 : 0.75, redraw: () => viewer?.draw() });
           const rv = reviewOf(cur()); if (rv.length) { g.setLineDash([4, 3]); for (const x of rv) { const p = state.ctx.points.get(x.id); if (p?.pos && (p.pos.page || 0) === api.page) outline(g, api, p.pos, '#ff9500', { width: 2.5, pad: 3 + 4 / api.view.s }); } g.setLineDash([]); }
           const f = focusId && state.ctx.points.get(focusId);
           if (f?.pos && (f.pos.page || 0) === api.page && drawingFor(f)?.id === d.id) { outline(g, api, f.pos, '#e0007a', { width: 3, pad: 1.5 + 4 / api.view.s }); }
@@ -466,7 +357,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
       const f = openPoint && (state.ctx.points.get(openPoint.id) || openPoint); let keepOld = false;
       if (f?.pos && drawingFor(f)?.id === d.id) { openPoint = null; placeFresh = false; await viewer.focus(f.pos.x, f.pos.y, f.pos.page || 0); }
       else if (placeFresh) { placeFresh = false; keepOld = true; }
-      else { const v = viewFor(readMem(), d.id, o.pages); if (v) await viewer.restore(v); }
+      else { const v = viewFor(readMem(), d.id, pages); if (v) await viewer.restore(v); }
       if (current !== d) return;
       settled = true; const now = keepOld ? readMem().views[d.id] || null : viewer.centre();
       if (keepOld || now) queueView(d.id, now);

@@ -1,5 +1,5 @@
 // Re-exports the pure domain modules as one import point for the app.
-// Not re-exported: fbcheck.js, openrules.js and shilutsheet.js — callers import them directly.
+// Not re-exported: checkrecord.js (its solveOps closes a cable fault, the one of problems.js a problem), fbcheck.js, openrules.js and shilutsheet.js — callers import them directly.
 
 export * from './seed.js';
 export * from './points.js';
@@ -27,6 +27,7 @@ export * from './plan.js';
 export * from './planmemory.js';
 export * from './pool.js';
 export * from './rack.js';
+export * from './checkround.js';
 export * from './doorcfg.js';
 export * from './pull.js';
 export * from './latin.js';

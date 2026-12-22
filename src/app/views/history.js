@@ -1,10 +1,11 @@
 // Change history screen: who changed what and when, with undo of one record and undo of all a member's edits in a period.
-// Reads history through repo.loadHistory and writes undo through repo.revertTo; re-syncs journal rows after an entry is undone (syncJournal in doh.js).
+// Reads history through repo.loadHistory and writes undo through repo.revertTo; re-syncs journal rows after an entry is undone (syncJournal in doh.js)
+// and, when the undo removes an entry, releases its ports and reopens the cable faults it had closed (releaseChecks).
 import { lang as uiLang, tr } from '../../i18n/index.js';
 import { h, confirmDialog, toast } from '../ui.js';
 import { state, getRepo, currentProject } from '../store.js';
 import { dateText, entryLine, problemLabel } from '../../domain/index.js';
-import { todayIso, syncJournal } from './doh.js';
+import { todayIso, syncJournal, releaseChecks } from './doh.js';
 
 const COLL_NAMES = {
   points: 'Точка', days: 'День', entries: 'Запись дня', journal: 'Журнал', catalog: 'Каталог', types: 'Тип точек', cables: 'Кабель',
@@ -63,6 +64,13 @@ function fixJournal(coll, docId, before) {
   if (coll === 'entries' && before && !before.deleted && Array.isArray(before.pointIds)) syncJournal(docId, before.pointIds);
 }
 
+// entries that the undo of these records removes: an entry (or its whole day) goes back to the state before it was created
+const entriesGone = (list) => {
+  const out = list.filter((x) => !x.before || x.before.deleted);
+  const ids = new Set(out.filter((x) => x.coll === 'entries').map((x) => x.docId)); const days = new Set(out.filter((x) => x.coll === 'days').map((x) => x.docId));
+  return state.data.entries.filter((e) => !e.deleted && (ids.has(e.id) || days.has(e.dayId)));
+};
+
 export function historyView(ui) {
   const p = currentProject();
   if (!filter.from) { const d = new Date(); d.setDate(d.getDate() - 7); filter.from = d.toLocaleDateString('sv'); filter.to = todayIso(); }
@@ -94,7 +102,8 @@ export function historyView(ui) {
           h('div', { class: 'sub' }, `${when} · ${r.byName || names.get(r.by) || r.by}`)),
         h('button', { class: 'sec', style: { flex: 'none' }, onclick: async () => {
           if (!(await confirmDialog(`Отменить это изменение (${COLL_NAMES[r.coll] || r.coll})? Запись вернётся к состоянию до него.`, { yes: 'Откатить' }))) return;
-          repo.revertTo(pid, r.coll, r.docId, r.before); fixJournal(r.coll, r.docId, r.before); toast('Откат выполнен'); setTimeout(reload, 400);
+          const gone = entriesGone([r]);
+          repo.revertTo(pid, r.coll, r.docId, r.before); fixJournal(r.coll, r.docId, r.before); releaseChecks(gone); toast('Откат выполнен'); setTimeout(reload, 400);
         } }, '↩'));
     });
     const bulk = filter.uid && truncated ? h('div', { class: 'card l-warn' }, `Показаны не все события: загружены последние ${HIST_MAX}. Массовый откат отключён — выберите период покороче (до того, как событий станет ${HIST_MAX}).`) : filter.uid ? h('div', { class: 'btns' }, h('button', { class: 'danger', onclick: async () => {
@@ -104,7 +113,9 @@ export function historyView(ui) {
       const withConf = conflicts ? await confirmDialog(`Записей к откату: ${plan.length}. Из них ${conflicts} позже менял кто-то другой. Откатить и их тоже? («Нет» — только остальные ${plan.length - conflicts})`, { yes: 'Да, и их', no: 'Только остальные' }) : true;
       const todo = plan.filter((x) => withConf || !x.conflict);
       if (!(await confirmDialog(`Откатить ${todo.length} записей участника ${names.get(filter.uid) || ''} за период ${dateText(filter.from)} – ${dateText(filter.to)}?`, { yes: 'Откатить', danger: true }))) return;
+      const gone = entriesGone(todo);
       todo.forEach((x) => { repo.revertTo(pid, x.coll, x.docId, x.before); fixJournal(x.coll, x.docId, x.before); });
+      releaseChecks(gone);   // once for all of them: each save reads the ports as they were before it
       toast(`Откачено записей: ${todo.length}`); setTimeout(reload, 600);
     } }, '↩ Откатить все правки участника за период')) : null;
     box.replaceChildren(bulk || '', h('div', { class: 'mut', style: { margin: '8px 2px' } }, `Событий: ${shown.length}${shown.length > 300 ? ' · показаны первые 300' : ''}`),

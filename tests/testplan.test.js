@@ -4,14 +4,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CATALOG, POINT_TYPES, CABLES, DEVICES, UNITS, EXAMPLE_PROBLEMS, composedTypes,
-  buildContext, planColor, markColor, readinessByCabinet, PLAN_PALETTE, gradientColor, pointInfo, doorCfgOf, comparePoints,
+  buildContext, planColor, readyForCheck, checkItem, CHECK_COLOURS, markColor, readinessByCabinet, PLAN_PALETTE, gradientColor, pointInfo, doorCfgOf, comparePoints,
 } from '../src/domain/index.js';
 import { testPlanPdf, testPlanData, captionWidth, TEST_PAGE, TEST_SHEET, TEST_SHEET_2 } from '../src/domain/testplan.js';
 
 const text = Buffer.from(testPlanPdf()).toString('latin1');
 const data = testPlanData();
 const ctx = buildContext({
-  projects: [{ id: 'P' }], points: data.points.map((p) => ({ projectId: 'P', ...p })), journal: data.journal, problemMarks: data.marks, configs: data.configs,
+  projects: [{ id: 'P' }], points: data.points.map((p) => ({ projectId: 'P', ...p })), journal: data.journal, problemMarks: data.marks, cableFaults: data.faults, configs: data.configs,
   catalog: CATALOG, types: composedTypes(POINT_TYPES), cables: CABLES, devices: DEVICES, units: UNITS, cabinetSettings: [], shared: { problems: EXAMPLE_PROBLEMS },
 });
 const point = (label) => ctx.points.get(data.points.find((p) => p.label === label).id);
@@ -22,7 +22,7 @@ test('test plan PDF: header, trailer and a page of the right size', () => {
   assert.ok(text.trimEnd().endsWith('%%EOF'));
   assert.match(text, /\/MediaBox \[0 0 600 400\]/);
   assert.match(text, /\/BaseFont \/Helvetica/);
-  assert.equal((text.match(/BT \/F1 9 Tf/g) || []).length, 16, 'one caption per label, 9 pt');
+  assert.equal((text.match(/BT \/F1 9 Tf/g) || []).length, 21, 'one caption per label, 9 pt');
 });
 
 test('test plan PDF: every xref offset points at «N 0 obj», startxref at the table', () => {
@@ -145,4 +145,15 @@ test('test plan data: «Test drawing 2» — the same sheet under its own file n
   assert.equal(d2.title, 'Test drawing 2');
   assert.deepEqual(d2.pages, data.drawing.pages);
   assert.ok(![...data.points.filter((p) => p.pos).map((p) => p.pos.sheet), ...data.unlinked.map((u) => u.pos.sheet), ...data.hidden.map((u) => u.pos.sheet)].includes(d2.name), 'no point, unlinked or hidden caption points at it');
+});
+
+test('test plan checks: the five points of the lower room are ready for checking, FA/C-05 and FA/B-01-02 as they were (spec 10 § 9)', () => {
+  const ready = [...ctx.points.values()].filter((p) => readyForCheck(p, ctx)).map((p) => p.label).sort();
+  assert.deepEqual(ready, ['FA/B-03-04', 'FA/C-05', 'FA/C-07', 'FA/C-08', 'FB/B-05-06', 'FB/C-12']);
+  const of = (l) => checkItem(point(l), ctx);
+  ['FA/C-07', 'FA/C-08', 'FA/B-03-04', 'FB/C-12'].forEach((l) => assert.equal(of(l).colour, CHECK_COLOURS.none, l));
+  assert.equal(of('FA/C-05').colour, CHECK_COLOURS.done);
+  assert.deepEqual(of('FB/B-05-06').cables.map((c) => [c.name, c.short, c.state]), [['FB/B-05', 'B-05', 'bad'], ['FB/B-06', 'B-06', null]]);
+  assert.equal(of('FB/B-05-06').colour, CHECK_COLOURS.bad); assert.equal(look('FB/B-05-06').color, PLAN_PALETTE.red);
+  assert.deepEqual(point('FA/C-08').shHave, [0]);
 });

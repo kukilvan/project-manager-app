@@ -24,25 +24,28 @@ export function latestFirst(a, b) {
 }
 
 /**
- * The state of each cable i < n: 'ok' | 'bad' | null. rows — the journal rows of the cable check work, faults — the point's faults.
- * An open fault makes its cable bad whatever is recorded later; otherwise the latest row that covers the cable decides («Не работает» — bad, anything else — ok).
+ * The latest journal row that covers each cable i < n, or null: the record that decides its state. rows — the journal rows of the cable check work, faults — the point's faults.
  * A row covers: the cables of `idx`; without it, a failed row that has details (faults with `coversEntry` = its entry) — the cables of those faults;
  * otherwise the cables of `reach` (compose.js: the entry names some of the devices), and without it every cable.
  */
-export function cableStates(rows, faults, n) {
+export function decidingRows(rows, faults, n) {
   const list = (faults || []).filter((f) => f && !f.deleted);
-  const open = new Set(list.filter(isOpenFault).map((f) => f.i));
   const cover = [...(rows || [])].sort(latestFirst).map((r) => {
     if (r.idx) return { r, on: new Set(r.idx) };
     const details = r.result === BAD_RESULT && r.entryId ? list.filter((f) => f.coversEntry === r.entryId) : [];
     if (details.length) return { r, on: new Set(details.map((f) => f.i)) };
     return { r, on: r.reach ? new Set(r.reach) : null };
   });
-  return Array.from({ length: Math.max(0, n || 0) }, (_, i) => {
-    if (open.has(i)) return 'bad';
-    const hit = cover.find(({ on }) => !on || on.has(i));
-    return hit ? (hit.r.result === BAD_RESULT ? 'bad' : 'ok') : null;
-  });
+  return Array.from({ length: Math.max(0, n || 0) }, (_, i) => cover.find(({ on }) => !on || on.has(i))?.r ?? null);
+}
+
+/**
+ * The state of each cable i < n: 'ok' | 'bad' | null. An open fault makes its cable bad whatever is recorded later;
+ * otherwise the latest row that covers the cable decides («Не работает» — bad, anything else — ok).
+ */
+export function cableStates(rows, faults, n) {
+  const open = new Set((faults || []).filter(isOpenFault).map((f) => f.i));
+  return decidingRows(rows, faults, n).map((r, i) => (open.has(i) || r?.result === BAD_RESULT ? 'bad' : r ? 'ok' : null));
 }
 
 /**
