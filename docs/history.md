@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-22 — «Описание 10» accepted (checks and labels)
+
+- `.scratch/10-checks-and-labels/description.md` takes in idea 014; mockups `checks-window.html` and `fault-list.html` added, `fault-window.html` also shows the window as opened from the list. No code changed.
+- Owner's decisions: a rack filter and the mark «📦 есть шилют» in the checks window; the button on «Точки» only; the ordinary «Проверка» entry stays for the whole point. Offered and not chosen: keeping the screen on, a «⚠» mark for open problems.
+- Changed against the idea: the undo is a line under the buttons, not a pop-up; one rule for moving on (every cable has a result and the labels are stuck); taking back a record of an earlier day asks first; messages use the type's own name; the rack panel shows the check per port.
+- Found for the spec: `entry.pointIds` is written whole, so two devices adding to one entry offline lose points; `changedSince` would mark every old failed check once the report text loses «(не работает)»; the starter work «Шилют» is measured in minutes.
+
 ## 2026-12-22 — Idea 014 accepted (checks and labels on the plan), stage 10 opened
 
 - `docs/ideas/014-checks-and-labels.md`: the window «Проверки/Шилют» with the plan and the automatic move to the next point, the RJ45 fault window, «Проверки с ошибками» in «Что осталось», the setting «Текен хивута»; the daily report gets the count of all checks without results (owner), the management sheets get the fault details in Hebrew (owner). Mockup of the fault window: `.scratch/10-checks-and-labels/mockups/fault-window.html`. Found on the way: KI-30. Next step: «Описание 10».
