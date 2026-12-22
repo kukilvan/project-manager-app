@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-22 — Ticket 10.1 accepted (a cable has its own state)
+
+- `src/domain/cablefaults.js` (new, no imports): `cableStates`, `badWorksOf`, `checkResultOf`, `cableWorksOf` (the check and label works of a point, no work id named). `buildContext`: rows with `idx`, `at`, `entryId`; `faultsByPoint`. `pointInfo` and `composedInfo` give `badWorks` and `cables7`. KI-30 fixed for old records too: nothing is stored, no migration. The guide says that another check does not clear «Неисправна».
+- `cableFaults` in `COLLECTIONS`, the backup, the import, the history («Ошибка кабеля»), the point merge and `NEED` of the night job; the golden files of `tests/server-jobs.test.js` got the empty list.
+- Beyond the letter of spec 10 § 1: an open fault makes the point «Неисправна» also when its cable or the check work is gone from the point; a check entry that names devices covers only the cables of those devices (as before the stage); two label rows naming the same port count it once.
+- Merge (`cableMover` in `src/domain/merge.js`): `portIdx`, `portQty`, `shStuck` and faults (closed ones too) move by cable. Ordinary check and label entries that cover only some cables of the kept point get a `portIdx` as well, so a failed check of one single is not hidden by the good check of the other; so an entry with `portIdx` is not always a window entry (`src: 'checks'` tells). A double made from singles without their own cables gets the count by its label. Left: KI-32 (rows of «Правка»), KI-33 (a double with too few cables).
+- Checked on a copy of the owner's backup of 2026-12-22: 1,016 points of both projects, the same statuses, plan colours, offered works and report texts as before the ticket. On a real PocketBase: a fault written through the write route, seen by a second member, read back by an empty phone (`tests/pb-backend.test.js`).
+
 ## 2026-12-22 — Idea 015 accepted (time in hours and minutes)
 
 - `docs/ideas/015-time-in-hours-and-minutes.md`, filed into stage 10: «Время», «⏱ Задержка: время» and the day's time of «Шилют» open the app's own window with the boxes «часы» and «минуты»; still stored in minutes, so reports and Excel do not change. «Дополнительные часы» stay as they are (owner). Stage 10 was sliced while the idea was being written, so this session added its ticket: 08, medium, done before 04, which now waits for it. The Next step is still «Тикет 10.1»; 08 is in the order after it.
