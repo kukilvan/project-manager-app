@@ -61,6 +61,8 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 
 **Not in the plan colour** (code: `planColour: false` on a catalog work; UI: box «Учитывать в цвете точки на плане» unticked) — a work recorded as usual but ignored by the progress colour, for phases done apart from the points, such as termination in the rack. The card, «Что осталось», reports and sheets still count it. A project setting: `bare()` keeps it out of the shared pool (ADR 0018); a «Протяжка» work always counts. Idea 008, stage 8.
 
+**Readiness** (code: `readinessByCabinet`; UI: the bars «Шкаф FA — 2 из 171» on «Проект») — how many points of a rack are done. By idea 013 (planned) a point is done when it is dark green by the progress colour; until then every work must be done, the ones left out of the plan colour too. _Avoid_: progress colour (that is one point on the plan).
+
 **Daily report** «дох» (Hebrew דו"ח; code: `src/domain/doh.js`; UI: «Отчёты»)
 The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. _Avoid_: log, journal.
 
