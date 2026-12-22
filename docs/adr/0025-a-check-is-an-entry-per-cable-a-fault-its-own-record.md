@@ -12,6 +12,7 @@ Options considered. One entry per work and result of the day, as the idea propos
 - Two phones marking a fault on one cable make two open faults: the window shows the newer, «Решено» closes both. A «Работает» that arrives from another phone does not hide a fault.
 - Statuses, reports, history, rollback, backup, the Excel export and the night job read these entries as any others. An app version without this stage reads them too, but calls a double point checked after its first cable.
 - A day may hold a hundred small entries, so the day screen and the Excel export show them as one line per work and result.
+- The time of the labels, written once for the day, is an entry of its own without points (`<day>_<work>_time`): kept on a label entry, it would go with that label when it is taken back.
 - A tap costs one entry, one journal row and two history records. For the owner's 600 cat7 points that is about 1,500 entries over a project's life.
 - `shorts` is a list of objects (`[{ w: [1, 6] }]`): Firestore refuses a list inside a list.
 - PocketBase needs no migration and `PB_SCHEMA` stays: the write route takes any subcollection name (ADR 0020).

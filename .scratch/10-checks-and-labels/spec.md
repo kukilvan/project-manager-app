@@ -1,4 +1,4 @@
-Status: in review
+Status: accepted
 
 # Stage 10. Checks and labels — spec
 
@@ -14,7 +14,7 @@ Words: **cable** here is a cat7 cable of a point (`isPortCable`), named by its i
 | D2 | An open fault makes the cable faulty whatever is recorded later. Otherwise the latest record of that cable decides, by date, then by time. | Closes KI-30, and a check arriving late from another phone cannot hide a fault. |
 | D3 | The day screen and the Excel export show window entries as one line per work and result; the report counts by cable (§ 6). | A day may hold a hundred taps. |
 | D4 | The report text and the text in the app become two functions; the stored line of an entry (`snap`) keeps the result. | Otherwise every old «(не работает)» would turn red as «changed after saving». |
-| D5 | **«Шилют» without minutes is reported in pieces: «Шилют 14 шт».** With minutes, as today. **The owner confirms.** | In both of the owner's projects «Шилют» is measured in minutes, and the window records none: today the report would say «Шилют 0 мин». |
+| D5 | **«Шилют» of the window is reported in time: «Шилют 0 мин» until the owner writes the time.** One tap on this line of the day opens a field for the whole day's minutes (§ 6.3). | Owner, 2026-12-22: «пиши Шилют 0 мин, я буду заходить в отчёт и изменять время в конце дня». Offered and not chosen: pieces («Шилют 14 шт»), no number, no line. |
 | D6 | «Удалить ошибку» in the fault window, for a fault marked by mistake. New against the mockup. | After the undo line is gone, the only way out would be «Решено», which records a check nobody made. |
 | D7 | Saving a fault from the checks window records today's check «Не работает», also for a fault marked on another day. Saving from the list or the point card records nothing, it only changes the details. | In the window the owner stands there with the tester; from the list they only write down what they know. |
 | D8 | The window creates today's day with a fixed id (`d<date>`). | Two phones starting offline in the morning make one day, not two. The forms keep their random id: KI-31. |
@@ -65,7 +65,9 @@ This fixes KI-30 also for records made before the stage: no migration, the statu
 | `src`, `checkedAt` | `'checks'`, time of the tap (ms) | the same |
 | `deleted`, `deletedAt` | `false`, `null` (a repeated tap revives a removed entry) | the same |
 
-The journal row is `<entryId>_<pointId>`, as for any entry. A label tap also writes `point.shStuck`, as «Поклеил» does. Entry, row, fault, point and day of one tap go in **one** `repo.save`.
+**The day's time of a label work in minutes** is one more window entry, `<dayId>_<workId>_time`: «Шилют», `workId`, `pointIds: []`, `minutes`, `src: 'checks'`, no journal row. It is not on any label entry, so taking a label back does not lose the time.
+
+The journal row of a tap is `<entryId>_<pointId>`, as for any entry. A label tap also writes `point.shStuck`, as «Поклеил» does. Entry, row, fault, point and day of one tap go in **one** `repo.save`.
 
 ### 2.2 Fault (`cableFaults`, new project subcollection)
 
@@ -255,7 +257,7 @@ The list and N follow the data while the window is open. The last row is gone �
 
 - `entryLine` stays the text in the app and in `snap`: with «(не работает)».
 - New `reportLine`: the same without the result. `doh`, `dohLines` and `workLine` for a group use it in Russian, Hebrew and English. So the daily and the month report, the copy and send buttons never show a result, for old days too.
-- `mergeKey` has no `result`, and gets a flag «counted in time», so «Шилют» with and without minutes are two lines.
+- `mergeKey` has no `result`.
 
 ### 6.2 Counting checks
 
@@ -268,22 +270,27 @@ For every work of the type «Проверка» of a day:
 
 On the owner's data this gives the same numbers as today for every day with checks (§ 11).
 
-### 6.3 «Шилют» without minutes (D5)
+### 6.3 The time of «Шилют» (D5)
 
-An entry of the type «Шилют» whose work is in minutes and that has no minutes is counted in pieces: «Шилют 14 шт», Hebrew with the unit of «шт» («יח'» as in the project's list), English «pcs» from the dictionary. `itogShtuk` returns the pieces for it, so the month report and Excel count it too. An entry with minutes prints the time, as today.
+For a label work measured in minutes (both of the owner's projects):
 
-Other works in minutes: a group in which no entry has minutes prints the name without a number, not «0 мин».
+- A line of the report that has window entries always prints the sum of the minutes, zero too: «Шилют 0 мин», `שילוט 0 דקות`, «0 min». Today a single entry without minutes prints «Шилют»; that stays for entries made elsewhere, so no old report changes.
+- In the day, the row says «Шилют 0 мин» and under it «Время не указано — нажмите, чтобы вписать». A tap opens the list of § 6.4 with the field «Время за день, минут» on top and «Сохранить». It writes the day's time entry (§ 2.1); empty or 0 removes it. The report then says «Шилют 1 ч 30 мин».
+- An ordinary «Шилют» entry of the same day without a note, culprit or delay adds its minutes to the same line, as today.
+- The time counts in the hours of the month report, as any entry with minutes.
+
+A label work measured in pieces prints the number of ports («Шилют 14 шт») and has no time field.
 
 ### 6.4 The day screen
 
-- Window entries of one work and result are one row: «Проверка кабеля Fluke 34 шт», «Проверка кабеля Fluke 2 шт (не работает)», «Шилют 34 шт», with «из окна «Проверки/Шилют»» under it. They stand where the first of them would.
+- Window entries of one work and result are one row: «Проверка кабеля Fluke 34 шт», «Проверка кабеля Fluke 2 шт (не работает)», «Шилют 0 мин», with «из окна «Проверки/Шилют»» under it. They stand where the first of them would.
 - A tap opens the list «Проверка кабеля Fluke · 22.12.2026»: the cables by rack, each with ✕. ✕ asks «Снять запись «B19»?»; for a failed one «Снять запись «B20 — не работает»? Ошибка останется в списке «Проверки с ошибками».» The entry form does not open for window entries.
 - «⚠ данные изменились после записи» appears on the row when any of its entries changed; «✔ Принять новые данные» works as today.
 - Deleting the day removes these checks with it, as any entry; faults stay open, faults closed by them open again.
 
 ### 6.5 Excel
 
-«Дни и работы»: one row per work and result for the window entries of a day, with all their points and the summed «Итог, шт». «История по точкам»: the work's name gets the cable, «Проверка кабеля Fluke · B19».
+«Дни и работы»: one row per work and result for the window entries of a day, with all their points, the summed «Итог, шт» and, for «Шилют», the day's minutes. «История по точкам»: the work's name gets the cable, «Проверка кабеля Fluke · B19».
 
 ## 7. Entries made outside the window
 
@@ -307,7 +314,7 @@ Column «Проблема» / «בעיה»: the open problems as today, then a l
 | no marks | `כבל B20: תקלה בארון` | «Кабель B20: ошибка в шкафу» |
 | failed, no details | `כבל B21-22: לא תקין`; another check: `<שם העבודה>: לא תקין` | «Кабель B21-22: не работает»; «<работа>: не работает» |
 
-Kinds are joined with a comma, groups of one kind too («קצר 1-6, 3-4»). Swapped wires are given as groups (cycles) of `pin`: «1-2», «1-3-5»; which wire went where is seen in the app. The name is the full cable name («FA/B20»). The owner's note is not sent. **The owner checks the Hebrew.**
+Kinds are joined with a comma, groups of one kind too («קצר 1-6, 3-4»). Swapped wires are given as groups (cycles) of `pin`: «1-2», «1-3-5»; which wire went where is seen in the app. The name is the full cable name («FA/B20»). The owner's note is not sent. The owner confirmed the Hebrew words on 2026-12-22.
 
 The night job reads `cableFaults` (`NEED`), so a new fault also counts as a change that rebuilds the sheet.
 
@@ -336,6 +343,8 @@ The night job reads `cableFaults` (`NEED`), so a new fault also counts as a chan
 | The check or the label work is removed from the point | Its button is off and it does not hold the point back. Both removed: the point is not in the window. |
 | The work «Проверка кабеля» is made inactive in the catalog | As removed. |
 | A point is deleted | Its faults are not shown; restored, they come back. Its window entries count 0 and the day marks the row as changed, as today. |
+| The time of «Шилют» is written, then all labels of the day are taken back | The line stays with its time; the field can be emptied there. |
+| Two phones write the time of «Шилют» of one day offline | One entry, the later write wins. |
 | Points are merged | Singles into a double: cable `i` = the single's place in the range; a double into singles: cable `i` → the single number `i`. `portIdx`, `portQty`, `shStuck` and faults move this way, for «Поклеил» entries too. The kept cable already has an open fault: the newer stays, the other is closed by the merge. |
 | «Откат записей» returns a removed entry | Its journal row returns, the cable is checked again. |
 | An entry of the window in an old app version | Shown as an ordinary entry, one line each (ADR 0025). |
@@ -368,7 +377,7 @@ On a copy of the owner's backup of 2026-12-22, both projects:
 - Fault texts: every row of § 8, both languages; the kinds in the three interface languages.
 - `readyForCheck`, `checkItem`, `nextPoint`: both orders, skipped points, the end of a rack, of a type, of a drawing; points on one mark; points without a rack.
 - `checkrecord`: every operation and its undo; two offline orders of writes give the same state; taking back only the window's records; a fault reopened with its record.
-- Reports: no result in three languages; the day count; a line of its own for a note; «Шилют» with, without and mixed minutes; the month; `snap` of an old failed entry does not turn red.
+- Reports: no result in three languages; the day count; a line of its own for a note; «Шилют» of the window with zero and with written time, next to an ordinary entry, and an old entry without minutes unchanged; the month; `snap` of an old failed entry does not turn red.
 - `merge`, backup and import, `server-jobs` (the sheet text, the change check), the test drawing (its caption count changes from 16 to 21), i18n coverage; the PocketBase tests with a `cableFaults` record.
 
 **In the browser**, `?mem=1&memPlan=1`: both orders, undo, taking back, a fault of each kind, the list, the day; phone width, dark theme, Hebrew. On the local PocketBase: two browsers offline (ticket 01).
@@ -388,9 +397,9 @@ On a copy of the owner's backup of 2026-12-22, both projects:
 | # | Ticket | Complexity | Blocked by |
 |---|---|---|---|
 | 01 | Data: `cableFaults`, `idx` / `at` in the context, `cableStates`, statuses, KI-30, lists of § 2.4, history names, merge by cable | complex | — |
-| 02 | Reports: the text without results, the count by cable, «Шилют» in pieces, the month, Excel, `snap` | medium | 01 |
+| 02 | Reports: the text without results, the count by cable, the time of «Шилют», the month, Excel, `snap` | medium | 01 |
 | 03 | Rules of the round and the operations (`checkround.js`, `checkrecord.js`), the reopening on deletion, the test drawing | complex | 01 |
-| 04 | The checks window with «ОК», «Шилют», «Дальше», undo; the shared drawing module; the grouped row of the day. «Ошибка» records a failed check without details | complex | 02, 03 |
+| 04 | The checks window with «ОК», «Шилют», «Дальше», undo; the shared drawing module; the grouped row of the day with the time field. «Ошибка» records a failed check without details | complex | 02, 03 |
 | 05 | The fault window, «Текен хивута», «Решено», «Удалить ошибку» | complex | 04 |
 | 06 | The list, the point card, the rack panel, the question in the ordinary forms | medium | 05 |
 | 07 | The management sheet, the night job, the guide | medium | 06 |

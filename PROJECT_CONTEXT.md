@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-«Спека 10» — the spec of stage 10 «Проверки и шилют» from the accepted `.scratch/10-checks-and-labels/description.md` (it takes in idea 014, `docs/ideas/014-checks-and-labels.md`); its open questions come first: the data per cable (an ADR), offline writes into one entry, the count by cable in the report. Opus 5.5, effort xhigh (data model, concurrency). «дальше» does it.
+«Тикеты 10» — slice the accepted spec `.scratch/10-checks-and-labels/spec.md` (§ 14, seven tickets proposed) into ticket files in `.scratch/10-checks-and-labels/issues/`: 01 data per cable, statuses, KI-30; 02 reports; 03 rules of the round and the operations; 04 the checks window; 05 the fault window; 06 the list, card, rack panel, ordinary forms; 07 the management sheet, night job, guide. 01–03 show the owner little; the spec allows joining 02 to a neighbour. Model: Sonnet 5.5, effort high (`docs/models.md`, slicing). «дальше» does it.
 
 The NAS project's report 8 is taken in (`.scratch/05-nas-move/nas-report-8.md`): the first Drive rename is in its log, memo § 3.11 corrected as it asked; nothing more is owed to it — the next message to it may say the § 3.11 wording was taken. Its Telegram watcher of «Проверка копий» comes in its own stage 5 (🟡 for any red run and for no run in 8 days; the owner gives its token «Actions: read-only» on `polevoy-backups` there); when it reports the watcher built, add that 🟡 to memo § 3.4. The weekly «Проверка копий» runs on its schedule, hours late (2026-12-13 and 2026-12-20 green; KI-28 closed). Waiting with the owner, not with a session: the account steps (memo § 5; not written into the repo). The helper step of the phone check (spec 5 § 6.5) is run by the first session after a helper joins.
 
@@ -28,7 +28,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 - Quick fix 2026-12-13 (idea 012), checked by the owner on the NAS copy (build 2026-12-13 17:28): extra hours of a day — the field and its keypad in the day form, the place line of the daily report, «Отчёт за месяц» with the total, the Excel column (`src/domain/extrahours.js`); the service worker's precache file limit is 3 MiB (`vite.config.js`). The first night run on stage 9's code: the owner found the management sheet and drawings right.
 - Quick fix 2026-12-13 (KI-29), checked by the owner on the iPhone (build 2026-12-13 18:20): a note has one header row that stays while the text is typed, «✓» stands in place of «🗑»; the header and tall windows stay below the status bar with the keyboard open.
 - Quick fix 2026-12-22 (idea 013), checked by the owner (build 2026-12-22 16:37): the rack bars on «Проект» count a point as done when the plan makes it dark green (`readinessByCabinet` in `src/domain/plan.js`); the box of idea 008 is «Учитывать в готовности точки».
-- Stage 10: description accepted 2026-12-22 (`.scratch/10-checks-and-labels/description.md`, mockups of the checks window, the fault window and the list of faults); no code yet.
+- Stage 10: description and spec accepted 2026-12-22 (`.scratch/10-checks-and-labels/`, ADR 0025: a check from the window is one entry per cable and day, a fault its own record in `cableFaults`; KI-31 found); no code yet.
 - Tests: 670 (61 of them against a real PocketBase), all pass on the owner's Windows PC and on the Linux deploy.
 - Stage 1: baseline 1,751 Russian comments in 144 files, 0 left; every one of the 127 modules in `docs/code-map.md` has an English header; the map has its architecture section; `PENDING` is gone, so `tools/code-map.mjs` and `tools/ru-comments.mjs` (and `tests/code-docs.test.js`) are strict; `tools/tohnit/__pycache__` is no longer tracked.
 - The owner's NAS is set up by the NAS project, which builds from `docs/nas-requirements.md` (the owner gives it the file and says when the version line changes) and reports back after the move (R-MOVE-3).
@@ -48,7 +48,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 7 | Field improvements 2 (now, before stage 4) | done | 11 | 007 |
 | 8 | Field improvements 3 (now, before stage 4) | done | 6 | 008, 009 |
 | 9 | Field improvements 4 | done | 6 | 010 |
-| 10 | Checks and labels | spec | 11 | 014 |
+| 10 | Checks and labels | tickets 0/7 | 11 | 014 |
 
 Status values: not started · description · spec · tickets k/n · review · fix round k · done. Ideas: numbers of `docs/ideas/` files filed for the stage.
 

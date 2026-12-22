@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-22 — «Спека 10» accepted (checks and labels)
+
+- `.scratch/10-checks-and-labels/spec.md`, seven tickets proposed; ADR 0025; KI-31 (two devices starting one day offline make two days); terms «Cable index» and «Window entry» in `CONTEXT.md`. No code changed.
+- Decided: a tap in the checks window is an ordinary entry of its own (one point, one cable, a fixed id), shown in the day as one line per work and result; a fault is a record of the new subcollection `cableFaults`, and an open one keeps the point «Неисправна» whatever is recorded later (KI-30); the report counts different cables of a day and has no results, `snap` keeps them; Hebrew wire numbers are written with a plain hyphen.
+- Owner's decisions: «Шилют» of the window goes to the report as time, «Шилют 0 мин», and the owner writes the day's minutes there in the evening (offered: pieces, no number, no line); the Hebrew words of a fault for the sheet are right.
+- Added by the agent and accepted with the spec: «Удалить ошибку» for a fault marked by mistake; a fault saved from the checks window records today's failed check, from the list it does not; a second press within 400 ms is ignored.
+- Checked on a copy of the owner's backup: 173 of 201 and 57 of 393 cat7 points are ready for the window; counting by cable gives today's numbers on every day with checks; no «Не работает» in either project, so no old report changes.
+
 ## 2026-12-22 — «Описание 10» accepted (checks and labels)
 
 - `.scratch/10-checks-and-labels/description.md` takes in idea 014; mockups `checks-window.html` and `fault-list.html` added, `fault-window.html` also shows the window as opened from the list. No code changed.
