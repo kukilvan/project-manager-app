@@ -57,6 +57,12 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 
 **Problem mark** (code: `problemMarks`, `src/domain/problems.js`) — a problem on one point: a ready description or own Hebrew text, who and when marked, who and when solved; an open mark makes the point red on the plan, in «PDF с номерами» and in the management sheet; «Решено» closes it and keeps it in history (ADR 0017).
 
+**Checks window** (idea 014, planned, stage 10; UI: «Проверки/Шилют») — the plan with only the points whose cat7 is pulled and terminated at both ends, for checking cables and marking labels point after point; it has its own colours. _Avoid_: plan (that is «План»), copy check, NAS check.
+
+**Cable fault** (idea 014, planned, stage 10; UI: «Ошибка», the list «Проверки с ошибками») — what is wrong with one cat7 cable that failed its check: the side (rack or shetah), wires cut, swapped or shorted on an RJ45 connector, a note; closed by «Решено». _Avoid_: problem (that is an entry of the shared «Проблемы» list).
+
+**Wiring standard** (idea 014, planned, stage 10; UI: «Текен хивута») — T568A or T568B, the order of the wires in the connector; a project setting, B by default.
+
 **Progress colour** (code: `planColor` in `src/domain/plan.js`) — the plan colour of a point by its pull and the works after it: brown `#79443B` for a pulled point (whatever its type; pink until 2026-11-27, too close to the problem red), then an even OKLab gradient from yellow to green with every work done after the pull (works = the lines of the point's work list), a thick dark-green frame when all are done; red for an open problem or «Неисправна». An unfinished pull shows a circle per cable (filled for a pulled one) when zoomed in. Idea 006, ticket 6.8; before it the colour was the share of stages done (ticket 6.5).
 
 **Not in the plan colour** (code: `planColour: false` on a catalog work; UI: box «Учитывать в готовности точки» unticked, «· не в готовности» in the list) — a work recorded as usual but ignored by the progress colour and by readiness, for phases done apart from the points, such as termination in the rack. The card, «Что осталось», reports and sheets still count it. A project setting: `bare()` keeps it out of the shared pool (ADR 0018); a «Протяжка» work always counts. Idea 008, stage 8.
@@ -169,6 +175,9 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 | авизар (אביזר) | door accessory |
 | хивут (חיווט) | termination: «хивут кистона на шетахе» at the point, «хивут в шкафу» in the rack — two different works |
 | кистон | keystone jack |
+| кецер (קצר) | short circuit between wires |
+| текен (תקן) | standard; «текен хивута» is the wiring standard A or B |
+| гид (גיד) | one wire of a cable |
 | шетах (שטח) | the field / point side |
 | шилют (שילוט) | port labels on panels |
 | метаэм пас-дин (מתאם פס דין) | DIN-rail adapter |

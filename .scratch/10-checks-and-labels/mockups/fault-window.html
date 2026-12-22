@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Макет: окно «Ошибка»</title>
+<style>
+body{margin:0;background:#101114;color:#f2f2f4;font:16px system-ui,sans-serif}
+.ph{max-width:420px;margin:0 auto;padding:14px;box-sizing:border-box}
+h1{font-size:18px;margin:0 0 10px}
+select,input,button{font:inherit;color:inherit;background:#1f2126;border:1px solid #3a3d45;border-radius:10px;min-height:44px;box-sizing:border-box}
+select,input{width:100%;padding:0 10px}.rw{display:flex;gap:8px;margin-top:8px}.rw button{flex:1}
+button.on{background:#16355f;border-color:#4a90e2;color:#cfe4ff;font-weight:600}
+#rj{display:block;width:100%;margin-top:10px;background:#fff;border-radius:8px;touch-action:manipulation}
+.md{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:13px}.md svg{width:34px;height:22px}
+#sum{font-size:14px;color:#b5b8c0;margin:10px 0;min-height:40px}.go{background:#2f7de1!important;border-color:#2f7de1!important}
+</style></head><body><div class="ph">
+<h1>Ошибка — B19-20</h1>
+<select id="cab" aria-label="Кабель"><option>Кабель B19</option><option>Кабель B20</option></select>
+<div class="rw" id="side"><button>В шкафу</button><button>На шетахе</button></div>
+<div class="rw" id="tek"><button>A</button><button class="on">B</button></div>
+<svg id="rj" viewBox="0 0 360 300" role="img" aria-label="Разъём RJ45"></svg>
+<div class="rw" id="mode">
+<button class="md on"><svg viewBox="0 0 34 22" fill="none" stroke="currentColor" stroke-width="3"><path d="M1 11h10M23 11h10M11 11l3-5M23 11l-3 5"/></svg>Порезан</button>
+<button class="md"><svg viewBox="0 0 34 22" fill="none" stroke="currentColor" stroke-width="3"><path d="M1 5h7l18 12h7M1 17h7L26 5h7"/></svg>Перепутан</button>
+<button class="md"><svg viewBox="0 0 34 22" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 1v20M25 1v20M9 11h16"/><circle cx="9" cy="11" r="3" fill="currentColor"/><circle cx="25" cy="11" r="3" fill="currentColor"/></svg>Кецер</button>
+</div>
+<p id="sum"></p>
+<input id="note" placeholder="Примечание, например: обрыв на 27 м">
+<div class="rw"><button id="go" class="go">Далее</button></div>
+</div>
+<script>
+const O='#f58220',G='#3fae49',B='#3949a3',N='#7b5123',GR='#8a8f98';
+let tek='B',mode=0,sel=null;const state={};
+const $=(i)=>document.getElementById(i),cabEl=$('cab');
+const st=()=>state[cabEl.value]||(state[cabEl.value]={side:null,cut:new Set(),pin:[0,1,2,3,4,5,6,7,8],sh:[]});
+const wires=()=>tek==='B'?[[O,1],[O],[G,1],[B],[B,1],[G],[N,1],[N],[GR]]:[[G,1],[G],[O,1],[B],[B,1],[O],[N,1],[N],[GR]];
+const X=(i)=>32+i*37,nm=(i)=>i===8?'S':String(i+1);
+function draw(){
+  const s=st(),w=wires();let o='<rect x="8" y="26" width="344" height="268" rx="6" fill="#fff" stroke="#555"/>';
+  for(let i=0;i<9;i++)o+=`<text x="${X(i)}" y="19" text-anchor="middle" font-size="15" font-weight="600" fill="#222">${nm(i)}</text><rect x="${X(i)-10}" y="28" width="20" height="26" fill="${i===8?'#c9ccd1':'#ffc222'}"/>`;
+  [...Array(9).keys()].sort((a,b)=>(s.pin[a]!==a)-(s.pin[b]!==b)).forEach((i)=>{
+    const x=X(i),t=X(s.pin[i]),d=`M${t} 54V62L${x} 118V`,[c,str]=w[i];
+    const seg=(p)=>`<path d="${p}" fill="none" stroke="${str?'#777':c}" stroke-width="20"/>`+(str?`<path d="${p}" fill="none" stroke="#fff" stroke-width="18"/><path d="${p}" fill="none" stroke="${c}" stroke-width="18" stroke-dasharray="13 15"/>`:'');
+    if(sel===i)o+=`<path d="${d}290" fill="none" stroke="#1d6fe0" stroke-width="29"/>`;
+    o+=s.cut.has(i)?seg(d+'236')+seg(`M${x} 262V290`)+`<path d="M${x-13} 240l8 -9 8 9 8 -9 4 5M${x-13} 262l8 -9 8 9 8 -9 4 5" fill="none" stroke="#e02020" stroke-width="3"/>`:seg(d+'290');
+  });
+  s.sh.forEach((g,k)=>{const a=[...g].sort((p,q)=>p-q),y=138+k*24,l=`M${X(a[0])} ${y}H${X(a[a.length-1])}`;
+    o+=`<path d="${l}" stroke="#fff" stroke-width="10"/><path d="${l}" stroke="#e02020" stroke-width="5"/>`+a.map((i)=>`<circle cx="${X(i)}" cy="${y}" r="9" fill="#e02020" stroke="#fff" stroke-width="2"/>`).join('')});
+  for(let i=0;i<9;i++)o+=`<rect data-i="${i}" x="${X(i)-18}" y="26" width="37" height="268" fill="transparent"/>`;
+  $('rj').innerHTML=o;
+  const p=[];if(s.cut.size)p.push('порезан: '+[...s.cut].sort((a,b)=>a-b).map(nm).join(', '));
+  const m=s.pin.map((q,i)=>q!==i?`${nm(i)}→${nm(q)}`:'').filter(Boolean);if(m.length)p.push('перепутан: '+m.join(', '));
+  if(s.sh.length)p.push('кецер: '+s.sh.map((g)=>[...g].sort((a,b)=>a-b).map(nm).join('–')).join('; '));
+  $('sum').textContent=(p.join(' · ')||'Нажмите на провод')+(sel!==null?` — выбран ${nm(sel)}, нажмите второй`:'');
+  document.querySelectorAll('#side button').forEach((b,i)=>b.classList.toggle('on',i===s.side));
+}
+$('rj').onclick=(e)=>{const v=e.target.dataset.i;if(v===undefined)return;const i=+v,s=st();
+  if(mode===0){s.cut.has(i)?s.cut.delete(i):s.cut.add(i)}
+  else if(mode===1&&i===8)return;
+  else if(sel===null)sel=i;else if(sel===i)sel=null;
+  else{const a=sel;sel=null;
+    if(mode===1)[s.pin[a],s.pin[i]]=[s.pin[i],s.pin[a]];
+    else{const ga=s.sh.find((g)=>g.has(a)),gi=s.sh.find((g)=>g.has(i));
+      if(ga&&ga===gi){ga.delete(i);if(ga.size<2)s.sh=s.sh.filter((g)=>g!==ga)}
+      else{const n=new Set([a,i,...(ga||[]),...(gi||[])]);s.sh=s.sh.filter((g)=>g!==ga&&g!==gi);s.sh.push(n)}}}
+  draw()};
+const pick=(id,f)=>document.querySelectorAll('#'+id+' button').forEach((b,i,l)=>{b.onclick=()=>{l.forEach((x)=>x.classList.remove('on'));b.classList.add('on');f(i);sel=null;draw()}});
+pick('side',(i)=>{st().side=i});pick('tek',(i)=>{tek='AB'[i]});pick('mode',(i)=>{mode=i});
+cabEl.onchange=()=>{sel=null;draw()};
+$('go').onclick=()=>{$('sum').textContent=st().side===null?'Укажите, где ошибка: в шкафу или на шетахе':'Сохранено (макет)'};
+draw();
+</script></body></html>

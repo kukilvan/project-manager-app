@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-No stage is planned: stages 1–9 are done. «дальше» asks the owner what is next: an idea («Идея: …», `/add-idea`, Opus 5.5, effort high; it opens a new stage with its description) or a quick fix («Правка: …»).
+«Описание 10» — stage 10 «Проверки и шилют» (`docs/project-spec.md`), its description with mockups of the new screens; takes in idea 014 (`docs/ideas/014-checks-and-labels.md`). Opus 5.5, effort high. «дальше» does it.
 
 The NAS project's report 8 is taken in (`.scratch/05-nas-move/nas-report-8.md`): the first Drive rename is in its log, memo § 3.11 corrected as it asked; nothing more is owed to it — the next message to it may say the § 3.11 wording was taken. Its Telegram watcher of «Проверка копий» comes in its own stage 5 (🟡 for any red run and for no run in 8 days; the owner gives its token «Actions: read-only» on `polevoy-backups` there); when it reports the watcher built, add that 🟡 to memo § 3.4. The weekly «Проверка копий» runs on its schedule, hours late (2026-12-13 and 2026-12-20 green; KI-28 closed). Waiting with the owner, not with a session: the account steps (memo § 5; not written into the repo). The helper step of the phone check (spec 5 § 6.5) is run by the first session after a helper joins.
 
@@ -47,6 +47,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 7 | Field improvements 2 (now, before stage 4) | done | 11 | 007 |
 | 8 | Field improvements 3 (now, before stage 4) | done | 6 | 008, 009 |
 | 9 | Field improvements 4 | done | 6 | 010 |
+| 10 | Checks and labels | not started | 11 | 014 |
 
 Status values: not started · description · spec · tickets k/n · review · fix round k · done. Ideas: numbers of `docs/ideas/` files filed for the stage.
 

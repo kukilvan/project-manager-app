@@ -40,6 +40,8 @@ Done as a quick fix (2026-12-13): extra hours of a day, in the daily and month r
 
 Done as a quick fix (2026-12-22): the readiness bars per rack on «Проект» count a point as done by the plan's rule, without the works left out of the plan colour (idea 013, `docs/ideas/013-readiness-as-on-plan.md`).
 
+Next, stage 10: checking cat7 cables and port labels point by point on the plan, with an RJ45 fault window and a list of failed checks (idea 014, `docs/ideas/014-checks-and-labels.md`).
+
 Later (no stage yet): growing the drawing caption catalog as new drawings come (quick fixes); photos on points — only if the owner brings a concrete scenario; project files (spreadsheets, PDFs) kept on the NAS and downloaded by helpers only through the app — an idea after the move (owner, 2026-11-24; the NAS project proposed PocketBase protected file fields).
 
 Never (owner's decisions): copy yesterday's day, favourite work sets, «report not filled» reminder; routes and lengths on the plan, racks on the plan; Firebase Blaze, Firebase Hosting, a native app and an Apple developer account; own LiDAR apartment scanning (OpenPlan3D Capture exists); the manual «cat7×1» field; password sign-in. Technically failed: reading MAC from a photo (Hikvision labels print MAC as small text only) — MAC is typed.
@@ -155,3 +157,14 @@ Runs after stage 5 (the NAS copy is the main one); every change is checked on th
 - Data: no new stored data; the tabs of the management sheets get stable ids (invisible in the sheet; every management sheet is rebuilt once).
 - Sessions (est.): ≈ 6.
 - Review 9 (2026-12-12): 5 findings, all fixed now; no fix round, the stage is done; `.scratch/09-field-improvements-4/review.md`.
+
+### Stage 10. Checks and labels
+
+Every change is checked on the NAS copy (ADR 0022).
+
+- Goal: the owner checks cat7 cables and sticks port labels point after point on the plan, and marks what is wrong with a failed cable (idea 014, filed 2026-12-22, `docs/ideas/014-checks-and-labels.md`); the description takes it in and asks the owner for more.
+- The owner sees at the end: the window «Проверки/Шилют» on «Точки» — the drawing with only the points ready for checking, «ОК», «Ошибка», «Шилют», «Дальше» and an automatic move to the next point by names or by distance; the fault window with an RJ45 connector (cut, swapped, shorted wires, the shield, standard A or B); «Проверки с ошибками» in «Что осталось» with «Решено»; the project setting «Текен хивута»; the daily report with the count of checks and no results; the fault details in Hebrew in the management sheets.
+- Data: the check result and the fault per cat7 cable of a point (a new project subcollection, the shape is decided by the spec with an ADR); one new optional project field for the wiring standard; no migration expected.
+- Pulled in: KI-30.
+- A mockup of the fault window approved by the owner: `.scratch/10-checks-and-labels/mockups/fault-window.html`.
+- Sessions (est.): ≈ 11.

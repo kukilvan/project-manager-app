@@ -42,6 +42,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-27 | the row links of a management PDF someone downloaded earlier are a few rows off after points are added, removed or renamed | management drawings, `src/domain/rowlinks.js` | open | — |
 | KI-28 | the first scheduled «Проверка копий» (Sunday 2026-12-13 04:17 UTC) had not started 13 hours later | `tools/check-copies.yml` in `polevoy-backups` | closed | GitHub starts the schedule hours late |
 | KI-29 | on the iPhone, with the keyboard open, the top of a note (title, «✓ Готово») and of a tall window (its name and ✕) is under the status bar | `src/style.css` (`:root.kb .noteed`, `:root.kb .sheet`), `noteEditor` in `src/app/views/todos.js` | fixed | quick fix «Правка: заголовок заметки» |
+| KI-30 | a later «Кивун камер» (a work of the type «Проверка») hides a failed cable check: the point is no longer «Неисправна» | `checkResult` in `src/domain/compose.js` and `src/domain/status.js` | open | stage 10 (idea 014) |
 
 ## Entries
 
@@ -329,3 +330,12 @@ Entry format:
   - Owner's check on the NAS copy: a new note — the title field is visible below the clock; type a title, go to the text, type several lines — the title stays; correct it without closing the keyboard; `✓` closes the keyboard, `🗑` is back; open the note again — title and text are saved. «Точки» → «Новая точка» → tap «Обозначение» — the window's name and ✕ are visible. The real iPhone keyboard can be checked only by the owner.
 - Status: fixed (checked in the browser with a simulated strip, no automated test) — 2026-12-13, quick fix «Правка: заголовок заметки»; checked by the owner on the iPhone (build 2026-12-13 18:20).
 - Found: 2026-12-13, owner (screenshot of a new note); the windows by reading the styles in the same session.
+
+## KI-30. A camera's aiming hides a failed cable check
+
+- Where: `composedInfo` in `src/domain/compose.js` and `pointInfo` in `src/domain/status.js`: `checkResult` is the result of the latest journal row of any work of the type «Проверка».
+- When: a camera has two such works, «Проверка кабеля Fluke» (from its cat7) and «Кивун камер» (from the device). The cable check is «Не работает», then the aiming is recorded with the result «Работает» on a later date (or later on the same day).
+- What happens: the latest row wins, the point stops being «Неисправна», is no longer red on the plan and in the management sheet, and «Что осталось» does not ask for the cable check again. The reverse too: a failed aiming is cleared by a later cable check.
+- Fix idea: the latest result per work; the point is faulty when any of its check works is. Stage 10 rebuilds the check results per cable (idea 014).
+- Status: open.
+- Found: 2026-12-22, by reading the code for idea 014; reproduced on `pointInfo` with a made-up camera («Неисправна» becomes «Проверена»), not looked for in the owner's data.
