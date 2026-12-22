@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-22 — Ticket 10.2 accepted (reports of checks)
+
+- `src/domain/doh.js`: `entryLine` stays the text in the app and in `snap`, new `reportLine` without the result; `checkUnits` and `checkCount` count a day's checks by different units (also in `monthSummary`); an entry of the checks window prints its minutes, zero too. `reachedCables` (`compose.js`), `cableShortName` (`rack.js`). `export.js`: one row per work and result for window entries; the history names the cables of a point that has several.
+- `monthSummary` and `monthReportRu` / `He` are not shown by any screen: «Отчёт за месяц» lists only days and places.
+- An old point without composition counts its cable check by cable (spec 10 § 6.2), before it was one per point; the owner has no such points. The guide lines come with 10.7.
+- Checked on a copy of the owner's backup of 2026-12-22: check counts 14 = 14 and 36 = 36, all 76 report texts, the month summaries and the Excel sheets the same as before.
+
 ## 2026-12-22 — Ticket 10.1 accepted (a cable has its own state)
 
 - `src/domain/cablefaults.js` (new, no imports): `cableStates`, `badWorksOf`, `checkResultOf`, `cableWorksOf` (the check and label works of a point, no work id named). `buildContext`: rows with `idx`, `at`, `entryId`; `faultsByPoint`. `pointInfo` and `composedInfo` give `badWorks` and `cables7`. KI-30 fixed for old records too: nothing is stored, no migration. The guide says that another check does not clear «Неисправна».
