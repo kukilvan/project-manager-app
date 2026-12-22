@@ -2,6 +2,10 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-22 — Idea 014 accepted (checks and labels on the plan), stage 10 opened
+
+- `docs/ideas/014-checks-and-labels.md`: the window «Проверки/Шилют» with the plan and the automatic move to the next point, the RJ45 fault window, «Проверки с ошибками» in «Что осталось», the setting «Текен хивута»; the daily report gets the count of all checks without results (owner), the management sheets get the fault details in Hebrew (owner). Mockup of the fault window: `.scratch/10-checks-and-labels/mockups/fault-window.html`. Found on the way: KI-30. Next step: «Описание 10».
+
 ## 2026-12-22 — The deploy is green again (KI-25)
 
 - The deploys of 2026-12-15, 2026-12-21 and 2026-12-22 failed on the pool text «Нет таалот» without English; added «No cable tray» (`src/i18n/src/20-filters.json`); it went to `main` with the quick fix below.
