@@ -2,6 +2,11 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-22 — «Тикеты 10» accepted (seven tickets)
+
+- `.scratch/10-checks-and-labels/issues/`: 01 data per cable and statuses (complex), 02 reports (medium), 03 rules of the round, operations and the shared drawing module (complex), 04 the checks window and its day row (complex), 05 the fault window (complex), 06 the list, card, rack panel and ordinary forms (medium), 07 the management sheet, night job and guide (medium). 02 and 03 follow 01; 04 needs both; then in order.
+- Changed against spec 10 § 14: the drawing module of D13 moved from 04 to 03 (04 gets smaller, 03 gets an owner check: «План» works as before); the walk of two phones offline moved from 01 to 04 (nothing to tap before it); the coding rule on the plain hyphen (D9) comes with 05, where wire numbers first show.
+
 ## 2026-12-22 — «Спека 10» accepted (checks and labels)
 
 - `.scratch/10-checks-and-labels/spec.md`, seven tickets proposed; ADR 0025; KI-31 (two devices starting one day offline make two days); terms «Cable index» and «Window entry» in `CONTEXT.md`. No code changed.
