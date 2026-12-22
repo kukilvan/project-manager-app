@@ -59,9 +59,13 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 
 **Checks window** (idea 014, planned, stage 10; UI: «Проверки/Шилют») — the plan with only the points whose cat7 is pulled and terminated at both ends, for checking cables and marking labels point after point; it has its own colours. _Avoid_: plan (that is «План»), copy check, NAS check.
 
-**Cable fault** (idea 014, planned, stage 10; UI: «Ошибка», the list «Проверки с ошибками») — what is wrong with one cat7 cable that failed its check: the side (rack or shetah), wires cut, swapped or shorted on an RJ45 connector, a note; closed by «Решено». _Avoid_: problem (that is an entry of the shared «Проблемы» list).
+**Cable fault** (idea 014, planned, stage 10; UI: «Ошибка», the list «Проверки с ошибками») — what is wrong with one cat7 cable that failed its check: the side (rack or shetah), wires cut, swapped or shorted on an RJ45 connector, a note; closed by «Решено». Kept in the subcollection `cableFaults` (ADR 0025). _Avoid_: problem (that is an entry of the shared «Проблемы» list).
 
 **Wiring standard** (idea 014, planned, stage 10; UI: «Текен хивута») — T568A or T568B, the order of the wires in the connector; a project setting, B by default.
+
+**Cable index** (code: `portIdx`, `cableFaults.i`; planned, stage 10) — the number of a cat7 cable in its point, from 0: the identity of a cable for checks, faults, labels and panel ports; its name («B19») is made from the point's label. ADR 0025.
+
+**Window entry** (code: `entry.src = 'checks'`; planned, stage 10) — a day entry recorded by one tap in the checks window: one point, one cable (or the point's labels), a fixed id; the day shows them as one line. ADR 0025. _Avoid_: tap, check record.
 
 **Progress colour** (code: `planColor` in `src/domain/plan.js`) — the plan colour of a point by its pull and the works after it: brown `#79443B` for a pulled point (whatever its type; pink until 2026-11-27, too close to the problem red), then an even OKLab gradient from yellow to green with every work done after the pull (works = the lines of the point's work list), a thick dark-green frame when all are done; red for an open problem or «Неисправна». An unfinished pull shows a circle per cable (filled for a pulled one) when zoomed in. Idea 006, ticket 6.8; before it the colour was the share of stages done (ticket 6.5).
 
