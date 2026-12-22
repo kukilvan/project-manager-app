@@ -166,5 +166,5 @@ Every change is checked on the NAS copy (ADR 0022).
 - The owner sees at the end: the window «Проверки/Шилют» on «Точки» — the drawing with only the points ready for checking, «ОК», «Ошибка», «Шилют», «Дальше» and an automatic move to the next point by names or by distance; the fault window with an RJ45 connector (cut, swapped, shorted wires, the shield, standard A or B); «Проверки с ошибками» in «Что осталось» with «Решено»; the project setting «Текен хивута»; the daily report with the count of checks and no results; the fault details in Hebrew in the management sheets.
 - Data: the check result and the fault per cat7 cable of a point (a new project subcollection, the shape is decided by the spec with an ADR); one new optional project field for the wiring standard; no migration expected.
 - Pulled in: KI-30.
-- A mockup of the fault window approved by the owner: `.scratch/10-checks-and-labels/mockups/fault-window.html`.
+- Description in review: `.scratch/10-checks-and-labels/description.md`, with mockups of the three screens (it overrides this section).
 - Sessions (est.): ≈ 11.

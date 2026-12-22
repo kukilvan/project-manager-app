@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Макет: окно «Проверки/Шилют»</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#f1f5f9;--mut:#94a3b8;--acc:#0ea5e9;--inset:#0b1220;--err:#ef4444;--ok:#22c55e}
+*{box-sizing:border-box;touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.35 system-ui,sans-serif}
+.ph{position:relative;max-width:420px;margin:0 auto;padding:10px 12px 14px;background:var(--card);min-height:100vh}
+.hd{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:700}.hd span{color:var(--mut);padding:4px 8px}
+button,select{font:inherit;color:var(--txt);background:transparent;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;cursor:pointer}
+.fl{display:flex;gap:8px;margin-top:8px}.fl button{font-size:14px;min-height:40px}.fl button.on{border-color:var(--acc);background:#0ea5e938}
+#plan{display:block;width:100%;margin-top:8px;background:#fff;border-radius:8px}
+#plan g{cursor:pointer}
+.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);margin-top:6px}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+#off{display:block;font-size:13px;color:var(--mut);background:none;border:0;padding:0;min-height:32px;text-decoration:underline dotted}
+.pt{border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+.nm{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.nm b{font-size:22px;text-decoration:underline dotted}.nm span{font-size:13px;color:var(--mut)}
+.nm .box{color:var(--txt);border:1px solid var(--line);border-radius:99px;padding:1px 8px}
+.cb{display:flex;gap:8px;margin-top:8px}.cb button{flex:1}.cb button.on{outline:2px solid var(--acc);font-weight:700}
+.ac{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}.ac button{min-height:56px;padding:0 2px;font-weight:600}
+.ok{border-color:var(--ok)!important}.ok.on{background:var(--ok);color:#04140a}.er{border-color:var(--err)!important}.er.on{background:var(--err);color:#fff}
+.sh{border-color:#a78bfa!important}.sh.on{background:#a78bfa;color:#140a2e}
+label{display:block;font-size:13px;color:var(--mut);margin-top:8px}select{width:100%;background:var(--inset);margin-top:4px}
+#toast{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-top:10px;font-size:14px;color:var(--mut)}
+#toast button{min-height:40px;color:var(--acc);border-color:var(--acc)}
+#dlg{position:fixed;inset:0;display:none;align-items:flex-end;justify-content:center;background:#020617a6}
+#dlg>div{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:16px 16px 0 0;padding:16px}
+#dlg p{margin:0 0 12px}#dlg button{display:block;width:100%;margin-top:8px}#dlg .main{background:var(--acc);border-color:var(--acc);color:#04121c;font-weight:600}
+.ck{display:flex;align-items:center;gap:10px;margin:0;padding:10px 0;font-size:16px;color:var(--txt);border-bottom:1px solid var(--line)}.ck input{width:22px;height:22px}
+</style></head><body><div class="ph">
+<div class="hd">Проверки/Шилют<span>✕</span></div>
+<div class="fl"><button id="fType"></button><button id="fCab"></button></div>
+<svg id="plan" viewBox="0 0 400 330" role="img" aria-label="Чертёж"></svg>
+<div class="lg"><span><i style="background:#9e9e9e"></i>не начато</span><span><i style="background:#fdd835"></i>часть</span><span><i style="background:#2e9e45"></i>готово</span><span><i style="background:#ff1744"></i>ошибка</span></div>
+<button id="off">Нет на чертеже: 2</button>
+<div class="pt" id="pt"></div>
+<div id="toast"></div></div><div id="dlg"><div id="dl"></div></div>
+<script>
+const P=(id,type,cab,x,y,o={})=>({id,type,cab,x,y,cables:o.c||[id],st:o.st||{},lab:!!o.lab,have:!!o.have});
+const pts=[P('C51','Камера','FA',70,60,{have:1}),P('C52','Камера','FA',170,60,{have:1}),P('C53','Камера','FA',70,130),P('C54','Камера','FA',170,130,{st:{C54:'ok'},lab:1}),
+P('B19-20','Бакар','FA',70,205,{c:['B19','B20'],have:1}),P('W07','Вайфай','FA',170,205,{st:{W07:'ok'}}),
+P('C60','Камера','FC',290,60,{have:1}),P('C61','Камера','FC',345,130),P('C62','Камера','FC',290,205,{st:{C62:'bad'},lab:1}),P('B21-22','Бакар','FC',330,275,{c:['B21','B22']})];
+const $=(i)=>document.getElementById(i),T=new Set(),C=new Set(),skip=new Set();let cur=null,cab=null,order='name';
+const shown=()=>pts.filter((p)=>(!T.size||T.has(p.type))&&(!C.size||C.has(p.cab)));
+const allOk=(p)=>p.cables.every((c)=>p.st[c]==='ok'),bad=(p)=>p.cables.some((c)=>p.st[c]==='bad');
+const dealt=(p)=>p.lab&&p.cables.every((c)=>p.st[c]);
+const color=(p)=>bad(p)?'#ff1744':allOk(p)&&p.lab?'#2e9e45':p.lab||p.cables.some((c)=>p.st[c])?'#fdd835':'#9e9e9e';
+const esc=(s)=>`<b>${s}</b>`;
+function draw(){
+  $('fType').textContent=(T.size?'Типы: '+[...T].join(', '):'Все типы')+' ▾';$('fType').className=T.size?'on':'';
+  $('fCab').textContent=(C.size?'Шкафы: '+[...C].join(', '):'Все шкафы')+' ▾';$('fCab').className=C.size?'on':'';
+  $('plan').innerHTML='<g stroke="#b9bec7" fill="none" stroke-width="2"><path d="M15 15H230V245H15Z M245 15H385V315H245Z M15 95H230 M15 170H230 M120 15V245 M245 95H385 M245 240H385"/></g>'+shown().map((p)=>{
+    const w=p.id.length*9+14,on=p===cur;return `<g data-p="${p.id}">${on?`<rect x="${p.x-w/2-6}" y="${p.y-19}" width="${w+12}" height="38" rx="8" fill="#0ea5e955" stroke="#0ea5e9" stroke-width="2"/>`:''}<rect x="${p.x-w/2}" y="${p.y-13}" width="${w}" height="26" rx="4" fill="#fff" stroke="${color(p)}" stroke-width="4"/><text x="${p.x}" y="${p.y+5}" text-anchor="middle" font-size="14" font-weight="600" fill="#111">${p.id}</text></g>`}).join('');
+  if(!cur){$('pt').innerHTML='<div class="nm"><span>Нажмите на точку на чертеже</span></div>';return}
+  const s=cur.st[cab];
+  $('pt').innerHTML=`<div class="nm"><b>${cur.id}</b><span>${cur.type} · шкаф ${cur.cab}</span>${cur.have&&!cur.lab?'<span class="box">📦 есть шилют</span>':''}</div>`+
+   (cur.cables.length>1?`<div class="cb">${cur.cables.map((c)=>`<button data-c="${c}" class="${c===cab?'on':''}">${{ok:'✔ ',bad:'✖ '}[cur.st[c]]||''}${c}</button>`).join('')}</div>`:'')+
+   `<div class="ac"><button class="ok ${s==='ok'?'on':''}" data-a="ok">ОК</button><button class="er ${s==='bad'?'on':''}" data-a="bad">Ошибка</button><button class="sh ${cur.lab?'on':''}" data-a="lab">Шилют</button><button data-a="next">Дальше</button></div>
+   <label>Порядок<select id="ord"><option value="name">По названиям одного типа</option><option value="near" ${order==='near'?'selected':''}>По ближайшим</option></select></label>`;
+  $('ord').onchange=(e)=>{order=e.target.value};
+}
+const pick=(p)=>{cur=p;cab=p?(p.cables.find((c)=>!p.st[c])||p.cables[0]):null;draw()};
+const dlg=(html,btns)=>{$('dl').innerHTML=html+btns.map((b,i)=>`<button data-b="${i}" class="${i?'':'main'}">${b[0]}</button>`).join('');$('dlg').style.display='flex';$('dl').onclick=(e)=>{const b=e.target.dataset.b;if(b===undefined)return;$('dlg').style.display='none';btns[b][1]&&btns[b][1]()}};
+// the line of the last record under the buttons: it stays until the next record and never covers a button
+const toast=(t,undo)=>{$('toast').innerHTML=`<span>${t}</span>`+(undo?'<button>↩ Отменить</button>':'');if(undo)$('toast').lastChild.onclick=()=>{undo();$('toast').innerHTML=''}};
+const nat=(a,b)=>a.id.localeCompare(b.id,'ru',{numeric:true});
+function next(from){
+  const open=shown().filter((p)=>p!==from&&!dealt(p));
+  if(order==='near'){let l=open.filter((p)=>!skip.has(p));if(!l.length&&open.length){skip.clear();l=open}
+    if(!l.length)return dlg(`<p>${esc('На этом чертеже всё проверено.')}</p>`,[['Хорошо',()=>pick(null)]]);
+    return pick(l.sort((a,b)=>Math.hypot(a.x-from.x,a.y-from.y)-Math.hypot(b.x-from.x,b.y-from.y))[0])}
+  const same=open.filter((p)=>p.type===from.type),rack=same.filter((p)=>p.cab===from.cab).sort(nat);
+  const er=pts.filter((p)=>p.type===from.type&&p.cab===from.cab&&bad(p)).length,errs=er?` С ошибками: ${er}.`:'';
+  let l=rack.filter((p)=>!skip.has(p));if(!l.length&&rack.length){rack.forEach((p)=>skip.delete(p));l=rack}
+  if(l.length)return pick(l.find((p)=>nat(p,from)>0)||l[0]);
+  const by={};same.forEach((p)=>{by[p.cab]=(by[p.cab]||0)+1});const k=Object.keys(by);
+  if(!k.length)return dlg(`<p>${esc(from.type+': всё проверено.')}</p>`,[['Хорошо',()=>pick(null)]]);
+  dlg(`<p>${esc(`Шкаф ${from.cab}, ${from.type}: всё проверено.`)}${errs}<br>Осталось: ${k.map((c)=>`шкаф ${c} — ${by[c]}`).join(', ')}.</p>`,[...k.map((c)=>[`Перейти в ${c}`,()=>pick(same.filter((p)=>p.cab===c).sort(nat)[0])]),['Выбрать точку на плане',()=>pick(null)]]);
+}
+function act(fn){const p=cur,c=cab,b={st:{...p.st},lab:p.lab};fn();skip.delete(p);const undo=()=>{p.st=b.st;p.lab=b.lab;cur=p;cab=c;draw()};
+  if(dealt(p)){draw();toast(`${p.id}: ${bad(p)?'ошибка записана':'готово'}`,undo);next(p)}else{const n=p.cables.find((x)=>!p.st[x]);if(p.st[c]&&n)cab=n;draw()}}
+$('pt').onclick=(e)=>{const c=e.target.dataset.c,a=e.target.dataset.a,p=cur;if(c){cab=c;return draw()}
+  if(a==='next'){skip.add(p);next(p)}
+  else if(a==='lab'){if(p.lab){p.lab=false;draw();toast('Шилют: запись снята')}else act(()=>{p.lab=true})}
+  else if(a==='ok'){if(p.st[cab]==='ok'){delete p.st[cab];draw();toast(`${cab}: запись снята`)}
+    else if(p.st[cab]==='bad')dlg(`<p>${esc(`У кабеля ${cab} есть ошибка.`)}<br>Она исправлена?</p>`,[['Да, кабель работает',()=>act(()=>{p.st[cab]='ok'})],['Отмена']]);
+    else act(()=>{p.st[cab]='ok'})}
+  else if(a==='bad')dlg(`<p>${esc(`Окно «Ошибка», кабель ${cab}`)}<br>Это отдельный макет: fault-window.html.</p>`,[['Как будто сохранили',()=>act(()=>{p.st[cab]='bad'})],['Закрыть']])};
+$('plan').onclick=(e)=>{const g=e.target.closest('[data-p]');if(g)pick(pts.find((p)=>p.id===g.dataset.p))};
+const filt=(title,set,vals)=>{dlg(`<p>${esc(title)}</p>`+vals.map((v)=>`<label class="ck"><input type="checkbox" value="${v}" ${set.has(v)?'checked':''}>${v}</label>`).join(''),[['Готово',()=>{set.clear();document.querySelectorAll('#dl input:checked').forEach((i)=>set.add(i.value));if(cur&&!shown().includes(cur))cur=null;draw()}]])};
+$('fType').onclick=()=>filt('Типы',T,['Бакар','Вайфай','Камера']);$('fCab').onclick=()=>filt('Шкафы',C,['FA','FC']);
+$('off').onclick=()=>dlg(`<p>${esc('Нет на чертеже')}<br>C70 · Камера · шкаф FC<br>C71 · Камера · шкаф FC</p><p style="color:#94a3b8;font-size:13px">Нажатие на точку открывает те же кнопки.</p>`,[['Закрыть']]);
+pick(pts[0]);
+</script></body></html>

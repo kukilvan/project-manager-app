@@ -24,6 +24,8 @@ button.on{background:#16355f;border-color:#4a90e2;color:#cfe4ff;font-weight:600}
 <p id="sum"></p>
 <input id="note" placeholder="Примечание, например: обрыв на 27 м">
 <div class="rw"><button id="go" class="go">Далее</button></div>
+<!-- opened from «Проверки с ошибками» (fault-list.html, or the demo link below): the same window with the marks and three more buttons -->
+<p id="demo" style="margin:14px 0 0;font-size:13px;color:#8ab4f8;text-decoration:underline;cursor:pointer">Макет: показать это же окно, открытое из «Проверок с ошибками»</p><div id="fromList" hidden><div class="rw"><button>Карточка точки</button><button>Показать на плане</button></div><div class="rw"><button id="solved" style="border-color:#22c55e;color:#22c55e;font-weight:600">✔ Решено</button></div></div>
 </div>
 <script>
 const O='#f58220',G='#3fae49',B='#3949a3',N='#7b5123',GR='#8a8f98';
@@ -65,5 +67,6 @@ const pick=(id,f)=>document.querySelectorAll('#'+id+' button').forEach((b,i,l)=>
 pick('side',(i)=>{st().side=i});pick('tek',(i)=>{tek='AB'[i]});pick('mode',(i)=>{mode=i});
 cabEl.onchange=()=>{sel=null;draw()};
 $('go').onclick=()=>{$('sum').textContent=st().side===null?'Укажите, где ошибка: в шкафу или на шетахе':'Сохранено (макет)'};
+const fromList=()=>{cabEl.value='Кабель B20';const s=st();s.side=0;s.cut.add(2);s.sh.push(new Set([0,5]));$('note').value='обрыв на 27 м';$('fromList').hidden=false;$('go').textContent='Сохранить';$('solved').onclick=()=>{$('sum').textContent='Ошибка закрыта, проверка B20 «Работает» записана в сегодня (макет)'};$('demo').remove();sel=null;draw()};$('demo').onclick=fromList;if(location.hash==='#list')fromList();
 draw();
 </script></body></html>

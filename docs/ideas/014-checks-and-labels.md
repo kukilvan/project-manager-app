@@ -1,6 +1,6 @@
 # Idea 014: «Проверки/Шилют» — checking cables and labels point by point on the plan, with an RJ45 fault window
 
-Status: planned — stage 10, taken in by its description
+Status: taken in — `.scratch/10-checks-and-labels/description.md`, which changes it in places
 Added: 2026-12-22
 
 ## Why
