@@ -2,6 +2,10 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-22 — Idea 013 accepted (readiness by rack as on the plan)
+
+- `docs/ideas/013-readiness-as-on-plan.md`: the bars «Шкаф FA — 2 из 171» on «Проект» count a point as done when the plan's rule makes it dark green (no unticked works, no open problem); the box of idea 008 becomes «Учитывать в готовности точки», one for both. The table by type, reports and management sheets stay. The owner chose one quick fix instead of a stage; it is the Next step.
+
 ## 2026-12-14 — Fix accepted: the buttons under a form keep their captions whole
 
 - On the iPhone «Сохранить всё» of «Несколько работ» was squeezed by «Одна работа с подробностями» and its text ran out of the button. All form buttons now wrap to the next line instead (`.formbtns`, `src/style.css`). Checked by the owner on the iPhone, build 2026-12-14 13:55 (commit `0725c86`).
