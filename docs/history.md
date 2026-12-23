@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-23 — Ticket 10.7 accepted (faults in the management sheet, the night job, the guide)
+
+- The column «Проблема» / «בעיה»: the open problems, then the open faults in cable order, then the failed checks without details (`faultLine` in `src/domain/cablefaults.js`, `pointFaultRows` in `src/domain/checkround.js`); «Результат проверки» says «не работает» for any faulty point. Row colour, status and `STYLE_V` (9) unchanged; a project without faults gives the same sheet as before.
+- The night job already read `cableFaults`: only a test (a new fault rebuilds the sheet, an unchanged project is not read). The guide describes the round in three languages; ADR 0025 `accepted`.
+- A choice within spec § 8: a failed check without details names only the cables still failed (the point's label when all of them are).
+- The first deploy failed on the flaky history test (KI-26), green on the rerun. Commit `b0ea910`; checked by the owner on the NAS copy, build 2026-12-23 17:34.
+
 ## 2026-12-23 — Ticket 10.6 accepted (the list of faults, the card, the rack panel, the forms)
 
 - `src/app/views/faultlist.js` (new): «✖ Проверки с ошибками: N» of «Что осталось», the list by rack and the «Ошибки кабелей» block of the point card; rows of `faultRows` (`src/domain/checkround.js`): an open fault, a failed check without details, another failed check, a fault of a cable the point no longer has (its window shows only «✔ Решено» and «🗑 Удалить ошибку»). The card names the cable of a record; the rack panel marks each port by its own cable (`portCheck`).
