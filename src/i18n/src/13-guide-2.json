@@ -7,10 +7,7 @@
 "Point statuses",
 "סטטוסי נקודה"
 ],
-"Статус считается сам по отметкам, вручную его менять не нужно: Новая → Посчитана → Протянута → Захивучена → Установлена → Проверена. Красный «Неисправна» — если хотя бы одна проверка точки не прошла.": [
-"The status is calculated from the records, no need to change it manually: New → Measured → Pulled → Terminated → Installed → Tested. Red “Faulty” — if at least one test of the point failed.",
-"הסטטוס מחושב מהרישומים, אין צורך לשנות ידנית: חדשה ← נמדדה ← הושחלה ← חווטה ← הותקנה ← נבדקה. אדום „תקולה” — אם לפחות בדיקה אחת של הנקודה נכשלה."
-],
+"Статус считается сам по отметкам, вручную его менять не нужно: Новая → Посчитана → Протянута → Захивучена → Установлена → Проверена. Красный «Неисправна» — если проверка точки не прошла или открыта ошибка кабеля.": ["The status is worked out from the marks, you don’t change it by hand: New → Measured → Pulled → Terminated → Installed → Tested. Red “Faulty” — if a test of the point failed or a cable fault is open.", "הסטטוס מחושב לבד לפי הסימונים, לא צריך לשנות אותו ידנית: חדשה ← נמדדה ← הושחלה ← חווטה ← הותקנה ← נבדקה. „תקולה” באדום — אם בדיקה של הנקודה נכשלה או שיש תקלה פתוחה בכבל."],
 "Новая — точка создана, больше ничего нет.": [
 "New — the point is created, nothing else yet.",
 "חדשה — הנקודה נוצרה, עוד אין כלום."
@@ -31,10 +28,7 @@
 "Tested — there's a test with the “Working” result.",
 "נבדקה — יש בדיקה עם התוצאה „עובד”."
 ],
-"Неисправна — хотя бы одна проверка точки «Не работает» (кабеля, двери, кивун камеры…). Исправьте и сделайте ту же проверку заново: другая проверка красный цвет не снимает.": [
-"Faulty — at least one test of the point is “Not working” (cable, door, camera aiming…). Fix it and do the same test again: another test does not clear the red color.",
-"תקולה — לפחות בדיקה אחת של הנקודה היא „לא עובד” (כבל, דלת, כיוון מצלמה…). תקנו ובצעו שוב את אותה בדיקה: בדיקה אחרת לא מבטלת את הצבע האדום."
-],
+"Неисправна — открыта ошибка кабеля или не прошла проверка точки (кабеля, двери, кивун камеры…). Ошибку закрывает «✔ Решено», непройденную проверку — такая же проверка заново: другая проверка красный цвет не снимает.": ["Faulty — a cable fault is open or a test of the point failed (cable, door, camera aiming…). “✔ Solved” closes a fault, the same test done again clears a failed one: another test does not remove the red.", "תקולה — יש תקלה פתוחה בכבל או שבדיקה של הנקודה נכשלה (כבל, דלת, כיוון מצלמה…). „✔ נפתר” סוגר תקלה, ובדיקה לא תקינה מתקנים באותה בדיקה שוב: בדיקה אחרת לא מסירה את האדום."],
 "Если статус неверный, значит, где-то неверная запись: найдите её в ☰ → Проект → История или в нужном дне отчёта.": [
 "If the status is wrong, some record is wrong: find it in ☰ → Project → History or in the relevant report day.",
 "אם הסטטוס שגוי, יש רשומה שגויה: מצאו אותה ב☰ ← פרויקט ← היסטוריה או ביום הרלוונטי בדוח."
@@ -518,5 +512,20 @@
 "Подробное описание, шаги работы и словарик с объяснением слов — в разделе «Как пользоваться приложением» (☰ → Руководства).": [
 "A detailed description, work steps and a glossary are in “How to use the app” (☰ → Guides).",
 "תיאור מפורט, שלבי עבודה ומילון מונחים — בפרק „איך להשתמש באפליקציה” (☰ ← מדריכים)."
-]
+],
+"Окно «Проверки/Шилют»": ["The “Checks/Labels” window", "החלון „בדיקות/שילוט”"],
+"«Точки» → «Проверки/Шилют»: чертёж, на котором только точки, готовые к проверке (cat7 протянут, хивут записан с обеих сторон). Нажмите на точку; у точки с несколькими кабелями выберите кабель.": ["“Points” → “Checks/Labels”: a drawing with only the points ready for checking (cat7 pulled, termination recorded at both ends). Tap a point; if it has several cables, choose the cable.", "„נקודות” ← „בדיקות/שילוט”: תוכנית שמופיעות בה רק נקודות מוכנות לבדיקה (כבל cat7 הושחל, החיווט נרשם בשני הצדדים). לחצו על נקודה; אם יש לה כמה כבלים, בחרו כבל."],
+"«ОК» — кабель работает. «Дальше» — пропустить точку. Когда по точке всё сделано, окно само переходит к следующей; «Порядок» — «По названиям одного типа» или «По ближайшим».": ["“OK” — the cable works. “Next” — skip the point. When everything on a point is done, the window moves to the next one by itself; “Order” is “By name, one type” or “Nearest first”.", "„תקין” — הכבל עובד. „הבא” — לדלג על הנקודה. כשהכול בנקודה בוצע, החלון עובר לבד לבאה; „סדר” — „לפי שם, מאותו סוג” או „הקרובות קודם”."],
+"Цвет точки в этом окне: серый — не начато, жёлтый — сделана часть, зелёный — готово, красный — ошибка.": ["The colour of a point in this window: grey — not started, yellow — partly done, green — done, red — fault.", "צבע הנקודה בחלון הזה: אפור — לא התחיל, צהוב — בוצע חלקית, ירוק — גמור, אדום — תקלה."],
+"Ошиблись — «↩ Отменить». Повторное нажатие на «ОК» или «Шилют» снимает запись, сделанную в этом окне.": ["Made a mistake — “↩ Undo”. Tapping “OK” or “Labeling” again removes the record made in this window.", "טעיתם — „↩ ביטול”. לחיצה חוזרת על „תקין” או „שילוט” מסירה את הרישום שנעשה בחלון הזה."],
+"«Ошибка»: где она («В шкафу» или «На шетахе»), какие провода порезаны («Порезан»), перепутаны («Перепутан») или замкнуты («Кецер») — отметьте на разъёме, можно добавить примечание. Цвета проводов — по «Текен хивута» проекта (☰ → Проект → «Редактировать проект»).": ["“Fault”: where it is (“In the cabinet” or “In the field”); mark on the connector which wires are cut (“Cut”), swapped (“Swapped”) or shorted (“Short”); you can add a note. Wire colours follow the project’s “Wiring standard” (☰ → Project → “Edit project”).", "„תקלה”: איפה היא („בארון” או „בשטח”); סמנו על המחבר אילו גידים חתוכים („חתוך”), מוצלבים („מוצלב”) או מקוצרים („קצר”); אפשר להוסיף הערה. צבעי הגידים לפי „תקן חיווט” של הפרויקט (☰ ← פרויקט ← „עריכת פרויקט”)."],
+"Пока ошибка открыта, кабель красный, даже если позже записано «Работает». Исправили — «✔ Решено»: ошибка закроется и проверка запишется в сегодня. Отметили по ошибке — «🗑 Удалить ошибку».": ["While a fault is open the cable is red, even if “Working” is recorded later. Fixed it — “✔ Solved”: the fault closes and a check is recorded in today. Marked it by mistake — “🗑 Delete the fault”.", "כל עוד התקלה פתוחה הכבל אדום, גם אם נרשם אחר כך „עובד”. תיקנתם — „✔ נפתר”: התקלה נסגרת והבדיקה נרשמת להיום. סימנתם בטעות — „🗑 מחיקת התקלה”."],
+"Все ошибки проекта: «Что осталось» → «✖ Проверки с ошибками». Ошибки одной точки — блок «Ошибки кабелей» в её карточке.": ["All faults of the project: “What’s left” → “✖ Checks with faults”. The faults of one point are in the “Cable faults” block of its card.", "כל התקלות בפרויקט: „מה נשאר” ← „✖ בדיקות עם תקלות”. התקלות של נקודה אחת — בחלק „תקלות בכבלים” בכרטיס שלה."],
+"В таблице для руководства открытые ошибки кабелей и проверки «не работает» пишутся в столбце «Проблема», а в столбце «Результат проверки» у такой точки — «не работает».": ["In the management sheet, open cable faults and failed checks are written in the “Problem” column, and the “Check result” column of such a point says “not working”.", "בטבלה להנהלה תקלות פתוחות בכבלים ובדיקות לא תקינות נכתבות בעמודה „בעיה”, ובעמודה „תוצאת בדיקה” של נקודה כזו כתוב „לא תקין”."],
+"Проверка записью в отчёте": ["Checking by a report entry", "בדיקה ברשומה בדוח"],
+"В окне «Проверки/Шилют» кнопка «Шилют» записывает наклейки сразу на всю точку. «📦 есть шилют» под названием — наклейки напечатаны и лежат у вас.": ["In the “Checks/Labels” window the “Labeling” button records the stickers for the whole point at once. “📦 labels ready” under the name means they are printed and at hand.", "בחלון „בדיקות/שילוט” הכפתור „שילוט” רושם את המדבקות לכל הנקודה בבת אחת. „📦 יש שילוט” מתחת לשם — המדבקות מודפסות ואצלכם."],
+"Если шилют считается по времени, в дне отчёта он стоит как «Шилют 0 мин»: нажмите на эту строку и впишите время за день.": ["If labeling is counted by time, the day of the report shows it as “Labeling 0 min”: tap that row and enter the time for the day.", "אם שילוט נספר לפי זמן, ביום בדוח הוא מופיע כ„שילוט 0 דקות”: לחצו על השורה והזינו את הזמן ליום."],
+"«✖ Проверки с ошибками: N» вверху — все ошибки кабелей и непройденные проверки проекта по шкафам. Нажатие на строку открывает разъём с отметками или карточку точки.": ["“✖ Checks with faults: N” at the top lists all cable faults and failed checks of the project by cabinet. Tapping a row opens the connector with its marks or the point card.", "„✖ בדיקות עם תקלות: N” למעלה — כל התקלות בכבלים והבדיקות הלא תקינות בפרויקט, לפי ארונות. לחיצה על שורה פותחת את המחבר עם הסימונים או את כרטיס הנקודה."],
+"Проверки в тексте отчёта считаются без результата; один кабель — один раз в день, даже если его проверили заново.": ["Checks are counted in the report text without their results; a cable counts once a day, even if it was checked again.", "בדיקות נספרות בטקסט הדוח בלי התוצאה; כבל נספר פעם אחת ביום, גם אם נבדק שוב."],
+"Отметки из окна «Проверки/Шилют» стоят в дне одной строкой на работу и результат. Нажмите на неё, чтобы увидеть кабели и снять лишнее.": ["Records from the “Checks/Labels” window stand in the day as one row per work and result. Tap it to see the cables and remove the wrong ones.", "רישומים מהחלון „בדיקות/שילוט” מופיעים ביום כשורה אחת לכל עבודה ותוצאה. לחצו עליה כדי לראות את הכבלים ולהסיר את המיותרים."]
 }

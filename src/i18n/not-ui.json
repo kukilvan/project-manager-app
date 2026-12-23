@@ -114,5 +114,12 @@
  "+{} {} шаот носафот": "report text sent to the employer (extra hours)",
  "порезан": "word of the marks of a cable fault, chosen by language in marksLine (never laid over the screen)",
  "перепутан": "word of the marks of a cable fault, chosen by language in marksLine (never laid over the screen)",
- "кецер": "word of the marks of a cable fault, chosen by language in marksLine (never laid over the screen)"
+ "кецер": "word of the marks of a cable fault, chosen by language in marksLine (never laid over the screen)",
+ "ошибка в шкафу": "line of a management sheet: the Russian variant of faultLine, chosen by the sheet language (never laid over the screen)",
+ "ошибка на шетахе": "line of a management sheet: the Russian variant of faultLine, chosen by the sheet language (never laid over the screen)",
+ "экран": "line of a management sheet: the Russian variant of faultLine, chosen by the sheet language (never laid over the screen)",
+ "порезан {}": "line of a management sheet: the Russian variant of faultLine, chosen by the sheet language (never laid over the screen)",
+ "порезаны {}": "line of a management sheet: the Russian variant of faultLine, chosen by the sheet language (never laid over the screen)",
+ "порезан экран": "line of a management sheet: the Russian variant of faultLine, chosen by the sheet language (never laid over the screen)",
+ "перепутаны": "line of a management sheet: the Russian variant of faultLine, chosen by the sheet language (never laid over the screen)"
 }

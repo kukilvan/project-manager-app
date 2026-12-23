@@ -4,13 +4,16 @@
 // An empty list of racks/types/statuses = «all». `sections` (absent = on) puts a heading row «<type> — <count>» before the points of each type, in `typeOrderOf` order.
 // `rackSheet` (absent = on) adds the last sheet with the progress of every rack: per stage the done count and the percent (rounded down) of the points whose type has the stage.
 // The «Проблема» column lists the open problems of a point (one per line, oldest first) and colors its row `PROBLEM_COLOR`; the legend has a cell for it.
-// Built on points.js, status.js, doorcfg.js, managers.js, rack.js and problems.js; export.js reuses it for the Excel export.
+// After the problems it lists the open cable faults and the failed checks without details (spec 10 § 8); they do not change the row color.
+// Built on points.js, status.js, doorcfg.js, managers.js, rack.js, problems.js, checkround.js and cablefaults.js; export.js reuses it for the Excel export.
 import { comparePoints, cableListOf, cablesCountOf, metrageOf } from './points.js';
 import { pointInfo, usesConfig } from './status.js';
 import { doorCfgOf, doorLockOf, doorShortOf } from './doorcfg.js';
 import { sheetSerial, hashOf, stampText, TITLE_PREFIX } from './managers.js';
-import { panelText } from './rack.js';
+import { panelText, defaultPortLabels } from './rack.js';
 import { openProblemsOf, problemLabel } from './problems.js';
+import { pointFaultRows } from './checkround.js';
+import { faultLine, BAD_RESULT } from './cablefaults.js';
 
 export const NO_CABINET = '__none';
 
@@ -142,6 +145,17 @@ function lockTypeOf(point, ctx, lang) {
   return role ? LOCK_NAMES[role][lang] : '';
 }
 
+// The lines of the «Проблема» column after the problems: the open faults in cable order, then the failed checks without details. A cable goes by its full name
+function faultLines(point, info, ctx, lang) {
+  const names = defaultPortLabels(point.label, info.cables7.states.length);
+  return pointFaultRows(point, ctx, info).map((row) => {
+    if (row.kind === 'fault') return faultLine({ ...row.fault, name: names[row.i] }, lang);
+    if (row.kind === 'gone') return faultLine(row.fault, lang);
+    if (row.kind === 'work') { const w = ctx.catalog.get(row.workId); return faultLine({ work: (lang === 'he' && w?.nameHe) || w?.name || row.workId }, lang); }
+    return faultLine({ name: row.cables.length === names.length ? point.label : row.cables.map((i) => names[i]).join(', ') }, lang);
+  });
+}
+
 // Values of one cell
 function cellOf(col, point, info, ctx, project, lang, nameOf) {
   const type = ctx.types.get(point.typeId);
@@ -165,14 +179,15 @@ function cellOf(col, point, info, ctx, project, lang, nameOf) {
     case 'config': { const cfg = usesConfig(ctx.types.get(point.typeId)) ? doorCfgOf(point, ctx) : null; return cfg ? s(cfg.name) : ''; }
     case 'lockType': return lockTypeOf(point, ctx, lang);
     case 'delay': { const r = ctx.delayReasons.get(point.delayReasonId); return r ? (lang === 'he' ? (r.he || r.id) : r.id) : s(point.delayReasonId); }
-    case 'problem': return openProblemsOf(point, ctx).sort((a, b) => (a.markedAt || 0) - (b.markedAt || 0)).map((m) => problemLabel(m, ctx, lang)).join('\n'); // oldest first, one per line
+    case 'problem': return [...openProblemsOf(point, ctx).sort((a, b) => (a.markedAt || 0) - (b.markedAt || 0)).map((m) => problemLabel(m, ctx, lang)), // oldest first
+      ...faultLines(point, info, ctx, lang)].join('\n'); // one per line
     case 'note': return s(point.note);
     case 'status': {
       if (lang === 'ru') return info.status;
       if (info.status.startsWith('Протянуто ')) return info.statusHe;
       return info.status.startsWith('Установлено ') ? info.installHe : (STATUS_HE[info.status] || info.status);
     }
-    case 'checkResult': return info.checked ? (info.checkResult === 'Не работает' ? T.bad[lang] : T.ok[lang]) : '';
+    case 'checkResult': return info.checkResult === BAD_RESULT ? T.bad[lang] : info.checked ? T.ok[lang] : ''; // a faulty point says so before its check is finished
     case 'lastBy': {
       const rows = (ctx.journalByPoint.get(point.id) || []).filter((r) => r.by);
       if (!rows.length) return '';

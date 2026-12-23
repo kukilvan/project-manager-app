@@ -1,6 +1,6 @@
 # A check from the checks window is one entry per cable and day; a cable fault is its own record
 
-Status: accepted (planned, stage 10)
+Status: accepted
 
 The checks window (idea 014) records a check of one cat7 cable per tap, offline, from several phones. An ordinary entry covers whole points and its `pointIds` is written whole, so two members adding to one shared entry of the day would lose one side's points. Decision, in two parts. **A check or a label tap is an ordinary entry of its own** with one point and a fixed id: `<day>_<work>_<point>_<cable index>` for a check, `<day>_<work>_<point>` for labels. The cable is named by its index in the point (`portIdx`), as the rack panel already does for ports, with `portQty` 1 and the mark `src: 'checks'`. **A fault is a document of the new project subcollection `cableFaults`**: point, cable index, the cable's name at the time of marking, side, wiring standard, cut wires, wire order, shorts, note, who and when marked and solved. An open fault keeps the cable, and so the point, faulty whatever check is recorded later; only closing it changes that.
 

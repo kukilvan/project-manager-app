@@ -1,6 +1,6 @@
 // Cables of a point as separate things: the state of every cat7 cable (checked, faulty, unknown), its faults, and which works check and label it (ADR 0025).
 // A cable is named by its index in the point, from 0 (CONTEXT.md, «Cable index»). Faults live in the project subcollection `cableFaults`
-// (`ctx.faultsByPoint`, built by context.js); what is wrong with the cable is marked on its RJ45 connector: the wires and their colours, cut, swapped and shorted wires, the marks in words.
+// (`ctx.faultsByPoint`, built by context.js); what is wrong with the cable is marked on its RJ45 connector: the wires and their colours, cut, swapped and shorted wires, the marks in words and the lines of the management sheet (report.js).
 // Pure and without imports: compose.js, status.js, context.js and merge.js build on it; the marks are drawn by src/app/views/faultwindow.js.
 
 export const BAD_RESULT = 'Не работает';
@@ -174,4 +174,33 @@ export function marksLine({ cut = [], pin = null, shorts = [] }, lang = 'ru') {
   const swapped = he ? swapGroups(pin).map(joined) : pin ? STRAIGHT.filter((w) => contactOf(pin, w) !== w).map((w) => `${w}→${contactOf(pin, w)}`) : [];
   return [[words.cut, cut.map(wireName)], [words.swap, swapped], [words.short, shorts.map((s) => joined(s.w))]]
     .filter(([, list]) => list.length).map(([word, list]) => `${word}: ${list.join(', ')}`).join(' · ');
+}
+
+// ---------- the management sheet ----------
+const SHEET_WORDS = {
+  ru: { cable: 'Кабель', rack: 'ошибка в шкафу', field: 'ошибка на шетахе', dash: '—', bad: 'не работает', shield: 'экран',
+    cut: (w) => `порезан ${w}`, cutMany: (w) => `порезаны ${w}`, cutShield: 'порезан экран', swap: 'перепутаны', short: 'кецер' },
+  he: { cable: 'כבל', rack: 'תקלה בארון', field: 'תקלה בשטח', dash: '–', bad: 'לא תקין', shield: 'סיכוך',
+    cut: (w) => `גיד ${w} חתוך`, cutMany: (w) => `גידים ${w} חתוכים`, cutShield: 'סיכוך חתוך', swap: 'גידים מוצלבים', short: 'קצר' },
+};
+/**
+ * A line of the «Проблема» column of the management sheet (spec 10 § 8), lang 'ru' | 'he'. fault — an open fault { name, side, cut, pin, shorts }, or a failed check
+ * without details: { name } for the cable check, { work } (the work's name) for another check. name — the full name of the cable; the owner's note is not sent.
+ * Wire numbers are joined by a plain hyphen in both languages and swapped wires are given as groups (coding standard 16).
+ */
+export function faultLine(fault, lang = 'ru') {
+  const t = SHEET_WORDS[lang] || SHEET_WORDS.ru;
+  if (fault.work) return `${fault.work}: ${t.bad}`;
+  const head = `${t.cable} ${fault.name}`;
+  if (!fault.side) return `${head}: ${t.bad}`;
+  const { cut = [], pin = null, shorts = [] } = fault;
+  const wires = cut.filter((w) => w !== SHIELD);
+  const wire = (w) => (w === SHIELD ? t.shield : String(w));
+  const kinds = [
+    wires.length && (wires.length > 1 ? t.cutMany : t.cut)(wires.join(', ')),
+    cut.includes(SHIELD) && t.cutShield,
+    pin && `${t.swap} ${swapGroups(pin).map((g) => g.join('-')).join(', ')}`,
+    shorts.length && `${t.short} ${shorts.map((s) => s.w.map(wire).join('-')).join(', ')}`,
+  ].filter(Boolean).join(', ');
+  return `${head}: ${fault.side === 'field' ? t.field : t.rack}${kinds ? ` ${t.dash} ${kinds}` : ''}`;
 }

@@ -1,6 +1,7 @@
 // Checks the job sources of ticket 4.11 (spec 4 § 5.2, § 5.3) without a server: the Firestore path of server-backup.mjs, server-cleanup.mjs and
 // server-tables.mjs gives the same files, log lines and database as the scripts did before the sources (tests/fixtures/jobs-golden/, recorded from
-// commit 307a0f9 with the same harness; ticket 10.1 added the empty `cableFaults` to the import files), the source switch of job-source.mjs and where firebase-admin may be imported.
+// commit 307a0f9 with the same harness; ticket 10.1 added the empty `cableFaults` to the import files), the source switch of job-source.mjs, where firebase-admin may be imported,
+// and that the night sheets carry cable faults and are rebuilt for a new one.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,6 +11,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createFakeFirestore, treeOf } from './fake-firestore.js';
 import { openSource, googleCredentials, isPocketBase, SetupError } from '../scripts/job-source.mjs';
+import { runTables, applyPatches } from '../scripts/server-tables-lib.mjs';
+import { defaultTables, composedTypes, POINT_TYPES, CATALOG, CABLES, DEVICES, UNITS } from '../src/domain/index.js';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const golden = path.join(repo, 'tests/fixtures/jobs-golden');
@@ -85,4 +88,44 @@ test('firebase-admin is imported only by fs-source.mjs (dynamically) and the Fir
   const users = fs.readdirSync(dir).filter((f) => f.endsWith('.mjs') && /from 'firebase-admin'|import\('firebase-admin'\)/.test(fs.readFileSync(path.join(dir, f), 'utf8'))).sort();
   assert.deepEqual(users, ['export-pool.mjs', 'fs-source.mjs', 'server-restore.mjs']);
   assert.doesNotMatch(fs.readFileSync(path.join(dir, 'fs-source.mjs'), 'utf8'), /^import .*firebase-admin/m);
+});
+
+// Cable faults in the night run (spec 10 § 8): runTables over a source in memory whose change check looks at the collections it is asked about, as the real ones do.
+test('night sheets: a new fault alone rebuilds the sheet with its line; with nothing changed the project is not read', async () => {
+  const HOUR = 3600e3; const start = Date.parse('2026-12-22T00:00:00Z');
+  const project = { id: 'P', name: 'P', nameHe: 'פ', updatedAt: start - 48 * HOUR, serverEmail: 'sa@test.iam', tables: [{ ...defaultTables()[0], fileId: 'F', auto: true }] };
+  const data = {
+    points: [{ id: 'c', projectId: 'P', label: 'FA/C-01', typeId: 'Камера', updatedAt: start - 48 * HOUR }],
+    types: composedTypes(POINT_TYPES), catalog: CATALOG, cables: CABLES, devices: DEVICES, units: UNITS, cableFaults: [],
+  };
+  let reads = 0; const asked = [];
+  const source = {
+    projectIds: async () => ['P'],
+    head: async () => project,
+    readPool: async () => [],
+    readProject: async (id, need) => { reads += 1; return { project, data: Object.fromEntries(need.map((c) => [c, data[c] || []])) }; },
+    changedSince: async (id, colls, kinds, since) => { asked.push(colls); return colls.some((c) => (data[c] || []).some((r) => (r.updatedAt || 0) > since)); },
+    setProject: async (id, fields) => Object.assign(project, fields),
+    patchProject: async (id, patch) => { if (patch.tables) project.tables = applyPatches(project, patch.tables); },
+  };
+  const written = [];
+  const api = { fileInfo: async (id) => ({ id, name: 'x' }), rename: async () => {}, sheetsOf: async () => [{ sheetId: 0, title: 'S' }], batch: async () => written.push('rebuild'), write: async (id, d) => written.push(JSON.stringify(d)), share: async () => {} };
+  const run = async (hours) => { written.length = 0; assert.equal(await runTables(source, api, { now: new Date(start + hours * HOUR), serverEmail: 'sa@test.iam', loadMupdf: async () => null, log: () => {} }), 0); };
+
+  await run(0);
+  assert.ok(written.includes('rebuild')); assert.equal(reads, 1);
+  const clean = project.tables[0].hash;
+
+  await run(12);
+  assert.deepEqual(written, []); assert.equal(reads, 1, 'nothing changed: the project is not read and nothing is written');
+  assert.ok(asked.at(-1).includes('cableFaults'));
+
+  data.cableFaults = [{ id: 'f', pointId: 'c', i: 0, name: 'FA/C-01', side: 'rack', cut: [3], pin: null, shorts: [{ w: [1, 6] }], markedAt: 1, updatedAt: start + 20 * HOUR }];
+  await run(24);
+  assert.ok(written.includes('rebuild')); assert.notEqual(project.tables[0].hash, clean);
+  assert.match(written.join(''), /כבל FA\/C-01: תקלה בארון – גיד 3 חתוך, קצר 1-6/);
+
+  data.cableFaults = [{ ...data.cableFaults[0], solvedAt: start + 30 * HOUR, updatedAt: start + 30 * HOUR }];
+  await run(36);
+  assert.ok(written.includes('rebuild')); assert.equal(project.tables[0].hash, clean); assert.doesNotMatch(written.join(''), /תקלה בארון/);
 });

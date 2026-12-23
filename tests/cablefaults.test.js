@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildContext, pointInfo, workApplicable, planColor, cableStates, sortFaults, toggleCut, swapWires, toggleShort, swapGroups, contactOf, marksLine, faultKinds, portCheck, wiringStdOf, WIRES, SHIELD, WIRE_COLOURS, CATALOG, CABLES, DEVICES, UNITS, POINT_TYPES, composedTypes,
+  buildContext, pointInfo, workApplicable, planColor, cableStates, sortFaults, toggleCut, swapWires, toggleShort, swapGroups, contactOf, marksLine, faultKinds, faultLine, portCheck, wiringStdOf, WIRES, SHIELD, WIRE_COLOURS, CATALOG, CABLES, DEVICES, UNITS, POINT_TYPES, composedTypes,
 } from '../src/domain/index.js';
 
 // repo.js touches window and localStorage when loaded
@@ -222,4 +222,32 @@ test('portCheck: a panel port shows its own cable; a point without a cable check
   assert.deepEqual([portCheck(faulty, 0), portCheck(faulty, 1)], ['bad', null]);
   const none = { cables7: { workId: null, states: [null, null] }, checked: '2026-12-01' };
   assert.deepEqual([portCheck(none, 1), portCheck({ ...none, checkResult: 'Не работает' }, 1), portCheck({ ...none, checked: '' }, 1)], ['ok', 'bad', null]);
+});
+
+// ---------- the management sheet (spec 10 § 8) ----------
+
+const fault = (o) => ({ name: 'FA/B20', side: 'rack', cut: [], pin: null, shorts: [], ...o });
+const SWAP12 = [2, 1, 3, 4, 5, 6, 7, 8];
+
+test('faultLine: every row of spec 10 § 8, Russian and Hebrew', () => {
+  const rows = [
+    [fault({ cut: [3] }), 'Кабель FA/B20: ошибка в шкафу — порезан 3', 'כבל FA/B20: תקלה בארון – גיד 3 חתוך'],
+    [fault({ side: 'field', cut: [3, 5] }), 'Кабель FA/B20: ошибка на шетахе — порезаны 3, 5', 'כבל FA/B20: תקלה בשטח – גידים 3, 5 חתוכים'],
+    [fault({ cut: [SHIELD] }), 'Кабель FA/B20: ошибка в шкафу — порезан экран', 'כבל FA/B20: תקלה בארון – סיכוך חתוך'],
+    [fault({ cut: [3, SHIELD] }), 'Кабель FA/B20: ошибка в шкафу — порезан 3, порезан экран', 'כבל FA/B20: תקלה בארון – גיד 3 חתוך, סיכוך חתוך'],
+    [fault({ pin: SWAP12 }), 'Кабель FA/B20: ошибка в шкафу — перепутаны 1-2', 'כבל FA/B20: תקלה בארון – גידים מוצלבים 1-2'],
+    [fault({ pin: [5, 2, 1, 4, 3, 6, 7, 8] }), 'Кабель FA/B20: ошибка в шкафу — перепутаны 1-3-5', 'כבל FA/B20: תקלה בארון – גידים מוצלבים 1-3-5'],
+    [fault({ shorts: [{ w: [1, 6] }] }), 'Кабель FA/B20: ошибка в шкафу — кецер 1-6', 'כבל FA/B20: תקלה בארון – קצר 1-6'],
+    [fault({ shorts: [{ w: [3, SHIELD] }] }), 'Кабель FA/B20: ошибка в шкафу — кецер 3-экран', 'כבל FA/B20: תקלה בארון – קצר 3-סיכוך'],
+    // kinds are joined with a comma, groups of one kind too
+    [fault({ cut: [3], pin: SWAP12, shorts: [{ w: [1, 6] }, { w: [3, 4] }] }), 'Кабель FA/B20: ошибка в шкафу — порезан 3, перепутаны 1-2, кецер 1-6, 3-4', 'כבל FA/B20: תקלה בארון – גיד 3 חתוך, גידים מוצלבים 1-2, קצר 1-6, 3-4'],
+    [fault({ note: 'обрыв на 27 м' }), 'Кабель FA/B20: ошибка в шкафу', 'כבל FA/B20: תקלה בארון'],   // no marks; the note is not sent
+    [fault({ side: 'field' }), 'Кабель FA/B20: ошибка на шетахе', 'כבל FA/B20: תקלה בשטח'],
+    [{ name: 'FA/B21-22' }, 'Кабель FA/B21-22: не работает', 'כבל FA/B21-22: לא תקין'],
+  ];
+  rows.forEach(([f, ru, he]) => { assert.equal(faultLine(f), ru); assert.equal(faultLine(f, 'he'), he); });
+  assert.equal(faultLine({ work: 'Кивун камер' }), 'Кивун камер: не работает');
+  assert.equal(faultLine({ work: 'כיוון מצלמות' }, 'he'), 'כיוון מצלמות: לא תקין');
+  // coding standard 16: no dash and no arrow between numbers
+  rows.forEach(([f]) => assert.doesNotMatch(faultLine(f, 'he'), /\d\s*[–—→]\s*\d/));
 });

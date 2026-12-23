@@ -1,5 +1,5 @@
 // The round of the checks window: which points it shows, the colour of each one, which point comes next and what is left (spec 10 § 3).
-// Pure. Built on status.js, cablefaults.js, rack.js and points.js; the window itself (src/app/views/checkswindow.js, ticket 10.4) only draws the answers, checkrecord.js writes the taps.
+// Pure. Built on status.js, cablefaults.js, rack.js and points.js; the window itself (src/app/views/checkswindow.js, ticket 10.4) only draws the answers, checkrecord.js writes the taps. The rows of faults and failed checks (the list «Проверки с ошибками») also give the management sheet its lines (report.js).
 import { pointInfo } from './status.js';
 import { isPortCable } from './compose.js';
 import { isOpenFault, latestFirst, BAD_RESULT } from './cablefaults.js';
@@ -112,38 +112,41 @@ export const faultCableName = (point, fault) => {
 };
 
 /**
- * The rows of the list, by rack (points without one last), point and cable → [{ kind, point, cabinet, name, … }]. It counts the whole project.
+ * The rows of one point, in cable order → [{ kind, point, cabinet, name, … }].
  * 'fault' — an open fault (i, fault); 'gone' — an open fault of a cable the point no longer has (i, fault; of — the point's name);
- * 'nodetail' — cables that failed their check and have no fault yet (i — the first of them, date; whole — recorded for the whole point, pick — the window has a cable to choose);
+ * 'nodetail' — cables that failed their check and have no fault yet (i — the first of them, cables — all of them, date; whole — recorded for the whole point, pick — the window has a cable to choose);
  * 'work' — another failed check (workId, date).
  */
-export function faultRows(ctx, infoFn = pointInfo) {
+export function pointFaultRows(point, ctx, info = pointInfo(point, ctx)) {
+  const faults = ctx.faultsByPoint?.get(point.id) || [];
+  if (!faults.some(isOpenFault) && !info.badWorks.size) return [];
   const out = [];
-  const points = [...ctx.points.values()].sort((a, b) => (!a.cabinet) - (!b.cabinet) || compareLabels(a.cabinet || '', b.cabinet || '') || compareLabels(a.label, b.label));
-  points.forEach((point) => {
-    const faults = ctx.faultsByPoint?.get(point.id) || [];
-    if (!faults.some(isOpenFault) && !infoFn(point, ctx).badWorks.size) return;
-    const info = infoFn(point, ctx); const { workId, states, last } = info.cables7; const n = states.length;
-    const base = { point, cabinet: cabOf(point) };
-    const open = faults.filter(isOpenFault).sort((a, b) => a.i - b.i || (b.markedAt || 0) - (a.markedAt || 0));
-    open.filter((f) => f.i < n).forEach((f) => out.push({ ...base, kind: 'fault', i: f.i, fault: f, name: cableShortName(point, f.i, n) }));
-    open.filter((f) => f.i >= n).forEach((f) => out.push({ ...base, kind: 'gone', i: f.i, fault: f, name: faultCableName(point, f), of: cableShortName(point, 0, 1) }));
-    // failed cables without a fault: one row per record that decides them
-    const marked = new Set(open.map((f) => f.i)); const byRecord = new Map();
-    states.forEach((state, i) => {
-      const row = last[i]; if (state !== 'bad' || marked.has(i) || !row) return;
-      if (!byRecord.has(row)) byRecord.set(row, []);
-      byRecord.get(row).push(i);
-    });
-    byRecord.forEach((cables, row) => out.push({
-      ...base, kind: 'nodetail', i: cables[0], date: row.date, whole: !row.idx, pick: !row.idx && n > 1,
-      name: row.idx ? cables.map((i) => cableShortName(point, i, n)).join(', ') : cableShortName(point, 0, 1),
-    }));
-    const rows = [...(ctx.journalByPoint.get(point.id) || [])].filter((r) => r.result === BAD_RESULT).sort(latestFirst);
-    info.badWorks.forEach((id) => {
-      if (id === workId) return;
-      out.push({ ...base, kind: 'work', workId: id, date: rows.find((r) => r.workId === id)?.date ?? null, name: cableShortName(point, 0, 1) });
-    });
+  const { workId, states, last } = info.cables7; const n = states.length;
+  const base = { point, cabinet: cabOf(point) };
+  const open = faults.filter(isOpenFault).sort((a, b) => a.i - b.i || (b.markedAt || 0) - (a.markedAt || 0));
+  open.filter((f) => f.i < n).forEach((f) => out.push({ ...base, kind: 'fault', i: f.i, fault: f, name: cableShortName(point, f.i, n) }));
+  open.filter((f) => f.i >= n).forEach((f) => out.push({ ...base, kind: 'gone', i: f.i, fault: f, name: faultCableName(point, f), of: cableShortName(point, 0, 1) }));
+  // failed cables without a fault: one row per record that decides them
+  const marked = new Set(open.map((f) => f.i)); const byRecord = new Map();
+  states.forEach((state, i) => {
+    const row = last[i]; if (state !== 'bad' || marked.has(i) || !row) return;
+    if (!byRecord.has(row)) byRecord.set(row, []);
+    byRecord.get(row).push(i);
+  });
+  byRecord.forEach((cables, row) => out.push({
+    ...base, kind: 'nodetail', i: cables[0], cables, date: row.date, whole: !row.idx, pick: !row.idx && n > 1,
+    name: row.idx ? cables.map((i) => cableShortName(point, i, n)).join(', ') : cableShortName(point, 0, 1),
+  }));
+  const rows = [...(ctx.journalByPoint.get(point.id) || [])].filter((r) => r.result === BAD_RESULT).sort(latestFirst);
+  info.badWorks.forEach((id) => {
+    if (id === workId) return;
+    out.push({ ...base, kind: 'work', workId: id, date: rows.find((r) => r.workId === id)?.date ?? null, name: cableShortName(point, 0, 1) });
   });
   return out;
+}
+
+/** The rows of the list, by rack (points without one last), point and cable. It counts the whole project */
+export function faultRows(ctx, infoFn = pointInfo) {
+  const points = [...ctx.points.values()].sort((a, b) => (!a.cabinet) - (!b.cabinet) || compareLabels(a.cabinet || '', b.cabinet || '') || compareLabels(a.label, b.label));
+  return points.flatMap((point) => pointFaultRows(point, ctx, infoFn(point, ctx)));
 }
