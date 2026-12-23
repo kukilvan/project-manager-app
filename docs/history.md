@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-23 — Ticket 10.3 accepted (the round, the taps, the shared drawing module)
+
+- `src/domain/checkround.js` (new): `readyForCheck`, `checkItem`, `checkMarkColour`, `nextPoint` → `{ item, skipped }`, `roundEnd` (what the messages of spec 10 § 3.7 need). `src/domain/checkrecord.js` (new, not in `index.js`: `problems.js` has its own `solveOps`): the six operations → `{ ops, undo, at }`, `canUndo`, `dayForTap`, `freePorts`, `reopenFaults`. `info.cables7.last` — the journal row that decides each cable.
+- `releaseChecks` in `views/doh.js` replaces `releasePorts`: also reopens the faults the removed entries had closed; «Откат записей» calls it too, for an undone day as well.
+- `src/app/views/plandraw.js` (new): opening a sheet, frames, tags, pull circles and the tap, moved out of `planmodal.js`; `pullview.js` uses it. The test drawing has 22 points, five of them ready for checking, B-05 with a fault.
+- Beyond the letter of spec 10: a day created by a tap stays when the tap is undone or taken back (another phone may have written into it); a day `d<date>` moved to another date also gives a random id; the undo compares contents, not only `updatedAt` / `updatedBy` (phone clocks differ), and puts back only the fields the tap wrote; «Удалить ошибку» removes the failed window checks of every day the fault was saved on; «С ошибками» counts what the message names (rack and type, type, or drawing); an open fault does not show a point that has neither the check nor the label work.
+- Checked in test mode at 420 px (the plan, doors, selection, adding a point, «📍 На чертеже», «Протяжки»; a deleted entry, day, point of an entry and an undone creation reopen the fault), then by the owner on the iPhone.
+
 ## 2026-12-22 — Ticket 10.2 accepted (reports of checks)
 
 - `src/domain/doh.js`: `entryLine` stays the text in the app and in `snap`, new `reportLine` without the result; `checkUnits` and `checkCount` count a day's checks by different units (also in `monthSummary`); an entry of the checks window prints its minutes, zero too. `reachedCables` (`compose.js`), `cableShortName` (`rack.js`). `export.js`: one row per work and result for window entries; the history names the cables of a point that has several.
