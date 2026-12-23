@@ -132,21 +132,31 @@ export function newlyWorking(entry, { workId, pointIds, result }) {
 }
 /**
  * The open faults that «Работает» of this work on these points would call fixed → [{ pointId, short, cables: [names], faults }], in the order of the points' names.
- * Only for the cable check of a point; deviceIds — the entry names some of the devices: only their cables.
+ * Only for the cable check of a point; deviceIds — the entry names some of the devices: only their cables. date — the day of the entry: a cable that failed on a later
+ * day is not asked about, an earlier check cannot clear it.
  */
-export function faultsAsked(ctx, workId, pointIds, deviceIds = null) {
+export function faultsAsked(ctx, workId, pointIds, deviceIds = null, date = null) {
   const out = [];
   pointIds.forEach((id) => {
     const point = ctx.points.get(id); const own = ctx.faultsByPoint?.get(id) || [];
     if (!point || !own.some(isOpenFault)) return;
-    const { workId: cableWork, states } = pointInfo(point, ctx).cables7;
+    const { workId: cableWork, states, last } = pointInfo(point, ctx).cables7;
     if (!workId || cableWork !== workId) return;
     const reach = reachedCables(point, ctx, { workId, deviceIds });
-    const faults = own.filter((f) => isOpenFault(f) && f.i < states.length && (!reach || reach.includes(f.i))).sort((a, b) => a.i - b.i);
+    const later = (i) => !!date && last[i]?.result === BAD_RESULT && last[i].date > date;
+    const faults = own.filter((f) => isOpenFault(f) && f.i < states.length && (!reach || reach.includes(f.i)) && !later(f.i)).sort((a, b) => a.i - b.i);
     if (!faults.length) return;
     out.push({ point, pointId: id, short: cableShortName(point, 0, 1), cables: [...new Set(faults.map((f) => cableShortName(point, f.i, states.length)))], faults });
   });
   return out.sort((a, b) => compareLabels(a.point.label, b.point.label));
+}
+
+/**
+ * The time of a check entry after an edit in the form → { checkedAt } or {}. A changed result or work, or faults closed by the edit (closes), is a check made now:
+ * by the time the entry was created, a failed check recorded later that day would still decide.
+ */
+export function editedCheckTime(entry, { workType, workId, result }, closes, now) {
+  return entry && workType === 'Проверка' && (entry.workId !== workId || (entry.result ?? null) !== (result ?? null) || closes) ? { checkedAt: now } : {};
 }
 
 // ---------- taking back ----------
@@ -165,11 +175,24 @@ export function freePorts(pointOf, entries, onlyPoints = null) {
   });
   return ops;
 }
-/** The faults closed by the removed entries are open again → ops (§ 2.5). Removing a failed check closes nothing */
+/**
+ * The faults closed by the removed entries are open again → ops (§ 2.5). Removing a failed check closes nothing.
+ * A fault stays closed when another one was marked on its cable after it was solved: the newer one has taken its place.
+ */
 export function reopenFaults(faults, entryIds, onlyPoints = null) {
   const ids = new Set(entryIds);
-  return (faults || []).filter((f) => f.solvedEntry && ids.has(f.solvedEntry) && (!onlyPoints || onlyPoints.has(f.pointId)))
+  const replaced = (f) => faults.some((g) => g.id !== f.id && !g.deleted && g.pointId === f.pointId && g.i === f.i && (g.markedAt || 0) >= f.solvedAt);
+  return (faults || []).filter((f) => f.solvedEntry && ids.has(f.solvedEntry) && (!onlyPoints || onlyPoints.has(f.pointId)) && !replaced(f))
     .map((f) => ({ coll: 'cableFaults', id: f.id, data: { solvedAt: null, solvedBy: null, solvedByName: null, solvedEntry: null } }));
+}
+/**
+ * The live entries an undo in the history takes back → [entry]. undone — [{ coll, docId, before }]; before — the state the record returns to (null — before it was created).
+ * An entry (or its whole day) is removed, or a check goes back to a state other than «Работает»: either way it no longer closes the faults it had closed.
+ */
+export function entriesUndone(undone, entries) {
+  const gone = (x) => !x.before || x.before.deleted; const ids = (coll, fits) => new Set(undone.filter((x) => x.coll === coll && fits(x)).map((x) => x.docId));
+  const removed = ids('entries', gone); const days = ids('days', gone); const failed = ids('entries', (x) => !gone(x) && x.before.result !== 'Работает');
+  return entries.filter((e) => !e.deleted && (removed.has(e.id) || days.has(e.dayId) || (e.workType === 'Проверка' && failed.has(e.id))));
 }
 // A window entry leaves the point; after a point merge it may hold a second point, which stays
 function dropEntry(env, entry, point) {

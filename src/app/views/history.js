@@ -1,10 +1,11 @@
 // Change history screen: who changed what and when, with undo of one record and undo of all a member's edits in a period.
 // Reads history through repo.loadHistory and writes undo through repo.revertTo; re-syncs journal rows after an entry is undone (syncJournal in doh.js)
-// and, when the undo removes an entry, releases its ports and reopens the cable faults it had closed (releaseChecks).
+// and, when the undo removes an entry or returns a check to «Не работает», releases its ports and reopens the cable faults it had closed (releaseChecks).
 import { lang as uiLang, tr } from '../../i18n/index.js';
 import { h, confirmDialog, toast } from '../ui.js';
 import { state, getRepo, currentProject } from '../store.js';
 import { dateText, entryLine, problemLabel } from '../../domain/index.js';
+import { entriesUndone } from '../../domain/checkrecord.js';
 import { todayIso, syncJournal, releaseChecks } from './doh.js';
 
 const COLL_NAMES = {
@@ -64,12 +65,8 @@ function fixJournal(coll, docId, before) {
   if (coll === 'entries' && before && !before.deleted && Array.isArray(before.pointIds)) syncJournal(docId, before.pointIds);
 }
 
-// entries that the undo of these records removes: an entry (or its whole day) goes back to the state before it was created
-const entriesGone = (list) => {
-  const out = list.filter((x) => !x.before || x.before.deleted);
-  const ids = new Set(out.filter((x) => x.coll === 'entries').map((x) => x.docId)); const days = new Set(out.filter((x) => x.coll === 'days').map((x) => x.docId));
-  return state.data.entries.filter((e) => !e.deleted && (ids.has(e.id) || days.has(e.dayId)));
-};
+// entries that the undo of these records removes, and checks that no longer say «Работает» after it
+const entriesGone = (list) => entriesUndone(list, state.data.entries);
 
 export function historyView(ui) {
   const p = currentProject();

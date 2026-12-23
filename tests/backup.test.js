@@ -17,6 +17,12 @@ test('копия содержит протяжки, справочники и н
   assert.equal(backupCount(data), 2);
 });
 
+test('the wiring standard of the project goes through a copy and its import', async () => {
+  const { runImport } = await import('../src/app/views/import.js');
+  const back = (project) => { let patch; runImport({ by: {}, save() {}, savePool() {}, saveProject: (pid, p) => { patch = p; } }, 'Q', JSON.parse(JSON.stringify(buildBackup(project, {}))), { replace: false }, { data: {}, shared: {} }); return patch.wiringStd; };
+  assert.equal(back({ id: 'P', name: 'X', wiringStd: 'A' }), 'A'); assert.equal(back({ id: 'P', name: 'X' }), undefined, 'not chosen: B');
+});
+
 test('cable faults: a copy holds the live ones and the import brings them back; a copy from before them imports as before', async () => {
   const { parseImport, runImport } = await import('../src/app/views/import.js');
   const fault = { id: 'f1', pointId: 'p1', i: 1, name: 'FC/B06', side: 'rack', std: 'B', cut: [3], pin: null, shorts: [{ w: [1, 6] }], note: '27 м', markedAt: 5, solvedAt: null };

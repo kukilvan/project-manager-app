@@ -30,7 +30,7 @@ import { hint } from './guide.js';
 import { state, getRepo, currentProject, pointsSorted, infoOf, allDays, liveProjects } from '../store.js';
 import { newId } from '../repo.js';
 import { DAY_OFF_REASONS, isDayOff, dayOffText, dayConflict, doh, entryLine, dateText, dayEntries, workFits, workUsesPoints, openTasksFor, pullGroups, devicesForWork, compositionOf, workApplicable, batchGroups, groupState, toggleGroup, batchEntries, validHours, extraHoursOf, dayRows, windowRow } from '../../domain/index.js';
-import { freePorts, reopenFaults, newlyWorking, faultsAsked, closeOps } from '../../domain/checkrecord.js';
+import { freePorts, reopenFaults, newlyWorking, faultsAsked, closeOps, editedCheckTime } from '../../domain/checkrecord.js';
 
 let openDayId = null;
 const WORK_TYPES = ['Протяжка', 'Хивут', 'Установка', 'Проверка', 'Шилют', 'Перетяжка', 'Перенос', 'Доп. работа', 'Время', 'Текст'];
@@ -422,7 +422,7 @@ function entryForm(day, entry, preset) {
       let fixed = []; let note = '';
       if (v.workType === 'Проверка') {
         const fresh = newlyWorking(entry, { workId: v.workId, pointIds: groups[0][1], result: v.result || 'Работает' });
-        const asked = faultsAsked(state.ctx, v.workId, fresh, v.deviceIds);
+        const asked = faultsAsked(state.ctx, v.workId, fresh, v.deviceIds, day.date);
         asking = true; const answer = await askFaults(asked); asking = false;
         if (!answer) return false;
         if (answer.yes) fixed = asked;
@@ -446,6 +446,7 @@ function entryForm(day, entry, preset) {
         delayReason: isText(v) ? undefined : v.delayReason, delayCulprit: isText(v) ? undefined : v.delayCulprit, delayNote: isText(v) ? undefined : v.delayNote, delayMinutes: isText(v) ? undefined : v.delayMinutes,
         result: v.workType === 'Проверка' ? (v.result || 'Работает') : undefined, note: v.note,
       };
+      Object.assign(data, editedCheckTime(entry, data, fixed.length > 0, Date.now()));
       const ops = [{ coll: 'entries', id, data }, ...fixedOps(fixed, id)];
       // an entry that no longer says «Работает» of the same work no longer closes the faults it closed
       if (entry && (data.result !== 'Работает' || data.workId !== entry.workId)) ops.push(...reopenFaults(state.data.cableFaults, [id]));
@@ -617,7 +618,7 @@ function batchForm(day, preset = null) {
     onSubmit: async (v) => {
       if (asking) return false;
       const planned = batchEntries(chosenPts(v.pointIds), state.ctx, v.workIds, opts)
-        .map((x) => ({ ...x, asked: x.work.workType === 'Проверка' ? faultsAsked(state.ctx, x.work.id, x.pointIds) : [] }));
+        .map((x) => ({ ...x, asked: x.work.workType === 'Проверка' ? faultsAsked(state.ctx, x.work.id, x.pointIds, null, day.date) : [] }));
       // one question for all the checks of the window; «Нет» leaves those points out of their check, the other works are recorded
       asking = true; const answer = await askFaults(planned.flatMap((x) => x.asked)); asking = false;
       if (!answer) return false;

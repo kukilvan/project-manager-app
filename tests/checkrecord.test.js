@@ -1,7 +1,7 @@
 // Checks the operations of a tap in the checks window (src/domain/checkrecord.js, spec 10 § 2.6, § 3.5): what is written, the undo, two phones offline, taking back, and the faults reopened with their record.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { okOps, solveOps, faultOps, labelOps, takeBackOps, removeFaultOps, canUndo, freePorts, reopenFaults, dayForTap, newlyWorking, faultsAsked, closeOps } from '../src/domain/checkrecord.js';
+import { okOps, solveOps, faultOps, labelOps, takeBackOps, removeFaultOps, canUndo, freePorts, reopenFaults, dayForTap, newlyWorking, faultsAsked, closeOps, editedCheckTime, entriesUndone } from '../src/domain/checkrecord.js';
 import {
   buildContext, pointInfo, checkItem, isOpenFault, CATALOG, CABLES, DEVICES, UNITS, POINT_TYPES, composedTypes,
 } from '../src/domain/index.js';
@@ -196,6 +196,30 @@ test('freePorts and reopenFaults: a deleted entry releases its ports and opens t
   const faults = [{ id: 'f1', pointId: 'b', solvedAt: 1, solvedEntry: 'e' }, { id: 'f2', pointId: 'c', solvedAt: 1, solvedEntry: 'e' }, { id: 'f3', pointId: 'b', solvedAt: 1, solvedEntry: 'x' }, { id: 'f4', pointId: 'b', solvedAt: null, solvedEntry: null, checkEntry: 'e' }];
   assert.deepEqual(reopenFaults(faults, ['e']), ['f1', 'f2'].map((id) => ({ coll: 'cableFaults', id, data: { solvedAt: null, solvedBy: null, solvedByName: null, solvedEntry: null } })));
   assert.deepEqual(reopenFaults(faults, ['e'], new Set(['c'])).map((o) => o.id), ['f2']); assert.deepEqual(reopenFaults(undefined, ['e']), []);
+});
+
+test('reopenFaults: a fault replaced by a newer one on its cable stays closed; removing the newer one opens it', () => {
+  const s = store({ points: [cam] }); s.tap(faultOps, 'c', 0, SIDE); s.tap(okOps, 'c', 0); s.tap(faultOps, 'c', 0, { ...SIDE, cut: [5] }); s.tap(okOps, 'c', 0);
+  s.tap(takeBackOps, 'c', 'check', 0); assert.deepEqual(s.open('c').map((f) => f.cut), [[5]]);
+  s.tap(okOps, 'c', 0); s.tap(faultOps, 'c', 0, { ...SIDE, cut: [7] }); s.tap((env, p) => removeFaultOps(env, p, env.ctx.faultsByPoint.get('c')[0]), 'c');
+  assert.deepEqual(s.open('c').map((f) => f.cut), [[5]]);
+});
+
+test('an entry changed to «Работает» clears a cable that failed later that day; an entry of an earlier day is not asked about it', () => {
+  const s = store({ points: [dbl], days: [oldDay, { id: DAY, date: TODAY }], ...whole('w', DAY, 'CHK_FLUKE', BAD, 'b') }); s.tap(faultOps, 'b', 0, SIDE);
+  const env = s.env(); assert.deepEqual(faultsAsked(env.ctx, 'CHK_FLUKE', ['b'], null, '2026-12-20'), []);
+  const asked = faultsAsked(env.ctx, 'CHK_FLUKE', ['b'], null, TODAY); assert.equal(asked.length, 1);
+  const was = s.get('entries', 'w'); const data = { workType: 'Проверка', workId: 'CHK_FLUKE', result: OK };
+  s.save([{ coll: 'entries', id: 'w', data: { ...data, ...editedCheckTime(was, data, true, env.now) } }, ...closeOps(env, asked[0].faults, 'w')]);
+  assert.deepEqual(s.states('b'), ['ok', 'ok']); assert.equal(s.open('b').length, 0);
+  assert.deepEqual(editedCheckTime(was, { ...data, result: BAD }, false, 5), {}); assert.deepEqual(editedCheckTime(null, data, true, 5), {});
+});
+
+test('entriesUndone: entries removed by the undo, by their day too, and checks that no longer say «Работает»; other entries only when removed', () => {
+  const entries = [{ id: 'a', dayId: 'd', workType: 'Проверка' }, { id: 'b', dayId: 'd', workType: 'Проверка' }, { id: 'c', dayId: 'd', workType: 'Шилют' }, { id: 'e', dayId: 'x', workType: 'Хивут' }, { id: 'g', dayId: 'x', deleted: true }];
+  const of = (coll, docId, before) => entriesUndone([{ coll, docId, before }], entries).map((e) => e.id);
+  assert.deepEqual(of('entries', 'a', null), ['a']); assert.deepEqual(of('entries', 'c', { deleted: true }), ['c']); assert.deepEqual(of('days', 'x', null), ['e']);
+  assert.deepEqual(of('entries', 'a', { result: BAD }), ['a']); assert.deepEqual(of('entries', 'b', { result: OK }), []); assert.deepEqual(of('entries', 'c', { portIdx: [] }), []); assert.deepEqual(of('days', 'd', { date: 'x' }), []);
 });
 
 // ---------- solving, removing ----------

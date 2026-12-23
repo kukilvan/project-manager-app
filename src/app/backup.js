@@ -16,7 +16,8 @@ export function buildBackup(project, data, now = new Date(), shared = {}) {
   const out = {
     format: 'polevoy-import-1', backupOf: project.id, createdAt: now.toISOString(),
     project: { name: project.name, contractor: project.contractor, object: project.object, helper: project.helper, nameHe: project.nameHe,
-      objectHe: project.objectHe, helperHe: project.helperHe, defaultConfigId: project.defaultConfigId, oneOff: !!project.oneOff, active: project.active !== false, note: project.note },
+      objectHe: project.objectHe, helperHe: project.helperHe, defaultConfigId: project.defaultConfigId, oneOff: !!project.oneOff, active: project.active !== false, note: project.note,
+      wiringStd: project.wiringStd },   // absent — B
     reference: {}, projectData: {},
   };
   PROJECT_KEYS.forEach((k) => { if (project[k] !== undefined) out.projectData[k] = project[k]; });

@@ -87,7 +87,7 @@ The journal row of a tap is `<entryId>_<pointId>`, as for any entry. A label tap
 
 ### 2.5 Taking back — `releaseChecks(entries, onlyPoints)`
 
-Every place that calls `releasePorts` today (deleting an entry, deleting a day, taking a point out of an entry), and «Откат записей» when it undoes the creation of an entry, also reopens the faults whose `solvedEntry` is among the removed entries: `solvedAt`, `solvedBy`, `solvedByName`, `solvedEntry` → `null`. Deleting a check that had failed never closes its fault.
+Every place that calls `releasePorts` today (deleting an entry, deleting a day, taking a point out of an entry), and «Откат записей» when it undoes the creation of an entry, also reopens the faults whose `solvedEntry` is among the removed entries: `solvedAt`, `solvedBy`, `solvedByName`, `solvedEntry` → `null`. Deleting a check that had failed never closes its fault. A fault stays closed when another one was marked on the same cable after it was solved; an undo that returns a check to «Не работает» reopens the faults it had closed (review 10).
 
 ### 2.6 Operations — `src/domain/checkrecord.js` (new, pure)
 
@@ -298,6 +298,7 @@ A label work measured in pieces prints the number of ports («Шилют 14 шт
 - Saving «Работает» of the cable check for points with open faults asks once: «Есть открытые ошибки кабелей: B20, C62. Они исправлены?», «Да, исправлены» / «Нет». Yes: the entry is saved and closes them (`solvedEntry`). No: those points are left out, «Пропущено, ошибка не исправлена: B19-20, C62»; when none is left, nothing is saved and the form stays open. The same when an entry is changed from «Не работает» to «Работает».
 - «Не работает» there puts the point into the list «без подробностей».
 - An entry changed to «Не работает» or to another work reopens the faults it had closed (added in ticket 10.6).
+- An entry whose result or work is changed counts as a check made at that moment (`checkedAt`), so it clears a cable that failed later the same day. An entry of an earlier day than the failed check cannot clear it: it is saved without the question and the fault stays open (review 10).
 - «Правка истории» does not touch faults. Removing the row of a window entry there unchecks the cable; the entry stays in the report, as today for every entry.
 
 ## 8. The management sheet
