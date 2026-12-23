@@ -40,7 +40,7 @@ Done as a quick fix (2026-12-13): extra hours of a day, in the daily and month r
 
 Done as a quick fix (2026-12-22): the readiness bars per rack on «Проект» count a point as done by the plan's rule, without the works left out of the plan colour (idea 013, `docs/ideas/013-readiness-as-on-plan.md`).
 
-Next, stage 10: checking cat7 cables and port labels point by point on the plan, with an RJ45 fault window and a list of failed checks (idea 014, `docs/ideas/014-checks-and-labels.md`).
+Done as stage 10 (2026-12-23): checking cat7 cables and port labels point by point on the plan, with an RJ45 fault window and a list of failed checks (idea 014, `docs/ideas/014-checks-and-labels.md`).
 
 Later (no stage yet): growing the drawing caption catalog as new drawings come (quick fixes); photos on points — only if the owner brings a concrete scenario; project files (spreadsheets, PDFs) kept on the NAS and downloaded by helpers only through the app — an idea after the move (owner, 2026-11-24; the NAS project proposed PocketBase protected file fields).
 
@@ -170,3 +170,4 @@ Every change is checked on the NAS copy (ADR 0022).
 - Pulled in: KI-30.
 - Also in this stage: time is entered in hours and minutes on the app's own keypad, in the entry form and in the time of «Шилют» (idea 015, filed 2026-12-22, `docs/ideas/015-time-in-hours-and-minutes.md`); ticket 08, done before the checks window (04).
 - Sessions (est.): ≈ 12.
+- Review 10 (2026-12-23): 5 findings, all fixed now; no fix round, the stage is done; `.scratch/10-checks-and-labels/review.md`.

@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-23 — Review 10 accepted, stage 10 closed (checks and labels)
+
+- `.scratch/10-checks-and-labels/review.md`: commits `a36e597..8dd17ec` (tickets 10.1–10.8) against the spec, idea 015 and the coding standards, plus the code-review skill at effort high. 761 tests at the start, 765 at the end.
+- Run here: 600 random series of taps, forms, deletions and undos and 1,200 random point merges over the domain code; the owner's backup of 2026-12-23 (1,016 points) with the code before and after the stage: the same statuses, colours, report texts, Excel files and management sheets; the windows of the stage in test mode at 420 px, Hebrew too.
+- Fixed now: F1 an entry changed to «Работает» left the cable red after a failed check later that day (`editedCheckTime`: a changed result or work is a check made now, `checkedAt`); F2 a fault already fixed opened again beside a newer one of its cable (`reopenFaults`); F3 «Текен хивута» was missing from the backup file; F4 «Работает» in an earlier day closed a fault marked later (`faultsAsked` takes the day of the entry); F5 the undo of «ОК» in «Откат записей» left its fault closed (`entriesUndone`). The rules are in spec 10 §§ 2.5 and 7.
+- Commit `3755884`. F3, F4 and part of F5 were checked by tests only; none of the fixes on the phone. No stage is planned after this one.
+
 ## 2026-12-23 — Ticket 10.7 accepted (faults in the management sheet, the night job, the guide)
 
 - The column «Проблема» / «בעיה»: the open problems, then the open faults in cable order, then the failed checks without details (`faultLine` in `src/domain/cablefaults.js`, `pointFaultRows` in `src/domain/checkround.js`); «Результат проверки» says «не работает» for any faulty point. Row colour, status and `STYLE_V` (9) unchanged; a project without faults gives the same sheet as before.
