@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-23 — Ticket 10.8 accepted (time in hours and minutes, idea 015)
+
+- `src/domain/timepad.js` (new): stored minutes ↔ the boxes «часы» and «минуты», the keys, folding of minutes over 59, 0 = no time, nothing typed keeps the stored value. `src/app/views/timepad.js` (new): `timeField(value, title, onChange)` — the field and its window; ticket 10.4 uses it for the day's time of «Шилют».
+- The entry form (`views/doh.js`): «Время» and «⏱ Задержка: время» are that field; the toast is «Укажите время»; the guide line and the translations follow. «Дополнительные часы» keep their own keypad (no shared code: the key rules differ).
+- A choice within the idea: tapping the already chosen box starts it over, as choosing the other one does.
+- Checked in test mode at 420 px (the owner's steps, computer keys, an old entry of 1500 minutes, clearing with 0, a pull split by cable kind, the light theme in Hebrew); the owner checked on the iPhone, build 2026-12-23 15:20.
+
 ## 2026-12-23 — Ticket 10.3 accepted (the round, the taps, the shared drawing module)
 
 - `src/domain/checkround.js` (new): `readyForCheck`, `checkItem`, `checkMarkColour`, `nextPoint` → `{ item, skipped }`, `roundEnd` (what the messages of spec 10 § 3.7 need). `src/domain/checkrecord.js` (new, not in `index.js`: `problems.js` has its own `solveOps`): the six operations → `{ ops, undo, at }`, `canUndo`, `dayForTap`, `freePorts`, `reopenFaults`. `info.cables7.last` — the journal row that decides each cable.
