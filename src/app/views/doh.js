@@ -1,6 +1,6 @@
 // «Отчёты» tab: working days, the entries of a day, the daily report text in Russian and Hebrew, copying, and the link to the iPhone Shortcuts command «Doh».
 // Reads days, entries and the context from store.js and writes through repo.save; the report text, statuses and applicability of works come from src/domain; other views reuse its point picker and the «add work» helpers.
-// The «Дополнительные часы» field of the day form is views/hourspad.js.
+// The «Дополнительные часы» field of the day form is views/hourspad.js, the time fields of the entry form are views/timepad.js.
 //
 // Contents:
 // - copyText(), shortcutUrl() — copy to the clipboard and the link to the iPhone Shortcuts command «Doh»
@@ -21,6 +21,7 @@ import { cfgSetMatch, cfgOptions } from '../cfgfilter.js';
 import { rackMatch, typeSetMatch, rackOptions } from '../../domain/filters.js';
 import { multiFilter, resetButton } from './multifilter.js';
 import { hoursField } from './hourspad.js';
+import { timeField } from './timepad.js';
 import { h, formModal, openModal, confirmDialog, messageDialog, toast } from '../ui.js';
 import { hint } from './guide.js';
 import { state, getRepo, currentProject, pointsSorted, infoOf, allDays, liveProjects } from '../store.js';
@@ -328,7 +329,7 @@ function entryForm(day, entry, preset) {
       { key: 'pullCount', label: 'Сколько кабелей / точек', type: 'number', visible: (v) => v.workType === 'Протяжка' && !effPts(v).length },
       { key: 'meters', label: 'Метры', type: 'number', visible: (v) => v.workType === 'Протяжка' && !effPts(v).length && ctx.cables.get(v.cableId)?.accounting === 'Метры' },
       // work time — only for works counted in minutes (waiting, fault finding…); for the others it follows from the quantity
-      { key: 'minutes', label: 'Время, мин', type: 'number', visible: (v) => !isText(v) && !!v.workType && (isTime(v) || !blank(entry?.minutes)) },
+      { key: 'minutes', label: 'Время', type: 'custom', visible: (v) => !isText(v) && !!v.workType && (isTime(v) || !blank(entry?.minutes)), build: (api) => timeField(api.value, 'Время') },
       // shared lists (choiceList): what can be chosen, plus the entry's own value even if it was deleted from the list
       { key: 'culprit', label: 'Виновник (прежняя запись)', type: 'select', visible: () => !blank(entry?.culprit),
         options: choiceList(ctx.culprits, [entry?.culprit]).map((c) => ({ value: c.id, label: c.id })) },
@@ -338,7 +339,7 @@ function entryForm(day, entry, preset) {
       { key: 'delayCulprit', label: '⏱ Задержка: виновник', type: 'select', emptyLabel: '—', visible: (v) => !isText(v) && !!v.workType,
         options: choiceList(ctx.culprits, [entry?.delayCulprit]).map((c) => ({ value: c.id, label: c.id })) },
       { key: 'delayNote', label: '⏱ Задержка: комментарий', type: 'text', visible: (v) => !isText(v) && !!v.workType },
-      { key: 'delayMinutes', label: '⏱ Задержка: время, мин', type: 'number', visible: (v) => !isText(v) && !!v.workType },
+      { key: 'delayMinutes', label: '⏱ Задержка: время', type: 'custom', visible: (v) => !isText(v) && !!v.workType, build: (api) => timeField(api.value, 'Задержка: время') },
       { key: 'result', label: 'Результат проверки', type: 'select', visible: (v) => v.workType === 'Проверка',
         options: [{ value: 'Работает', label: 'Работает' }, { value: 'Не работает', label: 'Не работает' }] },
       { key: 'note', label: 'Приписка', type: 'textarea', hint: 'Для «своей строки» — весь текст строки отчёта.', visible: (v) => !!v.workType },
@@ -355,9 +356,9 @@ function entryForm(day, entry, preset) {
       let pointIds = (isText(v) || !hasPointsWork(v)) ? [] : (v.pointIds || []);
       if (isText(v)) { if (blank(v.note)) { toast('Введите текст строки'); return false; } }
       else {
-        // numbers: only above zero
+        // numbers: only above zero (the time fields give a time above zero or none)
         const bad = [['quantity', 'Количество', !isTime(v) && !effPts(v).length && v.workType !== 'Протяжка'], ['pullCount', 'Сколько кабелей / точек', v.workType === 'Протяжка' && !effPts(v).length],
-          ['meters', 'Метры', v.workType === 'Протяжка' && !effPts(v).length && ctx.cables.get(v.cableId)?.accounting === 'Метры'], ['minutes', 'Время, мин', isTime(v) || !blank(entry?.minutes)], ['delayMinutes', 'Задержка: время', true]]
+          ['meters', 'Метры', v.workType === 'Протяжка' && !effPts(v).length && ctx.cables.get(v.cableId)?.accounting === 'Метры']]
           .find(([k, , on]) => on && v[k] !== undefined && !(v[k] > 0));
         if (bad) { toast(`${bad[1]}: нужно число больше нуля`); return false; }
         // points the chosen work does not fit are not recorded
@@ -377,7 +378,7 @@ function entryForm(day, entry, preset) {
         }
 
         if (blank(v.workId)) { toast('Выберите работу'); return false; }
-        if (isTime(v) && blank(v.minutes)) { toast('Укажите время в минутах'); return false; }
+        if (isTime(v) && blank(v.minutes)) { toast('Укажите время'); return false; }
         if (!isTime(v) && v.workType !== 'Протяжка' && !pointIds.length && blank(v.quantity)) { toast('Выберите точки или укажите количество'); return false; }
         if (v.workType === 'Протяжка' && !pointIds.length && blank(v.pullCount)) { toast('Выберите точки или укажите количество'); return false; }
       }

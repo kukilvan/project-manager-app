@@ -8,6 +8,7 @@ export * from './status.js';
 export * from './doh.js';
 export * from './dayoff.js';
 export * from './extrahours.js';
+export * from './timepad.js';
 export * from './manuals.js';
 export * from './generator.js';
 export * from './month.js';

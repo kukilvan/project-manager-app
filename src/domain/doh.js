@@ -101,7 +101,7 @@ export function pullFigures(entry, ctx) {
 }
 
 /** Time in the report: minutes are folded into hours and a remainder — 95 → «1 ч 35 мин» (Hebrew: «שעה ו-35 דקות», English: «1 h 35 min»).
- * In the app time is still entered in minutes. */
+ * The app stores minutes; they are typed in hours and minutes (timepad.js). */
 export function dur(min, lang = 'ru') {
   const n = Number(min); if (blank(min) || !Number.isFinite(n)) return String(min ?? '');
   const h = Math.floor(n / 60); const m = round2(n - h * 60);

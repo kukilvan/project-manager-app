@@ -66,6 +66,14 @@ select, textarea { width: 100%; font: inherit; border-radius: 10px; border: 1px 
 .padgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
 .padgrid button { font-size: 24px; padding: 10px 0; }
 .padgrid .enter { grid-column: 1 / -1; font-size: 20px; }
+/* The time window (src/app/views/timepad.js): the field's line in a form, the boxes «часы» and «минуты» over the keys, the chosen box framed */
+.timeval { width: 100%; min-height: 50px; font-size: 18px; }
+.timeval.unset { color: var(--mut); font-weight: 400; }
+.timeboxes { display: flex; align-items: flex-start; gap: 8px; }
+.timeboxes > b { font-size: 30px; line-height: 56px; }
+.timeboxes button { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 0; background: transparent; border: 0; color: var(--mut); font-weight: 400; font-size: 13px; }
+.timeboxes .padnum { display: block; color: var(--txt); border-color: var(--line); }
+.timeboxes .on .padnum { border-color: var(--acc); background: var(--inset); }
 .preview { background: var(--deep); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; color: var(--mut); font-size: 13px; margin-bottom: 10px; white-space: pre-wrap; }
 .toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); background: var(--inset); border: 1px solid var(--line); padding: 10px 16px; border-radius: 22px; opacity: 0; transition: .25s; z-index: 80; width: max-content; max-width: 90vw; pointer-events: none; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
