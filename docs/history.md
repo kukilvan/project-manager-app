@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-23 — Ticket 10.6 accepted (the list of faults, the card, the rack panel, the forms)
+
+- `src/app/views/faultlist.js` (new): «✖ Проверки с ошибками: N» of «Что осталось», the list by rack and the «Ошибки кабелей» block of the point card; rows of `faultRows` (`src/domain/checkround.js`): an open fault, a failed check without details, another failed check, a fault of a cable the point no longer has (its window shows only «✔ Решено» and «🗑 Удалить ошибку»). The card names the cable of a record; the rack panel marks each port by its own cable (`portCheck`).
+- «Добавить работу», «Несколько работ» and a change of an entry to «Работает» ask before closing open faults (`newlyWorking`, `faultsAsked` in `checkrecord.js`); ✕ on the question saves nothing. Beyond the ticket: an entry changed away from «Работает» reopens the faults it closed (spec § 7).
+- The owner's remark: «Шкаф» of a point card opened over the list and the fault window showed the rack behind them. `closeAllModals()` in `ui.js` closes every window first, asking about unsaved marks.
+- KI-34 (the screen translation may change the owner's own text). Commits `b0ae17c`, `3782b5d`; checked by the owner on the NAS copy, build 2026-12-23 17:06.
+
 ## 2026-12-23 — Ticket 10.5 accepted (the fault window)
 
 - `src/app/views/faultwindow.js` (new): the window «Ошибка» (spec 10 § 4). The checks window passes `save`, `solve`, `remove` (its line of the last record, «↩ Отменить», the next cable); without them the window writes by itself and shows «Карточка точки» and «Показать на плане» — for ticket 10.6. `src/domain/cablefaults.js`: `toggleCut`, `swapWires`, `toggleShort`, `swapGroups`, `contactOf`, `marksLine`, `WIRE_COLOURS`, `wiringStdOf`.
