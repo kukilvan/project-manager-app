@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-23 — Ticket 10.5 accepted (the fault window)
+
+- `src/app/views/faultwindow.js` (new): the window «Ошибка» (spec 10 § 4). The checks window passes `save`, `solve`, `remove` (its line of the last record, «↩ Отменить», the next cable); without them the window writes by itself and shows «Карточка точки» and «Показать на плане» — for ticket 10.6. `src/domain/cablefaults.js`: `toggleCut`, `swapWires`, `toggleShort`, `swapGroups`, `contactOf`, `marksLine`, `WIRE_COLOURS`, `wiringStdOf`.
+- `ui.js`: `openModal` takes `mayClose` (asked on ✕ and on a click outside), a select of `formModal` takes `noEmpty`. Project form: «Текен хивута» (`project.wiringStd`). Coding standard 16: a plain hyphen between numbers in Hebrew.
+- Beyond the letter of spec 10: a tap swaps the wires, not the contacts, so a cycle follows the wire tapped; the Hebrew line gives swapped wires as groups («1-2-3»); the question of «Удалить ошибку» mentions the check only when one goes with the fault; «ошибка удалена» in the checks window can be undone; taps in the first 400 ms after opening are ignored (a double tap on «Ошибка»). The guide lines come in ticket 10.7.
+- Checked in test mode at 420 px (every kind of mark, both standards, a double point, «Решено», removal, undo, unsaved marks, the dark theme, the light theme in Hebrew, the window without the checks window), then by the owner on the iPhone, build 2026-12-23 16:23.
+
 ## 2026-12-23 — Ticket 10.4 accepted (the checks window)
 
 - `src/app/views/checkswindow.js` (new): the window «Проверки/Шилют» from «Точки» (spec 10 § 3). After a save it goes on only when the context shows the record (`inContext` in `checkrecord.js`, at most 1.5 s). «Ошибка» records a failed check without details until ticket 10.5.
