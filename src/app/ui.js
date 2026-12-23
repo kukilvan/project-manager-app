@@ -165,7 +165,8 @@ export function formModal({ title, fields, values = {}, submitLabel = 'Сохр�
 }
 
 // ---- confirmation (our own dialog instead of window.confirm) ----
-export function confirmDialog(message, { yes = 'Да', no = 'Отмена', danger = false } = {}) {
+// dismissed — the answer when the window is closed with no button: pass it when «no» is not the same as giving up
+export function confirmDialog(message, { yes = 'Да', no = 'Отмена', danger = false, dismissed = false } = {}) {
   return new Promise((resolve) => {
     let done = false;
     const finish = (v) => { if (!done) { done = true; resolve(v); } };
@@ -173,7 +174,7 @@ export function confirmDialog(message, { yes = 'Да', no = 'Отмена', dang
       h('p', {}, message),
       h('div', { class: 'row' },
         h('button', { class: danger ? 'danger grow' : 'grow', onclick: () => { finish(true); close(); } }, yes),
-        h('button', { class: 'sec', onclick: () => { finish(false); close(); } }, no))), { onClose: () => finish(false) });
+        h('button', { class: 'sec', onclick: () => { finish(false); close(); } }, no))), { onClose: () => finish(dismissed) });
   });
 }
 

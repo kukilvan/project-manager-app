@@ -1,6 +1,6 @@
 // Points screens: the point form, the batch generator, the length input, the point card with history, the «Что осталось» list, mass actions and the «Точки» tab.
 // Reads state.ctx and project data from store.js and writes through repo.save; composition, statuses, labels and merge logic come from src/domain.
-// Door configurations, cables, own works and point choice use the neighbouring pickers (doorcfgview.js, cablespick.js, ownworks.js, pointchooser.js); problems on points use problems.js.
+// Door configurations, cables, own works and point choice use the neighbouring pickers (doorcfgview.js, cablespick.js, ownworks.js, pointchooser.js); problems on points use problems.js, cable faults — faultlist.js.
 //
 // Contents:
 // - compField(), compData() — the point's composition editor (devices, cables, works) and the part of it that is saved
@@ -38,8 +38,10 @@ import { rackMatch, typeSetMatch, problemMatch, prune, normalize, isOff, rackOpt
 import { sharedFilters, setShared, clearShared, onSharedChange } from '../sharedfilters.js';
 import { multiFilter, resetButton } from './multifilter.js';
 import { planModal } from './planmodal.js';
+import { faultListModal, faultRowsNow, faultRowEl } from './faultlist.js';
 import { ownWorksField, ownWorksData, ownWorksText } from './ownworks.js';
 import { choosePoint } from './pointchooser.js';
+import { cableShortName } from '../../domain/rack.js';
 import { printedPortsOf, panelText, panelOf, parsePanelPorts, panelOccupancy, rackPortsOf, matchesPanelQuery, fmtPanelPort, slotKey, subsOf, subNameOf, blockedOf } from '../../domain/rack.js';
 
 const typeOptions = () => [...state.ctx.types.values()].filter((t) => !isSystemType(t)).map((t) => ({ value: t.id, label: t.id }));
@@ -366,6 +368,10 @@ export function pointCard(startPoint, { fromPlan = false } = {}) {
       ['Порт в панели', panelText(p, proj)], ['Порт в свитче', p.port], ['Серийный номер', p.serial], ['MAC', p.mac], ['Причина задержки', p.delayReasonId], ['Примечание', p.note],
     ].filter(([, v]) => v);
     const left = leftTasksOf(p);
+    const faults = faultRowsNow().filter((r) => r.point.id === p.id && (r.kind === 'fault' || r.kind === 'gone'));
+    // a record of some of the point's cables names them: «Проверка кабеля Fluke · B19»
+    const n7 = info.cables7.states.length;
+    const cablesOf = (r) => (n7 > 1 && r.idx && r.idx.length < n7 ? r.idx.map((i) => cableShortName(p, i, n7)).join(', ') : '');
     const rows = (ctx.journalByPoint.get(p.id) || []).map((r) => ({ ...r, work: `${ctx.catalog.get(r.workId)?.name || r.action || '?'}${r.action === 'Протяжка' && r.cableId ? ` (${r.cableId})` : ''}` }))
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.order - a.order));
     body.replaceChildren(
@@ -373,6 +379,7 @@ export function pointCard(startPoint, { fromPlan = false } = {}) {
       h('div', { style: { display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px', fontSize: '14px' } },
         facts.flatMap(([k, v]) => [h('span', { class: 'mut' }, k), h('span', { style: { fontWeight: 600 } }, v instanceof Node ? v : String(v))])),
       problemsBlock(p),
+      faults.length ? h('div', {}, h('div', { class: 'group', style: { padding: '12px 0 2px' } }, 'Ошибки кабелей'), faults.map((r) => faultRowEl(r, { fromCard: true }))) : null,
       h('div', { class: 'btns' },
         h('button', { onclick: () => { close(); setTimeout(() => addWorksForPoints([p.id]), 60); } }, '➕ Добавить работу на эту точку')),
       h('div', { class: 'btns' },
@@ -394,7 +401,7 @@ export function pointCard(startPoint, { fromPlan = false } = {}) {
       left.length ? h('div', {}, left.map((t) => h('div', { class: `wk todo ${t.chip || ''}` }, h('b', {}, `${t.label}${t.qty > 1 ? ` ×${t.qty}` : ''}`), h('span', { class: 'wk-st' }, 'осталось')))) : h('div', { class: 'wk done' }, h('b', {}, '✅ Всё сделано')),
       ...rows.map((r) => {
         const who = whoIs(proj, r.by); const bad = r.result === 'Не работает';
-        return h('div', { class: `wk ${bad ? 'bad' : 'done'}` }, h('b', {}, `${bad ? '✖' : '✔'} ${r.work}`),
+        return h('div', { class: `wk ${bad ? 'bad' : 'done'}` }, h('b', {}, `${bad ? '✖' : '✔'} ${r.work}`, cablesOf(r) ? h('span', {}, ` · ${cablesOf(r)}`) : null),
           h('div', { class: 'wk-sub' }, [dateText(r.date), bad ? 'не работает' : '', r.fromEdit ? 'правка' : '', who].filter(Boolean).join(' · ')));
       }));
   };
@@ -476,9 +483,13 @@ export function remainingModal() {
       ])) : '');
     const nl = listBox.querySelector('.rem-list'); if (nl) nl.scrollTop = keep.list; if (sb) sb.scrollTop = keep.sheet;
   }
-  body.replaceChildren(h('div', { class: 'mut', style: { marginBottom: '6px' } }, 'Выберите работу, шкаф или тип — галочками отметьте точки и запишите работу сразу на все. Нажатие на название — карточка точки.'), filters, reset.el, bar, listBox);
-  fill();
-  close = openModal('Что осталось', body, { wide: true });
+  // the faults are counted over the whole project, whatever the filters show, and follow the data while the window is open
+  const faultsBtn = h('button', { type: 'button', class: 'sec fl-open', onclick: () => faultListModal() });
+  const paintFaults = () => { const n = faultRowsNow().length; faultsBtn.style.display = n ? '' : 'none'; faultsBtn.textContent = `✖ Проверки с ошибками: ${n}`; };
+  body.replaceChildren(h('div', { class: 'mut', style: { marginBottom: '6px' } }, 'Выберите работу, шкаф или тип — галочками отметьте точки и запишите работу сразу на все. Нажатие на название — карточка точки.'), faultsBtn, filters, reset.el, bar, listBox);
+  fill(); paintFaults();
+  const unsub = subscribe(() => { if (body.isConnected && state.ctx) paintFaults(); });
+  close = openModal('Что осталось', body, { wide: true, onClose: () => unsub() });
 }
 
 // Mass actions: the selected points (lives while the app is open)

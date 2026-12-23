@@ -1,7 +1,7 @@
 // Checks the operations of a tap in the checks window (src/domain/checkrecord.js, spec 10 § 2.6, § 3.5): what is written, the undo, two phones offline, taking back, and the faults reopened with their record.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { okOps, solveOps, faultOps, labelOps, takeBackOps, removeFaultOps, canUndo, freePorts, reopenFaults, dayForTap } from '../src/domain/checkrecord.js';
+import { okOps, solveOps, faultOps, labelOps, takeBackOps, removeFaultOps, canUndo, freePorts, reopenFaults, dayForTap, newlyWorking, faultsAsked, closeOps } from '../src/domain/checkrecord.js';
 import {
   buildContext, pointInfo, checkItem, isOpenFault, CATALOG, CABLES, DEVICES, UNITS, POINT_TYPES, composedTypes,
 } from '../src/domain/index.js';
@@ -222,4 +222,24 @@ test('dayForTap: the live day, the fixed id, a random one when the fixed day was
   assert.deepEqual(day([{ id: DAY, date: TODAY }], '2026-12-23'), ['d2026-12-23', 1], 'midnight has passed');
   const s = store({ points: [cam] }); s.tap(okOps, 'c', 0); s.save([{ coll: 'days', id: DAY, data: { deleted: true } }]); s.tap(labelOps, 'c');
   assert.deepEqual(s.states('c'), [null], 'the checks of the deleted day do not come back'); assert.equal(s.item('c').label, true);
+});
+
+test('newlyWorking: all points of a new entry or of one turned to «Работает»; else only the added ones; «Не работает» asks nothing', () => {
+  const data = { workId: 'CHK_FLUKE', pointIds: ['b', 'c'], result: OK };
+  assert.deepEqual(newlyWorking(null, data), ['b', 'c']);
+  assert.deepEqual(newlyWorking({ workId: 'CHK_FLUKE', result: BAD, pointIds: ['b'] }, data), ['b', 'c']);
+  assert.deepEqual(newlyWorking({ workId: 'OTHER', result: OK, pointIds: ['b'] }, data), ['b', 'c']);
+  assert.deepEqual(newlyWorking({ workId: 'CHK_FLUKE', result: OK, pointIds: ['b'] }, data), ['c']);
+  assert.deepEqual(newlyWorking(null, { ...data, result: BAD }), []);
+});
+
+test('faultsAsked: the open faults of the cable check of these points, by name; closeOps closes them by the entry', () => {
+  const f = (id, pointId, i, o = {}) => ({ id, pointId, i, markedAt: 1, solvedAt: null, ...o });
+  const s = store({ points: [cam, dbl], cableFaults: [f('f1', 'c', 0), f('f2', 'b', 1), f('f3', 'b', 0, { solvedAt: 5 }), f('f4', 'b', 2)] });
+  const asked = faultsAsked(s.ctx(), 'CHK_FLUKE', ['c', 'b']);
+  assert.deepEqual(asked.map((a) => [a.pointId, a.short, a.cables, a.faults.map((x) => x.id)]), [['b', 'B19-20', ['B20'], ['f2']], ['c', 'C51', ['C51'], ['f1']]]);
+  assert.deepEqual(faultsAsked(s.ctx(), 'SHL', ['c', 'b']), [], 'not the cable check');
+  s.save(closeOps(s.env(), asked.flatMap((a) => a.faults), 'e9'));
+  assert.deepEqual([s.open('b').map((x) => x.id), s.open('c')], [['f4'], []]);
+  assert.equal(s.get('cableFaults', 'f1').solvedEntry, 'e9');
 });

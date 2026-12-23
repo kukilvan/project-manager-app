@@ -297,6 +297,7 @@ A label work measured in pieces prints the number of ports («Шилют 14 шт
 - «Добавить работу» and «Несколько работ» stay for whole points (owner's decision 3).
 - Saving «Работает» of the cable check for points with open faults asks once: «Есть открытые ошибки кабелей: B20, C62. Они исправлены?», «Да, исправлены» / «Нет». Yes: the entry is saved and closes them (`solvedEntry`). No: those points are left out, «Пропущено, ошибка не исправлена: B19-20, C62»; when none is left, nothing is saved and the form stays open. The same when an entry is changed from «Не работает» to «Работает».
 - «Не работает» there puts the point into the list «без подробностей».
+- An entry changed to «Не работает» or to another work reopens the faults it had closed (added in ticket 10.6).
 - «Правка истории» does not touch faults. Removing the row of a window entry there unchecks the cable; the entry stays in the report, as today for every entry.
 
 ## 8. The management sheet

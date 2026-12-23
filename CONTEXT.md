@@ -61,7 +61,7 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 
 **Checks window** (idea 014; code: `src/app/views/checkswindow.js`; UI: «Проверки/Шилют» on «Точки») — the plan with only the points whose cat7 is pulled and terminated at both ends, for checking cables and marking labels point after point; it has its own colours. _Avoid_: plan (that is «План»), copy check, NAS check.
 
-**Cable fault** (idea 014; code: `cableFaults`, `src/domain/cablefaults.js`, `src/app/views/faultwindow.js`; UI: «Ошибка», the list «Проверки с ошибками») — what is wrong with one cat7 cable that failed its check: the side (rack or shetah), wires cut, swapped or shorted on an RJ45 connector, a note; closed by «Решено». Kept in a project subcollection (ADR 0025). _Avoid_: problem (that is an entry of the shared «Проблемы» list).
+**Cable fault** (idea 014; code: `cableFaults`, `src/domain/cablefaults.js`, `src/app/views/faultwindow.js`, `src/app/views/faultlist.js`; UI: «Ошибка», the list «Проверки с ошибками») — what is wrong with one cat7 cable that failed its check: the side (rack or shetah), wires cut, swapped or shorted on an RJ45 connector, a note; closed by «Решено». Kept in a project subcollection (ADR 0025). _Avoid_: problem (that is an entry of the shared «Проблемы» list).
 
 **Wiring standard** (idea 014; code: `project.wiringStd`, `wiringStdOf`; UI: «Текен хивута») — T568A or T568B, the order of the wires in the connector; a project setting, B by default.
 

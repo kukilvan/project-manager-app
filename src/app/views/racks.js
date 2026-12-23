@@ -11,7 +11,7 @@
 // - rackEditor() — the rack plan: moving ports, closing ports with a cross, point selection, shilut marks («есть» / «поклеен»)
 import { h, openModal, toast, confirmDialog, formModal } from '../ui.js';
 import { state, getRepo, currentProject, infoOf } from '../store.js';
-import { comparePoints } from '../../domain/index.js';
+import { comparePoints, portCheck } from '../../domain/index.js';
 import {
   stuckPortsOf, PANEL_PORTS, rackPortsOf, panelOf, fmtPanelPort, defaultPortLabels, rackOf, panelsInOrder, rackPointsOf,
   cabinetFloor, autoFill, rackProblems, typeColorOf, slotKey, subsOf, blockedOf, blockPort, unblockPort, shilutLabel, shilutOf,
@@ -36,10 +36,11 @@ const HUES = [205, 140, 45, 0, 275, 175, 25, 320, 95, 240];
 const hueOf = (typeId) => { let x = 0; for (const ch of String(typeId)) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return HUES[x % HUES.length]; };
 const allPoints = () => [...state.ctx.points.values()];
 const cabPoints = (cab) => rackPointsOf(allPoints(), state.ctx, cab);
-// The point's test mark at a port: tested — a green tick, tested and not working — a red cross (on a white backing, visible on any color)
-const checkMark = (pt) => {
+// The test mark at a port, of its own cable: tested — a green tick, tested and not working — a red cross (on a white backing, visible on any color)
+const checkMark = (pt, i) => {
   const info = infoOf(pt); if (!info) return null;
-  const bad = info.checkResult === 'Не работает'; if (!bad && !info.checked) return null;
+  const state7 = portCheck(info, i); if (!state7) return null;
+  const bad = state7 === 'bad';
   return { bad, el: h('span', { style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '13px', height: '13px', borderRadius: '50%', background: '#fff', color: bad ? '#ff3b30' : '#1db954', fontSize: '10px', lineHeight: '10px', fontWeight: 800, boxShadow: '0 0 0 1px rgba(0,0,0,.25)' } }, bad ? '✖' : '✔') };
 };
 const slotLabel = (pt, i) => shilutLabel(pt, i, currentProject(), state.ctx) || pt.label;
@@ -408,7 +409,7 @@ function rackEditor(ui, cab) {
       }
       const hue = at ? hueOf(at.pt.typeId) : 0;
       const col = at ? typeColorOf(currentProject(), at.pt.typeId, getRepo().prefs?.shilutColors || []) : null;
-      const mark = at ? checkMark(at.pt) : null;
+      const mark = at ? checkMark(at.pt, at.i) : null;
       const stuck = at ? stuckPortsOf(at.pt, state.ctx).has(at.i) : false; const have = at ? (at.pt.shHave || []).includes(at.i) : false;
       const picked = !!(shMode && at && shMode.key === shKey(pnl) && shMode.sel.has(`${at.pt.id}:${at.i}`)) || !!(pickSel && at && pickSel.has(at.pt.id));
       return h('div', { title: at ? `${slotLabel(at.pt, at.i)} (${at.pt.typeId})${mark ? (mark.bad ? ' — проверка: не работает' : ' — проверена') : ''}${have ? ' — шилют есть' : ''}${stuck ? ' — шилют поклеен' : ''}` : 'свободно', onclick: () => cellTap(pnl, k + 1),
@@ -504,5 +505,5 @@ function rackEditor(ui, cab) {
       h('div', { class: 'mut', style: { margin: '4px 0' } }, [...byType.entries()].map(([t, n]) => `${t}: ${n}`).join(' · ')),
       h('div', { class: 'btns' }, h('button', { class: 'sec', onclick: () => placeModal(cab, ui) }, '➕ Поставить в панель…'))) : null,
     ...subs.map(subBlock),
-    h('div', { class: 'mut', style: { margin: '10px 2px', fontSize: '13px' } }, 'Нажмите на свободный порт — поставить точки с него; на занятый — переставить, убрать или открыть точку. 🔢 — упорядочить панель по номерам. 🚫 — закрыть порты крестиком (сломанные, зарезервированные). Значки по углам порта: справа сверху ✔ — точка проверена, ✖ — проверка показала, что не работает; слева снизу белая «Ш» — шилют есть (напечатан); справа снизу синяя «П» — поклеен (это две отдельные отметки).'));
+    h('div', { class: 'mut', style: { margin: '10px 2px', fontSize: '13px' } }, 'Нажмите на свободный порт — поставить точки с него; на занятый — переставить, убрать или открыть точку. 🔢 — упорядочить панель по номерам. 🚫 — закрыть порты крестиком (сломанные, зарезервированные). Значки по углам порта: справа сверху ✔ — кабель проверен, ✖ — проверка показала, что не работает; слева снизу белая «Ш» — шилют есть (напечатан); справа снизу синяя «П» — поклеен (это две отдельные отметки).'));
 }

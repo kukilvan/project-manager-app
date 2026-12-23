@@ -1,12 +1,13 @@
 // The fault window «Ошибка»: what is wrong with one cat7 cable — the side, the standard, the wires cut, swapped or shorted on a drawn RJ45 connector, a note (spec 10 § 4).
 // «✔ Решено» and «🗑 Удалить ошибку» close or remove a fault that is recorded.
+// A fault of a cable the point no longer has shows no connector, only those two buttons (§ 5).
 // The marks and the wire colours are src/domain/cablefaults.js, what is written — src/domain/checkrecord.js. The checks window passes its own `save`, `solve`, `remove`,
 // because a record there leads to the next cable and may be undone; without them (the list of faults, the point card) the window writes by itself and records no check when it saves (D7).
 import { lang as uiLang } from '../../i18n/index.js';
 import { h, openModal, confirmDialog, toast } from '../ui.js';
 import { state, currentProject, getRepo, infoOf } from '../store.js';
 import { drawingFor } from '../drawings.js';
-import { cableShortName, isOpenFault, wiringStdOf, WIRES, SHIELD, WIRE_COLOURS, wireName, contactOf, toggleCut, swapWires, toggleShort, marksLine } from '../../domain/index.js';
+import { cableShortName, faultCableName, isOpenFault, wiringStdOf, WIRES, SHIELD, WIRE_COLOURS, wireName, contactOf, toggleCut, swapWires, toggleShort, marksLine } from '../../domain/index.js';
 import { faultOps, solveOps, removeFaultOps } from '../../domain/checkrecord.js';
 import { todayBlocked, tapEnv, bumpLastWork } from './doh.js';
 
@@ -46,14 +47,17 @@ const KINDS = [
 
 /**
  * Opens the window for cable i of a point. In the checks window: save(i, marks), solve(i), remove(i, fault) write the record there, onClose() is called when the window is gone.
+ * fromCard: opened from the point card, which therefore is not offered again.
  */
-export function faultWindow({ point: { id }, i = 0, save, solve, remove, onClose } = {}) {
+export function faultWindow({ point: { id }, i = 0, save, solve, remove, onClose, fromCard = false } = {}) {
   const pid = currentProject()?.id; const start = state.ctx?.points.get(id); if (!pid || !start) return;
   const inRound = !!save;
   const n = infoOf(start).cables7.states.length;
   const pointNow = () => state.ctx?.points.get(id);
-  const nameOf = (k) => cableShortName(pointNow() || start, k, n);
   const faultOn = (k) => (state.ctx?.faultsByPoint.get(id) || []).find((f) => f.i === k && isOpenFault(f)) || null;   // the newest open one goes first
+  const gone = i >= n;   // the point no longer has this cable: its fault can only be closed or removed
+  const goneName = gone && faultOn(i) ? faultCableName(start, faultOn(i)) : '';
+  const nameOf = (k) => (k >= n ? goneName : cableShortName(pointNow() || start, k, n));
 
   let fault = null; let form = null; let asOpened = ''; let kind = 'cut'; let chosen = null;
   const signature = () => JSON.stringify([form.side, form.std, form.cut, form.pin, form.shorts.map((s) => s.w.join()).sort(), form.note.trim()]);
@@ -94,8 +98,8 @@ export function faultWindow({ point: { id }, i = 0, save, solve, remove, onClose
   function paintKnown() {
     const p = pointNow() || start;
     known.replaceChildren(...(!fault ? [] : [
-      inRound ? null : h('div', { class: 'fw-row' },
-        h('button', { type: 'button', class: 'sec', onclick: () => import('./points.js').then((m) => m.pointCard(p)) }, 'Карточка точки'),
+      inRound || gone ? null : h('div', { class: 'fw-row' },
+        fromCard ? null : h('button', { type: 'button', class: 'sec', onclick: () => import('./points.js').then((m) => m.pointCard(p)) }, 'Карточка точки'),
         p.pos && drawingFor(p) ? h('button', { type: 'button', class: 'sec', onclick: () => import('./planmodal.js').then((m) => m.planModal({ point: p })) }, 'Показать на плане') : null),
       h('div', { class: 'fw-row' },
         h('button', { type: 'button', class: 'sec fw-solve', onclick: () => solved() }, '✔ Решено'),
@@ -125,7 +129,7 @@ export function faultWindow({ point: { id }, i = 0, save, solve, remove, onClose
   }
   function solved() {
     const p = pointNow(); if (!p) return;
-    const checks = !!infoOf(p).cables7.workId;   // a point whose check work is removed: the fault is only closed
+    const checks = !!infoOf(p).cables7.workId && i < n;   // a point whose check work or cable is removed: the fault is only closed
     if (checks && todayBlocked()) return;
     close(); const text = checks ? `${nameOf(i)}: ошибка закрыта, проверка записана в сегодня` : `${nameOf(i)}: ошибка закрыта`;
     if (inRound) { solve(i); toast(text); return; }
@@ -141,8 +145,12 @@ export function faultWindow({ point: { id }, i = 0, save, solve, remove, onClose
   }
 
   load(i); paint(); paintKnown();
+  if (gone) {
+    if (!fault) return;   // closed meanwhile on another phone
+    body.replaceChildren(h('p', {}, `У точки ${cableShortName(start, 0, 1)} больше нет этого кабеля`), note.value ? h('p', { class: 'mut', 'data-notr': '' }, note.value) : '', known);
+  }
   const quietUntil = Date.now() + FIRST_TAP;
   body.addEventListener('click', (e) => { if (Date.now() < quietUntil) { e.stopPropagation(); e.preventDefault(); } }, true);
-  const close = openModal(`Ошибка — ${cableShortName(start, 0, 1)}`, body, { sticky: true, onClose,
+  const close = openModal(`Ошибка — ${gone ? goneName : cableShortName(start, 0, 1)}`, body, { sticky: true, onClose,
     mayClose: () => !changed() || confirmDialog('Закрыть без сохранения?', { yes: 'Закрыть' }) });
 }

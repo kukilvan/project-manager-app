@@ -9,6 +9,7 @@
 // - todayBlocked() — the check of the recording paths: today is a day off (here or in another project) — a message and nothing is written
 // - pointsPicker() — choose points with several-value filters by rack, type and door configuration
 // - entryForm() — one entry (one work): works that fit the chosen points, devices, quantities, delay, saving as several entries; a pull limited to some cables
+// - askFaults() — the question of both forms before «Работает» of the cable check over open cable faults (spec 10 § 7)
 // - addWorkForPoints(), addWorksForPoints() — work on chosen points in today's day: one work («Добавить работу») or several («Несколько работ»)
 // - tapEnv(), bumpLastWork() — for the checks window: the environment of its operations (checkrecord.js) and the last work date of the project
 // - markShilutForPoints(), releaseChecks() — «Шилют поклеен» in one tap; the release of ports and the reopening of cable faults when an entry is deleted
@@ -29,7 +30,7 @@ import { hint } from './guide.js';
 import { state, getRepo, currentProject, pointsSorted, infoOf, allDays, liveProjects } from '../store.js';
 import { newId } from '../repo.js';
 import { DAY_OFF_REASONS, isDayOff, dayOffText, dayConflict, doh, entryLine, dateText, dayEntries, workFits, workUsesPoints, openTasksFor, pullGroups, devicesForWork, compositionOf, workApplicable, batchGroups, groupState, toggleGroup, batchEntries, validHours, extraHoursOf, dayRows, windowRow } from '../../domain/index.js';
-import { freePorts, reopenFaults } from '../../domain/checkrecord.js';
+import { freePorts, reopenFaults, newlyWorking, faultsAsked, closeOps } from '../../domain/checkrecord.js';
 
 let openDayId = null;
 const WORK_TYPES = ['Протяжка', 'Хивут', 'Установка', 'Проверка', 'Шилют', 'Перетяжка', 'Перенос', 'Доп. работа', 'Время', 'Текст'];
@@ -221,6 +222,19 @@ export function pointsPicker({ typesOf, fits, onPick }) {
 }
 
 // ---------- entry form (one work) ----------
+// «Работает» of the cable check over open faults asks once (spec 10 § 7). asked — faultsAsked(); → null: the question was closed without an answer, nothing is saved;
+// else { yes, note } — note: what to tell when the answer is «Нет» and those points are left out
+async function askFaults(asked) {
+  if (!asked.length) return { yes: false, note: '' };
+  const yes = await confirmDialog(`Есть открытые ошибки кабелей: ${asked.flatMap((a) => a.cables).join(', ')}. Они исправлены?`, { yes: 'Да, исправлены', no: 'Нет', dismissed: null });
+  if (yes === null) return null;
+  return { yes, note: yes ? '' : `Пропущено, ошибка не исправлена: ${asked.map((a) => a.short).join(', ')}` };
+}
+// the message after a save, with the line about the points left out under it
+const savedToast = (text, note) => (note ? toast([h('div', {}, text), h('div', {}, note)], 5000) : toast(text));
+// the operations that close the faults «Работает» of an entry says are fixed
+const fixedOps = (asked, entryId) => closeOps({ now: Date.now(), by: getRepo().by }, asked.flatMap((a) => a.faults), entryId);
+
 function entryForm(day, entry, preset) {
   const repo = getRepo(); const pid = currentProject().id; const ctx = state.ctx;
   const catalog = [...ctx.catalog.values()].filter((w) => w.active !== false);
@@ -270,6 +284,7 @@ function entryForm(day, entry, preset) {
     return { el, update: draw, get: () => { const all = [...boxes]; const on = all.filter(([, cb]) => cb.checked).map(([k]) => k); return on.length === all.length && all.length === total ? undefined : on; } };
   })();
   let modal = null;
+  let asking = false;   // the question about open faults is on the screen: a second «Сохранить» does nothing
   const picker = pointsPicker({
     fits: (pt, v) => lock || !workOf(v) || okFor(pt, workOf(v)),
     onPick: (ids) => { // for pulling, put in the cable of the first point if none is chosen yet
@@ -288,7 +303,8 @@ function entryForm(day, entry, preset) {
   };
 
   // a new entry split into several (by cable kind / skipping what is done); time, culprit and note go to the first one
-  const saveGroups = (v, groups) => {
+  // fixed — the open faults answered «Да, исправлены» (a check is never split), note — the points left out after «Нет»
+  const saveGroups = (v, groups, fixed = [], note = '') => {
     const ops = [];
     if (day._new) { ops.push({ coll: 'days', id: day.id, data: { date: day.date, helper: day.helper || 'сам', helperHe: day.helperHe || 'сам' } }); day._new = false; }
     const made = groups.map(([cableId, ids], i) => {
@@ -297,10 +313,11 @@ function entryForm(day, entry, preset) {
         minutes: i ? undefined : v.minutes, culprit: i ? undefined : v.culprit, note: i ? undefined : v.note,
         delayReason: i ? undefined : v.delayReason, delayCulprit: i ? undefined : v.delayCulprit, delayNote: i ? undefined : v.delayNote, delayMinutes: i ? undefined : v.delayMinutes,
         result: v.workType === 'Проверка' ? (v.result || 'Работает') : undefined } });
+      if (!i) ops.push(...fixedOps(fixed, id));
       return [id, ids];
     });
     repo.save(pid, ops); made.forEach(([id, ids]) => syncJournal(id, ids)); bumpLastWork(day.date);
-    toast(groups.length > 1 ? `Сохранено записей: ${groups.length}` : 'Сохранено');
+    savedToast(groups.length > 1 ? `Сохранено записей: ${groups.length}` : 'Сохранено', note);
     preset?.onSaved?.(v.pointIds || []);
   };
   modal = formModal({
@@ -353,7 +370,8 @@ function entryForm(day, entry, preset) {
       delayReason: entry?.delayReason, delayCulprit: entry?.delayCulprit, delayNote: entry?.delayNote, delayMinutes: entry?.delayMinutes,
       result: entry?.result ?? 'Работает', note: entry?.note,
     },
-    onSubmit: (v) => {
+    onSubmit: async (v) => {
+      if (asking) return false;
       if (lock) { v.workType = 'Протяжка'; v.workId = preset.workId; }
       let pointIds = (isText(v) || !hasPointsWork(v)) ? [] : (v.pointIds || []);
       if (isText(v)) { if (blank(v.note)) { toast('Введите текст строки'); return false; } }
@@ -400,7 +418,23 @@ function entryForm(day, entry, preset) {
           groups = [[undefined, pointIds.filter((x) => !done.some((p) => p.id === x))]];
         }
       }
-      if (groups.length > 1 || groups[0][1] !== pointIds) { saveGroups(v, groups); return undefined; }
+      // «Работает» of the cable check over open faults: «Да» closes them with this entry, «Нет» leaves their points out
+      let fixed = []; let note = '';
+      if (v.workType === 'Проверка') {
+        const fresh = newlyWorking(entry, { workId: v.workId, pointIds: groups[0][1], result: v.result || 'Работает' });
+        const asked = faultsAsked(state.ctx, v.workId, fresh, v.deviceIds);
+        asking = true; const answer = await askFaults(asked); asking = false;
+        if (!answer) return false;
+        if (answer.yes) fixed = asked;
+        else if (asked.length) {
+          const out = new Set(asked.map((a) => a.pointId));
+          const kept = groups[0][1].filter((x) => !out.has(x));
+          if (!kept.length) { toast(answer.note, 5000); return false; }
+          if (groups[0][1] === pointIds) pointIds = kept;
+          groups = [[groups[0][0], kept === pointIds ? pointIds : kept]]; note = answer.note;
+        }
+      }
+      if (groups.length > 1 || groups[0][1] !== pointIds) { saveGroups(v, groups, fixed, note); return undefined; }
       const id = entry?.id || newId();
       const data = {
         dayId: day.id, workType: v.workType, workId: isText(v) ? null : v.workId, pointIds,
@@ -412,7 +446,9 @@ function entryForm(day, entry, preset) {
         delayReason: isText(v) ? undefined : v.delayReason, delayCulprit: isText(v) ? undefined : v.delayCulprit, delayNote: isText(v) ? undefined : v.delayNote, delayMinutes: isText(v) ? undefined : v.delayMinutes,
         result: v.workType === 'Проверка' ? (v.result || 'Работает') : undefined, note: v.note,
       };
-      const ops = [{ coll: 'entries', id, data }];
+      const ops = [{ coll: 'entries', id, data }, ...fixedOps(fixed, id)];
+      // an entry that no longer says «Работает» of the same work no longer closes the faults it closed
+      if (entry && (data.result !== 'Работает' || data.workId !== entry.workId)) ops.push(...reopenFaults(state.data.cableFaults, [id]));
       if (day._new) { // the day for today is created only when the entry is saved
         ops.unshift({ coll: 'days', id: day.id, data: { date: day.date, helper: day.helper || 'сам', helperHe: day.helperHe || 'сам' } });
         day._new = false;
@@ -420,7 +456,7 @@ function entryForm(day, entry, preset) {
       repo.save(pid, ops);
       syncJournal(id, pointIds);
       bumpLastWork(day.date);
-      toast('Сохранено');
+      savedToast('Сохранено', note);
       if (!entry) preset?.onSaved?.(pointIds);
     },
     extra: entry ? [{ label: 'Удалить', kind: 'danger', closes: false, onClick: async (v, { close }) => {
@@ -567,6 +603,7 @@ function batchForm(day, preset = null) {
       draw(groups, pts.length > 1);
     },
   };
+  let asking = false;
   formModal({
     title: 'Несколько работ', submitLabel: 'Сохранить всё',
     fields: [
@@ -577,13 +614,24 @@ function batchForm(day, preset = null) {
     // delay, note, devices, quantity, «Не работает» — the one-work form with the same points. Not after «Что осталось» (it came with works ticked):
     // there one ticked work already opens that form, and a pull limited to some cables would lose its limit
     extra: preset?.workIds?.length ? [] : [{ label: 'Одна работа с подробностями', closes: false, onClick: (v, { close }) => { close(); entryForm(day, null, { pointIds: v.pointIds }); } }],
-    onSubmit: (v) => {
+    onSubmit: async (v) => {
+      if (asking) return false;
+      const planned = batchEntries(chosenPts(v.pointIds), state.ctx, v.workIds, opts)
+        .map((x) => ({ ...x, asked: x.work.workType === 'Проверка' ? faultsAsked(state.ctx, x.work.id, x.pointIds) : [] }));
+      // one question for all the checks of the window; «Нет» leaves those points out of their check, the other works are recorded
+      asking = true; const answer = await askFaults(planned.flatMap((x) => x.asked)); asking = false;
+      if (!answer) return false;
       const ops = []; const made = [];
-      batchEntries(chosenPts(v.pointIds), state.ctx, v.workIds, opts).forEach(({ work: w, cableId, pointIds }) => {
+      planned.forEach(({ work: w, cableId, pointIds: ids, asked }) => {
+        const out = new Set(answer.yes ? [] : asked.map((a) => a.pointId));
+        const pointIds = ids.filter((x) => !out.has(x));
+        if (!pointIds.length) return;
         const id = newId();
-        ops.push({ coll: 'entries', id, data: { dayId: day.id, workType: w.workType, workId: w.id, pointIds, cableId, result: w.workType === 'Проверка' ? 'Работает' : undefined } });
+        ops.push({ coll: 'entries', id, data: { dayId: day.id, workType: w.workType, workId: w.id, pointIds, cableId, result: w.workType === 'Проверка' ? 'Работает' : undefined } },
+          ...(answer.yes ? fixedOps(asked, id) : []));
         made.push([id, pointIds]);
       });
+      if (!made.length && answer.note) { toast(answer.note, 5000); return false; }
       if (!made.length) { toast('Записей добавлено: 0'); return undefined; }   // nothing waits any more: no entry and no new day
       if (day._new) { // the day for today is created in the same save, exactly as the one-work form writes it
         ops.unshift({ coll: 'days', id: day.id, data: { date: day.date, helper: day.helper || 'сам', helperHe: day.helperHe || 'сам' } });
@@ -592,7 +640,7 @@ function batchForm(day, preset = null) {
       repo.save(pid, ops);
       made.forEach(([id, ids]) => syncJournal(id, ids));
       bumpLastWork(day.date);
-      toast(`Записей добавлено: ${made.length}`);
+      savedToast(`Записей добавлено: ${made.length}`, answer.note);
       return undefined;
     },
   });

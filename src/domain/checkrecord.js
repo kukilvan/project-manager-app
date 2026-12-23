@@ -6,7 +6,9 @@
 // The caller checks a day off (todayBlocked) before it. A day created by a tap stays when the tap is undone or taken back: another phone may have written into it already.
 import { pointInfo } from './status.js';
 import { BAD_RESULT, isOpenFault, latestFirst } from './cablefaults.js';
-import { defaultPortLabels, stuckPortsOf } from './rack.js';
+import { defaultPortLabels, stuckPortsOf, cableShortName } from './rack.js';
+import { reachedCables } from './compose.js';
+import { compareLabels } from './points.js';
 import { deepEqual } from './pbwrite.js';
 
 const LIVE = { deleted: false, deletedAt: null, deletedBy: null, deletedByName: null };
@@ -64,7 +66,7 @@ function checkOps(env, point, i, result) {
   const id = `${day.id}_${workId}_${point.id}_${i}`;
   return { id, ops: [...day.ops, ...entryOps(env, id, { dayId: day.id, workType: 'Проверка', workId, portIdx: [{ id: point.id, i: [i] }], portQty: [{ id: point.id, v: 1 }], result }, point.id)] };
 }
-const closeOps = (env, faults, solvedEntry) => faults.filter(isOpenFault)
+export const closeOps = (env, faults, solvedEntry) => faults.filter(isOpenFault)
   .map((f) => ({ coll: 'cableFaults', id: f.id, data: { solvedAt: env.now, solvedBy: env.by.uid, solvedByName: env.by.name, solvedEntry } }));
 
 /** «ОК»: cable i works — today's check «Работает»; every open fault of the cable is closed by it */
@@ -116,6 +118,35 @@ export function labelOps(env, point) {
   return tap(env, [...day.ops,
     ...entryOps(env, id, { dayId: day.id, workType: 'Шилют', workId: labelWorkId, portIdx: [{ id: point.id, i: ports }], portQty: [{ id: point.id, v: ports.length }] }, point.id),
     { coll: 'points', id: point.id, data: { shStuck: sorted(new Set([...stuck, ...fresh])) } }]);
+}
+
+// ---------- the ordinary forms (§ 7) ----------
+/**
+ * The points a saved entry records «Работает» for anew → ids: all of them for a new entry and for one changed from «Не работает» or from another work,
+ * else only the points added to it. entry — the entry as it was (null — new); data — { workId, pointIds, result } being saved.
+ */
+export function newlyWorking(entry, { workId, pointIds, result }) {
+  if (result === BAD_RESULT) return [];
+  if (!entry || entry.workId !== workId || entry.result === BAD_RESULT) return pointIds;
+  return pointIds.filter((id) => !(entry.pointIds || []).includes(id));
+}
+/**
+ * The open faults that «Работает» of this work on these points would call fixed → [{ pointId, short, cables: [names], faults }], in the order of the points' names.
+ * Only for the cable check of a point; deviceIds — the entry names some of the devices: only their cables.
+ */
+export function faultsAsked(ctx, workId, pointIds, deviceIds = null) {
+  const out = [];
+  pointIds.forEach((id) => {
+    const point = ctx.points.get(id); const own = ctx.faultsByPoint?.get(id) || [];
+    if (!point || !own.some(isOpenFault)) return;
+    const { workId: cableWork, states } = pointInfo(point, ctx).cables7;
+    if (!workId || cableWork !== workId) return;
+    const reach = reachedCables(point, ctx, { workId, deviceIds });
+    const faults = own.filter((f) => isOpenFault(f) && f.i < states.length && (!reach || reach.includes(f.i))).sort((a, b) => a.i - b.i);
+    if (!faults.length) return;
+    out.push({ point, pointId: id, short: cableShortName(point, 0, 1), cables: [...new Set(faults.map((f) => cableShortName(point, f.i, states.length)))], faults });
+  });
+  return out.sort((a, b) => compareLabels(a.point.label, b.point.label));
 }
 
 // ---------- taking back ----------

@@ -95,6 +95,13 @@ export function legacyCableWorks(typeId, ctx) {
   return { workId: first('Проверка'), labelWorkId: first('Шилют') };
 }
 
+/** The test mark of the panel port of cable i: the state of its own cable; a point whose cables have no check work keeps the mark of the whole point → 'ok' | 'bad' | null */
+export function portCheck(info, i) {
+  const { workId, states = [] } = info.cables7 || {};
+  if (workId || states.includes('bad')) return states[i] ?? null;
+  return info.checkResult === BAD_RESULT ? 'bad' : info.checked ? 'ok' : null;
+}
+
 // ---------- the marks of a fault ----------
 // Wires are numbered 1–8 as in the connector, the shield is 9 and shown as «S». Marks are { cut: [wires], pin: [the wire at contact 1, 2 … 8] or null when nothing is swapped, shorts: [{ w: [wires] }] }.
 // Every operation returns new marks and leaves the given ones as they were.
@@ -152,6 +159,11 @@ const WORDS = {
   en: { cut: 'cut', swap: 'swapped', short: 'shorted' },
   he: { cut: 'חתוך', swap: 'מוצלב', short: 'קצר' },
 };
+/** Which kinds of marks a fault has, in words: «порезан, перепутан, кецер»; no marks — '' */
+export function faultKinds({ cut = [], pin = null, shorts = [] }, lang = 'ru') {
+  const words = WORDS[lang] || WORDS.ru;
+  return [cut.length && words.cut, pin && words.swap, shorts.length && words.short].filter(Boolean).join(', ');
+}
 /**
  * The marks in words: «порезан: 3 · перепутан: 1→2, 2→1 · кецер: 1–6» (1→2: wire 1 sits at contact 2); no marks — ''.
  * In Hebrew the numbers are joined by a plain hyphen and swapped wires are given as groups («1-2»): a dash or an arrow turns the numbers round in a right-to-left line (coding standard 16).

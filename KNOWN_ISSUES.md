@@ -46,6 +46,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-31 | two devices that start the same day of a project offline make two days of one date, each with its own report | `dayForm`, `entryForm`, `batchForm`, `markShilutForPoints` in `src/app/views/doh.js` | open | — (the checks window of stage 10 avoids it for its own taps) |
 | KI-32 | after a point merge a check recorded in «Правка» for one single counts for every cable of the double | `mergeOps` in `src/domain/merge.js` | open | — |
 | KI-33 | singles merged into an existing double that has fewer cables than its label says: the check of the missing cable is not seen until the count is fixed | `cableMover` in `src/domain/merge.js` | open | — |
+| KI-34 | the English and Hebrew screens may change the owner's own text: «обрыв на 27 м» in a note showed with a Hebrew unit | `src/i18n/index.js`, text nodes without `data-notr` | open | — |
 
 ## Entries
 
@@ -372,3 +373,13 @@ Entry format:
 - Fix idea: set the cables by the label in the same merge, as for a double made from singles.
 - Status: open
 - Found: 2026-12-22, ticket 10.1, by reading the code; no such points in the owner's data.
+
+## KI-34. The screen translation may change the owner's own text
+
+- Where: `src/i18n/index.js`: every text node is translated unless it stands under `data-notr`.
+- What's wrong: own text that fits a pattern of the dictionary is rewritten on the English and Hebrew screens. Seen with a cable fault note «обрыв на 27 м»: «м» became «מ׳». The stored text is not changed.
+- How to reproduce: in Hebrew, a fault note «обрыв на 27 м» shown in an element without `data-notr`.
+- Likelihood / impact: the owner uses the Russian screen; only the look of the text.
+- Fix idea: mark the elements that show own text (point note, delay note, to-dos, problem descriptions) with `data-notr`. Done for the fault note in the list and the fault window (ticket 10.6); other places not checked.
+- Status: open
+- Found: 2026-12-23, ticket 10.6, in the browser.

@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildContext, pointInfo, workApplicable, planColor, cableStates, sortFaults, toggleCut, swapWires, toggleShort, swapGroups, contactOf, marksLine, wiringStdOf, WIRES, SHIELD, WIRE_COLOURS, CATALOG, CABLES, DEVICES, UNITS, POINT_TYPES, composedTypes,
+  buildContext, pointInfo, workApplicable, planColor, cableStates, sortFaults, toggleCut, swapWires, toggleShort, swapGroups, contactOf, marksLine, faultKinds, portCheck, wiringStdOf, WIRES, SHIELD, WIRE_COLOURS, CATALOG, CABLES, DEVICES, UNITS, POINT_TYPES, composedTypes,
 } from '../src/domain/index.js';
 
 // repo.js touches window and localStorage when loaded
@@ -206,4 +206,20 @@ test('the wire colours are T568A and T568B: the green and orange pairs change pl
 test('every list of project collections has cableFaults', async () => {
   const { COLLECTIONS } = await import('../src/app/repo.js'); const { NEED } = await import('../scripts/server-tables-lib.mjs');
   assert.ok(COLLECTIONS.includes('cableFaults')); assert.ok(NEED.includes('cableFaults'), 'a new fault rebuilds the sheets at night');
+});
+
+test('faultKinds: the kinds of marks in words, nothing without marks', () => {
+  const all = { cut: [3], pin: [2, 1, 3, 4, 5, 6, 7, 8], shorts: [{ w: [1, 6] }] };
+  assert.equal(faultKinds(all), 'порезан, перепутан, кецер');
+  assert.equal(faultKinds(all, 'en'), 'cut, swapped, shorted'); assert.equal(faultKinds(all, 'he'), 'חתוך, מוצלב, קצר');
+  assert.equal(faultKinds({ cut: [], pin: null, shorts: [] }), '');
+});
+
+test('portCheck: a panel port shows its own cable; a point without a cable check work keeps the mark of the point', () => {
+  const own = { cables7: { workId: 'CHK_FLUKE', states: ['bad', null] }, checkResult: 'Не работает', checked: '' };
+  assert.deepEqual([portCheck(own, 0), portCheck(own, 1)], ['bad', null]);
+  const faulty = { cables7: { workId: null, states: ['bad', null] }, checkResult: 'Не работает' };
+  assert.deepEqual([portCheck(faulty, 0), portCheck(faulty, 1)], ['bad', null]);
+  const none = { cables7: { workId: null, states: [null, null] }, checked: '2026-12-01' };
+  assert.deepEqual([portCheck(none, 1), portCheck({ ...none, checkResult: 'Не работает' }, 1), portCheck({ ...none, checked: '' }, 1)], ['ok', 'bad', null]);
 });

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildContext, readyForCheck, checkItem, checkMarkColour, nextPoint, roundEnd, CHECK_COLOURS as C, CATALOG, CABLES, DEVICES, UNITS, POINT_TYPES, composedTypes,
+  buildContext, readyForCheck, checkItem, checkMarkColour, nextPoint, roundEnd, faultRows, CHECK_COLOURS as C, CATALOG, CABLES, DEVICES, UNITS, POINT_TYPES, composedTypes,
 } from '../src/domain/index.js';
 
 const BAD = 'Не работает'; const OK = 'Работает';
@@ -145,4 +145,33 @@ test('roundEnd: the rack is finished, the type, the drawing', () => {
   const over = items.map((x) => (x.point.typeId === 'Камера' ? { ...x, dealt: true } : x));
   assert.deepEqual(roundEnd(over, from, { others }), { kind: 'type', typeId: 'Камера', cabinet: 'FA', bad: 2, racks: [], drawings: [{ id: 'D2', left: 1 }] });
   assert.deepEqual(roundEnd(over, { ...from, pos: { x: 0, y: 0 } }, { order: 'near', others }), { kind: 'drawing', typeId: null, cabinet: null, bad: 2, racks: [], drawings: [{ id: 'D2', left: 2 }] });
+});
+
+const brief = (ctx) => faultRows(ctx).map((r) => [r.kind, r.name, r.i ?? r.workId, r.date ?? undefined].filter((x) => x !== undefined));
+test('faultRows: an open fault, a failed check without details, another failed check; a closed fault and a good point give nothing', () => {
+  const door = { id: 'd', label: 'FA/D-01', typeId: 'Дверь', cabinet: 'FA', devices: [{ deviceId: 'DV_CAM', count: 1 }] };
+  const ctx = make({ points: [cam, dbl, { ...cam, id: 'g', label: 'FA/C60' }, door],
+    recs: [['e1', 'CHK_FLUKE', BAD, 'b'], ['e2', 'CHK_FLUKE', OK, 'g'], ['e3', 'CHK_DOOR', BAD, 'd']],
+    faults: [{ pointId: 'c', i: 0, markedAt: 1, side: 'rack' }, { pointId: 'g', i: 0, markedAt: 1, solvedAt: 2 }] });
+  assert.deepEqual(brief(ctx), [['nodetail', 'B19-20', 0, '2026-12-22'], ['fault', 'C51', 0], ['work', 'D-01', 'CHK_DOOR', '2026-12-22']]);
+  const whole = faultRows(ctx)[0]; assert.deepEqual([whole.whole, whole.pick], [true, true]);
+});
+
+test('faultRows: a whole-point record — the cables without a fault; with details of one cable the other is unchecked; a record of one cable names it', () => {
+  const rows = (o) => brief(make({ points: [dbl], ...o }));
+  const recs = [['e1', 'CHK_FLUKE', BAD, 'b']];
+  // an open fault marked before the whole-point record: the other cable still has no details
+  assert.deepEqual(rows({ recs, faults: [{ pointId: 'b', i: 0, markedAt: 1 }] }), [['fault', 'B19', 0], ['nodetail', 'B19-20', 1, '2026-12-22']]);
+  assert.deepEqual(rows({ recs, faults: [{ pointId: 'b', i: 1, markedAt: 1, coversEntry: 'e1' }] }), [['fault', 'B20', 1]]);
+  const one = make({ points: [dbl], recs: [['e1', 'CHK_FLUKE', BAD, 'b', [1]]] });
+  assert.deepEqual(brief(one), [['nodetail', 'B20', 1, '2026-12-22']]);
+  assert.deepEqual([faultRows(one)[0].whole, faultRows(one)[0].pick], [false, false]);
+});
+
+test('faultRows: a fault of a cable the point no longer has; by rack, points without one last; a deleted point is not listed', () => {
+  const single = { id: 's', label: 'FA/B19', typeId: 'Камера', cabinet: 'FA' };
+  const loose = { id: 'n', label: 'C02', typeId: 'Камера' }; const far = { id: 'f', label: 'FB/C01', typeId: 'Камера', cabinet: 'FB' };
+  const ctx = make({ points: [loose, far, single], faults: [
+    { pointId: 's', i: 1, markedAt: 1, name: 'FA/B20' }, { pointId: 'n', i: 0, markedAt: 1 }, { pointId: 'f', i: 0, markedAt: 1 }, { pointId: 'x', i: 0, markedAt: 1 }] });
+  assert.deepEqual(faultRows(ctx).map((r) => [r.cabinet, r.kind, r.name, r.of]), [['FA', 'gone', 'B20', 'B19'], ['FB', 'fault', 'C01', undefined], ['', 'fault', 'C02', undefined]]);
 });
