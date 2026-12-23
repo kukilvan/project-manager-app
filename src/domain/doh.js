@@ -25,7 +25,7 @@ export function dateText(iso) { // 'YYYY-MM-DD' → 'DD.MM.YYYY'
   return `${d}.${m}.${y}`;
 }
 
-const isTime = (entry, work) => entry.workType === 'Время' || work?.unit === 'мин';
+export const isTime = (entry, work) => entry.workType === 'Время' || work?.unit === 'мин';
 const entryPoints = (entry, ctx) => (entry.pointIds || []).map((id) => ctx.points.get(id)).filter(Boolean);
 const timesOf = (work) => (blank(work?.multiplier) ? 1 : Number(work.multiplier));
 // how many of the point's cables (or ports) the entry has, when it says so (`portQty`)
@@ -215,6 +215,16 @@ const mergeKey = (e, ctx) => {
   const work = ctx.catalog.get(e.workId); const time = isTime(e, work);
   return JSON.stringify([e.workType, e.workId, e.cableId ?? '', e.culprit ?? '', e.note ?? '', time ? '' : (e.minutes ?? '')]);
 };
+// The figures of one line made of several entries of the same work (checks are counted by units, see checkCount)
+function sumOf(list, ctx) {
+  const e = list[0];
+  if (isTime(e, ctx.catalog.get(e.workId))) return { minutes: round2(list.reduce((n, x) => n + num(x.minutes), 0)) };
+  if (e.workType === 'Протяжка') { const f = list.map((x) => pullFigures(x, ctx)); return { pull: { count: round2(f.reduce((n, x) => n + x.count, 0)), meters: round2(f.reduce((n, x) => n + x.meters, 0)) } }; }
+  return { shtuk: round2(list.reduce((n, x) => n + itogShtuk(x, ctx), 0)) };
+}
+/** One line for several entries of one work and result, as the app shows it (with the result): a row of the checks window in the day (checkday.js) */
+export const groupLine = (list, ctx, lang = 'ru') => workLine(list[0], ctx, lang, { sum: isCheckEntry(list[0], ctx) ? { shtuk: checkCount(list, ctx) } : sumOf(list, ctx) });
+
 export function dohLines(entries, ctx, lang = 'ru') {
   const groups = []; const byKey = new Map();
   for (const e of entries) {
@@ -229,11 +239,7 @@ export function dohLines(entries, ctx, lang = 'ru') {
       return shtuk === null ? '' : workLine(e, ctx, lang, { sum: { shtuk }, result: false });
     }
     if (list.length === 1) return reportLine(e, ctx, lang);
-    const work = ctx.catalog.get(e.workId); let sum;
-    if (isTime(e, work)) sum = { minutes: round2(list.reduce((n, x) => n + num(x.minutes), 0)) };
-    else if (e.workType === 'Протяжка') { const f = list.map((x) => pullFigures(x, ctx)); sum = { pull: { count: round2(f.reduce((n, x) => n + x.count, 0)), meters: round2(f.reduce((n, x) => n + x.meters, 0)) } }; }
-    else sum = { shtuk: round2(list.reduce((n, x) => n + itogShtuk(x, ctx), 0)) };
-    return workLine(e, ctx, lang, { sum, result: false });
+    return workLine(e, ctx, lang, { sum: sumOf(list, ctx), result: false });
   });
 }
 

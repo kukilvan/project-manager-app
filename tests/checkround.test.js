@@ -66,6 +66,11 @@ test('checkItem: names of the cables, colours and «dealt»', () => {
   const none = item({});
   assert.deepEqual(none.cables, [{ i: 0, name: 'FA/B19', short: 'B19', state: null }, { i: 1, name: 'FA/B20', short: 'B20', state: null }]);
   assert.deepEqual([none.hasCheck, none.hasLabel, none.label, none.dealt, none.colour], [true, true, false, false, C.none]);
+  assert.deepEqual([none.short, none.have], ['B19-20', false]);
+  const have = (point, recs) => item({ points: [{ ...dbl, ...point }], recs }).have;
+  assert.equal(have({ shHave: [0, 1] }), true); assert.equal(have({ shHave: [1] }), false, 'the label of B19 is not printed');
+  assert.equal(have({ shHave: [1], shStuck: [0] }, [['e3', 'SHL', undefined, 'b', [0]]]), true, 'B19 is stuck already');
+  assert.equal(have({ shHave: [0, 1] }, [['e3', 'SHL', undefined, 'b', [0, 1]]]), false, 'all are stuck');
   const look = (recs, o = {}) => { const x = item({ recs, ...o }); return [x.colour, x.dealt]; };
   const one = ['e1', 'CHK_FLUKE', OK, 'b', [0]]; const two = ['e2', 'CHK_FLUKE', OK, 'b', [1]]; const bad = ['e2', 'CHK_FLUKE', BAD, 'b', [1]]; const lab = ['e3', 'SHL', undefined, 'b', [0, 1]];
   assert.deepEqual(look([one]), [C.part, false]);

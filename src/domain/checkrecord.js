@@ -160,9 +160,34 @@ export function takeBackOps(env, point, kind, i = null) {
   if (!row) return { why: 'none', date: null };
   const entry = row.entryId ? env.ctx.entries.get(row.entryId) : null;
   if (!isWindow(entry)) return { why: entry ? 'entry' : 'edit', date: row.date };
-  const only = new Set([point.id]);
-  const ops = [...dropEntry(env, entry, point), ...freePorts(() => point, [entry], only), ...reopenFaults(faultsOf(env, point), [entry.id], only)];
-  return { ...tap(env, ops), date: row.date, old: row.date !== env.date };
+  return { ...removeEntryOps(env, entry, point.id), date: row.date, old: row.date !== env.date };
+}
+
+/** ✕ in the day's list: one window entry leaves the point — its ports are free, the faults it closed are open again. The point may be deleted meanwhile */
+export function removeEntryOps(env, entry, pointId) {
+  const only = new Set([pointId]);
+  return tap(env, [...dropEntry(env, entry, { id: pointId }), ...freePorts((id) => env.ctx.points.get(id), [entry], only), ...reopenFaults(env.ctx.faultsByPoint?.get(pointId), [entry.id], only)]);
+}
+
+/** The id of the day's time entry of a label work (§ 2.1) */
+export const dayTimeId = (dayId, workId) => `${dayId}_${workId}_time`;
+/** The time of the day of a label work measured in minutes: an entry of its own without points, so taking a label back does not lose it. Empty or 0 removes it → ops */
+export function dayTimeOps(env, dayId, workId, minutes) {
+  const id = dayTimeId(dayId, workId);
+  if (!(minutes > 0)) { const own = env.get('entries', id); return own && !own.deleted ? [removal(env, 'entries', id)] : []; }
+  return [{ coll: 'entries', id, data: { dayId, workType: 'Шилют', workId, pointIds: [], minutes, src: 'checks', checkedAt: env.now, ...LIVE } }];
+}
+
+/** Whether the context already shows what the ops wrote: the store rebuilds it a moment after repo.save, and the window looks for the next point only then */
+export function inContext(ctx, ops) {
+  const faults = () => [...ctx.faultsByPoint.values()].flat();
+  const same = (cur, data) => Object.keys(data).every((k) => deepEqual(cur[k] ?? null, data[k] ?? null));
+  return ops.every(({ coll, id, data }) => {
+    if (coll === 'journal' || coll === 'points' && !ctx.points.has(id)) return true;
+    if (coll === 'days') return ctx.days.has(id);
+    const cur = coll === 'entries' ? ctx.entries.get(id) : coll === 'cableFaults' ? faults().find((f) => f.id === id) : ctx[coll]?.get(id);
+    return data.deleted ? !cur : !!cur && same(cur, data);
+  });
 }
 
 /**

@@ -24,8 +24,8 @@ export function readyForCheck(point, ctx, info = pointInfo(point, ctx)) {
 }
 
 /**
- * A point as the checks window sees it → { point, cables: [{ i, name, short, state }], hasCheck, hasLabel, label, dealt, colour }.
- * label — the labels of all its ports are stuck; dealt — nothing is left to do here: every cable has a state, good or bad, and the labels are stuck.
+ * A point as the checks window sees it → { point, short, cables: [{ i, name, short, state }], hasCheck, hasLabel, label, have, dealt, colour }.
+ * label — the labels of all its ports are stuck; have — the labels of all ports not stuck yet are printed and at hand; dealt — nothing is left to do here: every cable has a state, good or bad, and the labels are stuck.
  * A work the point does not have counts as done.
  */
 export function checkItem(point, ctx, info = pointInfo(point, ctx)) {
@@ -33,14 +33,16 @@ export function checkItem(point, ctx, info = pointInfo(point, ctx)) {
   const names = defaultPortLabels(point.label, n);
   const hasCheck = !!workId; const hasLabel = !!labelWorkId;
   const label = hasLabel && (info.composed ? info.tasks.filter((t) => t.workId === labelWorkId).every((t) => t.done) : !!info.shilut);
-  const labelsOk = label || !hasLabel;
+  const labelsOk = label || !hasLabel; const stuck = hasLabel ? stuckPortsOf(point, ctx, info) : new Set();
+  const unstuck = states.map((_, i) => i).filter((i) => !stuck.has(i));
+  const have = hasLabel && !label && unstuck.length > 0 && unstuck.every((i) => (point.shHave || []).includes(i));
   let colour = CHECK_COLOURS.none;
   if (states.includes('bad')) colour = CHECK_COLOURS.bad;
   else if (labelsOk && (!hasCheck || states.every(Boolean))) colour = CHECK_COLOURS.done;
-  else if (label || states.some(Boolean) || (hasLabel && stuckPortsOf(point, ctx, info).size)) colour = CHECK_COLOURS.part;
+  else if (label || states.some(Boolean) || stuck.size) colour = CHECK_COLOURS.part;
   return {
-    point, cables: states.map((state, i) => ({ i, name: names[i], short: cableShortName(point, i, n), state })),
-    hasCheck, hasLabel, label, dealt: labelsOk && (!hasCheck || states.every(Boolean)), colour,
+    point, short: cableShortName(point, 0, 1), cables: states.map((state, i) => ({ i, name: names[i], short: cableShortName(point, i, n), state })),
+    hasCheck, hasLabel, label, have, dealt: labelsOk && (!hasCheck || states.every(Boolean)), colour,
   };
 }
 

@@ -1,6 +1,7 @@
 // «Отчёты» tab: working days, the entries of a day, the daily report text in Russian and Hebrew, copying, and the link to the iPhone Shortcuts command «Doh».
 // Reads days, entries and the context from store.js and writes through repo.save; the report text, statuses and applicability of works come from src/domain; other views reuse its point picker and the «add work» helpers.
-// The «Дополнительные часы» field of the day form is views/hourspad.js, the time fields of the entry form are views/timepad.js.
+// The «Дополнительные часы» field of the day form is views/hourspad.js, the time fields of the entry form are views/timepad.js,
+// the list behind a row of the checks window is views/checkdaylist.js.
 //
 // Contents:
 // - copyText(), shortcutUrl() — copy to the clipboard and the link to the iPhone Shortcuts command «Doh»
@@ -9,6 +10,7 @@
 // - pointsPicker() — choose points with several-value filters by rack, type and door configuration
 // - entryForm() — one entry (one work): works that fit the chosen points, devices, quantities, delay, saving as several entries; a pull limited to some cables
 // - addWorkForPoints(), addWorksForPoints() — work on chosen points in today's day: one work («Добавить работу») or several («Несколько работ»)
+// - tapEnv(), bumpLastWork() — for the checks window: the environment of its operations (checkrecord.js) and the last work date of the project
 // - markShilutForPoints(), releaseChecks() — «Шилют поклеен» in one tap; the release of ports and the reopening of cable faults when an entry is deleted
 // - syncJournal() — bring the journal rows of an entry in line with its points
 // - batchForm() — several works at once for the same points, grouped by work type (from a day, the plan, a rack, a point card, «Что осталось»), one save
@@ -26,7 +28,7 @@ import { h, formModal, openModal, confirmDialog, messageDialog, toast } from '..
 import { hint } from './guide.js';
 import { state, getRepo, currentProject, pointsSorted, infoOf, allDays, liveProjects } from '../store.js';
 import { newId } from '../repo.js';
-import { DAY_OFF_REASONS, isDayOff, dayOffText, dayConflict, doh, entryLine, dateText, dayEntries, workFits, workUsesPoints, openTasksFor, pullGroups, devicesForWork, compositionOf, workApplicable, batchGroups, groupState, toggleGroup, batchEntries, validHours, extraHoursOf } from '../../domain/index.js';
+import { DAY_OFF_REASONS, isDayOff, dayOffText, dayConflict, doh, entryLine, dateText, dayEntries, workFits, workUsesPoints, openTasksFor, pullGroups, devicesForWork, compositionOf, workApplicable, batchGroups, groupState, toggleGroup, batchEntries, validHours, extraHoursOf, dayRows, windowRow } from '../../domain/index.js';
 import { freePorts, reopenFaults } from '../../domain/checkrecord.js';
 
 let openDayId = null;
@@ -58,7 +60,7 @@ export function openToday(ui) {
 }
 
 // ---------- day form ----------
-function bumpLastWork(date) {
+export function bumpLastWork(date) {
   const p = currentProject(); const ms = Date.parse(date);
   if (p && ms && ms > (p.lastWorkDate || 0)) getRepo().saveProject(p.id, { lastWorkDate: ms });
 }
@@ -120,7 +122,7 @@ function dayForm(day, ui) {
       }
       // 3. a day with entries does not become a day off: delete the entries first
       if (v.off && !wasOff && !isNew) {
-        const n = dayEntries(day, state.ctx).length;
+        const n = dayRows(dayEntries(day, state.ctx)).length;
         if (n) { await messageDialog('🌴 Выходной', `В этом дне есть записи: ${n}. Выходной — день без работы: сначала удалите записи, потом включите «🌴 Выходной».`); return false; }
       }
       // 4. a day off on a date with a working day in another project
@@ -445,6 +447,11 @@ export function addWorksForPoints(pointIds, preset = {}) {
     || { id: newId(), date: today, helper: p.helper, helperHe: p.helperHe, _new: true };
   batchForm(day, { ...preset, pointIds: [...pointIds] });
 }
+// What the operations of checkrecord.js need: taken anew for every tap, so the date and the data are of that moment
+export function tapEnv() {
+  const repo = getRepo(); const project = currentProject();
+  return { ctx: state.ctx, get: (coll, id) => repo.cacheGet(project.id, coll, id), by: repo.by, now: Date.now(), date: todayIso(), project, newId };
+}
 // «Шилют поклеен» in one tap (from the rack panel): records the work «Шилют» into today's day, without a form.
 // The work is chosen as in «Несколько работ»: for a point made of devices — the open task «Шилют», for old points — the work of the type «Шилют» for its type.
 // → { made: entries, done: [labels: already stuck], none: [labels: the type has no work «Шилют»] }; today is a day off → { made: 0, blocked: true }, nothing is written
@@ -609,6 +616,20 @@ function dayOffScreen(day, ui) {
       h('div', { class: 'mut' }, 'Это выходной: записей и отчёта у него нет. Чтобы снова сделать день рабочим, нажмите «✏️ Изменить день» и выключите «🌴 Выходной».')));
 }
 
+const entryItem = (day, e, ctx) => h('div', { class: 'item', onclick: () => entryForm(day, e) },
+  h('div', { class: 'name' }, entryLine(e, ctx, uiLang()) || '—',
+    changedSince(e, ctx) ? h('div', { class: 'sub', style: { color: RED, fontWeight: 600 } }, `⚠ данные изменились после записи (было: ${e.snap.replace(/\n/g, ' / ')})`) : null,
+    e.updatedByName ? h('div', { class: 'sub' }, e.updatedByName) : null));
+// One row for the checks window's entries of one work and result; a tap opens the list of its records
+function windowItem(day, row, ctx) {
+  const { text, timed, minutes } = windowRow(row, ctx, uiLang()); const who = [...new Set(row.entries.map((e) => e.updatedByName).filter(Boolean))];
+  return h('div', { class: 'item', onclick: () => import('./checkdaylist.js').then((m) => m.checkDayList(day.id, row.key)) },
+    h('div', { class: 'name' }, text,
+      timed && !minutes ? h('div', { class: 'sub', style: { color: 'var(--warn)' } }, 'Время не указано — нажмите, чтобы вписать') : null,
+      row.entries.some((e) => changedSince(e, ctx)) ? h('div', { class: 'sub', style: { color: RED, fontWeight: 600 } }, '⚠ данные изменились после записи') : null,
+      h('div', { class: 'sub' }, h('span', {}, 'из окна «Проверки/Шилют»'), who.length ? ` · ${who.join(', ')}` : null)));
+}
+
 function dayScreen(day, ui) {
   if (isDayOff(day)) return dayOffScreen(day, ui);
   const ctx = state.ctx; const entries = dayEntries(day, ctx);
@@ -625,11 +646,7 @@ function dayScreen(day, ui) {
       h('div', { style: { fontSize: '18px', fontWeight: 700 } }, dateText(day.date)),
       entries.some((e) => changedSince(e, ctx)) ? h('div', { style: { color: RED, fontWeight: 600, margin: '6px 0' } }, '⚠ В этом отчёте изменились данные с момента записи (красные строки). Если отчёт уже отправлен — он отличается от того, что видно сейчас.',
         h('div', { class: 'btns' }, h('button', { class: 'sec', onclick: () => { getRepo().save(currentProject().id, entries.filter((e) => changedSince(e, ctx)).map((e) => ({ coll: 'entries', id: e.id, data: {} }))); toast('Принято: пометки сняты'); } }, '✔ Принять новые данные'))) : null,
-      entries.length ? h('div', { style: { marginTop: '8px' } }, entries.map((e) =>
-        h('div', { class: 'item', onclick: () => entryForm(day, e) },
-          h('div', { class: 'name' }, entryLine(e, ctx, uiLang()) || '—',
-            changedSince(e, ctx) ? h('div', { class: 'sub', style: { color: RED, fontWeight: 600 } }, `⚠ данные изменились после записи (было: ${e.snap.replace(/\n/g, ' / ')})`) : null,
-            e.updatedByName ? h('div', { class: 'sub' }, e.updatedByName) : null))))
+      entries.length ? h('div', { style: { marginTop: '8px' } }, dayRows(entries).map((row) => (row.window ? windowItem(day, row, ctx) : entryItem(day, row.entries[0], ctx))))
         : hint(ui, 'Записей пока нет. «Добавить работу» — одна работа (можно сразу на много точек). «Несколько работ» — выбрать точки один раз и отметить сразу несколько работ.', 'doh', '📖 Что такое отчёт и как его заполнять'),
       h('div', { class: 'btns' },
         h('button', { onclick: () => entryForm(day, null) }, '➕ Добавить работу'),
@@ -655,7 +672,7 @@ export function dohView(ui) {
       h('button', { class: 'sec', onclick: () => dayForm({ date: todayIso() }, ui) }, 'Другой день'),
       h('button', { class: 'sec', onclick: () => ui.open('month') }, '📅 Отчёт за месяц')),
     days.length ? h('div', { class: 'card', style: { padding: 0, marginTop: '10px' } }, days.map((d) => {
-      const n = dayEntries(d, ctx).length; const extra = extraHoursOf(d);
+      const n = dayRows(dayEntries(d, ctx)).length; const extra = extraHoursOf(d);
       return h('div', { class: 'item', onclick: () => { openDayId = d.id; ui.render(); } },
         h('div', { class: 'name' }, dateText(d.date), dayEntries(d, ctx).some((e) => changedSince(e, ctx)) ? h('span', { style: { color: RED, fontWeight: 700 } }, '  ⚠ данные изменились') : null,
           h('div', { class: 'sub' }, isDayOff(d) ? `🌴 Выходной: ${dayOffText(d, 'ru')}` : n ? `записей: ${n}` : 'пока без записей',

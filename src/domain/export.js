@@ -3,6 +3,7 @@
 // The entries of the checks window (`src: 'checks'`) take one row per work and result of a day (spec 10 § 6.5).
 import { COLUMNS, buildReport } from './report.js';
 import { pullFigures, itogShtuk } from './doh.js';
+import { dayRows } from './checkday.js';
 import { pointInfo } from './status.js';
 import { cableShortName } from './rack.js';
 import { round2 } from './points.js';
@@ -52,12 +53,14 @@ export function exportSheets(project, ctx, { nameOf = (u) => s(u) } = {}) {
     const ents = [...ctx.entries.values()].filter((e) => e.dayId === d.id).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
     // a day off: one row — «Выходной» as the type, the reason in the work column
     if (isDayOff(d)) er.push([d.date, s(d.object), s(d.helper), 'Выходной', dayOffText(d, 'ru'), '', '', '', '', '', '', '', '', s(d.comment), '', '', '', '']);
-    const windowRows = new Map(); // work and result → { at: the row's place, list: the entries of the checks window }
-    ents.forEach((e) => {
-      if (e.src === 'checks') {
-        const key = JSON.stringify([e.workId, e.result ?? '']);
-        if (!windowRows.has(key)) { windowRows.set(key, { at: er.length, list: [] }); er.push(null); }
-        windowRows.get(key).list.push(e);
+    dayRows(ents).forEach(({ window, entries: list }) => {
+      const [e] = list;
+      if (window) {
+        const pts = [...new Set(list.flatMap((x) => x.pointIds || []))].map((id) => ctx.points.get(id)?.label).filter(Boolean);
+        const timed = list.filter((x) => !blank(x.minutes));
+        er.push([d.date, s(d.object), s(d.helper), s(e.workType), s(ctx.catalog.get(e.workId)?.name), pts.join(', '), pts.length || '', '',
+          timed.length ? round2(timed.reduce((n, x) => n + Number(x.minutes), 0)) : '', round2(list.reduce((n, x) => n + itogShtuk(x, ctx), 0)),
+          '', s(e.result), '', s(d.comment), '', '', '', '']);
         return;
       }
       const w = ctx.catalog.get(e.workId);
@@ -66,14 +69,6 @@ export function exportSheets(project, ctx, { nameOf = (u) => s(u) } = {}) {
       er.push([d.date, s(d.object), s(d.helper), s(e.workType), s(w?.name), pts.join(', '), pts.length || (blank(e.quantity) ? '' : Number(e.quantity)),
         f ? f.meters : s(e.meters), blank(e.minutes) ? '' : Number(e.minutes), e.workType === 'Текст' ? '' : itogShtuk(e, ctx), s(e.culprit), s(e.result), s(e.note), s(d.comment),
         s(e.delayReason), s(e.delayCulprit), s(e.delayNote), blank(e.delayMinutes) ? '' : Number(e.delayMinutes)]);
-    });
-    windowRows.forEach(({ at, list }) => {
-      const [e] = list;
-      const pts = [...new Set(list.flatMap((x) => x.pointIds || []))].map((id) => ctx.points.get(id)?.label).filter(Boolean);
-      const timed = list.filter((x) => !blank(x.minutes));
-      er[at] = [d.date, s(d.object), s(d.helper), s(e.workType), s(ctx.catalog.get(e.workId)?.name), pts.join(', '), pts.length || '', '',
-        timed.length ? round2(timed.reduce((n, x) => n + Number(x.minutes), 0)) : '', round2(list.reduce((n, x) => n + itogShtuk(x, ctx), 0)),
-        '', s(e.result), '', s(d.comment), '', '', '', ''];
     });
     if (!ents.length && !isDayOff(d)) er.push([d.date, s(d.object), s(d.helper), '', '', '', '', '', '', '', '', '', '', s(d.comment), '', '', '', '']);
     // extra hours on the first row of the day only, so the column can be summed

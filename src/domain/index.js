@@ -29,6 +29,7 @@ export * from './planmemory.js';
 export * from './pool.js';
 export * from './rack.js';
 export * from './checkround.js';
+export * from './checkday.js';
 export * from './doorcfg.js';
 export * from './pull.js';
 export * from './latin.js';

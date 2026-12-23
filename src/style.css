@@ -74,6 +74,30 @@ select, textarea { width: 100%; font: inherit; border-radius: 10px; border: 1px 
 .timeboxes button { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 0; background: transparent; border: 0; color: var(--mut); font-weight: 400; font-size: 13px; }
 .timeboxes .padnum { display: block; color: var(--txt); border-color: var(--line); }
 .timeboxes .on .padnum { border-color: var(--acc); background: var(--inset); }
+/* The checks window (src/app/views/checkswindow.js): the sheet or the list of points, the chosen point, its cables and four buttons, the line of the last record */
+.cw-sheet, .cw-plan { margin-top: 8px; }
+.cw-list { max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; }
+.cw-list .item.on { background: color-mix(in srgb, var(--acc) 22%, transparent); }
+.cw-dot { flex: none; width: 12px; height: 12px; border-radius: 3px; }
+.cw-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; color: var(--mut); }
+.cw-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-end: 4px; }
+button.cw-off { display: block; min-height: 32px; padding: 0; border: 0; background: none; color: var(--mut); font-size: 13px; font-weight: 400; text-decoration: underline dotted; }
+.cw-point { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; min-height: 107px; }   /* as tall as a point with one cable: the drawing does not jump when a point is chosen */
+.cw-name { display: flex; align-items: baseline; gap: 4px 8px; flex-wrap: wrap; font-size: 13px; color: var(--mut); }
+.cw-name button { padding: 0; border: 0; background: none; color: var(--txt); font-size: 22px; font-weight: 700; text-decoration: underline dotted; }
+.cw-have { color: var(--txt); border: 1px solid var(--line); border-radius: 99px; padding: 1px 8px; }
+.cw-cables { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cw-cables button { flex: 1 0 auto; min-height: 44px; padding: 0 10px; font-weight: 500; }
+.cw-cables button.on { outline: 2px solid var(--acc); font-weight: 700; }
+.cw-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.cw-acts button { min-height: 56px; padding: 0 2px; background: transparent; border-color: var(--line); color: var(--txt); }
+.cw-acts .cw-ok { border-color: var(--ok); } .cw-acts .cw-ok.on { background: var(--ok); color: var(--on-acc); }
+.cw-acts .cw-bad { border-color: var(--err); } .cw-acts .cw-bad.on { background: var(--err); color: #fff; }
+.cw-acts .cw-label { border-color: #a78bfa; } .cw-acts .cw-label.on { background: #a78bfa; color: #140a2e; }
+.cw-order { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 13px; color: var(--mut); }
+.cw-order select { flex: 1; min-width: 0; padding: 10px 12px; }
+.cw-last { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; margin-top: 8px; font-size: 14px; color: var(--mut); }
+.cw-last button { flex: none; min-height: 40px; padding: 0 12px; color: var(--acc); border-color: var(--acc); }
 .preview { background: var(--deep); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; color: var(--mut); font-size: 13px; margin-bottom: 10px; white-space: pre-wrap; }
 .toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); background: var(--inset); border: 1px solid var(--line); padding: 10px 16px; border-radius: 22px; opacity: 0; transition: .25s; z-index: 80; width: max-content; max-width: 90vw; pointer-events: none; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
