@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-23 — Ticket 10.4 accepted (the checks window)
+
+- `src/app/views/checkswindow.js` (new): the window «Проверки/Шилют» from «Точки» (spec 10 § 3). After a save it goes on only when the context shows the record (`inContext` in `checkrecord.js`, at most 1.5 s). «Ошибка» records a failed check without details until ticket 10.5.
+- `src/domain/checkday.js` (new): `dayRows`, `windowRow`, `windowRecords`; `export.js` uses the same grouping. `src/app/views/checkdaylist.js` (new): the list behind a day row, ✕ and «Время за день» (`removeEntryOps`, `dayTimeOps`). `checkItem` also gives `short` and `have`.
+- Beyond the letter of spec 10: the button that removes a record says «Снять запись» («Снять» is translated as «Clear»); «Осталась только эта точка» when «Дальше» has no other point; «Нажмите на точку в списке» without a drawing; ✕ mentions the fault list only when the cable has an open fault; the number of records of a day counts rows; the undo line stands right under the buttons, «Порядок» below it. In Hebrew a rack and its number have a word between them, otherwise they swap places. The guide lines come with 10.7.
+- Checked in test mode at 420 px (both orders, a double point, undo, taking back, ends of a rack and a type, lists without a drawing, the day, dark theme, light theme in Hebrew) and on a local PocketBase with two users offline (one day, both cables kept, the same cable one entry); then by the owner on the iPhone, build 2026-12-23 15:58.
+
 ## 2026-12-23 — Ticket 10.8 accepted (time in hours and minutes, idea 015)
 
 - `src/domain/timepad.js` (new): stored minutes ↔ the boxes «часы» and «минуты», the keys, folding of minutes over 59, 0 = no time, nothing typed keeps the stored value. `src/app/views/timepad.js` (new): `timeField(value, title, onChange)` — the field and its window; ticket 10.4 uses it for the day's time of «Шилют».
