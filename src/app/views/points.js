@@ -13,7 +13,7 @@
 // - renameForm(), bulkEditForm() — mass rename and mass change of the selected points
 // - meterView() — the «Точки» tab: the list with search, several-value filters (racks, types and door configurations shared with the plan, problems) and selection;
 //   showProblemPoints() opens it filtered to points with open problems
-import { h, formModal, openModal, confirmDialog, toast, qtyList, attachShortcuts } from '../ui.js';
+import { h, formModal, openModal, closeAllModals, confirmDialog, toast, qtyList, attachShortcuts } from '../ui.js';
 import { nav, state, getRepo, pointsSorted, infoOf, currentProject, subscribe } from '../store.js';
 import { generateLabels, generatedTotal, MAX_GENERATED, parseSuffixes, comparePoints, renameLabel, renameIssue, sameLabelClash, labelKey, inheritedFromCables, usesConfig, leftTasks, remainingPreset, hasDeviceId, normalizeMac, findDuplicate , findSameGroups, cablesMismatch } from '../../domain/index.js';
 import { scanDevice } from '../scan.js';
@@ -384,7 +384,8 @@ export function pointCard(startPoint, { fromPlan = false } = {}) {
         h('button', { onclick: () => { close(); setTimeout(() => addWorksForPoints([p.id]), 60); } }, '➕ Добавить работу на эту точку')),
       h('div', { class: 'btns' },
         h('button', { class: 'sec', onclick: () => { close(); setTimeout(() => meterForm(p), 60); } }, '📏 Длина'),
-        p.cabinet && rackPortsOf(p, ctx) ? h('button', { class: 'sec', onclick: async () => { close(); const m = await import('./racks.js'); m.showCabinet(p.cabinet); nav.ui?.open('racks'); } }, '🗄 Шкаф') : null,
+        p.cabinet && rackPortsOf(p, ctx) ? h('button', { class: 'sec', // the rack is a screen, not a window: everything over it goes away (the card may stand on a fault window, a list, the plan)
+          onclick: async () => { if (!(await closeAllModals())) return; const m = await import('./racks.js'); m.showCabinet(p.cabinet); nav.ui?.open('racks'); } }, '🗄 Шкаф') : null,
         h('button', { class: 'sec', onclick: () => { close(); setTimeout(() => pointForm(p), 60); } }, '✏️ Изменить'),
         !fromPlan && p.pos && drawingFor(p) ? h('button', { class: 'sec', onclick: () => { close(); setTimeout(() => planModal({ point: p }), 60); } }, '📍 На чертеже') : null,
         !fromPlan && !(p.pos && drawingFor(p)) && drawingsOf().length ? h('button', { class: 'sec', onclick: () => { close(); setTimeout(() => planModal({ placeFor: p }), 60); } }, '📍 Отметить на плане') : null,

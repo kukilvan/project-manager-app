@@ -44,11 +44,17 @@ function root() {
   if (!modalRoot) { modalRoot = h('div', { id: 'modal-root' }); document.body.appendChild(modalRoot); }
   return modalRoot;
 }
+const opened = [];   // the windows on the screen, the top one last: how each is left
+/** Closes every window, the top one first, before a screen is changed from inside one. A window with unsaved marks asks; false — it was kept */
+export async function closeAllModals() {
+  while (opened.length) if (!(await opened[opened.length - 1]())) return false;
+  return true;
+}
 // a computer with a mouse (not a phone or a tablet)
 export const mousePc = () => { try { return matchMedia('(hover: hover) and (pointer: fine)').matches; } catch { return false; } };
 // sticky: a click outside the window does not close it (long work inside); mayClose: asked on ✕ and on a click outside, false (or a promise of it) keeps the window — close() itself does not ask
 export function openModal(title, content, { onClose, mayClose, sticky = false, wide = false } = {}) {
-  const leave = async () => { if (!mayClose || await mayClose()) close(); };
+  const leave = async () => { if (mayClose && !(await mayClose())) return false; close(); return true; };
   const sheet = h('div', { class: 'sheet', role: 'dialog', style: wide ? { maxWidth: '1200px' } : {} },
     h('div', { class: 'sheet-head' }, h('b', {}, title), h('button', { class: 'x', type: 'button', onclick: () => leave() }, '✕')),
     h('div', { class: 'sheet-body' }, content));
@@ -63,10 +69,12 @@ export function openModal(title, content, { onClose, mayClose, sticky = false, w
     body.scrollTop += e.deltaY * k;
   }, { passive: false });
   root().appendChild(back);
+  opened.push(leave);
   document.body.classList.add('noscroll');
   function close() {
     if (!back.isConnected) return;
     back.remove();
+    opened.splice(opened.indexOf(leave), 1);
     if (!root().children.length) document.body.classList.remove('noscroll');
     onClose?.();
   }
