@@ -294,7 +294,7 @@ Entry format:
 
 - Where: `tests/pbbackend.test.js` («history: the server's entries merged with the phone's own …», the line `assert.equal(after[0].action, 'delete')`), `mergeHistory` in `src/app/pb/backend.js`.
 - What's wrong: the test saves a point and rolls it back at once; both history entries get the same `at`, so which one is «newest» most likely depends on a tie in the sort (the cause is not proven: the failing run showed 'create' first, 'delete' expected).
-- How to reproduce: run the test many times (`node --test tests/pbbackend.test.js`); it failed once on the Linux runner (deploy of 2026-12-09 06:30 UTC, a docs-only push), passed on the PC and on the next run.
+- How to reproduce: run the test many times (`node --test tests/pbbackend.test.js`); it failed once on the Linux runner (deploy of 2026-12-09 06:30 UTC, a docs-only push), passed on the PC and on the next run. Again on 2026-12-23 17:31 UTC (the deploy of ticket 10.7, `'create' !== 'delete'`, the other 760 tests passed): no build until `gh run rerun <id> --failed`, which was green.
 - Likelihood / impact: rare; a red deploy that a re-run clears. In the app a rollback is never in the same millisecond as the save it undoes, so users are not affected. Fix to choose: the test gives the two entries different times (a fake clock), or `mergeHistory` breaks a tie by the entry's order of creation.
 - Status: open
 - Found: 2026-12-09, ticket 5.4 (the deploy of the previous commit failed).
