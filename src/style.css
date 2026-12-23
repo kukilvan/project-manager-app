@@ -98,6 +98,16 @@ button.cw-off { display: block; min-height: 32px; padding: 0; border: 0; backgro
 .cw-order select { flex: 1; min-width: 0; padding: 10px 12px; }
 .cw-last { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; margin-top: 8px; font-size: 14px; color: var(--mut); }
 .cw-last button { flex: none; min-height: 40px; padding: 0 12px; color: var(--acc); border-color: var(--acc); }
+/* The fault window (src/app/views/faultwindow.js): rows of buttons with one pressed, the connector on white in both themes, the marks in words */
+.fw-row { display: flex; gap: 8px; margin-top: 8px; }
+.fw-row button { flex: 1; min-width: 0; min-height: 44px; padding: 0 8px; }
+.fw-row button.on { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 22%, transparent); }
+.fw-row .fw-solve { border-color: var(--ok); color: var(--ok); }
+.fw-plug { margin-top: 10px; }
+.fw-plug svg { display: block; width: 100%; max-width: 420px; margin: 0 auto; background: #fff; border-radius: 8px; user-select: none; -webkit-user-select: none; }
+.fw-kinds button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; font-size: 13px; }
+.fw-icon svg { display: block; width: 34px; height: 22px; }
+.fw-words { min-height: 40px; margin: 10px 0 0; font-size: 14px; color: var(--mut); }
 .preview { background: var(--deep); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; color: var(--mut); font-size: 13px; margin-bottom: 10px; white-space: pre-wrap; }
 .toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); background: var(--inset); border: 1px solid var(--line); padding: 10px 16px; border-radius: 22px; opacity: 0; transition: .25s; z-index: 80; width: max-content; max-width: 90vw; pointer-events: none; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }

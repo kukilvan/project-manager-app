@@ -121,3 +121,11 @@ One rule per item: the rule, why, how it is checked. Reviews check against this 
 **Why.** The phone and the write route must merge and check writes the same way (spec 4 § 2.3, ADR 0020); two hand-kept copies drift, and a syntax the engine refuses breaks every write on the NAS copy.
 
 **Checked.** `tests/pbwrite.test.js`: the committed copy equals the built one (`node scripts/pb-hooks-build.mjs --check` too), and acorn with `ecmaVersion: 2019` parses the source with no import or object spread. Ticket 4.2 runs the copy in the real engine.
+
+## 16. Hebrew texts write wire and port numbers with a plain hyphen
+
+**Rule.** A Hebrew text that joins numbers of wires, ports or cables («1-6», «1-3-5», «3-סיכוך») uses the plain hyphen `-` only: no dash (`–`, `—`) and no arrow (`→`) between numbers. Russian and English texts may use them.
+
+**Why.** In a right-to-left line a dash or an arrow splits the numbers and turns them round: «1–6» is shown as «6–1», «1→2» as «2→1»; «1-6» stays (measured in the browser, spec 10 § 11).
+
+**Checked.** `tests/cablefaults.test.js` (`marksLine`); review of new Hebrew texts with numbers.

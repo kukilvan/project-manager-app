@@ -46,12 +46,14 @@ function root() {
 }
 // a computer with a mouse (not a phone or a tablet)
 export const mousePc = () => { try { return matchMedia('(hover: hover) and (pointer: fine)').matches; } catch { return false; } };
-export function openModal(title, content, { onClose, sticky = false, wide = false } = {}) {  // sticky: a click outside the window does not close it (long work inside)
+// sticky: a click outside the window does not close it (long work inside); mayClose: asked on ✕ and on a click outside, false (or a promise of it) keeps the window — close() itself does not ask
+export function openModal(title, content, { onClose, mayClose, sticky = false, wide = false } = {}) {
+  const leave = async () => { if (!mayClose || await mayClose()) close(); };
   const sheet = h('div', { class: 'sheet', role: 'dialog', style: wide ? { maxWidth: '1200px' } : {} },
-    h('div', { class: 'sheet-head' }, h('b', {}, title), h('button', { class: 'x', type: 'button', onclick: () => close() }, '✕')),
+    h('div', { class: 'sheet-head' }, h('b', {}, title), h('button', { class: 'x', type: 'button', onclick: () => leave() }, '✕')),
     h('div', { class: 'sheet-body' }, content));
   // on a computer (mouse) a click outside does not close the window — only ✕ does; on a phone it works as before
-  const back = h('div', { class: 'backdrop', onclick: (e) => { if (e.target === back && !sticky && !mousePc()) close(); } }, sheet);
+  const back = h('div', { class: 'backdrop', onclick: (e) => { if (e.target === back && !sticky && !mousePc()) leave(); } }, sheet);
   // the mouse wheel beside the window scrolls the window itself, not the page under it
   back.addEventListener('wheel', (e) => {
     const body = sheet.querySelector('.sheet-body'); if (body?.contains(e.target)) return;
@@ -72,7 +74,7 @@ export function openModal(title, content, { onClose, sticky = false, wide = fals
 }
 
 // ---- a form built from a description of fields ----
-// fields: [{key,label,type: text|number|textarea|select|checkbox|date, options:[{value,label}], required, hint, placeholder, visible(values)}]
+// fields: [{key,label,type: text|number|textarea|select|checkbox|date, options:[{value,label}], required, hint, placeholder, visible(values)}]; a select with noEmpty has no empty option
 export function formModal({ title, fields, values = {}, submitLabel = 'Сохранить', extra = [], preview, onSubmit }) {
   const inputs = {};
   const rows = {};
@@ -119,7 +121,7 @@ export function formModal({ title, fields, values = {}, submitLabel = 'Сохр�
       const c = f.build({ value: val, changed: () => refresh(), values: () => read() });
       customs[f.key] = c; input = c.el;
     } else if (f.type === 'select') {
-      input = h('select', f.optionsFn ? { 'data-init': String(val ?? '') } : {}, h('option', { value: '' }, f.emptyLabel ?? '—'),
+      input = h('select', f.optionsFn ? { 'data-init': String(val ?? '') } : {}, f.noEmpty ? null : h('option', { value: '' }, f.emptyLabel ?? '—'),
         (f.options || []).map((o) => h('option', { value: o.value, selected: String(val ?? '') === String(o.value) }, o.label)));
     } else if (f.type === 'textarea') input = h('textarea', { rows: 3, value: val ?? '', placeholder: f.placeholder });
     else if (f.type === 'checkbox') input = h('input', { type: 'checkbox', checked: !!val });

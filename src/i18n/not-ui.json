@@ -111,5 +111,8 @@
  "час": "word of a number of hours: a report text, or chosen by language in hoursWord (never laid over the screen)",
  "часа": "word of a number of hours: a report text, or chosen by language in hoursWord (never laid over the screen)",
  "часов": "word of a number of hours: a report text, or chosen by language in hoursWord (never laid over the screen)",
- "+{} {} шаот носафот": "report text sent to the employer (extra hours)"
+ "+{} {} шаот носафот": "report text sent to the employer (extra hours)",
+ "порезан": "word of the marks of a cable fault, chosen by language in marksLine (never laid over the screen)",
+ "перепутан": "word of the marks of a cable fault, chosen by language in marksLine (never laid over the screen)",
+ "кецер": "word of the marks of a cable fault, chosen by language in marksLine (never laid over the screen)"
 }

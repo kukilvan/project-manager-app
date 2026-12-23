@@ -1,6 +1,7 @@
 // Cables of a point as separate things: the state of every cat7 cable (checked, faulty, unknown), its faults, and which works check and label it (ADR 0025).
 // A cable is named by its index in the point, from 0 (CONTEXT.md, «Cable index»). Faults live in the project subcollection `cableFaults`
-// (`ctx.faultsByPoint`, built by context.js). Pure and without imports: compose.js, status.js, context.js and merge.js build on it.
+// (`ctx.faultsByPoint`, built by context.js); what is wrong with the cable is marked on its RJ45 connector: the wires and their colours, cut, swapped and shorted wires, the marks in words.
+// Pure and without imports: compose.js, status.js, context.js and merge.js build on it; the marks are drawn by src/app/views/faultwindow.js.
 
 export const BAD_RESULT = 'Не работает';
 
@@ -92,4 +93,73 @@ export function cableWorksOf(kinds, tasks, ctx) {
 export function legacyCableWorks(typeId, ctx) {
   const first = (type) => [...ctx.catalog.values()].find((w) => w.active !== false && w.workType === type && (w.forTypes || []).includes(typeId))?.id ?? null;
   return { workId: first('Проверка'), labelWorkId: first('Шилют') };
+}
+
+// ---------- the marks of a fault ----------
+// Wires are numbered 1–8 as in the connector, the shield is 9 and shown as «S». Marks are { cut: [wires], pin: [the wire at contact 1, 2 … 8] or null when nothing is swapped, shorts: [{ w: [wires] }] }.
+// Every operation returns new marks and leaves the given ones as they were.
+export const SHIELD = 9;
+export const WIRES = [1, 2, 3, 4, 5, 6, 7, 8, SHIELD];
+export const wireName = (w) => (w === SHIELD ? 'S' : String(w));
+
+const COMMON = { 4: 'blue', 5: 'white-blue', 7: 'white-brown', 8: 'brown', [SHIELD]: 'gray' };
+/** The colour of every wire by the wiring standard: T568A and T568B differ only in the green and orange pairs */
+export const WIRE_COLOURS = {
+  A: { ...COMMON, 1: 'white-green', 2: 'green', 3: 'white-orange', 6: 'orange' },
+  B: { ...COMMON, 1: 'white-orange', 2: 'orange', 3: 'white-green', 6: 'green' },
+};
+/** The wiring standard of a project: B unless it says A */
+export const wiringStdOf = (project) => (project?.wiringStd === 'A' ? 'A' : 'B');
+
+const STRAIGHT = [1, 2, 3, 4, 5, 6, 7, 8];
+const ascending = (list) => [...list].sort((a, b) => a - b);
+/** The contact where a wire sits; the shield is never swapped */
+export const contactOf = (pin, wire) => (pin && wire !== SHIELD ? pin.indexOf(wire) + 1 : wire);
+
+/** Cuts the wire, or makes a cut one whole again */
+export function toggleCut(marks, wire) {
+  return { ...marks, cut: marks.cut.includes(wire) ? marks.cut.filter((w) => w !== wire) : ascending([...marks.cut, wire]) };
+}
+/** Two wires change places in the connector; the same pair again puts them back. The shield does not take part */
+export function swapWires(marks, a, b) {
+  if (a === b || a === SHIELD || b === SHIELD) return marks;
+  const pin = (marks.pin || STRAIGHT).map((w) => (w === a ? b : w === b ? a : w));
+  return { ...marks, pin: pin.every((w, k) => w === k + 1) ? null : pin };
+}
+/** Shorts two wires: their groups become one. Two wires of one group: b leaves it, and a group of one wire is gone */
+export function toggleShort(marks, a, b) {
+  if (a === b) return marks;
+  const groupOf = (w) => marks.shorts.find((s) => s.w.includes(w));
+  const ga = groupOf(a); const gb = groupOf(b);
+  if (ga && ga === gb) return { ...marks, shorts: marks.shorts.map((s) => (s === ga ? { w: s.w.filter((w) => w !== b) } : s)).filter((s) => s.w.length > 1) };
+  const joined = ascending(new Set([a, b, ...(ga?.w || []), ...(gb?.w || [])]));
+  return { ...marks, shorts: [...marks.shorts.filter((s) => s !== ga && s !== gb), { w: joined }] };
+}
+
+/** The swapped wires as groups: two that changed places — [1, 2], a longer cycle — [1, 3, 5] */
+export function swapGroups(pin) {
+  const seen = new Set(); const groups = [];
+  (pin || []).forEach((_, k) => {
+    const group = [];
+    for (let w = k + 1; !seen.has(w); w = pin[w - 1]) { seen.add(w); group.push(w); }
+    if (group.length > 1) groups.push(ascending(group));
+  });
+  return groups;
+}
+
+const WORDS = {
+  ru: { cut: 'порезан', swap: 'перепутан', short: 'кецер' },
+  en: { cut: 'cut', swap: 'swapped', short: 'shorted' },
+  he: { cut: 'חתוך', swap: 'מוצלב', short: 'קצר' },
+};
+/**
+ * The marks in words: «порезан: 3 · перепутан: 1→2, 2→1 · кецер: 1–6» (1→2: wire 1 sits at contact 2); no marks — ''.
+ * In Hebrew the numbers are joined by a plain hyphen and swapped wires are given as groups («1-2»): a dash or an arrow turns the numbers round in a right-to-left line (coding standard 16).
+ */
+export function marksLine({ cut = [], pin = null, shorts = [] }, lang = 'ru') {
+  const words = WORDS[lang] || WORDS.ru; const he = lang === 'he';
+  const joined = (group) => group.map(wireName).join(he ? '-' : '–');
+  const swapped = he ? swapGroups(pin).map(joined) : pin ? STRAIGHT.filter((w) => contactOf(pin, w) !== w).map((w) => `${w}→${contactOf(pin, w)}`) : [];
+  return [[words.cut, cut.map(wireName)], [words.swap, swapped], [words.short, shorts.map((s) => joined(s.w))]]
+    .filter(([, list]) => list.length).map(([word, list]) => `${word}: ${list.join(', ')}`).join(' · ');
 }

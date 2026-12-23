@@ -116,6 +116,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/doh.js` — «Отчёты» tab: working days, the entries of a day, the daily report text in Russian and Hebrew, copying, and the link to the iPhone Shortcuts command «Doh».
 - `src/app/views/doorcfgview.js` — Doors: the door configuration chooser (pinned / build / shared pool), a form field and the «Конфигурации дверей» tab.
 - `src/app/views/doorchips.js` — Door configuration name as chips (locking filled, other parts in a colored outline, count «×2» on top, cables in grey at the end) and the device color picker.
+- `src/app/views/faultwindow.js` — The fault window «Ошибка»: what is wrong with one cat7 cable — the side, the standard, the wires cut, swapped or shorted on a drawn RJ45 connector, a note (spec 10 § 4).
 - `src/app/views/guide.js` — The in-app guide «Как пользоваться приложением»: sections from the design and the project to serial numbers and MAC, plus the separate «Шпаргалка» and «Словарик» parts.
 - `src/app/views/history.js` — Change history screen: who changed what and when, with undo of one record and undo of all a member's edits in a period.
 - `src/app/views/hourspad.js` — The «Дополнительные часы» field of the day form (idea 012): «−», the number, «+» and its own keypad, so the system keyboard does not pop up.

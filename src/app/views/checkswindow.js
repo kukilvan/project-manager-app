@@ -1,23 +1,25 @@
 // «Проверки/Шилют», the checks window: the drawing with only the points ready for checking, and «ОК», «Ошибка», «Шилют», «Дальше» that lead from point to point (spec 10 § 3).
 // The rules are pure: which points, colours and what is next — src/domain/checkround.js; what a tap writes, its undo and taking back — src/domain/checkrecord.js. This module draws them and calls repo.save.
+// «Ошибка» opens the fault window (faultwindow.js), which hands its record back here.
 // The sheet is drawn by plandraw.js and planview.js; the day-off check and the environment of a tap come from doh.js. The filters, the drawing and its place are this window's own (D11), kept while the app is open.
 // On this device: the order of the round (`pz.checksOrder`); the plan's view memory (`pz.planView.<projectId>`) is only read.
 //
 // Contents:
 // - checksWindow() — the window: filters, the drawing or the list of points, the chosen point with its buttons, the line of the last record
 //   - show() — opens a drawing; refresh() — brings everything in line with the data; paintPanel() — the chosen point
-//   - press(), takeBack(), write(), undo() — the buttons; goNext(), roundOver() — the next point or what is left
+//   - press(), record(), openFault(), takeBack(), write(), undo() — the buttons; goNext(), roundOver() — the next point or what is left
 import { h, openModal, confirmDialog, messageDialog, toast, mousePc } from '../ui.js';
 import { state, currentProject, getRepo, subscribe, infoOf } from '../store.js';
 import { drawingsOf, drawingFor, drawingTitle, posKey } from '../drawings.js';
 import { typeOptions } from '../typegroups.js';
 import { rackMatch, typeSetMatch, rackOptions, prune, normalize } from '../../domain/filters.js';
 import { readyForCheck, checkItem, checkMarkColour, nextPoint, roundEnd, CHECK_COLOURS, comparePoints, dateText, parsePlanMemory, viewFor, drawingToOpen } from '../../domain/index.js';
-import { okOps, faultOps, labelOps, takeBackOps, canUndo, inContext } from '../../domain/checkrecord.js';
+import { okOps, faultOps, solveOps, removeFaultOps, labelOps, takeBackOps, canUndo, inContext } from '../../domain/checkrecord.js';
 import { multiFilter, resetButton } from './multifilter.js';
 import { makeWorker } from './tohnitview.js';
 import { createViewer } from './planview.js';
 import { openSheet, nearestMark, chooseOnMark, drawPoints, outline } from './plandraw.js';
+import { faultWindow } from './faultwindow.js';
 import { todayBlocked, tapEnv, bumpLastWork } from './doh.js';
 
 const ORDER_KEY = 'pz.checksOrder';
@@ -199,14 +201,29 @@ export function checksWindow() {
     if (kind === 'ok' && cable.state === 'ok') { takeBack(x, 'check', i); return; }
     if (kind === 'label' && x.label) { takeBack(x, 'label', i); return; }
     if (todayBlocked()) return;
+    if (kind === 'bad') { openFault(x.point.id, i); return; }
     if (kind === 'ok' && cable.state === 'bad') {
       const yes = await confirmDialog(`У кабеля ${cable.short} есть ошибка. Она исправлена?`, { yes: 'Да, кабель работает' }); rest();
       if (!yes) return;
     }
-    const point = state.ctx?.points.get(x.point.id); if (closed || !point) return;   // deleted while the question was open
-    const env = tapEnv();
-    const tap = kind === 'ok' ? okOps(env, point, i) : kind === 'bad' ? faultOps(env, point, i, null) : labelOps(env, point);
+    record(kind, x.point.id, i, (env, point) => (kind === 'ok' ? okOps(env, point, i) : labelOps(env, point)));
+  }
+  // one tap: make(env, point) → { ops, undo, at }
+  function record(kind, id, i, make) {
+    const point = state.ctx?.points.get(id); if (closed || saving || !point) return;   // deleted while a question or the fault window was open
+    const env = tapEnv(); const tap = make(env, point);
     write(tap.ops, () => recorded(kind, point, i, tap)); bumpLastWork(env.date);
+  }
+  // the window may end on another cable of the point than the one it was opened for
+  function openFault(id, i) {
+    faultWindow({ point: { id }, i, onClose: () => rest(),
+      save: (k, marks) => record('bad', id, k, (env, p) => faultOps(env, p, k, marks)),
+      solve: (k) => record('ok', id, k, (env, p) => solveOps(env, p, k)),
+      remove: (k, fault) => {
+        const p = state.ctx?.points.get(id); if (closed || saving || !p) return;
+        const t = removeFaultOps(tapEnv(), p, fault);
+        write(t.ops, () => { last = { text: `${byId.get(id)?.cables[k]?.short ?? p.label}: ошибка удалена`, tap: t, back: { id, i: k } }; paintLast(); choose(id, k); });
+      } });
   }
 
   // save, and go on when the context shows it: the state of the point and the next one are computed from it

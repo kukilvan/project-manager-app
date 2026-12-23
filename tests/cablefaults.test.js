@@ -1,9 +1,9 @@
 // Checks the state of every cat7 cable (src/domain/cablefaults.js, spec 10 § 1): the rules of cableStates, which work checks and labels the cables, statuses per check work
-// for composite and legacy points (KI-30), faults in the context, and that every list of project collections has `cableFaults`.
+// for composite and legacy points (KI-30), faults in the context, the marks of a fault on its connector and their words, and that every list of project collections has `cableFaults`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildContext, pointInfo, workApplicable, planColor, cableStates, sortFaults, CATALOG, CABLES, DEVICES, UNITS, POINT_TYPES, composedTypes,
+  buildContext, pointInfo, workApplicable, planColor, cableStates, sortFaults, toggleCut, swapWires, toggleShort, swapGroups, contactOf, marksLine, wiringStdOf, WIRES, SHIELD, WIRE_COLOURS, CATALOG, CABLES, DEVICES, UNITS, POINT_TYPES, composedTypes,
 } from '../src/domain/index.js';
 
 // repo.js touches window and localStorage when loaded
@@ -150,6 +150,55 @@ test('several devices: a check entry that names devices covers only their cables
 test('port labels: two rows that name the same port count it once', () => {
   const st = (...idx) => info(make({ points: [dbl], recs: idx.map((i, n) => [`e${n}`, 'd1', 'SHL', undefined, { idx: i }]) }), 'b').shilut;
   assert.equal(st([0], [0]), ''); assert.equal(st([0], [1]), '2026-12-20'); assert.equal(st([0, 1]), '2026-12-20');
+});
+
+// ---------- the marks of a fault ----------
+
+const NONE = { cut: [], pin: null, shorts: [] };
+const after = (fn, ...pairs) => pairs.reduce((m, [a, b]) => fn(m, a, b), NONE);
+const groups = (m) => m.shorts.map((s) => s.w);
+
+test('toggleCut: cuts in order and makes whole again, the shield too; the given marks stay as they were', () => {
+  const m = [5, SHIELD, 3].reduce(toggleCut, NONE); assert.deepEqual(m.cut, [3, 5, 9]);
+  assert.deepEqual(toggleCut(m, 5).cut, [3, 9]); assert.deepEqual(m.cut, [3, 5, 9]); assert.deepEqual(NONE.cut, []);
+});
+
+test('swapWires: two wires change places, the same pair in either order puts them back, the shield does not move', () => {
+  const m = after(swapWires, [1, 2]); assert.deepEqual(m.pin, [2, 1, 3, 4, 5, 6, 7, 8]);
+  assert.equal(swapWires(m, 1, 2).pin, null); assert.equal(swapWires(m, 2, 1).pin, null);
+  assert.equal(swapWires(m, 1, SHIELD), m); assert.equal(swapWires(m, SHIELD, 4), m); assert.equal(swapWires(m, 3, 3), m);
+});
+
+test('swapWires: a cycle of three — the tapped wires change contacts, wherever they sit', () => {
+  const m = after(swapWires, [1, 2], [1, 3]);
+  assert.deepEqual(m.pin, [2, 3, 1, 4, 5, 6, 7, 8]); assert.deepEqual([1, 2, 3, SHIELD].map((w) => contactOf(m.pin, w)), [3, 1, 2, SHIELD]);
+  assert.deepEqual(swapGroups(m.pin), [[1, 2, 3]]); assert.equal(swapWires(swapWires(m, 1, 3), 1, 2).pin, null);
+  assert.deepEqual(swapGroups(after(swapWires, [1, 5], [3, 5], [7, 8]).pin), [[1, 3, 5], [7, 8]]); assert.deepEqual(swapGroups(null), []);
+});
+
+test('toggleShort: groups join and split, a group of one wire is gone, the shield takes part', () => {
+  const two = after(toggleShort, [6, 1], [3, 4]); assert.deepEqual(groups(two), [[1, 6], [3, 4]]);
+  const one = toggleShort(two, 6, 3); assert.deepEqual(groups(one), [[1, 3, 4, 6]]);
+  assert.deepEqual(groups(toggleShort(one, 1, 4)), [[1, 3, 6]], 'the second wire leaves the group');
+  assert.deepEqual(groups(toggleShort(two, 1, 6)), [[3, 4]]); assert.deepEqual(groups(toggleShort(two, 4, SHIELD)), [[1, 6], [3, 4, 9]]);
+  assert.equal(toggleShort(two, 2, 2), two); assert.deepEqual(groups(two), [[1, 6], [3, 4]], 'the given marks stay as they were');
+});
+
+test('marksLine: the marks in words in three languages; Hebrew has neither an arrow nor a dash between numbers', () => {
+  const m = { cut: [3], pin: after(swapWires, [1, 2]).pin, shorts: [{ w: [1, 6] }, { w: [3, SHIELD] }] };
+  assert.equal(marksLine(m), 'порезан: 3 · перепутан: 1→2, 2→1 · кецер: 1–6, 3–S');
+  assert.equal(marksLine(m, 'en'), 'cut: 3 · swapped: 1→2, 2→1 · shorted: 1–6, 3–S');
+  assert.equal(marksLine(m, 'he'), 'חתוך: 3 · מוצלב: 1-2 · קצר: 1-6, 3-S');
+  const three = after(swapWires, [1, 2], [1, 3]);
+  assert.equal(marksLine(three), 'перепутан: 1→3, 2→1, 3→2', 'wire → contact'); assert.equal(marksLine(three, 'he'), 'מוצלב: 1-2-3');
+  assert.equal(marksLine({ ...NONE, cut: [2, SHIELD] }), 'порезан: 2, S'); ['ru', 'en', 'he'].forEach((l) => assert.equal(marksLine(NONE, l), ''));
+});
+
+test('the wire colours are T568A and T568B: the green and orange pairs change places, the rest is the same', () => {
+  const row = (std) => WIRES.map((w) => WIRE_COLOURS[std][w]);
+  assert.deepEqual(row('B'), ['white-orange', 'orange', 'white-green', 'blue', 'white-blue', 'green', 'white-brown', 'brown', 'gray']);
+  assert.deepEqual(row('A'), ['white-green', 'green', 'white-orange', 'blue', 'white-blue', 'orange', 'white-brown', 'brown', 'gray']);
+  assert.deepEqual([undefined, {}, { wiringStd: 'B' }, { wiringStd: 'A' }].map(wiringStdOf), ['B', 'B', 'B', 'A']);
 });
 
 // ---------- where the subcollection is listed ----------

@@ -4,7 +4,7 @@ import { withCreatorGuide } from '../tour/index.js';
 import { projectWizard } from './wizard.js';
 import { h, formModal, confirmDialog, toast } from '../ui.js';
 import { state, liveProjects, archivedProjects, deletedProjects, currentProject, setCurrentProject, getRepo } from '../store.js';
-import { purgeDate } from '../../domain/index.js';
+import { purgeDate, wiringStdOf } from '../../domain/index.js';
 
 const PROJECT_FIELDS = () => [
   { key: 'name', label: 'Название проекта', required: true, hint: 'Например: Mega Or' },
@@ -22,10 +22,13 @@ export function projectForm(existing, ui) {
   const repo = getRepo();
   const isNew = !existing;
   const fields = PROJECT_FIELDS();
-  if (!isNew) fields.push({ key: 'active', label: 'Проект активен', type: 'checkbox' });
+  if (!isNew) {
+    fields.push({ key: 'wiringStd', label: 'Текен хивута', type: 'select', noEmpty: true, options: ['B', 'A'].map((v) => ({ value: v, label: v })), hint: 'Цвета проводов в окне «Ошибка»' },
+      { key: 'active', label: 'Проект активен', type: 'checkbox' });
+  }
   formModal({
     title: isNew ? 'Новый проект' : 'Редактировать проект',
-    fields, values: isNew ? { helper: 'Марина', helperHe: 'מרינה' } : existing,
+    fields, values: isNew ? { helper: 'Марина', helperHe: 'מרינה' } : { ...existing, wiringStd: wiringStdOf(existing) },
     submitLabel: isNew ? 'Создать' : 'Сохранить',
     extra: isNew || !repo.isCreator(existing) ? [] : [{ label: '📦 В архив', onClick: async () => {
       if (!(await confirmDialog(`Убрать проект «${existing.name}» в архив? Он пропадёт из списка, все данные сохранятся. Вернуть можно в «Все проекты» → «Архив».`, { yes: 'В архив' }))) return false;
