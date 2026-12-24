@@ -4,12 +4,9 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-The plan of 2026-12-24: ideas 016–029, two quick fixes and stages 11–16. In this order; on «дальше» do the first one that is not done:
+«Описание 11» — stage 11, the plan screen, the search, the rollback (`docs/project-spec.md`, ideas 017–020). Model: Opus 5.6, effort high.
 
-1. Quick fix «Правка: выпуск не ждёт перевода» — KI-25 and KI-26, what to do is decided in `KNOWN_ISSUES.md`. Model: Sonnet 5.6, effort high.
-2. «Описание 11» — stage 11, the plan screen, the search, the rollback (`docs/project-spec.md`, ideas 017–020). Model: Opus 5.6, effort high.
-
-Then the chain of stage 11, and stages 12 … 16 one after another, each from its own description to its review. Descriptions run on Opus 5.6 with effort high (the owner's choice). The session that finishes a quick fix of this list takes its line out; the rest stays.
+Then the chain of stage 11, and stages 12 … 16 one after another, each from its own description to its review (the plan of 2026-12-24, ideas 016–029). Descriptions run on Opus 5.6 with effort high (the owner's choice).
 
 The NAS project's report 8 is taken in (`.scratch/05-nas-move/nas-report-8.md`): the first Drive rename is in its log, memo § 3.11 corrected as it asked; nothing more is owed to it — the next message to it may say the § 3.11 wording was taken. Its Telegram watcher of «Проверка копий» comes in its own stage 5 (🟡 for any red run and for no run in 8 days; the owner gives its token «Actions: read-only» on `polevoy-backups` there); when it reports the watcher built, add that 🟡 to memo § 3.4. The weekly «Проверка копий» runs on its schedule, hours late (2026-12-13 and 2026-12-20 green; KI-28 closed). Waiting with the owner, not with a session: the account steps (memo § 5; not written into the repo). The helper step of the phone check (spec 5 § 6.5) is run by the first session after a helper joins.
 
@@ -24,7 +21,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 - What new work leans on: users write to PocketBase only through `POST /api/pm/save` (stage 4, ADR 0019–0021, rules 14–15); after a push `node tools/nas-live.mjs` waits until the NAS serves the build (stage 5, ADR 0022, the address in `.nas-host`); filters are `multiFilter` buttons (stage 7, rule 13); problems on points are `problemMarks` (stage 6, ADR 0017); the management drawings and sheets are linked by row (stage 9, ADR 0024).
 - Not checked by the owner: the fixes of «Ревью 9» on the real Drive, the fixes of «Ревью 10» on the phone.
 - Stage 10 done 2026-12-23: «Ревью 10» accepted (5 findings, all fixed now; no fix round; the fixes not checked on the phone). Checks and labels, ideas 014 and 015 in eight tickets, each checked by the owner on the NAS copy 2026-12-22…23 (ADR 0025): the state and the faults of every cat7 cable (`cablefaults.js`, `cableFaults`), the checks window (`checkround.js`, `checkrecord.js`, `views/checkswindow.js`), the fault window and the list «Проверки с ошибками», reports that count checks by cable without results, the time keypad (`timepad.js`), the fault lines of the management sheet, the guide. Details: `docs/history.md`.
-- Tests: 766 (62 of them against a real PocketBase), all pass on the owner's Windows PC and on the Linux deploy.
+- Tests: 767 (62 of them against a real PocketBase), all pass on the owner's Windows PC and on the Linux deploy.
 - The owner's NAS is set up by the NAS project, which builds from `docs/nas-requirements.md` (the owner gives it the file and says when the version line changes) and reports back after the move (R-MOVE-3).
 
 ## Stages

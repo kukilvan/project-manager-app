@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-24 — Quick fix «Правка: выпуск не ждёт перевода» (KI-25, KI-26)
+
+- A starter pool name without English no longer fails the deploy: `tests/pool-names.js` reports it (a line in the test output, a warning annotation from its own step of `pages.yml`), `tests/catalog-en.test.js` holds only the names of the code. `docs/workflow.md`, «Self-check» step 5: the session that pushes adds the translations. This overrides «Ревью 5» (F5).
+- The history test of the NAS backend has a clock that always moves on: equal `at` left the order to the random history ids (failed in 15 of 30 runs with a frozen clock, 0 after).
+- Branch `claude/fix-release-translation`; tests 767; the app did not change. Accepted by the owner («Работает»), build 2026-12-24 17:53, nothing to check on the phone. Not seen: a warning on a real run (every pool name is translated).
+
 ## 2026-12-24 — Quick fix «Правка: мелочи» (idea 016, KI-21)
 
 - The guide opens without a project (`src/app/shell.js`). A new project takes the helper of the open project instead of a fixed name (`wizard.js`, `projects.js`); the guide says so. A report without contractor and object shows the project's name (`headerParts` in `src/domain/doh.js`).
