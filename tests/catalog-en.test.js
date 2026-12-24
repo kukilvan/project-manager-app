@@ -1,5 +1,6 @@
 // Stage 7 (spec § 5): every built-in Cyrillic name reads in English with no Russian left, and the owner's own English names (`nameEn`) win over the dictionary in English only.
-// Names come from the seed, the starter pool, the example problems, the label colors and the door words; they go through the real tr() (loader of tests/i18n-loader.js).
+// Built-in names come from the code: the seed, the example problems, the label colors and the door words; they go through the real tr() (loader of tests/i18n-loader.js).
+// Names of the starter pool are only reported, never failed: tests/pool-names.js says why (KI-25).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,17 +11,17 @@ import { DOOR_PART_NAMES, doorShortOf } from '../src/domain/doorcfg.js';
 import { nameEnPatch, ownNameMap } from '../src/domain/ownnames.js';
 import { poolHash } from '../src/domain/pool.js';
 import { loadI18n } from './i18n-loader.js';
+import { untranslatedPoolNames, warning } from './pool-names.js';
 
 const CYR = /[А-Яа-яЁё]/;
 const json = (f) => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), 'utf8'));
 const en = json('../src/i18n/en.json'); const he = json('../src/i18n/he.json');
-const pool = json('../src/data/starter-pool.json').pool;
 
 // The short words and the plural of doorcfg.js are not exported: read the Russian words of their two maps from the source
 const doorSrc = fs.readFileSync(new URL('../src/domain/doorcfg.js', import.meta.url), 'utf8');
 const mapWords = (name) => [...(doorSrc.match(new RegExp(`const ${name} = \{([^}]*)\}`))?.[1] || '').matchAll(/'([^']*)'/g)].map((m) => m[1]);
 
-/** Every built-in text that shows as a name: label → text */
+/** Every text of the code that shows as a name: label → text */
 function builtInNames() {
   const out = new Map(); const add = (label, v) => { if (typeof v === 'string' && CYR.test(v)) out.set(`${label}: ${v}`, v); };
   CATALOG.forEach((x) => add('catalog', x.name));
@@ -30,14 +31,7 @@ function builtInNames() {
   UNITS.forEach((x) => add('unit', x.id));
   CULPRITS.forEach((x) => add('culprit', x.id));
   DELAY_REASONS.forEach((x) => add('delay reason', x.id));
-  for (const p of pool.types || []) add('pool type', p.id);
-  for (const p of pool.devices || []) add('pool device', p.name);
-  for (const p of pool.cables || []) add('pool cable', p.id);
-  for (const p of pool.catalog || []) add('pool work', p.name);
-  for (const p of pool.doorcfg || []) add('pool door configuration', p.name);
-  for (const p of pool.delayReasons || []) add('pool delay reason', p.id);
-  for (const p of pool.culprits || []) add('pool culprit', p.id);
-  for (const p of [...EXAMPLE_PROBLEMS, ...(pool.problems || [])]) { add('problem', p.name); (p.descs || []).forEach((d) => add('problem description', d.ru)); }
+  EXAMPLE_PROBLEMS.forEach((p) => { add('problem', p.name); (p.descs || []).forEach((d) => add('problem description', d.ru)); });
   SHILUT_COLORS.forEach((x) => add('label color', x.ru));
   Object.values(DOOR_PART_NAMES).forEach((x) => add('door part', x));
   [...mapWords('SHORT'), ...mapWords('PLURAL')].forEach((x) => add('door word', x));
@@ -51,6 +45,15 @@ test('every built-in name reads in English with no Cyrillic letters', async () =
   assert.ok(names.size > 100, 'the name list is not empty');
   const bad = [...names].filter(([, text]) => CYR.test(tr(text))).map(([label, text]) => `${label} → ${tr(text)}`);
   assert.deepEqual(bad, []);
+});
+
+test('starter pool names without English are reported and do not fail the run (KI-25)', async (t) => {
+  for (const label of await untranslatedPoolNames()) t.diagnostic(`no English: ${label}`);
+  // a name no dictionary has is found, a translated one and a Latin one are not; the warning keeps to one line
+  const pool = { catalog: [{ name: 'Пробная работа 100%\nбез перевода' }, { name: 'UTP' }], problems: [{ name: 'Замок' }] };
+  const found = await untranslatedPoolNames(pool);
+  assert.deepEqual(found, ['pool work: Пробная работа 100%\nбез перевода']);
+  assert.equal(warning(found[0]), '::warning title=Pool name without English::pool work: Пробная работа 100%25%0Aбез перевода');
 });
 
 test('door configuration names built from short words read in English', async () => {

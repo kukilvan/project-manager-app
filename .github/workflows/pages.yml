@@ -33,6 +33,8 @@ jobs:
       - run: npm test
         env:
           PB_TESTS_REQUIRED: '1'
+      # A warning on the run for every starter pool name without English; it never fails the deploy (KI-25)
+      - run: node tests/pool-names.js
       - run: npm run build
         env:
           VITE_BASE: /${{ github.event.repository.name }}/

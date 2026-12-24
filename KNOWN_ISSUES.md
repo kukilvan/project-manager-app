@@ -37,8 +37,8 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-22 | on the NAS the backup repository keeps 15 days, not ≈ 30: 15 kept folders, one a night instead of one every 2 days | `KEEP_BACKUPS` in `scripts/server-backup-lib.mjs` | fixed | stage 5, ticket 5.2 |
 | KI-23 | the Drive copy's file name and `ВОССТАНОВЛЕНИЕ.md` say «каждые 2 дня»; on the NAS the copy is written every night | `DRIVE_FILE_NAME` in `scripts/drive-backup-lib.mjs`, `ВОССТАНОВЛЕНИЕ.md` | fixed | stage 5, ticket 5.2 |
 | KI-24 | after a restore of the JSON export onto a new server the users get new ids, so writes still waiting on the phones stay unsent | `writeRestore` in `scripts/pb-restore.mjs`, the queue's `uid` in `src/app/pb/sender.js` | open | — (owner: the NAS-lost case is not considered) |
-| KI-25 | a new work, problem or type in the shared pool without an English name stops the deploy after the Monday pool bot: the NAS gets no builds | `src/data/starter-pool.json`, `tests/catalog-en.test.js` | open | quick fix «Правка: выпуск не ждёт перевода» (owner, 2026-12-24) |
-| KI-26 | the history test of the NAS backend failed once in CI: a save and a rollback in the same millisecond have equal `at`, so «newest first» is not decided | `tests/pbbackend.test.js` (edge case 21), `mergeHistory` in `src/app/pb/backend.js` | open | the same quick fix as KI-25 |
+| KI-25 | a new work, problem or type in the shared pool without an English name stops the deploy after the Monday pool bot: the NAS gets no builds | `src/data/starter-pool.json`, `tests/catalog-en.test.js` | fixed | quick fix «Правка: выпуск не ждёт перевода» |
+| KI-26 | the history test of the NAS backend failed once in CI: a save and a rollback in the same millisecond have equal `at`, so «newest first» is not decided | `tests/pbbackend.test.js` (edge case 21), `mergeHistory` in `src/app/pb/backend.js` | fixed | the same quick fix as KI-25 |
 | KI-27 | the row links of a management PDF someone downloaded earlier are a few rows off after points are added, removed or renamed | management drawings, `src/domain/rowlinks.js` | open | — |
 | KI-28 | the first scheduled «Проверка копий» (Sunday 2026-12-13 04:17 UTC) had not started 13 hours later | `tools/check-copies.yml` in `polevoy-backups` | closed | GitHub starts the schedule hours late |
 | KI-29 | on the iPhone, with the keyboard open, the top of a note (title, «✓ Готово») and of a tall window (its name and ✕) is under the status bar | `src/style.css` (`:root.kb .noteed`, `:root.kb .sheet`), `noteEditor` in `src/app/views/todos.js` | fixed | quick fix «Правка: заголовок заметки» |
@@ -289,7 +289,8 @@ Entry format:
 - 2026-12-11, «Ревью 5» (F5): kept as it is. The failing test is what keeps the pool's names English for the owner's colleagues; every session that pushes waits for the deploy and `nas-live`, so it meets the red deploy before its own report, and the translations take minutes (`src/i18n/src/20-filters.json`, as in ticket 5.1). Nothing new reaches the NAS between the Monday bot and the next push anyway. Revisit if it blocks an urgent fix.
 - 2026-12-22: again. «Нет таалот» (a description of the problem «Таштит») kept the deploy red from 2026-12-15 to 2026-12-22; translation added in the session of idea 013.
 - 2026-12-24, decided with the owner (this overrides «Ревью 5»): names that people add in the app no longer stop a release. In `tests/catalog-en.test.js` the names of the code (`seed.js`, the example problems, label colors, door words) stay strict; names that come only from `starter-pool.json` are reported, not failed: a line per name in the test output and a warning on the run in GitHub Actions. Until such a name is translated the English UI shows it in Russian. The next session that pushes adds the translations to `src/i18n/src/20-filters.json`; `docs/workflow.md` («Self-check», step 5) gets a line about looking for that warning. Quick fix together with KI-26.
-- Status: open
+- 2026-12-24, done (quick fix «Правка: выпуск не ждёт перевода»): `tests/pool-names.js` reports the pool's names (a line in the test output, a warning annotation from its own step of `pages.yml`), `tests/catalog-en.test.js` holds only the names of the code.
+- Status: fixed
 - Found: 2026-12-08, ticket 5.1 (self-check).
 
 ## KI-26. A flaky history test: two entries in the same millisecond
@@ -299,7 +300,8 @@ Entry format:
 - How to reproduce: run the test many times (`node --test tests/pbbackend.test.js`); it failed once on the Linux runner (deploy of 2026-12-09 06:30 UTC, a docs-only push), passed on the PC and on the next run. Again on 2026-12-23 17:31 UTC (the deploy of ticket 10.7, `'create' !== 'delete'`, the other 760 tests passed): no build until `gh run rerun <id> --failed`, which was green.
 - Likelihood / impact: rare; a red deploy that a re-run clears. In the app a rollback is never in the same millisecond as the save it undoes, so users are not affected. Fix to choose: the test gives the two entries different times (a fake clock), or `mergeHistory` breaks a tie by the entry's order of creation.
 - 2026-12-24: agreed with the owner, one quick fix with KI-25 («Правка: выпуск не ждёт перевода»).
-- Status: open
+- 2026-12-24, done: the cause is proven (with a frozen clock the test failed in 15 of 30 runs: equal `at`, and the random history ids decide the order). The test now has a clock that always moves on (0 of 30); `mergeHistory` is unchanged.
+- Status: fixed
 - Found: 2026-12-09, ticket 5.4 (the deploy of the previous commit failed).
 
 ## KI-27. Links of a downloaded management PDF are off after points are added

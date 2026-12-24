@@ -106,7 +106,10 @@ test('pool: onError of each listener once, only when the reader hears a refusal;
   off1();
 });
 
-test('history: the server\'s entries merged with the phone\'s own (queued, not on the server yet), newest first; authors keep their stored names (edge case 21)', async () => {
+test('history: the server\'s entries merged with the phone\'s own (queued, not on the server yet), newest first; authors keep their stored names (edge case 21)', async (t) => {
+  // a clock that always moves on: a save and its rollback in one millisecond have equal `at`, and the random ids then decide the order (KI-26)
+  let clock = Date.now();
+  t.mock.method(Date, 'now', () => ++clock);
   const server = { loadHistory: async () => [{ id: 'old', at: 1000, by: 'gone-uid', byName: 'Бывший участник', coll: 'points', docId: 'a' }] };
   const s = await phone({ server });
   s.repo.save('P1', [{ coll: 'points', id: 'a', data: { label: 'C1' } }]);

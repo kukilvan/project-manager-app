@@ -80,7 +80,7 @@ Before the owner sees the change:
 2. `npm run build` passes. Start the app: `npx vite preview --port 4176` (stop the running one first).
 3. Walk the owner's check exactly as you will write it in the browser pane (desktop app) or Playwright, at phone width (420 px), in test mode `?mem=1` (below). What only the owner can do — iPhone, real Firestore data, Google sign-in, Drive and Sheets, offline on site — stays theirs and is listed as unverified.
 4. Fix what broke and repeat. The owner's check then lists what you could not verify, and one line says what you did.
-5. After the push to `main`: the deploy is green, then `node tools/nas-live.mjs` (ADR 0022). A build the NAS does not serve is found out before the report, like a failed deploy. «NAS does not answer» is not yours to fix: tell the owner the build is pushed, the NAS did not confirm, and the check waits until it answers.
+5. After the push to `main`: the deploy is green, then `node tools/nas-live.mjs` (ADR 0022). A build the NAS does not serve is found out before the report, like a failed deploy. A green deploy may carry warnings «Pool name without English» (`gh run view <id>`, "ANNOTATIONS"; also printed by `node tests/pool-names.js`): names people added in the app, shown in Russian on the English screen. The session that pushes adds their translations to `src/i18n/src/20-filters.json` (`node scripts/i18n-build.mjs`), with its own change or in one more push (KI-25). «NAS does not answer» is not yours to fix: tell the owner the build is pushed, the NAS did not confirm, and the check waits until it answers.
 
 **Where the owner checks** (ADR 0022: the NAS copy, the icon «Проекты дом», real data):
 
