@@ -4,9 +4,9 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-«Тикеты 11» — slicing of stage 11, the plan screen, the search, the rollback: seven tickets by § 12 of `.scratch/11-plan-search-rollback/spec.md` (accepted 2026-12-24). Model: Sonnet 5.6, effort high.
+«Тикет 11.1» — two fingers on the drawing, `.scratch/11-plan-search-rollback/issues/01-two-fingers.md` (tickets accepted 2026-12-24). Model: Opus 5.6, effort high. The gesture has not been tried on a real iPhone: the owner answers four questions about it.
 
-Then the chain of stage 11, and stages 12 … 16 one after another, each from its own description to its review (the plan of 2026-12-24, ideas 016–029). Descriptions run on Opus 5.6 with effort high (the owner's choice).
+Then tickets 11.2 … 11.7 and «Ревью 11», and stages 12 … 16 one after another, each from its own description to its review (the plan of 2026-12-24, ideas 016–029). Descriptions run on Opus 5.6 with effort high (the owner's choice).
 
 The NAS project's report 8 is taken in (`.scratch/05-nas-move/nas-report-8.md`): the first Drive rename is in its log, memo § 3.11 corrected as it asked; nothing more is owed to it — the next message to it may say the § 3.11 wording was taken. Its Telegram watcher of «Проверка копий» comes in its own stage 5 (🟡 for any red run and for no run in 8 days; the owner gives its token «Actions: read-only» on `polevoy-backups` there); when it reports the watcher built, add that 🟡 to memo § 3.4. The weekly «Проверка копий» runs on its schedule, hours late (2026-12-13 and 2026-12-20 green; KI-28 closed). Waiting with the owner, not with a session: the account steps (memo § 5; not written into the repo). The helper step of the phone check (spec 5 § 6.5) is run by the first session after a helper joins.
 
@@ -38,7 +38,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 8 | Field improvements 3 (now, before stage 4) | done | 6 | 008, 009 |
 | 9 | Field improvements 4 | done | 6 | 010 |
 | 10 | Checks and labels | done | 12 | 014, 015 |
-| 11 | Plan, search and rollback | spec | 11 | 017, 018, 019, 020 |
+| 11 | Plan, search and rollback | tickets 0/7 | 11 | 017, 018, 019, 020 |
 | 12 | Report, to-dos and contacts | not started | 8 | 021, 022, 023 |
 | 13 | Problems: PDF and photos | not started | 11 | 024, 025 |
 | 14 | Live page for management (after stage 13) | not started | 10 | 026 |

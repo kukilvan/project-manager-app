@@ -2,6 +2,11 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-24 — «Тикеты 11» accepted (seven tickets)
+
+- `.scratch/11-plan-search-rollback/issues/`: 01 two fingers on the drawing (complex), 02 the order of the plan screen (medium), 03 the search rule and the search on the plan (complex), 04 the funnel and the search on the lists (complex), 05 works from «Точки» and the card, KI-36 (medium), 06 «Изменения» with the search (complex), 07 «Удалённое» and «Вернуть» (complex). In order; 06 needs only 03. No code changed.
+- The split of spec 11 § 12. Set at the borders: the switch «Изменения» / «Удалённое» comes with 07, when there is a list to switch to; the old filter buttons stay on the plan from 02 to 04; from 03 to 04 the new search is on the plan only.
+
 ## 2026-12-24 — «Спека 11» accepted (plan, search and rollback)
 
 - `.scratch/11-plan-search-rollback/spec.md`: the two-finger gesture, the order of the plan screen, one search rule, the funnel, works from «Точки» and the card, the history of a point, «Удалённое»; seven tickets (the description had about six: «Удалённое» is one of its own). No code changed.
