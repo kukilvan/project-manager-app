@@ -2,6 +2,16 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-24 — Ideas 016–029 accepted: two quick fixes and stages 11–16
+
+- How it came: the owner asked for a list of what could be added; the agent read the code and the docs, walked the app in test mode and offered 30 points, then ten more twice. The owner answered every one. `docs/ideas/016`–`029`, stages 11–16 in `docs/project-spec.md`, ADR 0026 (live page) and 0027 (photos), glossary terms marked «planned».
+- Order: quick fix «Правка: мелочи» (016, KI-21), quick fix «Правка: выпуск не ждёт перевода» (KI-25, KI-26: names people add in the app no longer stop a release), then stage 11 (plan screen, search, works from «Точки», rollback), 12 (sending the report with a check, urgent to-dos with reminders, contacts), 13 (Hebrew PDF of problems, photos), 14 (live page), 15 (devices with a stock, meters of cable), 16 (Uzbek; ask first).
+- The owner's own additions: «Кому решать» and lists by person or picked on the plan, the full plan inside the PDF with links, new problems on top with the date added, the hour of reminders, a stock that goes down by itself, mirrored parts of the building for the estimate of meters and its limit of 20 %, arrows that stretch and turn.
+- Checked in the session: the links of a sample PDF work on the owner's iPhone, in WhatsApp's own reader too; rooms found by their walls on a made-up plan, four points of five; the search and the report rules on sample points. Not checked: anything on the owner's drawings and data.
+- For later: several crews (KI-5, KI-19, KI-31, tasks for helpers), points from Excel, prices. Declined ideas are listed in `docs/project-spec.md`, "Features".
+- KI-35 (two numbers in a Hebrew line of a PDF). `docs/models.md` names Opus 5.6 and Sonnet 5.6; descriptions run on Opus 5.6 with effort high (owner).
+- Commits `39c678c`, `6cfbdd9`. No code of the app changed.
+
 ## 2026-12-24 — State lines moved from `PROJECT_CONTEXT.md` (stages 1–9, quick fixes of ideas 011–013 and KI-29)
 
 Moved as they were to keep that file within its budget; the entries of each step below have the details.
