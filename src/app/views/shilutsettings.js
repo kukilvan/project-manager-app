@@ -29,7 +29,7 @@ export function shilutSettings(ui) {
     const c = openModal('➕ Свой цвет', h('div', {},
       h('div', { class: 'mut' }, 'Цвет добавится в общий список — им можно пользоваться во всех проектах.'),
       h('div', { class: 'field' }, h('label', {}, 'По-русски (список в приложении)'), ru),
-      h('div', { class: 'field' }, h('label', {}, 'На иврите (попадёт в таблицу шильюта)'), he),
+      h('div', { class: 'field' }, h('label', {}, 'На иврите (попадёт в таблицу шилюта)'), he),
       h('div', { class: 'field' }, h('label', {}, 'Цвет'), col),
       h('div', { class: 'btns' }, h('button', { onclick: () => {
         const r = ru.value.trim(); const hh = he.value.trim();
@@ -46,7 +46,7 @@ export function shilutSettings(ui) {
     const list = panelModels();
     const add = h('input', { type: 'text', placeholder: 'Название модели панели', style: { flex: 1 } });
     const doAdd = () => { const n = add.value.trim(); if (!n) return; if (list.some((m) => m.name.toLowerCase() === n.toLowerCase())) { toast('Такая модель уже есть'); return; } repo.saveUserPrefs({ panelModels: [...list, { id: `m${Date.now().toString(36)}`, name: n }] }); setTimeout(draw, 250); };
-    return card('Модели патч-панелей', 'Список общий для всех ваших проектов. Модель попадает во вторую строку таблицы шильюта.',
+    return card('Модели патч-панелей', 'Список общий для всех ваших проектов. Модель попадает во вторую строку таблицы шилюта.',
       ...list.map((m) => h('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', margin: '4px 0' } },
         h('input', { type: 'text', value: m.name, style: { flex: 1 }, onchange: (e) => { const n = e.target.value.trim(); if (n) repo.saveUserPrefs({ panelModels: list.map((x) => (x.id === m.id ? { ...x, name: n } : x)) }); } }),
         h('button', { class: 'sec', style: { padding: '4px 10px' }, onclick: async () => {
@@ -59,7 +59,7 @@ export function shilutSettings(ui) {
         h('select', { onchange: (e) => { sh.panelModel = e.target.value; } }, h('option', { value: '' }, '— не указана —'), ...list.map((m) => h('option', { value: m.id, selected: m.id === sh.panelModel }, m.name)))) : null);
   };
 
-  const colorsCard = () => card('Цвета шильюта по типам точек', 'Цвет порта в плане шкафа и в таблице. В таблицу цвет идёт названием на иврите.',
+  const colorsCard = () => card('Цвета шилюта по типам точек', 'Цвет порта в плане шкафа и в таблице. В таблицу цвет идёт названием на иврите.',
     ...(types.length ? types.map((t) => {
       const cur = sh.typeColors[t] || ''; const def = defaultTypeColor(t);
       const eff = allColors().find((c) => c.id === (cur || def));
@@ -71,7 +71,7 @@ export function shilutSettings(ui) {
     }) : [h('div', { class: 'mut' }, 'Нет точек с кабелями cat7')]),
     h('div', { class: 'btns' }, h('button', { class: 'sec', onclick: addColor }, '➕ Свой цвет…')));
 
-  const cabsCard = () => card('Названия шкафов в шильюте', 'Как называть шкаф в подписях и таблице ({шкаф}) — пусто: как в приложении (название шкафа или его части). Если указать своё, оно заменит название шкафа в начале подписей. Галка у шкафа убирает его название из подписей (1A-C5 → C5) — только у этого шкафа.',
+  const cabsCard = () => card('Названия шкафов в шилюте', 'Как называть шкаф в подписях и таблице ({шкаф}) — пусто: как в приложении (название шкафа или его части). Если указать своё, оно заменит название шкафа в начале подписей. Галка у шкафа убирает его название из подписей (1A-C5 → C5) — только у этого шкафа.',
     cabs.length > 1 ? h('label', { class: 'pickrow' }, h('input', { type: 'checkbox', checked: cabs.every((c) => sh.dropCabs[c]), onchange: (e) => { cabs.forEach((c) => { sh.dropCabs[c] = e.target.checked; }); draw(); } }), h('span', {}, h('b', {}, 'У всех шкафов'), ' — убрать название из подписей')) : null,
     ...cabs.map((c) => {
       const ss = subsOf(rackOf(p, c), c); const multi = ss.length > 1;
@@ -100,17 +100,17 @@ export function shilutSettings(ui) {
 
   const draw = () => box.replaceChildren(modelsCard(), colorsCard(), cabsCard(), tplCard());
   draw();
-  const c = openModal('🎨 Настройки шильюта', h('div', {}, box, h('div', { class: 'btns' }, h('button', { onclick: async () => {
+  const c = openModal('🎨 Настройки шилюта', h('div', {}, box, h('div', { class: 'btns' }, h('button', { onclick: async () => {
     // labels that will change for ports whose shilut is already printed
     const before = p; const after = { ...p, shilut: sh }; const stale = [];
     rackPts.forEach((pt) => (pt.shHave || []).forEach((i) => { if (shilutLabel(pt, i, before, state.ctx) !== shilutLabel(pt, i, after, state.ctx)) stale.push([pt, i]); }));
     if (stale.length && !(await confirmDialog(`У ${stale.length} портов шилют уже отмечен как «есть», а подпись изменится (например, ${stale.slice(0, 3).map(([pt]) => pt.label).join(', ')}). Снять у них отметку «есть шилют», чтобы он попал в заказ заново?`, { yes: 'Снять отметки', no: 'Оставить отметки' }))) {
-      repo.saveProject(p.id, { shilut: sh }); c(); toast('Настройки шильюта сохранены (отметки «есть шилют» остались)'); setTimeout(() => ui.render(), 250); return;
+      repo.saveProject(p.id, { shilut: sh }); c(); toast('Настройки шилюта сохранены (отметки «есть шилют» остались)'); setTimeout(() => ui.render(), 250); return;
     }
     if (stale.length) {
       const by = new Map(); stale.forEach(([pt, i]) => { if (!by.has(pt.id)) by.set(pt.id, new Set(pt.shHave || [])); by.get(pt.id).delete(i); });
       repo.save(p.id, [...by.entries()].map(([id, set]) => ({ coll: 'points', id, data: { shHave: [...set].sort((a, b) => a - b) } })));
     }
-    repo.saveProject(p.id, { shilut: sh }); c(); toast(stale.length ? `Настройки сохранены, отметки «есть шилют» сняты: ${stale.length}` : 'Настройки шильюта сохранены'); setTimeout(() => ui.render(), 250);
+    repo.saveProject(p.id, { shilut: sh }); c(); toast(stale.length ? `Настройки сохранены, отметки «есть шилют» сняты: ${stale.length}` : 'Настройки шилюта сохранены'); setTimeout(() => ui.render(), 250);
   } }, 'Сохранить'))), { sticky: true });
 }

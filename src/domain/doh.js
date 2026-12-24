@@ -179,13 +179,14 @@ const helperIsSelf = (h) => blank(h) || h === 'сам';
 function headerParts(day, ctx, lang) {
   const he = lang === 'he';
   const p = ctx.projects.get(day.projectId) || {};
-  const where = p.oneOff ? day.object
-    : he ? `${p.nameHe || p.name} ${p.objectHe ?? ''}`.trim() : `${p.contractor ?? ''} ${p.object ?? ''}`.trim();
+  const own = p.oneOff ? day.object
+    : he ? `${p.nameHe || p.name} ${p.objectHe ?? ''}` : `${p.contractor ?? ''} ${p.object ?? ''}`;
+  const where = String(own ?? '').trim() || ((he && p.nameHe) || p.name || '');   // no contractor and object: the project's name
   const helper = he ? (day.helperHe ?? p.helperHe) : (day.helper ?? p.helper);
   const who = helperIsSelf(helper) ? (he ? ' לבד' : lang === 'en' ? ' alone' : ' сам') : (he ? ` עם ${helper}` : lang === 'en' ? ` with ${helper}` : ` с ${helper}`);
   const hours = extraHoursOf(day);   // idea 012: at the end of the line with the place, in every report text
   const extra = hours ? ` — ${overtimeText(hours, lang)}` : '';
-  return { date: dateText(day.date), place: `${where ?? ''}${who}${extra}` };
+  return { date: dateText(day.date), place: `${where}${who}${extra}`.trim() };
 }
 
 // The line of a day off: «DD.MM.YYYY — выходной — Праздник»

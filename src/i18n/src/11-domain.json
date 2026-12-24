@@ -142,9 +142,9 @@
 "Не удалось определить участника": ["Couldn't identify the member", "לא ניתן לזהות את המשתתף"],
 "Себя убрать нельзя": ["You can't remove yourself", "אי אפשר להסיר את עצמכם"],
 "Отзывать приглашения может только создатель проекта": ["Only the project creator can withdraw invitations", "רק יוצר הפרויקט יכול לבטל הזמנות"],
-"В выбранных шкафах нет расставленных точек — лист шильюта не создан": ["The selected cabinets have no placed points — the labels tab wasn't created", "בארונות שנבחרו אין נקודות משובצות — גיליון השילוט לא נוצר"],
-"Весь шильют уже есть — листа «к заказу» нет": ["All labels are ready — no “to order” tab", "כל השילוט קיים — אין גיליון „להזמנה”"],
-"Не выбран цвет шильюта: {}": ["Label colour not chosen: {}", "לא נבחר צבע שילוט: {}"],
-"Не выбрана модель панели — вторая строка шильюта будет пустой": ["No panel model chosen — the second label row will be empty", "לא נבחר דגם פאנל — השורה השנייה בשילוט תהיה ריקה"],
+"В выбранных шкафах нет расставленных точек — лист шилюта не создан": ["The selected cabinets have no placed points — the labels tab wasn't created", "בארונות שנבחרו אין נקודות משובצות — גיליון השילוט לא נוצר"],
+"Весь шилют уже есть — листа «к заказу» нет": ["All labels are ready — no “to order” tab", "כל השילוט קיים — אין גיליון „להזמנה”"],
+"Не выбран цвет шилюта: {}": ["Label colour not chosen: {}", "לא נבחר צבע שילוט: {}"],
+"Не выбрана модель панели — вторая строка шилюта будет пустой": ["No panel model chosen — the second label row will be empty", "לא נבחר דגם פאנל — השורה השנייה בשילוט תהיה ריקה"],
 "В плане шкафов есть замечания ({}) — см. «Проверка» в шкафу": ["The cabinet plan has warnings ({}) — see “Check” in the cabinet", "בתוכנית הארונות יש הערות ({}) — ראו „בדיקה” בארון"]
 }

@@ -20,7 +20,7 @@ const types = [
   { value: 'g:door', text: '▸ Все: Дверь (типов: 3)', kind: 'group', members: ['D1', 'D2', 'D3'] },
   { value: 'D1', text: 'D1' }, { value: 'D2', text: 'D2' }, { value: 'D3', text: 'D3' },
   { value: 'C', text: 'C' },
-  { value: '__unlinked', text: '❔ Не размеченые (1)', label: '❔ Не размеченые', kind: 'mode' },
+  { value: '__unlinked', text: '❔ Не размеченные (1)', label: '❔ Не размеченные', kind: 'mode' },
   { value: '__hidden', text: '🙈 Скрытые (1)', label: '🙈 Скрытые', kind: 'mode' },
 ];
 const problems = [

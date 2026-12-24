@@ -195,7 +195,7 @@ export function projectView(ui) {
       h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginTop: '8px' } },
         go('🧾 Что осталось', () => import('./points.js').then((m) => m.remainingModal())),
         go('📊 Таблицы', () => ui.open('sheets')),
-        go('🗄 Шкафы и шильют', () => ui.open('racks')))),
+        go('🗄 Шкафы и шилют', () => ui.open('racks')))),
     h('div', { class: 'card' }, h('b', {}, 'Точки'), readiness(), problemsLine(ui), h('div', { style: { marginTop: '8px' } }, summary(ui))),
     h('div', { class: 'btns' },
       autoBackupLine(p),

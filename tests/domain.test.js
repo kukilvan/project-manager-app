@@ -1320,3 +1320,16 @@ test('таблица: пересборка — одним запросом: вр
   assert.deepEqual(await rebuild(), first); // the second rebuild deletes those tabs and adds the same ids again
   assert.equal(batches.length, 2);
 });
+
+test('report header: the place without contractor and object is the project name, with no leading space', () => {
+  const header = (p, d = {}, lang = 'ru') => dohHeader({ id: 'd', projectId: 'p', date: '2026-10-05', ...d }, { projects: new Map([['p', { id: 'p', name: 'P', ...p }]]) }, lang);
+  assert.equal(header({ contractor: 'Megason', object: 'Modiin' }), '05.10.2026 Megason Modiin сам');
+  assert.equal(header({ contractor: 'Megason' }), '05.10.2026 Megason сам');
+  assert.equal(header({ object: 'Modiin' }), '05.10.2026 Modiin сам');
+  assert.equal(header({}), '05.10.2026 P сам');
+  assert.equal(header({}, {}, 'en'), '05.10.2026 P alone');
+  assert.equal(header({}, {}, 'he'), '05.10.2026 P לבד');
+  assert.equal(header({ oneOff: true }, { object: 'Haifa' }), '05.10.2026 Haifa сам');
+  assert.equal(header({ oneOff: true }), '05.10.2026 P сам');
+  assert.equal(header({ oneOff: true, nameHe: 'מגה' }, {}, 'he'), '05.10.2026 מגה לבד');
+});

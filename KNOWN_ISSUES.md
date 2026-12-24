@@ -33,7 +33,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-18 | on a new device of the NAS copy the lists answer empty until the first read: a door configuration chosen in that moment can overwrite its shared-pool entry | `listenPool` in `src/app/pb/backend.js`, `useDoorCfg` in `src/app/doorpool.js` | open | — |
 | KI-19 | on the NAS copy a request whose answer was lost is sent again and can put back an older value over another phone's change made in between | `src/app/pb/sender.js`, `src/domain/pbqueue.js` (resend), `pb/pb_hooks/pm.pb.js` | open | later: several crews (owner, 2026-12-24) |
 | KI-20 | the administrator's pool inbox stays empty for the run when the administrator became known after the start (a new device, `/api/pm/admin` slower than 6 s) | `startPool` in `src/app/pool.js`, `listenInbox` in `src/app/pb/backend.js` | open | — |
-| KI-21 | without a project the guide does not open: ☰ → «📖 Как пользоваться приложением» shows «У вас пока нет проекта» | `content` in `src/app/shell.js` | open | quick fix, idea 016 |
+| KI-21 | without a project the guide does not open: ☰ → «📖 Как пользоваться приложением» shows «У вас пока нет проекта» | `content` in `src/app/shell.js` | fixed | quick fix «Правка: мелочи» (idea 016) |
 | KI-22 | on the NAS the backup repository keeps 15 days, not ≈ 30: 15 kept folders, one a night instead of one every 2 days | `KEEP_BACKUPS` in `scripts/server-backup-lib.mjs` | fixed | stage 5, ticket 5.2 |
 | KI-23 | the Drive copy's file name and `ВОССТАНОВЛЕНИЕ.md` say «каждые 2 дня»; on the NAS the copy is written every night | `DRIVE_FILE_NAME` in `scripts/drive-backup-lib.mjs`, `ВОССТАНОВЛЕНИЕ.md` | fixed | stage 5, ticket 5.2 |
 | KI-24 | after a restore of the JSON export onto a new server the users get new ids, so writes still waiting on the phones stay unsent | `writeRestore` in `scripts/pb-restore.mjs`, the queue's `uid` in `src/app/pb/sender.js` | open | — (owner: the NAS-lost case is not considered) |
@@ -250,7 +250,7 @@ Entry format:
 - What's wrong: a user with no project yet (a new helper before accepting an invitation, a new database) taps ☰ → «Руководства» → «📖 Как пользоваться приложением» and sees «У вас пока нет проекта» with «Создать проект» instead of the guide; the screen title says «Как пользоваться приложением».
 - How to reproduce: `?mem=1` (no project), ☰ → «Руководства» → «📖 Как пользоваться приложением».
 - Likelihood / impact: every user without a project; the guide is out of reach exactly when a newcomer needs it (the tour still works). Older than stage 4. Fix: answer the `guide` screen (its general and glossary parts) before the no-project check; the manuals part may need the project's context.
-- Status: open
+- Status: fixed — quick fix «Правка: мелочи», 2026-12-24 (all three parts of the guide open without a project)
 - Found: 2026-11-28, «Ревью 4» (seen while checking the guide in the browser pane).
 
 ## KI-22. The backup repository keeps 15 days on the NAS

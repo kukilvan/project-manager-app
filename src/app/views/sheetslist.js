@@ -14,7 +14,7 @@ const when = (iso) => { try { return new Date(iso).toLocaleDateString('ru-RU'); 
 
 // All of the user's Google Sheets (own and shared with them), newest first
 async function listSheets() {
-  if (mem()) return window.__gfileList || [{ id: 'S1', name: 'Мега Ор — кабели', modifiedTime: '2026-10-01T10:00:00Z', ownedByMe: true }, { id: 'S2', name: 'Дохот сентябрь', modifiedTime: '2026-09-30T10:00:00Z', ownedByMe: true }, { id: 'S3', name: 'Заказ шильюта', modifiedTime: '2026-08-01T10:00:00Z', ownedByMe: false }];
+  if (mem()) return window.__gfileList || [{ id: 'S1', name: 'Мега Ор — кабели', modifiedTime: '2026-10-01T10:00:00Z', ownedByMe: true }, { id: 'S2', name: 'Дохот сентябрь', modifiedTime: '2026-09-30T10:00:00Z', ownedByMe: true }, { id: 'S3', name: 'Заказ шилюта', modifiedTime: '2026-08-01T10:00:00Z', ownedByMe: false }];
   const api = realApi(await getToken('sheets'));
   // Google Sheets + Excel files (.xlsx, .xlsm, .xls — Google opens them in Sheets) + shortcuts; including those on shared drives
   const MIMES = ['application/vnd.google-apps.spreadsheet', XLSX, XLSM, 'application/vnd.ms-excel'];

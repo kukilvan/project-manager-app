@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-24 — Quick fix «Правка: мелочи» (idea 016, KI-21)
+
+- The guide opens without a project (`src/app/shell.js`). A new project takes the helper of the open project instead of a fixed name (`wizard.js`, `projects.js`); the guide says so. A report without contractor and object shows the project's name (`headerParts` in `src/domain/doh.js`).
+- One spelling «шилют» and «Не размеченные» in the app, the dictionaries, tests, `README.md`, `ПЕРЕЕЗД.md` and the night job's report; the plan's technical line stays in the event log only; the guide line about notes no longer advises keeping passwords there.
+- Branch `claude/fix-small`; tests 766, walked in `?mem=1` at 420 px.
+
 ## 2026-12-24 — Ideas 016–029 accepted: two quick fixes and stages 11–16
 
 - How it came: the owner asked for a list of what could be added; the agent read the code and the docs, walked the app in test mode and offered 30 points, then ten more twice. The owner answered every one. `docs/ideas/016`–`029`, stages 11–16 in `docs/project-spec.md`, ADR 0026 (live page) and 0027 (photos), glossary terms marked «planned».

@@ -207,7 +207,7 @@ test('тохнит: подписи разного вида (Z7, M24, 30x20(h)) �
   assert.equal(r.learned.length, 0);
 });
 
-test('план: связывание — точные, похожие (разделители, лишнее начало) и не размеченые', async () => {
+test('план: связывание — точные, похожие (разделители, лишнее начало) и не размеченные', async () => {
   const { matchLabels } = await import('../src/tohnit/linking.js');
   const P = (id, label) => ({ id, label });
   const f = (label) => ({ label, pos: { page: 0, x: 1, y: 1, w: 10, h: 5 } });

@@ -89,7 +89,7 @@ export async function updateManagersFolder(retried = false) {
       } catch (e) { ds[d.id] = { ...md, error: String(e.message || e).slice(0, 200) }; toast(`«${drawingTitle(d)}»: ${e.message}`); }
     }
     saveMgr({ ...m, drawings: ds });
-    toast(`Папка для руководства обновлена: таблиц ${nt}${nr ? ' + шкафы и шильют' : ''}, тохнитов ${nd}`);
+    toast(`Папка для руководства обновлена: таблиц ${nt}${nr ? ' + шкафы и шилют' : ''}, тохнитов ${nd}`);
   } catch (e) {
     if (e.status === 401 && retried !== true) { clearToken(); busy = false; return updateManagersFolder(true); }
     toast(`Не получилось: ${e.message || e}`); console.error('managers folder', e);
@@ -123,7 +123,7 @@ export function managersFolderCard(ui) {
       h('div', { class: 'mut', style: { margin: '4px 0' } }, 'Отметьте, какие тохниты с номерами положить в папку, и задайте им название (можно на иврите). Это отдельные копии — ваши «Чертежи с номерами» не меняются.'),
       rows.length ? rows : h('div', { class: 'mut' }, 'В проекте пока нет чертежей')),
     p.rackTable?.fileId ? h('div', { class: 'card' }, h('div', { style: { fontWeight: 700 } }, `🗄 ${RACK_TITLE}`),
-      h('div', { class: 'mut', style: { margin: '4px 0' } }, `Планы шкафов и шильют (создаётся в «Ещё → Шкафы и шильют»). ${p.rackTable.auto === false ? 'Автообновление выключено.' : 'Обновляется вместе с папкой и каждую ночь.'}${p.rackTable.at ? ` Обновлена ${when(p.rackTable.at)}.` : ''}`),
+      h('div', { class: 'mut', style: { margin: '4px 0' } }, `Планы шкафов и шилют (создаётся в «Ещё → Шкафы и шилют»). ${p.rackTable.auto === false ? 'Автообновление выключено.' : 'Обновляется вместе с папкой и каждую ночь.'}${p.rackTable.at ? ` Обновлена ${when(p.rackTable.at)}.` : ''}`),
       p.rackTable.serverError ? h('div', { style: { color: '#ff453a', fontSize: '13px' } }, `Сервер: ${p.rackTable.serverError}`) : null,
       h('div', { class: 'btns' }, h('button', { class: 'sec', onclick: () => window.open(p.rackTable.link, '_blank') }, '🔗 Открыть'))) : null,
     h('div', { style: { fontWeight: 700, margin: '14px 2px 6px' } }, '📊 Таблицы'),

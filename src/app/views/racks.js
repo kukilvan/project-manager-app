@@ -1,4 +1,4 @@
-// Racks and shilut screen «🗄 Шкафы и шильют»: the rack plan — which cat7 points sit in which panels (U) and ports (1–24).
+// Racks and shilut screen «🗄 Шкафы и шилют»: the rack plan — which cat7 points sit in which panels (U) and ports (1–24).
 // The wizard places points by type into panels at the given U; after that — manual editing: place from any port, move, remove.
 // Panel and shilut logic comes from src/domain/rack.js; data is saved through repo.save (points' panel positions, project racks); point actions reuse points.js, shilutsettings.js and racktable.js; shilut marks are written to the daily report through doh.js.
 //
@@ -78,7 +78,7 @@ export function racksView(ui) {
   const noCab = byCab.get('');
   return h('div', {},
     h('div', { class: 'mut', style: { margin: '0 2px 10px' } }, 'План шкафа: в каких панелях (U) и портах стоят точки с кабелями cat7. Порт попадает в поле точки «Порт в панели».'),
-    h('div', { class: 'btns', style: { margin: '0 0 8px' } }, h('button', { class: 'sec', onclick: () => shilutSettings(ui) }, '🎨 Настройки шильюта: модели панелей, цвета, подписи')),
+    h('div', { class: 'btns', style: { margin: '0 0 8px' } }, h('button', { class: 'sec', onclick: () => shilutSettings(ui) }, '🎨 Настройки шилюта: модели панелей, цвета, подписи')),
     rackTableCard(ui),
     noCab ? h('div', { class: 'card l-warn' }, `Точек cat7 без шкафа: ${noCab.pts} — их нельзя поставить в панель, пока не указан шкаф.`) : null,
     h('div', { class: 'card', style: { padding: 0 } }, cabs.length ? cabs.map((c) => {
@@ -289,7 +289,7 @@ function rackEditor(ui, cab) {
     const arr = panelOf(pt).map((x) => ({ ...x })); const own = arr[i].label || '';
     const auto = shilutLabel({ ...pt, panel: arr.map((x) => ({ ...x, label: '' })) }, i, p, state.ctx);
     formModal({ title: `Подпись порта ${fmtPanelPort(arr[i], subName(cab, arr[i].s))}`, values: { label: own || auto },
-      fields: [{ key: 'label', label: `В шильюте (по умолчанию: ${auto})`, type: 'text' }],
+      fields: [{ key: 'label', label: `В шилюте (по умолчанию: ${auto})`, type: 'text' }],
       onSubmit: (v) => { const t = String(v.label || '').trim(); if (!t || t === auto) delete arr[i].label; else arr[i].label = t; savePanels([[pt.id, arr]]); setTimeout(() => ui.render(), 200); } });
   };
   // Close/open a port with a cross; when closing, the panel's points shift, and those that no longer fit stay unplaced
@@ -389,7 +389,7 @@ function rackEditor(ui, cab) {
       h('div', { class: 'mut' }, `Точка ${pt.label} · ${pt.typeId}${n > 1 ? ` · порт ${i + 1} из ${n}: ${panelOf(pt).map((x) => fmtPanelPort(x, subName(cab, x.s))).join(', ')}` : ''}`),
       h('div', { class: 'btns' },
         h('button', { onclick: () => { moving = { id: pt.id, i }; c(); ui.render(); } }, '↔ Переставить'),
-        h('button', { class: 'sec', onclick: () => { c(); editLabel(pt, i); } }, '🏷 Подпись для шильюта'),
+        h('button', { class: 'sec', onclick: () => { c(); editLabel(pt, i); } }, '🏷 Подпись для шилюта'),
         h('button', { class: 'sec', onclick: () => { c(); pointCard(pt); } }, '📋 Карточка точки'),
         h('button', { class: 'danger', onclick: () => { savePanels([[pt.id, []]]); c(); toast(`${pt.label} убрана из панели`); ui.render(); } }, n > 1 ? '✖ Убрать точку (все её порты)' : '✖ Убрать из панели'))));
   };
@@ -487,7 +487,7 @@ function rackEditor(ui, cab) {
         h('button', { class: blockMode ? '' : 'sec', onclick: () => { blockMode = !blockMode; editMode = false; shMode = null; pickSel = null; moving = null; ui.render(); } }, blockMode ? '✅ Готово' : '🚫 Закрыть порты'),
         h('button', { class: 'sec', onclick: () => wizard(cab, ui) }, '🧙 Распределить по панелям'),
         h('button', { class: 'sec', onclick: addPanel }, '➕ Панель'),
-        h('button', { class: 'sec', onclick: () => shilutSettings(ui) }, '🎨 Шильют'),
+        h('button', { class: 'sec', onclick: () => shilutSettings(ui) }, '🎨 Шилют'),
         h('button', { class: 'sec', onclick: () => rackForm(cab, () => setTimeout(() => ui.render(), 200)) }, many ? '⚙️ Шкафы, размер и нумерация' : '⚙️ Размер и нумерация'))),
     pickSel ? pickBar() : null,
     blockMode ? h('div', { class: 'card', style: { borderColor: '#ff3b30', position: 'sticky', top: '53px', zIndex: 6 } },

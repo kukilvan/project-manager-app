@@ -14,7 +14,8 @@ const nameOf = (kind, x) => (kind === 'types' || kind === 'cables' ? x.id : x.na
 const FREE_WORKS = ['Протяжка', 'Перетяжка', 'Перенос', 'Время', 'Доп. работа'];  // works not tied to the composition of points — ticked at once
 
 export function projectWizard(ui) {
-  const data = { name: '', contractor: '', object: '', helper: 'Марина', nameHe: '', objectHe: '', helperHe: 'מרינה', oneOff: false, note: '' };
+  const open = currentProject();   // a new project starts with the helper of the project that is open now
+  const data = { name: '', contractor: '', object: '', helper: open?.helper || '', nameHe: '', objectHe: '', helperHe: open?.helperHe || '', oneOff: false, note: '' };
   const picked = { types: new Set(), devices: new Set(), cables: new Set(), catalog: new Set() };
   let step = 0; let started = false; const box = h('div', {});
   const close = openModal('➕ Новый проект', box, { sticky: true, wide: true, onClose: () => off() });

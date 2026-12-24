@@ -48,7 +48,7 @@ test('порядок U и проверки', () => {
   assert.ok(pr.some((t) => t.includes('Две панели')) && pr.some((t) => t.includes('такой панели')));
 });
 import { defaultTypeColor, typeColorOf } from '../src/domain/rack.js';
-test('цвета шильюта по умолчанию', () => {
+test('цвета шилюта по умолчанию', () => {
   assert.equal(defaultTypeColor('Камера'), 'green'); assert.equal(defaultTypeColor('Коре биометри'), 'blue');
   assert.equal(defaultTypeColor('Бакар'), 'yellow'); assert.equal(defaultTypeColor('Вайфай'), 'red'); assert.equal(defaultTypeColor('Точка'), 'black');
   assert.equal(defaultTypeColor('Дверь'), 'blue'); assert.equal(defaultTypeColor('TV'), '');
@@ -101,7 +101,7 @@ test('закрытые порты: точки сдвигаются, лишние
   assert.equal(unblockPort(r.rack, { u: 5, p: 2 }).blocked.length, 0);
 });
 import { shilutLabel, shilutCabName, contrastFg, numPart } from '../src/domain/rack.js';
-test('подписи шильюта: шаблоны, убрать шкаф, ручная подпись, цвета', () => {
+test('подписи шилюта: шаблоны, убрать шкаф, ручная подпись, цвета', () => {
   const pt = { id: 'a', label: '1A-C5', typeId: 'Cam', cabinet: '1A', panel: [{ u: 38, p: 5 }] };
   const ctx = { cables: new Map([['cat7', {}]]), types: new Map([['Cam', { cables: [{ cable: 'cat7', count: 1 }] }]]), configs: new Map() };
   assert.equal(shilutLabel(pt, 0, {}, ctx), '1A-C5');
@@ -142,7 +142,7 @@ test('закрытый порт: лишние точки уходят в сле�
   const r3 = blockPort({ ...rack, panels: [{ u: 38 }, { u: 36 }] }, [...wp, { id: 'W99', label: 'W99', typeId: 'AP2', cabinet: 'X', panel: [{ u: 36, p: 1 }, { u: 36, p: 2 }] }], 'X', { u: 38, p: 4 });
   assert.deepEqual(r3.writes.get('W11'), [{ u: 36, p: 1 }, { u: 36, p: 2 }]); assert.deepEqual(r3.writes.get('W99'), [{ u: 36, p: 3 }, { u: 36, p: 4 }]);
 });
-test('подпись шильюта: название шкафа добавляется, если его нет; шаблоны не дублируют', () => {
+test('подпись шилюта: название шкафа добавляется, если его нет; шаблоны не дублируют', () => {
   const ctx = { cables: new Map([['cat7', {}]]), types: new Map([['T', { cables: [{ cable: 'cat7', count: 1 }] }]]), configs: new Map() };
   const mk = (label, cab = 'CCTV1', s) => ({ id: label, label, typeId: 'T', cabinet: cab, panel: [s ? { u: 1, p: 1, s } : { u: 1, p: 1 }] });
   const proj = (sh = {}, subs = null) => ({ racks: { CCTV1: { height: 42, subs, panels: [] } }, shilut: sh });

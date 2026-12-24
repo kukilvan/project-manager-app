@@ -20,7 +20,7 @@ export function startView({ onLocal, onFirebase, onConnected }) {
     show(
       h('div', { style: { display: 'flex', gap: '6px', justifyContent: 'flex-end', marginTop: '6px' }, 'data-notr': '' }, ...LANGS.map(([k, name]) => h('button', { class: k === lang() ? '' : 'sec', style: { padding: '6px 10px' }, onclick: () => k !== lang() && setLang(k) }, name))),
       h('h1', {}, APP_NAME),
-      card(p('Приложение для монтажников слаботочных систем: точки проекта, чертежи, протяжки, метраж, шкафы и шильют, ежедневные отчёты на русском и иврите. Работает без интернета.')),
+      card(p('Приложение для монтажников слаботочных систем: точки проекта, чертежи, протяжки, метраж, шкафы и шилют, ежедневные отчёты на русском и иврите. Работает без интернета.')),
       h('div', { class: 'btns' }, h('button', { onclick: () => (isMobile() && !isStandalone() ? installGate() : how()) }, '▶ Начать')),
       card(h('b', {}, '🔗 Вас пригласили?'),
         p('Если коллега прислал ссылку — просто откройте её. Или вставьте сюда:', { color: 'var(--mut)' }),

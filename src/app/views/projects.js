@@ -22,13 +22,14 @@ export function projectForm(existing, ui) {
   const repo = getRepo();
   const isNew = !existing;
   const fields = PROJECT_FIELDS();
+  const open = currentProject();   // a new project starts with the helper of the project that is open now
   if (!isNew) {
     fields.push({ key: 'wiringStd', label: 'Текен хивута', type: 'select', noEmpty: true, options: ['B', 'A'].map((v) => ({ value: v, label: v })), hint: 'Цвета проводов в окне «Ошибка»' },
       { key: 'active', label: 'Проект активен', type: 'checkbox' });
   }
   formModal({
     title: isNew ? 'Новый проект' : 'Редактировать проект',
-    fields, values: isNew ? { helper: 'Марина', helperHe: 'מרינה' } : { ...existing, wiringStd: wiringStdOf(existing) },
+    fields, values: isNew ? { helper: open?.helper || '', helperHe: open?.helperHe || '' } : { ...existing, wiringStd: wiringStdOf(existing) },
     submitLabel: isNew ? 'Создать' : 'Сохранить',
     extra: isNew || !repo.isCreator(existing) ? [] : [{ label: '📦 В архив', onClick: async () => {
       if (!(await confirmDialog(`Убрать проект «${existing.name}» в архив? Он пропадёт из списка, все данные сохранятся. Вернуть можно в «Все проекты» → «Архив».`, { yes: 'В архив' }))) return false;

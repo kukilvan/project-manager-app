@@ -45,9 +45,9 @@ export async function updateProjectRackTable(api, project, data, now = new Date(
   try {
     const r = await syncRackTable(api, project, ctx, { uid: '__server', noCreate: true });
     const { by, ...rest } = r.patch; void by;
-    return { patch: { ...rest, serverAt: now.toISOString(), serverError: '' }, report: [`шкафы и шильют: ${r.changed ? 'обновлена' : 'без изменений'}`] };
+    return { patch: { ...rest, serverAt: now.toISOString(), serverError: '' }, report: [`шкафы и шилют: ${r.changed ? 'обновлена' : 'без изменений'}`] };
   } catch (e) {
-    return { patch: { serverAt: now.toISOString(), serverError: String(e.message || e).slice(0, 300) }, report: [`шкафы и шильют: ОШИБКА ${e.message}`] };
+    return { patch: { serverAt: now.toISOString(), serverError: String(e.message || e).slice(0, 300) }, report: [`шкафы и шилют: ОШИБКА ${e.message}`] };
   }
 }
 

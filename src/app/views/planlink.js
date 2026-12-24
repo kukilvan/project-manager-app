@@ -1,7 +1,7 @@
 // «🔗 Связать точки с чертежом»: parses a drawing by the caption catalog so that project points with the same labels get a place on the drawing.
 // Parses in the tohnit worker (tohnitview.js), matches labels with src/tohnit/linking.js and saves through repo.save and updateDrawing (drawings.js).
 // Similar names (1A-01-02 ↔ 1A/01-02, Solar-B3-4 ↔ B/03-04) are asked about with a picture: the same point? rename it?
-// What is left on the drawing without a pair is «Не размеченые» (shown on the plan by a filter; hide or link them by hand there).
+// What is left on the drawing without a pair is «Не размеченные» (shown on the plan by a filter; hide or link them by hand there).
 import { h, openModal, toast, confirmDialog } from '../ui.js';
 import { state, getRepo, currentProject } from '../store.js';
 import { posOf, sameLabelClash } from '../../domain/index.js';
@@ -55,7 +55,7 @@ export async function linkPoints(d, buf, { onDone } = {}) {
         h('label', { class: 'pickrow' }, same, h('span', {}, 'Это одна и та же точка')),
         h('label', { class: 'pickrow' }, ren, h('span', {}, canRename ? `Переименовать точку в «${s.f.label}» (как на чертеже)` : `Переименовать нельзя — «${s.f.label}» уже есть в этом шкафу`))) };
     });
-    const msg = `Связано с чертежом: ${ops.length}${already ? `, уже были связаны: ${already}` : ''}. Похожих названий: ${similar.length}. Не размеченых на чертеже: ${fresh.length}.${ambiguous.length ? ` Номер в нескольких шкафах: ${ambiguous.length}.` : ''}`;
+    const msg = `Связано с чертежом: ${ops.length}${already ? `, уже были связаны: ${already}` : ''}. Похожих названий: ${similar.length}. Не размеченных на чертеже: ${fresh.length}.${ambiguous.length ? ` Номер в нескольких шкафах: ${ambiguous.length}.` : ''}`;
     const box = h('div', {});
     // marks whose number exists in several racks: assigned on the plan (the result is [{ item, cabinet }])
     let ambDone = null;
@@ -85,12 +85,12 @@ export async function linkPoints(d, buf, { onDone } = {}) {
             ops2.push({ coll: 'points', id: newId(), data: { label: n ? `${f.label}#${n + 1}` : f.label, typeId: item.cands[0]?.typeId || f.typeId || UNSORTED_TYPE, cabinet, floor: d.floor || undefined, pos: posOf(f, { sheet }), deleted: false,
               ...(cabinet === 'Не уверен' ? { note: 'шкаф не определён — перенесите в нужный' } : {}) } });
             created++; if (cabinet === 'Не уверен') unsure++;
-          } else left.push(f);   // such a point already exists in this rack but is taken by another place — leave the mark «Не размеченой»
+          } else left.push(f);   // such a point already exists in this rack but is taken by another place — leave the mark «Не размеченной»
         }
       } else left.push(...ambiguous.map((x) => x.f));
       if (ops2.length) getRepo().save(currentProject().id, ops2);
       saveUnlinked(left);
-      toast(`Связано ещё: ${ops2.length}${created ? ` (новых точек: ${created}${unsure ? `, в шкафу «Не уверен»: ${unsure}` : ''})` : ''}. Не размеченые (${left.length}) — в плане, фильтр «Не размеченые»`);
+      toast(`Связано ещё: ${ops2.length}${created ? ` (новых точек: ${created}${unsure ? `, в шкафу «Не уверен»: ${unsure}` : ''})` : ''}. Не размеченные (${left.length}) — в плане, фильтр «Не размеченные»`);
       closed = true; close(); wk.stop(); onDone?.();
     };
     const close = openModal('🔗 Точки и чертёж', h('div', {},

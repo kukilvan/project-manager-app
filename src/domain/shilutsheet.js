@@ -174,12 +174,12 @@ export function buildRackSheets(project, ctx, points, { mode = MODES.fill, cabs:
   const slNeed = shilutSheet(project, ctx, points, cabsWith, { ...o, have: false, title: SHEET_NEED, key: 'shilut' });
   const slHave = shilutSheet(project, ctx, points, cabsWith, { ...o, have: true, title: SHEET_HAVE, key: 'shilut-have' });
   [slNeed, slHave].forEach((sl) => { if (!sl) return; let t = sl.title; let n = 2; while (names.has(t.toLowerCase())) t = `${sl.title} ${n++}`; names.add(t.toLowerCase()); sl.title = t; sheets.push(sl); });
-  if (!slNeed && !slHave && chosen.length) warnings.push('В выбранных шкафах нет расставленных точек — лист шильюта не создан');
-  else if (!slNeed && slHave) warnings.push('Весь шильют уже есть — листа «к заказу» нет');
+  if (!slNeed && !slHave && chosen.length) warnings.push('В выбранных шкафах нет расставленных точек — лист шилюта не создан');
+  else if (!slNeed && slHave) warnings.push('Весь шилют уже есть — листа «к заказу» нет');
   // warnings
   const typesIn = new Set(); chosen.forEach((c) => rackPointsOf(points, ctx, c.cab).forEach((pt) => { if (panelOf(pt).some((x) => (x.s || '') === c.sid)) typesIn.add(pt.typeId); }));
-  const noColor = [...typesIn].filter((t) => !typeColorOf(project, t, colors)); if (noColor.length) warnings.push(`Не выбран цвет шильюта: ${noColor.join(', ')}`);
-  if (!modelName(shilutOf(project).panelModel) && !(chosen.some((c) => c.rack.panels?.some((x) => modelName(x.m))))) warnings.push('Не выбрана модель панели — вторая строка шильюта будет пустой');
+  const noColor = [...typesIn].filter((t) => !typeColorOf(project, t, colors)); if (noColor.length) warnings.push(`Не выбран цвет шилюта: ${noColor.join(', ')}`);
+  if (!modelName(shilutOf(project).panelModel) && !(chosen.some((c) => c.rack.panels?.some((x) => modelName(x.m))))) warnings.push('Не выбрана модель панели — вторая строка шилюта будет пустой');
   const cabsDone = new Set(); let problems = 0;
   chosen.forEach((c) => { if (cabsDone.has(c.cab)) return; cabsDone.add(c.cab); problems += rackProblems(c.rack, rackPointsOf(points, ctx, c.cab), ctx, c.cab).length; });
   if (problems) warnings.push(`В плане шкафов есть замечания (${problems}) — см. «Проверка» в шкафу`);

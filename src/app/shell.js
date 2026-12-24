@@ -49,7 +49,7 @@ import { mainTable } from '../domain/index.js';
 const TABS = [
   ['project', 'Проект', '🏗'], ['meter', 'Точки', '📏'], ['todos', 'Дела и заметки', '✅'], ['doh', 'Отчёты', '📝'], ['settings', 'Ещё', '⚙️'],
 ];
-const SCREEN_TITLES = { projects: 'Все проекты', month: 'Отчёт за месяц', journal: 'История', history: 'Откат записей', import: 'Импорт', ref: 'Справочник', members: 'Участники', tables: 'Для руководства', racks: 'Шкафы и шильют', sheets: 'Таблицы', guide: 'Как пользоваться', log: 'Журнал событий' };
+const SCREEN_TITLES = { projects: 'Все проекты', month: 'Отчёт за месяц', journal: 'История', history: 'Откат записей', import: 'Импорт', ref: 'Справочник', members: 'Участники', tables: 'Для руководства', racks: 'Шкафы и шилют', sheets: 'Таблицы', guide: 'Как пользоваться', log: 'Журнал событий' };
 
 // server (the NAS copy only, src/app/pb/screens.js): { banner — an element shown under the top bar on every screen, openConnection(),
 // readStatus(), onReadChange(fn) }; without it the Firestore texts, counters and read state are used
@@ -122,6 +122,7 @@ export function createShell({ user, onLogout, diag, server = null }) {
     if (ui.screen === 'log') return logView(ui, diag);
     if (!state.projectsLoaded) return h('div', { class: 'empty' }, 'Загрузка…');
     if (ui.screen === 'projects') return projectsView(ui);
+    if (ui.screen === 'guide') return guideView(ui);   // the guide needs no project (KI-21)
     if (!currentProject()) return projectView(ui); // «Создать проект»
     if (!ready()) return h('div', { class: 'empty' }, 'Загрузка данных проекта…');
     if (ui.screen === 'sheets') return sheetsView(ui);
@@ -129,7 +130,6 @@ export function createShell({ user, onLogout, diag, server = null }) {
     if (ui.screen === 'members') return membersView(ui);
     if (ui.screen === 'tables') return tablesView(ui);
     if (ui.screen === 'racks') return racksView(ui);
-    if (ui.screen === 'guide') return guideView(ui);
     if (ui.screen === 'month') return monthView(ui);
     if (ui.screen === 'history') return historyView(ui);
     if (ui.screen === 'journal') return journalView(ui);

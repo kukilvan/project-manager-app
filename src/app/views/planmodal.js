@@ -8,7 +8,7 @@
 //   sharedfilters.js; stages: what is left, works, problems), the focus point shown through the filters, the legend, layers, the «🚪 Двери» wizard and the brush
 // - addPdf() — add a drawing to the project from a PDF
 // - tap handling and addCard(), existingCard(), pickGroup() — «➕ Точка на плане»: add a point, link a place to a point, draw or remove a type icon
-// - markCard(), moveMark(), chooseFor(), hideArea() — an unlinked caption («Не размеченая»): hide it or link it to a project point
+// - markCard(), moveMark(), chooseFor(), hideArea() — an unlinked caption («Не размеченная»): hide it or link it to a project point
 // - the type-icons tool «📌 Значки типов» and the drawing layers (AutoCAD) switcher
 // - namesModal() — the user's own drawing names and their order
 import { matchesPanelQuery } from '../../domain/rack.js';
@@ -63,7 +63,7 @@ function legendSwatch(x) {
 export function planModal({ point = null, placeFor = null } = {}) {
   const box = h('div', {});
   let wk = null; let viewer = null; let current = null; let focusId = point?.id || null;
-  // filters: racks, types and door configurations are the shared sets of «Точки» (sharedfilters.js); the stage set and the mode («❔ Не размеченые» / «🙈 Скрытые») live while the plan is open
+  // filters: racks, types and door configurations are the shared sets of «Точки» (sharedfilters.js); the stage set and the mode («❔ Не размеченные» / «🙈 Скрытые») live while the plan is open
   let fStage = new Set(); let fMode = '';
   let dimDrawing = false; let selMode = false; let rectSel = false; const sel = new Set(); let selBar = () => {};
   let openCard = null; let doorPts = () => []; let goDoor = () => {}; let brushTap = () => {};
@@ -117,8 +117,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
     flushView(); current = d; wk?.stop(); wk = makeWorker(); sel.clear(); selMode = false; temp = null; doorCur = null;
     let settled = false;  // false until the view is chosen below: the fit of start() and a page load on the way must not replace the remembered view
     const status = h('div', { class: 'mut', style: { margin: '6px 0' } }, 'Открываю чертёж…');
-    const perf = h('div', { class: 'mut', style: { fontSize: '12px', margin: '0 0 4px' } });
-    const holder = h('div', {}); body.replaceChildren(status, perf, holder);
+    const holder = h('div', {}); body.replaceChildren(status, holder);
     try {
       const { buf, from, pages, t0, t1, t2, tw } = await openSheet(d, wk, { onDownload: () => { status.textContent = 'Чертёж скачан с Google Диска (раньше на этом устройстве не был)…'; } });
       const cur = () => drawingsOf().find((x) => x.id === d.id) || d;
@@ -175,7 +174,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
       const countIn = (key) => { const n = new Map(); sheetPts(d).forEach((p) => { const k = key(p); n.set(k, (n.get(k) || 0) + 1); }); return n; };
       const typeOpts = () => { const n = countIn((p) => p.typeId);
         return [...typeOptions([...n.keys()], (t) => n.get(t)),
-          { value: UNL, text: '❔ Не размеченые', kind: 'mode', count: unl().length }, { value: HID, text: '🙈 Скрытые', kind: 'mode', count: hid().length }]; };
+          { value: UNL, text: '❔ Не размеченные', kind: 'mode', count: unl().length }, { value: HID, text: '🙈 Скрытые', kind: 'mode', count: hid().length }]; };
       const cabOpts = () => rackOptions(sheetPts(d));
       const cfgOpts = () => cfgOptions(sheetPts(d));
       const stageOpts = () => stageOptions(planFilterGroups(sheetPts(d), state.ctx, infoOf), (id) => problemName(state.ctx.problems?.get(id), lang()));
@@ -326,7 +325,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
         const n = sheetPts(d).length;
         // each part is a text of its own, so the translation layer finds its pattern
         status.replaceChildren(...[drawingTitle(d), d.title ? h('span', {}, ` (файл ${d.name})`) : null, d.floor ? h('span', {}, ` · этаж ${d.floor}`) : null,
-          h('span', {}, ` · точек на чертеже: ${n}`), unl().length ? h('span', {}, ` · не размеченых: ${unl().length}`) : null].filter(Boolean));
+          h('span', {}, ` · точек на чертеже: ${n}`), unl().length ? h('span', {}, ` · не размеченных: ${unl().length}`) : null].filter(Boolean));
         refreshFilters();
       };
       updateInfo();
@@ -350,8 +349,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
       selBar(); toolBar();
       await viewer.start(); const t3 = performance.now();
       const sec = (a, b) => `${((b - a) / 1000).toFixed(1)} с`;
-      const line = `Открытие плана: ${sec(t0, t3)} · файл чертежа с ${from} ${sec(t0, t1)} (${(buf.byteLength / 1048576).toFixed(1)} МБ) · модуль PDF ${(tw / 1000).toFixed(1)} с · открытие ${sec(t1, t2)} · лист ${sec(t2, t3)}`;
-      perf.textContent = line; info(line);
+      info(`Открытие плана: ${sec(t0, t3)} · файл чертежа с ${from} ${sec(t0, t1)} (${(buf.byteLength / 1048576).toFixed(1)} МБ) · модуль PDF ${(tw / 1000).toFixed(1)} с · открытие ${sec(t1, t2)} · лист ${sec(t2, t3)}`);
       // the view: the opening point (once), else fitted for a plan opened to place a point (once), else the one remembered for this drawing (spec 8 D10)
       // then `last` moves to this drawing; a plan opened for placing keeps the drawing's old view (it shows the sheet fitted only this once)
       const f = openPoint && (state.ctx.points.get(openPoint.id) || openPoint); let keepOld = false;
@@ -430,7 +428,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
       { onClose: () => { if (!done) res(null); } });
     });
   }
-  // add the place to the drawing's «Скрытые» (and remove it from «Не размеченых» if it was there)
+  // add the place to the drawing's «Скрытые» (and remove it from «Не размеченных» if it was there)
   function hideArea(d, m) {
     const k = posKey(m.pos); const pos = { ...m.pos }; delete pos.icon;
     updateDrawing(d.id, (x) => ({ unlinked: (x.unlinked || []).filter((y) => posKey(y.pos) !== k), hidden: [...(x.hidden || []).filter((y) => posKey(y.pos) !== k), { label: m.label, typeId: m.typeId || '', pos }] }));
@@ -451,11 +449,11 @@ export function planModal({ point = null, placeFor = null } = {}) {
     const finish = () => { saved = true; c(); done(); setTimeout(() => viewer?.draw(), 300); };
     function leaveMark() {
       const cap = h('input', { value: sn?.label || '', placeholder: 'Подпись отметки (например: «датчик над дверью?»)' });
-      area.replaceChildren(h('div', { class: 'mut', style: { margin: '8px 0 4px' } }, 'Отметка попадёт в «❔ Не размеченые» (фильтр типов в плане) — потом её можно связать с точкой или скрыть.'), cap,
+      area.replaceChildren(h('div', { class: 'mut', style: { margin: '8px 0 4px' } }, 'Отметка попадёт в «❔ Не размеченные» (фильтр типов в плане) — потом её можно связать с точкой или скрыть.'), cap,
         h('div', { class: 'btns' }, h('button', { onclick: () => {
           const pos = posFor(''); delete pos.icon;
           updateDrawing(d.id, (x) => ({ unlinked: [...(x.unlinked || []), { label: cap.value.trim() || '(без подписи)', typeId: '', pos }] }));
-          toast('Отметка сохранена — «❔ Не размеченые»'); finish();
+          toast('Отметка сохранена — «❔ Не размеченные»'); finish();
         } }, 'Сохранить отметку')));
       cap.focus();
     }
@@ -548,12 +546,12 @@ export function planModal({ point = null, placeFor = null } = {}) {
       } }, 'Применить'))), { sticky: true });
   }
 
-  // an «Не размеченая» caption on the drawing: hide it or link it to a project point
+  // an «Не размеченная» caption on the drawing: hide it or link it to a project point
   function markCard(d, m, isHidden) {
     const c = openModal(`«${m.label}» на чертеже`, h('div', {},
       h('div', { class: 'mut' }, isHidden ? 'Скрытая подпись: на плане почти не видна.' : `Подпись есть на чертеже, но не связана с точкой проекта.${m.typeId ? ` Похоже на: ${m.typeId}.` : ''}`),
       h('div', { class: 'btns' },
-        isHidden ? h('button', { class: 'sec', onclick: () => { moveMark(d, m, 'hidden', 'unlinked'); c(); } }, '👁 Вернуть в «Не размеченые»')
+        isHidden ? h('button', { class: 'sec', onclick: () => { moveMark(d, m, 'hidden', 'unlinked'); c(); } }, '👁 Вернуть в «Не размеченные»')
           : h('button', { class: 'sec', onclick: () => { moveMark(d, m, 'unlinked', 'hidden'); c(); } }, '🙈 Скрыть'),
         h('button', { onclick: () => { c(); chooseFor(d, m); } }, '🔗 Связать с точкой'))), {});
   }

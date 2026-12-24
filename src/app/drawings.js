@@ -160,7 +160,7 @@ export function removeDrawing(entry) {
 export function updateDrawing(id, patch) {
   patchDrawings(currentProject().id, (list) => list.map((d) => (d.id === id ? { ...d, ...(typeof patch === 'function' ? patch(d) : patch) } : d)));
 }
-// Labels on a drawing that are not linked to the project's points («Не размеченые») and hidden by a person — are stored in the drawing's entry
+// Labels on a drawing that are not linked to the project's points («Не размеченные») and hidden by a person — are stored in the drawing's entry
 export const posKey = (pos) => `${pos.page || 0}|${Math.round(pos.x)}|${Math.round(pos.y)}`;
 
 /** Move the project's drawing files into the project folder on Drive (own files; Drive will not move others') */

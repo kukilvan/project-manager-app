@@ -4,7 +4,7 @@
 // Option shape: { value, text, label?, count?, kind: 'plain' | 'group' | 'any' | 'mode' | 'head', members?: [values] }.
 // - 'group': a shortcut line that ticks or unticks its member values (D7); it is never stored in a set.
 // - 'any': «⚠ С проблемами»; `members` are the single values it excludes (ticking one unticks the other side).
-// - 'mode': a plan mode («❔ Не размеченые», «🙈 Скрытые»); excludes every plain value and the other modes.
+// - 'mode': a plan mode («❔ Не размеченные», «🙈 Скрытые»); excludes every plain value and the other modes.
 // - 'head': a section heading, not tickable.
 // `label` is the name shown in the button when it differs from `text` (text without its count).
 

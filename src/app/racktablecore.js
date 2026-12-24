@@ -15,7 +15,7 @@ export const rackAuto = (project) => !!project?.rackTable?.fileId && project.rac
 export async function syncRackTable(api, project, ctx, { force = false, uid = '', noCreate = false, shareWith = '', nameOf } = {}) {
   const rt = project.rackTable || {}; const prefs = rt.prefs || {};
   const res = buildRackSheets(project, ctx, [...ctx.points.values()], { mode: rt.mode || 'fill', mergeColors: !!rt.mergeColors, cabs: rt.cabs?.length ? rt.cabs : null, colors: prefs.colors || [], models: prefs.models || [] });
-  if (!res.count) throw new Error('Нет шкафов с планом: сначала постройте план в «🗄 Шкафы и шильют»');
+  if (!res.count) throw new Error('Нет шкафов с планом: сначала постройте план в «🗄 Шкафы и шилют»');
   const patch = {};
   let file = rt.fileId ? await api.fileInfo(rt.fileId) : null;
   if (!file && noCreate) throw new Error('Сервер не видит файл таблицы шкафов: откройте её для сервера кнопкой «Обновить таблицу» в приложении');

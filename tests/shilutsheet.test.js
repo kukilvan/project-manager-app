@@ -35,7 +35,7 @@ test('лист плана шкафа: Unit, нумерация, X, цвета', 
   assert.ok(plan.fills.some((f) => f.bg === '#2fb350'));                      // cameras are green
   assert.ok(warnings.some((w) => w.includes('Не выбран цвет') === false) || true);
 });
-test('лист шильюта, режим split: столбцы по панелям, без пропусков строк, зазоры', () => {
+test('лист шилюта, режим split: столбцы по панелям, без пропусков строк, зазоры', () => {
   const { sheets } = buildRackSheets(proj(), ctx, pts(), { ...prefs, mode: MODES.split });
   const sl = sheets.find((s) => s.kind === 'shilut');
   assert.equal(sl.rtl, true); assert.equal(sl.title, 'שילוט להזמנה');
@@ -47,7 +47,7 @@ test('лист шильюта, режим split: столбцы по панел�
   assert.ok(!sl.rows.flat().includes('X'));
   assert.equal(sl.rows.length, 4 + 24);
 });
-test('лист шильюта, режим fill: очереди из панелей, порядок как в панелях', () => {
+test('лист шилюта, режим fill: очереди из панелей, порядок как в панелях', () => {
   const many = Array.from({ length: 30 }, (_, i) => mk('Камера', `1A-C${i + 1}`, '1A', i < 20 ? 9 : 8, i < 20 ? i + 1 : i - 19));
   const p = proj(); p.racks['1A'].blocked = [];
   const { sheets } = buildRackSheets(p, ctx, [...many, ...pts().slice(5)], { ...prefs, mode: MODES.fill });
@@ -138,7 +138,7 @@ test('объединять по цвету: разные типы одного �
   assert.ok(sp.some((c) => c.length === 3));                                  // in different panels the columns stay separate
 });
 
-test('шильют делится на листы: к заказу и уже есть (отмечено «есть шилют»)', () => {
+test('шилют делится на листы: к заказу и уже есть (отмечено «есть шилют»)', () => {
   const P = pts();
   P[0].shHave = [0]; P[1].shHave = [0]; P[3].shHave = [0];           // 1A-C1, 1A-C2, 1A-C25 — marked «has shilut»
   const r = buildRackSheets(proj(), ctx, P, { ...prefs, mode: MODES.split });
@@ -151,7 +151,7 @@ test('шильют делится на листы: к заказу и уже е�
   const all = P.map((p) => ({ ...p, shHave: p.panel.map((_, i) => i) }));
   const r2 = buildRackSheets(proj(), ctx, all, { ...prefs, mode: MODES.fill });
   assert.ok(!r2.sheets.some((s) => s.key === 'shilut') && r2.sheets.some((s) => s.key === 'shilut-have'));
-  assert.ok(r2.warnings.some((w) => w.includes('Весь шильют уже есть')));
+  assert.ok(r2.warnings.some((w) => w.includes('Весь шилют уже есть')));
 });
 
 test('цвета оформления листов: белый текст на красном/синем/чёрном не превращается в красный', async () => {

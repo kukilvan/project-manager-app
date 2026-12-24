@@ -1,4 +1,4 @@
-// Rack table «📊 Таблица для шильюта»: card, dialog and generator of one Google Sheets file «תכנון ארונות ושילוט» per project — a plan sheet per rack plus a common shilut (port labels) sheet.
+// Rack table «📊 Таблица для шилюта»: card, dialog and generator of one Google Sheets file «תכנון ארונות ושילוט» per project — a plan sheet per rack plus a common shilut (port labels) sheet.
 // The file lives in the project folder «Для руководства»; creating it again updates the same file. Values are written straight into the cells, so sheets can be copied and sent separately.
 // Sheets are built by src/domain/shilutsheet.js, written through racktablecore.js and google.js (a Drive stub in ?mem=1); racks.js shows the card.
 import { memberNameByUid } from './members.js';
@@ -41,7 +41,7 @@ export async function generateRackTable(opts = null, retried = false) {
     const next = { ...rt, mode: o.mode, mergeColors: !!o.mergeColors, cabs: o.cabs, auto: o.auto ?? rt.auto ?? true, prefs: prefsCopy() };
     getRepo().saveProject(p.id, { rackTable: next });   // remember: after the Google sign-in on iPhone we continue with the same settings
     const proj = { ...p, rackTable: next };
-    if (!build(proj, o).count) { toast('Нет шкафов с планом: сначала постройте план в «🗄 Шкафы и шильют»'); return; }
+    if (!build(proj, o).count) { toast('Нет шкафов с планом: сначала постройте план в «🗄 Шкафы и шилют»'); return; }
     toast('Создаю таблицу на Диске…');
     const api = mem() ? testApi() : realApi(await getToken('racks'));
     let r;
@@ -60,8 +60,8 @@ export async function generateRackTable(opts = null, retried = false) {
 export function rackTableCard(ui) {
   const p = currentProject(); const rt = p.rackTable || {};
   return h('div', { class: 'card' },
-    h('b', {}, '📊 Таблица для шильюта'),
-    h('div', { class: 'mut', style: { margin: '4px 0' } }, `Файл Google Таблицы «${RACK_TITLE}» для руководства — лежит в папке «Для руководства»: лист-план на каждый шкаф и общий лист шильюта. Повторное создание обновляет тот же файл${rt.fileId ? (rt.auto === false ? '; автообновление выключено.' : '; обновляется автоматически вместе с папкой и каждую ночь.') : '.'}`),
+    h('b', {}, '📊 Таблица для шилюта'),
+    h('div', { class: 'mut', style: { margin: '4px 0' } }, `Файл Google Таблицы «${RACK_TITLE}» для руководства — лежит в папке «Для руководства»: лист-план на каждый шкаф и общий лист шилюта. Повторное создание обновляет тот же файл${rt.fileId ? (rt.auto === false ? '; автообновление выключено.' : '; обновляется автоматически вместе с папкой и каждую ночь.') : '.'}`),
     rt.at ? h('div', { class: 'mut', style: { fontSize: '13px' } }, `Обновлена ${when(rt.at)}`) : null,
     h('div', { class: 'btns' },
       h('button', { onclick: () => rackTableModal(ui) }, rt.fileId ? '📊 Обновить таблицу…' : '📊 Создать таблицу…'),
@@ -71,20 +71,20 @@ export function rackTableCard(ui) {
 // Dialog: the shilut mode and which racks to include
 function rackTableModal(ui) {
   const p = currentProject(); const cabs = cabinetsOf(p, [...state.ctx.points.values()], state.ctx);
-  if (!cabs.length) { toast('Нет шкафов с планом: сначала постройте план в «🗄 Шкафы и шильют»'); return; }
+  if (!cabs.length) { toast('Нет шкафов с планом: сначала постройте план в «🗄 Шкафы и шилют»'); return; }
   const o = defaults(p); const sel = new Set(o.cabs);
   const warn = h('div', { style: { margin: '8px 0' } });
   const upd = () => { const r = build(p, { mode: o.mode, mergeColors: o.mergeColors, cabs: [...sel] }); warn.replaceChildren(...r.warnings.map((w) => h('div', { style: { fontSize: '14px', color: '#ff9f0a' } }, `⚠️ ${w}`))); go.disabled = !sel.size; };
   const radio = (v, title, hint) => h('label', { class: 'pickrow', style: { alignItems: 'flex-start' } },
     h('input', { type: 'radio', name: 'rt-mode', checked: o.mode === v, onchange: () => { o.mode = v; upd(); } }), h('span', {}, h('b', {}, title), h('div', { class: 'mut', style: { fontSize: '13px' } }, hint)));
   const go = h('button', { onclick: () => { close(); generateRackTable({ mode: o.mode, mergeColors: o.mergeColors, cabs: [...sel], auto: o.auto }).then(() => ui.render()); } }, '📊 Создать / обновить');
-  const close = openModal('📊 Таблица для шильюта', h('div', {},
-    h('div', { class: 'mut' }, 'Лист-план строится для каждого выбранного шкафа. Шильюта два общих листа: «שילוט להזמנה» — на который не нажато «есть шилют» (его отправляют на заказ) и «שילוט קיים» — отмеченный «есть шилют» в панели (кнопка «🏷 Шилют готов»). Отметка «поклеил» на листы не влияет.'),
-    h('div', { style: { fontWeight: 700, margin: '10px 0 2px' } }, 'Как собрать лист шильюта'),
+  const close = openModal('📊 Таблица для шилюта', h('div', {},
+    h('div', { class: 'mut' }, 'Лист-план строится для каждого выбранного шкафа. Шилюта два общих листа: «שילוט להזמנה» — на который не нажато «есть шилют» (его отправляют на заказ) и «שילוט קיים» — отмеченный «есть шилют» в панели (кнопка «🏷 Шилют готов»). Отметка «поклеил» на листы не влияет.'),
+    h('div', { style: { fontWeight: 700, margin: '10px 0 2px' } }, 'Как собрать лист шилюта'),
     radio(MODES.fill, 'Заполнять по 24 одного типа', 'Точки одного типа из всех шкафов, порядок как в панелях. «Очередь» — точки одного типа в одной панели. Очередь от 12 точек (и полная панель) начинает свой столбец, свободное место добирают короткие очереди (меньше 12) из любых шкафов, без разрезания. Между типами — пустой столбец.'),
     radio(MODES.split, 'Как в панелях: по типам и шкафам', 'Столбец на каждую панель (смешанные типы — отдельными столбцами, каждый своего цвета). Подписи идут подряд с первой строки, без пропусков; между типами — один пустой столбец, между шкафами — два.'),
     h('label', { class: 'pickrow', style: { alignItems: 'flex-start', marginTop: '6px' } }, h('input', { type: 'checkbox', checked: !!o.mergeColors, onchange: (e) => { o.mergeColors = e.target.checked; upd(); } }),
-      h('span', {}, h('b', {}, 'Объединять точки одного цвета'), h('div', { class: 'mut', style: { fontSize: '13px' } }, 'Разные типы, у которых в настройках шильюта выбран один цвет (например, «Кор биометрия» и «Интерком»), идут общими столбцами по 24, а не каждый тип отдельно.'))),
+      h('span', {}, h('b', {}, 'Объединять точки одного цвета'), h('div', { class: 'mut', style: { fontSize: '13px' } }, 'Разные типы, у которых в настройках шилюта выбран один цвет (например, «Кор биометрия» и «Интерком»), идут общими столбцами по 24, а не каждый тип отдельно.'))),
     h('div', { style: { fontWeight: 700, margin: '10px 0 2px' } }, 'Шкафы'),
     ...cabs.map((c) => h('label', { class: 'pickrow' }, h('input', { type: 'checkbox', checked: sel.has(c.key), onchange: (e) => { e.target.checked ? sel.add(c.key) : sel.delete(c.key); upd(); } }),
       h('span', {}, c.name, h('small', { class: 'mut' }, ` · ${c.sub.height}U · расставлено портов ${c.count}`)))),
