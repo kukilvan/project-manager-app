@@ -9,6 +9,7 @@ import {
 import { testPlanPdf, testPlanData, captionWidth, TEST_PAGE, TEST_SHEET, TEST_SHEET_2 } from '../src/domain/testplan.js';
 
 const text = Buffer.from(testPlanPdf()).toString('latin1');
+const text2 = Buffer.from(testPlanPdf(TEST_SHEET_2)).toString('latin1');
 const data = testPlanData();
 const ctx = buildContext({
   projects: [{ id: 'P' }], points: data.points.map((p) => ({ projectId: 'P', ...p })), journal: data.journal, problemMarks: data.marks, cableFaults: data.faults, configs: data.configs,
@@ -51,21 +52,21 @@ test('test plan data: the drawing entry, unique labels and ids, every position i
   assert.equal(new Set(data.points.map((p) => p.id)).size, data.points.length);
   const all = [...data.points.filter((p) => p.pos).map((p) => p.pos), ...data.unlinked.map((u) => u.pos), ...data.hidden.map((u) => u.pos)];
   all.forEach((pos) => {
-    assert.equal(pos.sheet, TEST_SHEET); assert.equal(pos.page, 0);
+    assert.ok([TEST_SHEET, TEST_SHEET_2].includes(pos.sheet)); assert.equal(pos.page, 0);
     assert.ok(pos.x - pos.w / 2 >= 20 && pos.x + pos.w / 2 <= TEST_PAGE.w - 20, `x of ${pos.text}`);
     assert.ok(pos.y - pos.h / 2 >= 20 && pos.y + pos.h / 2 <= TEST_PAGE.h - 20, `y of ${pos.text}`);
     assert.ok(Math.abs(pos.w - captionWidth(pos.text)) < 0.1, `width of ${pos.text}`);
-    assert.ok(text.includes(`(${pos.text}) Tj`), `${pos.text} is printed on the PDF`);
+    assert.ok((pos.sheet === TEST_SHEET ? text : text2).includes(`(${pos.text}) Tj`), `${pos.text} is printed on its PDF`);
   });
 });
 
 test('test plan data: captions do not overlap (the shared mark is one caption)', () => {
   const boxes = new Map(); [...data.points.filter((p) => p.pos).map((p) => p.pos), ...data.unlinked.map((u) => u.pos), ...data.hidden.map((u) => u.pos)].forEach((p) => boxes.set(p.text, p));
-  const list = [...boxes.values()];
+  for (const sheet of [TEST_SHEET, TEST_SHEET_2]) { const list = [...boxes.values()].filter((p) => p.sheet === sheet);
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
     const a = list[i]; const b = list[j];
     assert.ok(Math.abs(a.x - b.x) >= (a.w + b.w) / 2 || Math.abs(a.y - b.y) >= (a.h + b.h) / 2, `${a.text} / ${b.text}`);
-  }
+  } }
 });
 
 test('test plan look: default frames, blue for the measured length, brown, gradient early and later, dark green, red', () => {
@@ -106,7 +107,7 @@ test('test plan look: FB/C-10 and FB/C-11 share one mark, in the color of the le
 
 test('test plan data: no rack, off the drawing, unlinked and hidden', () => {
   assert.equal(point('G-02').cabinet, '');
-  ['FC/C-01', 'FC/C-02'].forEach((l) => { assert.equal(point(l).pos, undefined); assert.equal(point(l).cabinet, 'FC'); });
+  ['FC/C-01', 'FC/C-02', 'FC/C-31', 'FC/C-32'].forEach((l) => { assert.equal(point(l).pos, undefined); assert.equal(point(l).cabinet, 'FC'); });
   assert.deepEqual(data.unlinked.map((u) => u.label), ['X-99']);
   assert.deepEqual(data.hidden.map((u) => u.label), ['X-98']);
   assert.ok(!data.points.some((p) => ['X-99', 'X-98'].includes(p.label)), 'they are not points');
@@ -138,13 +139,16 @@ test('test plan readiness: a point counts in the bar of its rack exactly when it
   assert.ok(readinessByCabinet(ctx).some((r) => r.done > 0), 'at least one point of the drawing is done');
 });
 
-test('test plan data: «Test drawing 2» — the same sheet under its own file name, its own id, no points on it (idea 009)', () => {
+test('test plan data: «Test drawing 2» — its own file name, id and PDF, three points on it (ideas 009, 018)', () => {
   const d2 = data.drawing2;
   assert.equal(d2.name, TEST_SHEET_2); assert.notEqual(d2.name, data.drawing.name);
   assert.notEqual(d2.id, data.drawing.id);
   assert.equal(d2.title, 'Test drawing 2');
   assert.deepEqual(d2.pages, data.drawing.pages);
-  assert.ok(![...data.points.filter((p) => p.pos).map((p) => p.pos.sheet), ...data.unlinked.map((u) => u.pos.sheet), ...data.hidden.map((u) => u.pos.sheet)].includes(d2.name), 'no point, unlinked or hidden caption points at it');
+  assert.deepEqual(data.points.filter((p) => p.pos?.sheet === TEST_SHEET_2).map((p) => p.label).sort(), ['FC/B-09-10', 'FC/C-30', 'FC/D-04']);
+  assert.equal(data.points.filter((p) => p.pos?.sheet === TEST_SHEET).length, 20);
+  assert.equal((text2.match(/BT \/F1 9 Tf/g) || []).length, 3);
+  const [, len, content] = /<< \/Length (\d+) >>\nstream\n([\s\S]*?)\nendstream/.exec(text2); assert.equal(Number(len), content.length);
 });
 
 test('test plan checks: the five points of the lower room are ready for checking, FA/C-05 and FA/B-01-02 as they were (spec 10 § 9)', () => {

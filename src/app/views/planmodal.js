@@ -8,14 +8,14 @@
 //
 // Contents:
 // - planModal() — the plan screen: sheet pages, several-value filters (types with the two modes, door configurations, racks — shared with «Точки» through
-//   sharedfilters.js; stages: what is left, works, problems), the focus point shown through the filters, the legend, layers, the «🚪 Двери» wizard and the brush
+//   sharedfilters.js; stages: what is left, works, problems), the focus point shown through the filters, the legend, layers, the «🚪 Двери» wizard and the brush;
+//   the search (searchfield.js, plananswer.js): the found points of the drawing are bright whatever the filters say, one found point is shown at once, «‹» «›» walk over several
 // - addPdf() — add a drawing to the project from a PDF
 // - tap handling and addCard(), existingCard(), pickGroup() — «➕ Точка на плане»: add a point, link a place to a point, draw or remove a type icon
 // - markCard(), moveMark(), chooseFor(), hideArea() — an unlinked caption («Не размеченная»): hide it or link it to a project point
 // - the type-icons tool «📌 Значки типов» and the drawing layers (AutoCAD) switcher
 // - namesModal() — the user's own drawing names and their order
 // - menuWindow() — a window of rare actions, a button with an explanation per action
-import { matchesPanelQuery } from '../../domain/rack.js';
 import { pickPdf } from './pdfpick.js';
 import { h, openModal, toast, confirmDialog, mousePc } from '../ui.js';
 import { info } from '../../log.js';
@@ -32,7 +32,10 @@ import { sameGroups, mergeModal } from './pointmerge.js';
 import { createViewer } from './planview.js';
 import { openSheet, nearestMark, chooseOnMark, drawPoints, outline, PULL_DOT } from './plandraw.js';
 import { parsePlanMemory, viewFor, rememberView, drawingToOpen } from '../../domain/planmemory.js';
-import { drawingHeight } from '../../domain/planlayout.js';
+import { drawingHeight, visibleMiddle } from '../../domain/planlayout.js';
+import { stepPoint } from '../../domain/pointsearch.js';
+import { searchField, findPoints } from './searchfield.js';
+import { answerOf, answerView } from './plananswer.js';
 import { exportNumberedPdf, publishNumbered } from './plannumbers.js';
 import { linkPoints } from './planlink.js';
 import { choosePoint } from './pointchooser.js';
@@ -40,7 +43,6 @@ import { bulkEditForm, renameForm } from './points.js';
 import { problemButtons } from './problems.js';
 import { editForm as historyEditForm } from './journal.js';
 import { doorCfgOf, usesConfig } from '../../domain/index.js';
-import { latinKey } from '../../domain/index.js';
 import { cfgOptions, cfgSetMatch } from '../cfgfilter.js';
 import { rackMatch, typeSetMatch, rackOptions, missingValues, isOff, prune } from '../../domain/filters.js';
 import { stageOptions, stageMatch, shownPoints, noneUnderFilters } from '../../domain/planfilters.js';
@@ -81,7 +83,10 @@ export function planModal({ point = null, placeFor = null } = {}) {
   const doorSkip = new Set(); let doorCur = null; let doorMode = 'wizard'; let brushId = ''; let pipette = false;  // «Кисть»: a configuration applied by a tap; the pipette takes it from a door  // the «🚪 Двери» wizard: skipped doors and the current door
   let tool = placeFor ? 'place' : null; let iconType = ''; let temp = null; let toolBar = () => {};  // tool: add — «➕ Точка на плане», icon — «📌 Значки типов», place — «📍 Отметить на плане»
   let sizes = null;  // watches what the height of the drawing is computed from
-  let updateInfo = () => {}; const unsub = subscribe(() => { viewer?.draw(); updateInfo(); if (tool === 'doors') toolBar(); });  // statuses and numbers change — the plan follows
+  // the search (spec 11 § 4) lives while the plan is open, over all drawings: the found points, the step of «‹» «›» and the point framed by the search
+  let found = null; let step = null; let framed = null; let onFound = () => {};
+  const field = searchField({ onSearch: (text) => { found = findPoints(text); step = null; if (framed && focusId === framed) focusId = null; framed = null; onFound(); } });
+  let updateInfo = () => {}; const unsub = subscribe(() => { found = findPoints(field.text()); updateInfo(); viewer?.draw(); if (tool === 'doors') toolBar(); });  // statuses and numbers change — the plan and the search follow
   // the view memory of this device (spec 8 § 2): the place and zoom are kept 0.5 s after the view stops changing, when the plan closes and when the page is hidden
   const memKey = `pz.planView.${currentProject()?.id}`; let pendingView = null; let viewTimer = null; let openPoint = point; let placeFresh = !!placeFor;
   const readMem = () => { try { return parsePlanMemory(localStorage.getItem(memKey)); } catch { return parsePlanMemory(null); } };
@@ -126,7 +131,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
   }
 
   async function show(d) {
-    flushView(); current = d; wk?.stop(); wk = makeWorker(); sizes?.disconnect(); viewer = null; sel.clear(); selMode = false; temp = null; doorCur = null;
+    flushView(); current = d; step = null; wk?.stop(); wk = makeWorker(); sizes?.disconnect(); viewer = null; sel.clear(); selMode = false; temp = null; doorCur = null;
     selBar = () => {}; toolBar = () => {};
     let settled = false;  // false until the view is chosen below: the fit of start() and a page load on the way must not replace the remembered view
     let opened = false;   // the file of the drawing is open: the count line takes the place of «Открываю чертёж…»
@@ -136,17 +141,6 @@ export function planModal({ point = null, placeFor = null } = {}) {
     const unl = () => (cur().unlinked || []); const hid = () => (cur().hidden || []);
     // a point passes the type, rack and door-configuration filters (the shared sets; values of one filter add up)
     const pass = (p) => { const f = sharedFilters(); return rackMatch(f.cab, p) && typeSetMatch(f.type, p) && cfgSetMatch(f.cfg, p); };
-    const search = h('input', { type: 'search', placeholder: 'Найти точку или порт U38-05', style: { flex: 1, minWidth: '120px' }, onchange: (e) => {
-      const q = e.target.value.trim().toLowerCase(); if (!q || !viewer) return;
-      let p = sheetPts(d).find((x) => latinKey(x.label) === latinKey(q));
-      if (!p) {  // by a panel port (U38-05): first in the chosen rack
-        const byPort = sheetPts(d).filter((x) => matchesPanelQuery(x, q)).sort((a, b) => sharedFilters().cab.has(b.cabinet) - sharedFilters().cab.has(a.cabinet));
-        if (byPort.length) { p = byPort[0]; toast(byPort.length > 1 ? `Порт ${q.toUpperCase()} есть в шкафах: ${byPort.map((x) => `${x.cabinet || '—'} (${x.label})`).join(', ')}. Показана ${p.label}` : `Порт в панели ${q.toUpperCase()}: ${p.label}`); }
-      }
-      p ??= sheetPts(d).find((x) => latinKey(x.label).includes(latinKey(q)));
-      if (!p) { toast('Такой точки на этом чертеже нет'); return; }
-      focusId = p.id; viewer.focus(p.pos.x, p.pos.y, p.pos.page || 0);
-    } });
     // ---- the filter row: types (with the two modes), door configurations, racks, stages — several-value buttons (multifilter.js) ----
     // options are built from this drawing's points on every draw; counts are points of this drawing
     const countIn = (key) => { const n = new Map(); sheetPts(d).forEach((p) => { const k = key(p); n.set(k, (n.get(k) || 0) + 1); }); return n; };
@@ -176,15 +170,31 @@ export function planModal({ point = null, placeFor = null } = {}) {
     const stageF = multiFilter({ title: 'Этапы', allText: 'Все этапы', prefix: 'Этапы', options: stageOpts, get: () => fStage, set: (s) => { fStage = s; }, onChange: () => changed(false) });
     const active = () => { const f = sharedFilters();
       return !!fMode || fStage.size > 0 || f.cfg.size > 0 || !isOff(f.cab, cabOpts(), { covering: true }) || !isOff(f.type, typeOpts(), { covering: true }); };
-    // «✖ Сбросить фильтры»: shared sets (for «Точки» too), stages and the mode; the selection is cleared as a type change clears it; «Найти точку» stays
+    // «✖ Сбросить фильтры»: shared sets (for «Точки» too), stages and the mode; the selection is cleared as a type change clears it; the text of the search stays
     const reset = resetButton({ active, onReset: () => { clearShared(); fStage = new Set(); fMode = ''; sel.clear(); selBar(); refreshFilters(); viewer?.draw(); } });
     const noneLine = h('div', { class: 'mut', style: { fontSize: '13px', margin: '6px 2px 0' } }, 'Под фильтры на этом чертеже точек нет');
+    // ---- the search: the found points by drawings, their set on this one, the lines under the field ----
+    const stageOk = (p) => stageMatch(fStage, p, state.ctx, infoOf);   // the stage filter (sections «Осталось», «Работа», «Проблемы»): points matching any ticked value stay bright
+    let answer = null; let hereIds = new Set(); const answerBox = h('div', {});
+    const frame = (p, s) => { framed = p.id; focusId = p.id; viewer.focus(p.pos.x, p.pos.y, p.pos.page || 0, s, () => visibleMiddle(viewer.el.getBoundingClientRect(), sheetBody.getBoundingClientRect())); };
+    // captions, not points, are shown by «❔ Не размеченные» and «🙈 Скрытые»: points found here switch the mode off
+    const modeOff = () => { if (fMode && hereIds.size) fMode = ''; };
+    const goStep = (dir) => { step = stepPoint(answer.here, step, dir); const p = answer.here.find((x) => x.id === step?.id); if (!p) return; modeOff(); refreshFilters(); frame(p, Math.max(viewer.view.s, 1.2)); };
+    const pickFound = () => { modeOff(); if (!selMode) { selMode = true; rectSel = false; tool = null; temp = null; } hereIds.forEach((id) => sel.add(id)); refreshFilters(); toolBar(); selBar(); viewer.draw(); };
+    const paintAnswer = () => {
+      answer = found && answerOf(found.points, d, (p) => pass(p) && stageOk(p)); hereIds = new Set(answer?.here.map((p) => p.id));
+      answerView(answerBox, found, answer, { ready: settled, step, onStep: goStep, onPick: pickFound, onOpen: (id) => draw(id) });
+    };
+    // one point found on this drawing is shown at once; with several nothing moves (spec 11 D5)
+    const goOne = () => { if (answer?.here.length === 1) frame(answer.here[0]); };
+    onFound = () => { paintAnswer(); modeOff(); refreshFilters(); if (settled) goOne(); viewer?.draw(); };
     const refreshFilters = () => {
       fStage = prune(fStage, stageOpts());   // a gone work or problem (all done) is dropped silently
       cfgF.el.style.display = cfgOpts().length || cfgMissing().length ? '' : 'none';
       cabF.el.style.display = cabOpts().length || cabMissing().length ? '' : 'none';
       [typeF, cfgF, cabF, stageF, reset].forEach((x) => x.refresh());
       noneLine.style.display = noneUnderFilters(sheetPts(d), pass, { active: active(), mode: !!fMode }) ? '' : 'none';
+      paintAnswer();
     };
     // after a «Новая версия чертежа»: points to check (moved on the new sheet, missing from it, icon not in place)
     const revBtn = h('button', { class: 'plan-warn', style: { display: 'none', background: '#ff9500' }, onclick: () => reviewModal(cur(), {
@@ -199,16 +209,15 @@ export function planModal({ point = null, placeFor = null } = {}) {
       if (opened) status.replaceChildren(...[h('span', {}, `Точек на чертеже: ${sheetPts(d).length}`), unl().length ? h('span', {}, ` · не размеченных: ${unl().length}`) : null].filter(Boolean));
       refreshFilters();
     };
-    body.replaceChildren(h('div', { class: 'mf-bar', style: { margin: '8px 0 0' } }, search, typeF.el, cfgF.el, cabF.el, stageF.el), reset.el, revBtn, mergeBtn, status, noneLine, holder);
-    updateInfo();
+    body.replaceChildren(h('div', { class: 'mf-bar', style: { margin: '8px 0 0' } }, field.el, typeF.el, cfgF.el, cabF.el, stageF.el), reset.el, answerBox, revBtn, mergeBtn, status, noneLine, holder);
+    paintAnswer(); modeOff(); updateInfo();
     try {
       const { buf, from, pages, t0, t1, t2, tw } = await openSheet(d, wk, { onDownload: () => { status.textContent = 'Чертёж скачан с Google Диска (раньше на этом устройстве не был)…'; } });
       if (!holder.isConnected) return;   // another drawing was chosen or the plan was closed meanwhile
-      // the stage filter (sections «Осталось», «Работа», «Проблемы»): points matching any ticked value stay bright
-      const stageOk = (p) => stageMatch(fStage, p, state.ctx, infoOf);
-      // drawn points: those passing the filters and the point in focus even when the filters hide it; it is bright and tappable
-      const pts = () => (fMode ? [] : shownPoints(sheetPts(d), pass, focusId));
-      const lit = (p) => stageOk(p) || p.id === focusId;
+      // drawn points: those passing the filters, the found ones and the point in focus even when the filters hide them; both are bright and tappable
+      const pts = () => (fMode ? [] : shownPoints(sheetPts(d), (p) => pass(p) || hereIds.has(p.id), focusId));
+      // while the search has found points here, it says what is bright, not the stage filter
+      const lit = (p) => (hereIds.size ? hereIds.has(p.id) : stageOk(p)) || p.id === focusId;
       const marks = () => (fMode === UNL ? unl() : fMode === HID ? hid() : []);
       const nearest = (list, getPos, x, y, page) => nearestMark(viewer.view.s, list, getPos, x, y, page);
       viewer = createViewer({ wk, pages, height: '260px', dim: () => (dimDrawing ? 0.35 : 1), rectMode: () => selMode && rectSel,
@@ -398,6 +407,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
       if (current !== d) return;
       settled = true; const now = keepOld ? readMem().views[d.id] || null : viewer.centre();
       if (keepOld || now) queueView(d.id, now);
+      paintAnswer(); if (!keepOld && f?.id !== focusId) goOne();   // the text stays when another drawing is opened
     } catch (e) { status.textContent = e.message; }
   }
 

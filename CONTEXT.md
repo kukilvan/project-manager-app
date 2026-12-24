@@ -110,7 +110,7 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **Plan view memory** (code: device key `pz.planView.<projectId>`) — the last drawing opened on «План» and, for each drawing, its page, centre and zoom, kept on the device across app restarts. Idea 009, stage 8.
 
-**Point search** (planned, idea 018) — the one rule by which every search field finds points: names without separators, a single of a double point, lists and ranges, words of the type, rack, note and problems. On «План» the found points stay bright; on the lists only they are shown. _Avoid_: filter (that is a choice of values).
+**Point search** (idea 018; code: `src/domain/pointsearch.js`, `src/app/views/searchfield.js`, `src/app/views/plananswer.js`) — the one rule by which every search field finds points: names without separators, a single of a double point, lists and ranges, racks, panel ports, words of the type, floor, cables, note and problems. On «План» the found points stay bright and the lines under the field say where the others are; on the lists only they are shown (from ticket 11.4). _Avoid_: filter (that is a choice of values).
 
 **Funnel** (planned, idea 018; UI: «▽», window «Фильтры») — the button next to the search on «План» and «Точки» that holds all filters of the screen and shows how many are on.
 

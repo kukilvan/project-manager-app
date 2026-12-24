@@ -41,3 +41,4 @@ export * from './ownworks.js';
 export * from './ownnames.js';
 export * from './shared.js';
 export * from './problems.js';
+export * from './pointsearch.js';

@@ -1,4 +1,4 @@
-Status: accepted
+Status: in review
 Complexity: complex
 Blocked by: 02
 
@@ -42,3 +42,17 @@ On the NAS copy, «🗺 План»:
 5. «☑ Выбрать» adds the found points to the choice.
 
 Wrong: a point you know is not found, or the drawing jumps while several are found.
+
+## Decided while building
+
+Where the spec left a gap, or a message pasted by § 3.2 to the letter would lose named points:
+
+- Beside a name, words of one or two Russian or Hebrew letters («и», «на») are skipped; a word that fits none of the named points goes to `missed` instead of emptying the result.
+- Beside a whole name, or among unknown words of a text that holds one, a bare number («завтра в 10», «2 шт») is not looked for by the end of a name; it goes to `missed`. Alone, in a list by commas («C12, 15») and beside a rack («FA 12») it is.
+- Two racks in one part add up; a rack and a name narrow. A label without its rack in it answers to «rack/label» too.
+- A piece with a number is looked for as a word in the fields only, not inside labels (else «C1» would be a word of `C-10` and never «similar»).
+- Parts over 200 are listed in `missed`, not dropped silently.
+- One point found on this drawing is shown also when others are on other drawings (the mockup does so). A found point is put in the middle of the visible part of the drawing (`visibleMiddle`), since the rows above push the drawing down.
+- `src/app/views/plananswer.js` (new) holds the lines of § 4.2; `rangeNames` is the name of the singles function (`singlesOf` exists in `merge.js`).
+
+Checked on a copy of the owner's backup of 2026-12-24: all 297 and 719 points are found by their own name, also with spaces instead of signs; the numbers of doubles 150 of 150 and 220 of 220; a search takes about 0.01 ms, the index 12–36 ms once per change of the data.

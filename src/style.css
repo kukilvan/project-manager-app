@@ -162,6 +162,18 @@ button.mf-reset { display: block; margin: 8px 0 0; padding: 7px 11px; font-size:
 .mf-actions button { padding: 10px 12px; }
 .mf-actions .mf-done { margin-inline-start: auto; }
 input[type=search] { width: 100%; }
+/* The search field of points (src/app/views/searchfield.js) and its answer on the plan (plananswer.js) */
+.sf { position: relative; flex: 1 1 240px; min-width: 0; }
+.sf input { height: 48px; padding-block: 0; padding-inline-end: 44px; }
+.sf input:placeholder-shown { padding-inline-end: 8px; }
+.sf input::-webkit-search-cancel-button { display: none; }
+button.sf-x { position: absolute; inset-inline-end: 0; top: 0; width: 44px; height: 48px; padding: 0; background: transparent; border-color: transparent; color: var(--mut); }
+.sf-answer { margin-top: 8px; padding: 7px 10px; border: 1px solid var(--acc); border-radius: 10px; font-size: 14px; overflow-wrap: anywhere; }
+.sf-answer > * + * { margin-top: 6px; }
+.sf-line { display: flex; align-items: center; gap: 8px; } .sf-line .grow { flex: 1; min-width: 0; }
+.sf-line button { flex: none; min-width: 44px; min-height: 40px; padding: 4px 11px; font-size: 14px; }
+.sf-line .sf-step { font-size: 22px; line-height: 1; }
+.sf-small { color: var(--mut); font-size: 13px; }
 /* «🗺 План» (src/app/views/planmodal.js): the full-height window with a drawing, the rows around it, the windows of rare actions, the legend */
 .sheet.tall { height: 92vh; height: calc(100dvh - env(safe-area-inset-top) - 16px); }
 .plan-row { display: flex; gap: 8px; align-items: center; }

@@ -1,6 +1,6 @@
-// The test drawing: a generated one-page PDF and the points, journal rows, problem marks, a cable fault and door configuration that show every progress look of the plan.
+// The test drawings: two generated one-page PDFs and the points, journal rows, problem marks, a cable fault and door configuration that show every progress look of the plan.
 // Five points of the lower room are ready for the checks window (spec 10 § 9).
-// A second entry, «Test drawing 2», is the same PDF under its own file name with no points, for switching drawings.
+// «Test drawing 2» has three captions and points of its own, and four points stand on no drawing: for switching drawings and for the point search (spec 11 § 4).
 // Pure, no DOM and no network; built on seed.js (types, devices) and doorcfg.js (the standard «ЭМ» door). The app side is src/app/testplan.js, started by `?mem=1&memPlan=1` (spec 7 § 6).
 // Positions are PDF points; `pos` is the caption's center from the top-left corner, as the plan reads it.
 import { POINT_TYPES, DEVICES, composedTypes } from './seed.js';
@@ -26,19 +26,20 @@ const CAPTIONS = [
   ['X-99', 60, 120], ['X-98', 160, 120],
   ['FA/C-07', 60, 85], ['FA/C-08', 160, 85], ['FA/B-03-04', 60, 50], ['FB/C-12', 330, 85], ['FB/B-05-06', 430, 50],
 ];
-const placeOf = ([text, x, y]) => {
+const CAPTIONS_2 = [['FC/D-04', 60, 330], ['FC/C-30', 380, 330], ['FC/B-09-10', 80, 80]];   // of «Test drawing 2»
+const placeOn = (sheet) => ([text, x, y]) => {
   const w = Math.round(captionWidth(text) * 10) / 10;
-  return { sheet: TEST_SHEET, page: 0, x: Math.round((x + w / 2) * 10) / 10, y: Math.round((TEST_PAGE.h - (y + 3)) * 10) / 10, w, h: BOX_H, pw: TEST_PAGE.w, ph: TEST_PAGE.h, text };
+  return { sheet, page: 0, x: Math.round((x + w / 2) * 10) / 10, y: Math.round((TEST_PAGE.h - (y + 3)) * 10) / 10, w, h: BOX_H, pw: TEST_PAGE.w, ph: TEST_PAGE.h, text };
 };
-const posByText = new Map(CAPTIONS.map((c) => [c[0], placeOf(c)]));
+const posByText = new Map([...CAPTIONS.map((c) => [c[0], placeOn(TEST_SHEET)(c)]), ...CAPTIONS_2.map((c) => [c[0], placeOn(TEST_SHEET_2)(c)])]);
 
-/** The PDF bytes: one page, grey rooms, Helvetica captions, an xref table with true offsets and a true /Length */
-export function testPlanPdf() {
+/** The PDF bytes of a sheet (`TEST_SHEET` or `TEST_SHEET_2`): one page, grey rooms, Helvetica captions, an xref table with true offsets and a true /Length */
+export function testPlanPdf(sheet = TEST_SHEET) {
   const content = [
     '0.6 G 0.8 w',
     ...ROOMS.map(([x, y, w, h]) => `${x} ${y} ${w} ${h} re S`),
     '0 g',
-    ...CAPTIONS.map(([text, x, y]) => `BT /F1 ${FONT} Tf ${x} ${y} Td (${text}) Tj ET`),
+    ...(sheet === TEST_SHEET_2 ? CAPTIONS_2 : CAPTIONS).map(([text, x, y]) => `BT /F1 ${FONT} Tf ${x} ${y} Td (${text}) Tj ET`),
   ].join('\n');
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
@@ -77,6 +78,11 @@ const POINTS = [
   ['G-02', 'Галай', ''],
   ['FC/C-01', 'Камера', 'FC', { off: true }],
   ['FC/C-02', 'Камера', 'FC', { off: true }],
+  ['FC/C-31', 'Камера', 'FC', { off: true }],
+  ['FC/C-32', 'Камера', 'FC', { off: true }],
+  ['FC/D-04', 'Дверь', 'FC'],
+  ['FC/C-30', 'Камера', 'FC', { works: [['PR_PTS']] }],
+  ['FC/B-09-10', 'Бакар', 'FC'],
   ['FA/C-07', 'Камера', 'FA', { works: READY }],
   ['FA/C-08', 'Камера', 'FA', { works: READY, shHave: [0] }],
   ['FA/B-03-04', 'Бакар', 'FA', { works: READY }],
@@ -85,7 +91,7 @@ const POINTS = [
 ];
 
 /**
- * Everything the app writes for the test drawing: { drawing, drawing2, points, journal, marks, faults, unlinked, hidden, configs }.
+ * Everything the app writes for the test drawings: { drawing, drawing2, points, journal, marks, faults, unlinked, hidden, configs }.
  * The drawing entry has no size, author or time (the app adds them); the problem mark points at the example problem `pr_cable` (the app re-points it at the pool's «Кабель»).
  */
 export function testPlanData() {
@@ -104,7 +110,7 @@ export function testPlanData() {
   });
   return {
     drawing: { id: 'DR_test', name: TEST_SHEET, title: 'Test drawing', pages: [{ ...TEST_PAGE }] },
-    drawing2: { id: 'DR_test2', name: TEST_SHEET_2, title: 'Test drawing 2', pages: [{ ...TEST_PAGE }] },   // the same PDF under its own file name, no points: to switch drawings (spec 8 D12)
+    drawing2: { id: 'DR_test2', name: TEST_SHEET_2, title: 'Test drawing 2', pages: [{ ...TEST_PAGE }] },   // its own file name: points are linked to a drawing by it
     points, journal, marks, faults, configs: [{ id: door.id, name: door.name, devices: door.devices, cables: door.cables, kind: 'door', deleted: false }],
     unlinked: [{ label: 'X-99', typeId: '', pos: posByText.get('X-99') }],
     hidden: [{ label: 'X-98', typeId: '', pos: posByText.get('X-98') }],

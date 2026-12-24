@@ -85,10 +85,10 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onRect, onView
   }
   function zoomAt(sx, sy, f) { const [px, py] = toPt(sx, sy); view.s = Math.min(20, Math.max(0.05, view.s * f)); view.ox = px - sx / view.s; view.oy = py - sy / view.s; draw(); schedTile(); onView?.(); }
   const zoomBy = (f) => { const r = wrap.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, f); };
-  // show a place of the sheet enlarged (e.g. the point of an opened card)
-  async function focus(x, y, p = page, s = 2.5) {
+  // show a place of the sheet enlarged (e.g. the point of an opened card); midY() — how far from the top it is put, when only a part of the viewer is on the screen
+  async function focus(x, y, p = page, s = 2.5, midY = null) {
     if (p !== page || !base) await load(p);
-    const r = wrap.getBoundingClientRect(); view.s = s; view.ox = x - r.width / 2 / s; view.oy = y - r.height / 2 / s; tile = null; draw(); schedTile(); onView?.();
+    const r = wrap.getBoundingClientRect(); view.s = s; view.ox = x - r.width / 2 / s; view.oy = y - (midY ? midY() : r.height / 2) / s; tile = null; draw(); schedTile(); onView?.();
   }
   // the page and the drawing point at the middle of the viewer, or null while there is no size or no page
   const centre = () => (sz?.w && sz.h && base ? { page, ...centreOf(view, sz.w, sz.h) } : null);

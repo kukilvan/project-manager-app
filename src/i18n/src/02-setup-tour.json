@@ -147,7 +147,7 @@
 "План (чертёж)": ["Plan (drawing)", "תוכנית (שרטוט)"],
 "Здесь чертёж проекта. Точки на нём цветные: по цвету видно, что на точке уже сделано.": ["Here is the project drawing. Points on it are coloured: the colour shows what has been done.", "כאן תוכנית הפרויקט. הנקודות עליה צבעוניות: הצבע מראה מה כבר בוצע."],
 "Что можно": ["What you can do", "מה אפשר"],
-"Нажали на точку на чертеже — открылась её карточка. Можно отметить новую точку, найти нужную, выбрать сразу несколько. Подробно — в руководстве, раздел «План».": ["Tap a point on the drawing to open its card. You can mark a new point, find one, or select several at once. Details are in the guide, “Plan” section.", "לחיצה על נקודה בתוכנית פותחת את הכרטיס שלה. אפשר לסמן נקודה חדשה, לחפש, לבחור כמה בבת אחת. פרטים במדריך, פרק „תוכנית”."],
+"Нажали на точку на чертеже — открылась её карточка. Можно отметить новую точку, найти нужные по названию или слову, выбрать сразу несколько. Подробно — в руководстве, раздел «План».": ["Tap a point on the drawing to open its card. You can mark a new point, find points by name or word, or select several at once. Details are in the guide, “Plan” section.", "לחיצה על נקודה בתוכנית פותחת את הכרטיס שלה. אפשר לסמן נקודה חדשה, לחפש לפי שם או מילה, לבחור כמה בבת אחת. פרטים במדריך, פרק „תוכנית”."],
 "Список точек": ["Point list", "רשימת נקודות"],
 "Откройте любую точку. Покажу, где вносится длина кабеля.": ["Open any point. I'll show where to enter the cable length.", "פתחו נקודה כלשהי. אראה איפה מזינים את אורך הכבל."],
 "Карточка точки": ["Point card", "כרטיס נקודה"],
