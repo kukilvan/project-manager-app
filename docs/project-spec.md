@@ -48,7 +48,7 @@ Later (no stage yet): growing the drawing caption catalog as new drawings come (
 
 Never (owner's decisions): copy yesterday's day, favourite work sets, «report not filled» reminder; routes and lengths on the plan, racks on the plan; Firebase Blaze, Firebase Hosting, a native app and an Apple developer account; own LiDAR apartment scanning (OpenPlan3D Capture exists); the manual «cat7×1» field; password sign-in. Technically failed: reading MAC from a photo (Hikvision labels print MAC as small text only) — MAC is typed.
 
-Offered on 2026-12-24 and not wanted now (do not offer again unless the owner asks): a list of helpers with Hebrew names and a Hebrew field for own text in the report; another day than today in «Несколько работ» and moving an entry to another day; «Отменить» right after an action; serial numbers one point after another, search by MAC; progress over time and a forecast; a checks window for doors; notes on the plan; switches, NVR, IP addresses and ports; a hand-over package; project files on the NAS (Google Drive is steadier); a history button in the point card; a piece of the plan as a picture (a screenshot does it); a plan for tomorrow; marks of ordered and received material; small parts in the statement; a QR code on a rack door.
+Offered on 2026-12-24 and not wanted now (do not offer again unless the owner asks): a list of helpers with Hebrew names and a Hebrew field for own text in the report; another day than today in «Несколько работ» and moving an entry to another day; «Отменить» right after an action; serial numbers one point after another, search by MAC; progress over time and a forecast; a checks window for doors; notes on the plan; switches, NVR, IP addresses and ports; a hand-over package; project files on the NAS (Google Drive is steadier); a history button in the point card; a piece of the plan as a picture (a screenshot does it); a plan for tomorrow; marks of ordered and received material; small parts in the statement; a QR code on a rack door; everything left in a room by a tap on it; a photo before and after; a to-do made from a problem; the hours a problem cost; answers of management on the live page; a rack or an area summed up in words; two versions of a drawing laid over each other; door configurations suggested from a mirrored part; whether a reel is enough for a pull.
 
 ## Interface
 
@@ -196,10 +196,10 @@ Every change of stages 11–16 is checked on the NAS copy (ADR 0022). The owner 
 ### Stage 13. Problems: PDF and photos
 
 - Goal: a problem that explains itself to whoever must solve it.
-- The owner sees at the end: a Hebrew PDF of problems — all, by person or picked on the plan — with a piece of the plan per problem and the full plan with links inside, sent from the phone and kept fresh in the management folder; «Кому решать» on every problem (idea 024); photos of problems with arrows, and one place to delete them (idea 025, ADR 0027).
+- The owner sees at the end: a Hebrew PDF of problems — all, by person or picked on the plan — with a piece of the plan per problem and the full plan with links inside, the newest problems on top with the date added, sent from the phone and kept fresh in the management folder; «Кому решать» on every problem (idea 024); photos of problems with arrows, and one place to delete them (idea 025, ADR 0027).
 - Data: a field of problem marks, a shared list, a file store on the NAS with a migration (the first since the move).
 - For the NAS project: the space for files and backups, the Drive archive of photos.
-- To be tried on the owner's drawings and points (owner, 2026-12-24). A sample of the PDF: `.scratch/13-problems-pdf-photos/mockups/`.
+- To be tried on the owner's drawings and points (owner, 2026-12-24). A sample of the PDF: `.scratch/13-problems-pdf-photos/mockups/`; its links work on the owner's iPhone, in WhatsApp's reader too.
 - Sessions (est.): ≈ 11.
 
 ### Stage 14. Live page for management

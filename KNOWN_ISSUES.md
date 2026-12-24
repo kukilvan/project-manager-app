@@ -47,6 +47,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-32 | after a point merge a check recorded in «Правка» for one single counts for every cable of the double | `mergeOps` in `src/domain/merge.js` | open | — |
 | KI-33 | singles merged into an existing double that has fewer cables than its label says: the check of the missing cable is not seen until the count is fixed | `cableMover` in `src/domain/merge.js` | open | — |
 | KI-34 | the English and Hebrew screens may change the owner's own text: «обрыв на 27 м» in a note showed with a Hebrew unit | `src/i18n/index.js`, text nodes without `data-notr` | open | — |
+| KI-35 | in the Hebrew pages of a PDF two numbers with no Hebrew word between them come out in a wrong order | `visualOrder` in `src/tohnit/legendhe.js` | open | stage 13 (idea 024 uses the same function) |
 
 ## Entries
 
@@ -385,3 +386,13 @@ Entry format:
 - Fix idea: mark the elements that show own text (point note, delay note, to-dos, problem descriptions) with `data-notr`. Done for the fault note in the list and the fault window (ticket 10.6); other places not checked.
 - Status: open
 - Found: 2026-12-23, ticket 10.6, in the browser.
+
+## KI-35. Two numbers next to each other in a Hebrew line of a PDF change places
+
+- Where: `visualOrder` in `src/tohnit/legendhe.js`, the simplified right-to-left order used for the Hebrew legend of the management drawings.
+- What's wrong: signs and spaces between two left-to-right pieces are taken as left-to-right, so two numbers and what stands between them become one piece. In a right-to-left line the second number belongs to the left of the first.
+- How to reproduce: the line «נוסף: 19.12.2026 (5 ימים)» is drawn with «5» and its bracket on the wrong side of the date (seen in the sample of idea 024). In today's legend: a point type whose Hebrew name ends with a number, followed by the count of points (reasoned from the code, not seen).
+- Likelihood / impact: rare today, cosmetic: the legend has one number per Hebrew line, and the date with the time reads right. More likely in the list of problems of stage 13.
+- Fix idea: a neutral sign between two numbers takes the direction of the line, as the Unicode rules say; or a Hebrew word between numbers.
+- Status: open
+- Found: 2026-12-24, idea 024, on the sample PDF.

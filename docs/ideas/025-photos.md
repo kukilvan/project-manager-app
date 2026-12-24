@@ -50,6 +50,7 @@ Nothing is removed. «⬆ N» counts photos that wait for the network too.
 
 - Reading a MAC or a serial number from a photo (technically failed before).
 - Video, sound, text on a photo.
+- A second photo of the result at «Решено», before and after side by side (owner, 2026-12-24: not needed).
 
 ## Decisions
 

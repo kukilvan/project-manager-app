@@ -10,7 +10,7 @@ const OUT = new URL('problem-list-sample.pdf', import.meta.url);
 const HE = /[֐-׿]/; const fHe = new mupdf.Font('NotoSansHebrew', Buffer.from(HE_FONT_B64, 'base64')); const fLat = new mupdf.Font('Helvetica'); const RGB = mupdf.ColorSpace.DeviceRGB; const I = mupdf.Matrix.identity;
 const M = 28.35;
 // ---- a made-up floor: rooms on both sides of a corridor
-const PW = 30 * M + 60; const PH = 14 * M + 60; const c = []; const X = (x) => 30 + x * M; const Y = (y) => PH - 30 - y * M;   // metres from the top-left
+const PW = 30 * M + 60; const PH = 14 * M + 60; const c = []; const X = (x) => 30 + x * M; const Y = (y) => PH - 30 - y * M;   // meters from the top-left
 const line = (a, b, d, e, w = 2.2, g = 0.15) => c.push(`${g} G ${w} w ${X(a).toFixed(1)} ${Y(b).toFixed(1)} m ${X(d).toFixed(1)} ${Y(e).toFixed(1)} l S`);
 const rect = (a, b, w, h) => c.push(`0.65 G 0.5 w ${X(a).toFixed(1)} ${Y(b + h).toFixed(1)} ${(w * M).toFixed(1)} ${(h * M).toFixed(1)} re S`);
 const cap = (t, x, y, s = 9) => c.push(`BT 0.25 g /F1 ${s} Tf ${(X(x)).toFixed(1)} ${(Y(y)).toFixed(1)} Td (${t}) Tj ET`);
@@ -30,10 +30,11 @@ const xr = pdf.length; pdf += `xref\n0 6\n0000000000 65535 f \n${off.map((n) => 
 const planDoc = mupdf.Document.openDocument(Buffer.from(pdf), 'application/pdf'); const plan = planDoc.loadPage(0);
 const box = ([t, x, y]) => { const w = t.length * 8 * 0.56; const X0 = X(x); const Y1 = 30 + y * M; return [X0 - 3, Y1 - 9, X0 + w + 3, Y1 + 4]; }; // page units, y down
 // ---- problems
+// the newest on top (the owner's order)
 const items = [
-  { p: P[0], type: 'דלת', rack: 'FA', text: 'מגנט חיווי: הדלתות לא קדוחות', who: 'אלומיניום', days: 12, clip: [X(5) - 14, 30 - 14, X(11) + 14, 30 + 6 * M + 34] },
-  { p: P[1], type: 'מצלמה', rack: 'FA', text: 'גישה: תקרה סגורה', who: 'קבלן ראשי', days: 5, clip: [X(11.4), 30 + 3.6 * M, X(18.4), 30 + 10.4 * M] },
-  { p: P[2], type: 'בקר', rack: 'FC', text: 'כבל: כבל פגום', who: 'חשמלאי', days: 1, clip: [X(16) - 14, 30 + 8 * M - 34, X(23) + 14, 30 + 14 * M + 14] },
+  { p: P[2], type: 'בקר', rack: 'FC', text: 'כבל: כבל פגום', who: 'חשמלאי', added: '23.12.2026', days: 1, clip: [X(16) - 14, 30 + 8 * M - 34, X(23) + 14, 30 + 14 * M + 14] },
+  { p: P[1], type: 'מצלמה', rack: 'FA', text: 'גישה: תקרה סגורה', who: 'קבלן ראשי', added: '19.12.2026', days: 5, clip: [X(11.4), 30 + 3.6 * M, X(18.4), 30 + 10.4 * M] },
+  { p: P[0], type: 'דלת', rack: 'FA', text: 'מגנט חיווי: הדלתות לא קדוחות', who: 'אלומיניום', added: '12.12.2026', days: 12, clip: [X(5) - 14, 30 - 14, X(11) + 14, 30 + 6 * M + 34] },
 ];
 const red = [0.9, 0.05, 0.1]; const blue = [0.04, 0.33, 0.75];
 const W = 595; const H = 842; const buf = new mupdf.Buffer(); const wr = new mupdf.DocumentWriter(buf, 'pdf', '');
@@ -50,7 +51,7 @@ const links = [];
     dev.fillImage(new mupdf.Image(pm), [pw, 0, 0, ph, px, py], 1); stroke(dev, [px, py, px + pw, py + ph], [0.7, 0.7, 0.74], 0.6);
     const bx = box(it.p); stroke(dev, [px + (bx[0] - a) * k, py + (bx[1] - b) * k, px + (bx[2] - a) * k, py + (bx[3] - b) * k], red, 2);
     const rr = W - 44; text(dev, `${i + 1}. ${it.p[0]}`, rr, top + 34, 17); text(dev, `${it.type} · ארון ${it.rack}`, rr, top + 56, 12, [0.35, 0.35, 0.4]);
-    const [head, tail] = it.text.split(': '); text(dev, head, rr, top + 88, 14, red); text(dev, tail, rr, top + 108, 14); text(dev, `לטיפול: ${it.who}`, rr, top + 136, 11, [0.3, 0.3, 0.35]); text(dev, it.days === 1 ? "פתוח יום אחד" : `פתוח ${it.days} ימים`, rr, top + 153, 11, [0.3, 0.3, 0.35]);
+    const [head, tail] = it.text.split(': '); text(dev, head, rr, top + 88, 14, red); text(dev, tail, rr, top + 108, 14); text(dev, `לטיפול: ${it.who}`, rr, top + 136, 11, [0.3, 0.3, 0.35]); text(dev, `נוסף: ${it.added}, ${it.days === 1 ? 'לפני יום' : `לפני ${it.days} ימים`}`, rr, top + 153, 11, [0.3, 0.3, 0.35]);
     const l = text(dev, 'הצג בתוכנית המלאה', rr, top + 194, 13, blue); fill(dev, [l[0], l[3] - 1.5, l[2], l[3] - 0.7], blue);
     links.push({ from: 0, r: [l[0] - 6, l[1] - 6, l[2] + 6, l[3] + 6], i, kind: 'XYZ' }, { from: 0, r: [px, py, px + pw, py + ph], i, kind: 'FitR' }); it.card = card; });
   wr.endPage(); }

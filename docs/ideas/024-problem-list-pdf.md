@@ -26,7 +26,8 @@ Problems on points (idea 003) reach management as a column of a table and as red
 
 **The PDF**, in Hebrew, right to left:
 1. Heading: the number of open problems, the project, the date; for a chosen person — for whom.
-2. A card per point: the piece of the plan with the point in a red frame; under it the rack, the type, the name, the problem and its description, who must solve it, for how many days it is open; the link to the full plan. Several problems of one point are several lines of one card. Photos (idea 025) stand next to the picture.
+2. A card per point: the piece of the plan with the point in a red frame; under it the rack, the type, the name, the problem and its description, who must solve it, the date it was added with the days since then («נוסף: 12.12.2026, לפני 12 ימים»); the link to the full plan. Several problems of one point are several lines of one card, each with its own date. Photos (idea 025) stand next to the picture.
+   **The order: by the date added, the newest on top.** A card of several problems stands by its newest one. The list on the screen has the same order and the same dates.
 3. The full plan: every drawing that has a listed point, without the app's marks, statuses and colors; only red frames on the listed points, with the number of the card. A tap on a frame goes back to its card.
 
 **The piece of the plan.** A point in a room, or a door of a room: the whole room with a little around it. A point elsewhere (a corridor, a hall): a piece of a fixed size around it. Before sending, a preview shows the pieces; a frame can be moved and resized with a finger, and the app remembers it for this point.
@@ -48,7 +49,8 @@ Problems on points (idea 003) reach management as a column of a table and as red
 - WhatsApp receives a file through the phone's share window.
 
 **Checked by the agent on 2026-12-24, on made-up drawings only:**
-- Links inside a PDF: MuPDF writes them as plain «go to page and place» actions (`formatLinkURI` + `createLink`), with a zoom on the point. The sample `.scratch/13-problems-pdf-photos/mockups/problem-list-sample.pdf` (rebuilt by `make-sample.mjs` next to it) was sent to the owner to try in WhatsApp on the iPhone; the description asks for the result.
+- Links inside a PDF: MuPDF writes them as plain «go to page and place» actions (`formatLinkURI` + `createLink`), with a zoom on the point. The sample `.scratch/13-problems-pdf-photos/mockups/problem-list-sample.pdf` (rebuilt by `make-sample.mjs` next to it) was tried by the owner on the iPhone the same day: the links work, in WhatsApp's own reader too.
+- Hebrew lines with two numbers: the date followed by the days in brackets came out in a wrong order (KI-35); a Hebrew word between the numbers keeps them in place. The stage fixes the function or keeps to that rule.
 - A room by its walls: the page is rendered, openings up to 1.1 m count as closed, the area around the point is filled. Right for four points of five, a point in a door opening too; a camera in the corridor took the room next door. So only a door may take a room it does not stand in.
 
 ## Edge cases
@@ -60,6 +62,8 @@ Problems on points (idea 003) reach management as a column of a table and as red
 - A problem solved after the file was sent: the old file stays as it was; the date on top says when it was made.
 - No open problems: «Открытых проблем нет», no file; the file in the folder says the same in Hebrew.
 - Two people of the team choose different «Кому решать»: the later one wins.
+- A description of an open problem is changed: `markOps` (`src/domain/problems.js`) writes a new `markedAt` into the same mark, so that field is the last change, not the day the problem appeared. The date added is the earlier of `createdAt` and `markedAt` (a merge of points copies marks with their old `markedAt` and a new `createdAt`).
+- A problem solved and marked again is a new mark: it goes on top with the new date.
 
 ## Out of scope
 
@@ -75,7 +79,8 @@ Problems on points (idea 003) reach management as a column of a table and as red
 - The common list, a list by person, and a list picked on the plan — owner.
 - The full plan inside, with red frames only on the listed points and links to it; without links the plan is there all the same — owner.
 - To be tried on the owner's own drawings and points — owner.
-- Days open in the card — agent: shows what waits longest.
+- New problems on top, by the date added, and the date written on the card, so that everyone sees how long it waits — owner, 2026-12-24, instead of marking what is new since the last sending.
+- The days after the date — agent.
 
 ## Owner check
 
@@ -91,6 +96,5 @@ On the iPhone, NAS copy: a PDF of all problems, of one person, of three points p
 ## Open questions for the stage
 
 - The layout: the owner asked for the text under the picture, the sample has it beside. Show both on the phone.
-- The order of the cards: by rack, by age, or by «Кому решать».
 - The size of the fixed piece in meters, and how the app learns the scale of a drawing.
 - Where the list of problems opens from (today the line on «Проект»).

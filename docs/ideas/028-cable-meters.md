@@ -56,6 +56,7 @@ None. Everything is calculated from lengths, places and composition.
 
 - Routes, lengths and racks drawn on the plan (owner's «never»).
 - The length of a single cable as a promise: the estimate is for sums.
+- Which points of a pull the rest of a reel is enough for (owner, 2026-12-24: not needed).
 
 ## Decisions
 

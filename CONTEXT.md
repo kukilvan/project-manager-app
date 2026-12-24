@@ -63,7 +63,7 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 
 **Solver** (planned, idea 024; UI: «Кому решать») — who has to solve an open problem: electrician, aluminum, main contractor… chosen from a list on the problem mark. _Avoid_: culprit (who caused the downtime of a day entry).
 
-**Problem list** (planned, idea 024; UI: «Список проблем», Hebrew «תקלות פתוחות») — a Hebrew PDF of open problems with a piece of the plan each and the full plan with links; all of them, by solver, or picked by hand. _Avoid_: the list «Проблемы» (the shared reference list).
+**Problem list** (planned, idea 024; UI: «Список проблем», Hebrew «תקלות פתוחות») — a Hebrew PDF of open problems with a piece of the plan each and the full plan with links; all of them, by solver, or picked by hand; the newest on top, each with the date it was added. _Avoid_: the list «Проблемы» (the shared reference list).
 
 **Problem photo** (planned, idea 025, ADR 0027; UI: «Фото») — a picture attached to a problem mark, a file on the NAS; arrows are kept apart from the picture. «Фото проекта» is the place to delete them.
 

@@ -47,7 +47,7 @@ Management sees sheets and PDF drawings that are refreshed at night or by a butt
 
 ## Out of scope
 
-- Answers, comments or marks by management on the page.
+- Answers, comments or marks by management on the page (owner, 2026-12-24: not needed).
 - An account per manager, and who sees which project.
 
 ## Decisions
