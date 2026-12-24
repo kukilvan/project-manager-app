@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-24 — Ticket 11.1 accepted (two fingers on the drawing)
+
+- `src/domain/gesture.js` (new): what two fingers do, the fingers of one gesture, the glide of the page; the thresholds and the glide are constants at its top. `views/planview.js` moves the drawing or the nearest thing that scrolls, for every screen with a drawing. «＋», «－», «⤢ Весь лист» left the plan and both steps of «Протяжки»; the windows for parsing, assigning and a new version keep them. Guide and translations.
+- Decided here, beyond the spec: the phone tells of the fingers one after another, so the mode is decided only on places of both, else two fingers one above the other going down together would zoom; with one finger left the drawing or the page follows it; a touch that stops the glide opens no card; past an end of the page the way back starts at once; any touch in the window stops the glide.
+- Checked by the owner on the iPhone on the NAS copy (build 2026-12-24 19:05): «Работает»; the numbers of spec 11 § 1 stay (14 px, 1.5, 325 ms, 0.02 px/ms). This was the open question of the spec, the gesture on a real iPhone.
+
 ## 2026-12-24 — «Тикеты 11» accepted (seven tickets)
 
 - `.scratch/11-plan-search-rollback/issues/`: 01 two fingers on the drawing (complex), 02 the order of the plan screen (medium), 03 the search rule and the search on the plan (complex), 04 the funnel and the search on the lists (complex), 05 works from «Точки» and the card, KI-36 (medium), 06 «Изменения» with the search (complex), 07 «Удалённое» and «Вернуть» (complex). In order; 06 needs only 03. No code changed.
