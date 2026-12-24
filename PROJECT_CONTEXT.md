@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-«Описание 11» — stage 11, the plan screen, the search, the rollback (`docs/project-spec.md`, ideas 017–020). Model: Opus 5.6, effort high.
+«Спека 11» — stage 11, the plan screen, the search, the rollback (`.scratch/11-plan-search-rollback/description.md` with three mockups; it takes in ideas 017–020). Model: Opus 5.6, effort high.
 
 Then the chain of stage 11, and stages 12 … 16 one after another, each from its own description to its review (the plan of 2026-12-24, ideas 016–029). Descriptions run on Opus 5.6 with effort high (the owner's choice).
 
@@ -38,7 +38,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 8 | Field improvements 3 (now, before stage 4) | done | 6 | 008, 009 |
 | 9 | Field improvements 4 | done | 6 | 010 |
 | 10 | Checks and labels | done | 12 | 014, 015 |
-| 11 | Plan, search and rollback | not started | 10 | 017, 018, 019, 020 |
+| 11 | Plan, search and rollback | description | 10 | 017, 018, 019, 020 |
 | 12 | Report, to-dos and contacts | not started | 8 | 021, 022, 023 |
 | 13 | Problems: PDF and photos | not started | 11 | 024, 025 |
 | 14 | Live page for management (after stage 13) | not started | 10 | 026 |

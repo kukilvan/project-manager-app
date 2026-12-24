@@ -1,4 +1,4 @@
-Status: in review
+Status: accepted
 
 # Stage 11. Plan, search and rollback — description
 
@@ -69,7 +69,7 @@ Proposed by the agent and shown to the owner before the last answer, no objectio
 9. **An exact name wins.** «C12» finds C-12 and not C-120; leading zeros do not matter («B6» = «B06»). Only when nothing is exact are similar names shown.
 10. **The plan searches while typing**, after a short pause; with one found point the drawing goes to it.
 
-Proposed by the agent; the owner accepts them with this description:
+Proposed by the agent, accepted by the owner with this description:
 
 11. **Several names may be separated by spaces only** («C12 C15»): names add up, words narrow the result.
 12. **The height of the drawing** is the visible height minus the row «➕ Точка на плане · ☑ Выбрать на плане».

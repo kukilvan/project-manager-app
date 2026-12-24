@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-24 — «Описание 11» accepted (plan, search and rollback)
+
+- `.scratch/11-plan-search-rollback/description.md` takes in ideas 017–020; clickable mockups `plan-screen.html`, `points-screen.html`, `rollback-screen.html`. No code changed.
+- Owner's decisions: two fingers moving together on the drawing scroll the page and never while zooming (the owner's idea, instead of moving «⚙️» and «☁️» right under the drawing: they stay under the legend); no double tap and no «Весь лист»; the zoom buttons leave «Протяжки» too; «Этапы» shared by «Точки» and «План»; the new search rule everywhere a point is looked for.
+- Changed against the ideas: idea 017 took a double tap on the drawing for existing, there is none; the drawing gets lower while points are chosen; an exact name wins over similar ones; names may be separated by spaces only.
+- Not checked: the two-finger gesture on a real iPhone (only simulated touches on the mockup).
+- Found: KI-36, the word «null» in the point card, to be fixed in this stage.
+
 ## 2026-12-24 — Quick fix «Правка: выпуск не ждёт перевода» (KI-25, KI-26)
 
 - A starter pool name without English no longer fails the deploy: `tests/pool-names.js` reports it (a line in the test output, a warning annotation from its own step of `pages.yml`), `tests/catalog-en.test.js` holds only the names of the code. `docs/workflow.md`, «Self-check» step 5: the session that pushes adds the translations. This overrides «Ревью 5» (F5).
