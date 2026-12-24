@@ -34,6 +34,8 @@ Per-point works on top of type, devices and cables: `[{ workId, qty, per? }]`, `
 
 **Shared filters** (idea 007; code: `src/app/sharedfilters.js`) — the rack, type and door-configuration filters that «Точки» and «План» share while the app is open, per project; kept in memory only, another project clears them.
 
+**Funnel** (planned, idea 018; UI: «воронка») — the one button right of the search field that opens every filter of a screen and shows how many are on. _Avoid_: filter (that is one of them).
+
 ## Work and reports
 
 **Work** (code: `catalog` item; UI: «Работа») — a kind of work from the project's catalog (pull, keystone termination, install, test…).
@@ -59,6 +61,12 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 
 **Problem mark** (code: `problemMarks`, `src/domain/problems.js`) — a problem on one point: a ready description or own Hebrew text, who and when marked, who and when solved; an open mark makes the point red on the plan, in «PDF с номерами» and in the management sheet; «Решено» closes it and keeps it in history (ADR 0017).
 
+**Solver** (planned, idea 024; UI: «Кому решать») — who has to solve an open problem: electrician, aluminum, main contractor… chosen from a list on the problem mark. _Avoid_: culprit (who caused the downtime of a day entry).
+
+**Problem list** (planned, idea 024; UI: «Список проблем», Hebrew «תקלות פתוחות») — a Hebrew PDF of open problems with a piece of the plan each and the full plan with links; all of them, by solver, or picked by hand. _Avoid_: the list «Проблемы» (the shared reference list).
+
+**Problem photo** (planned, idea 025, ADR 0027; UI: «Фото») — a picture attached to a problem mark, a file on the NAS; arrows are kept apart from the picture. «Фото проекта» is the place to delete them.
+
 **Checks window** (idea 014; code: `src/app/views/checkswindow.js`; UI: «Проверки/Шилют» on «Точки») — the plan with only the points whose cat7 is pulled and terminated at both ends, for checking cables and marking labels point after point; it has its own colours. _Avoid_: plan (that is «План»), copy check, NAS check.
 
 **Cable fault** (idea 014; code: `cableFaults`, `src/domain/cablefaults.js`, `src/app/views/faultwindow.js`, `src/app/views/faultlist.js`; UI: «Ошибка», the list «Проверки с ошибками») — what is wrong with one cat7 cable that failed its check: the side (rack or shetah), wires cut, swapped or shorted on an RJ45 connector, a note; closed by «Решено». Kept in a project subcollection (ADR 0025). _Avoid_: problem (that is an entry of the shared «Проблемы» list).
@@ -78,9 +86,15 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 **Daily report** «дох» (Hebrew דו"ח; code: `src/domain/doh.js`; UI: «Отчёты»)
 The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. Its lines show no check result and count checks by cable, a cable once a day (`reportLine`, `checkCount`); the line in the app and in `entry.snap` keeps «(не работает)» (`entryLine`). _Avoid_: log, journal.
 
+**Urgent to-do** (planned, idea 022; UI: «Срочное дело») — a to-do with a deadline in its own list; its color goes from green to red as the deadline comes nearer. A **reminder** is the phone's notification for one of them at the hour set for all.
+
 **Month report** (code: `src/domain/month.js`) — sum of a month's daily reports; the employer bills by it.
 
 **Pull** «протяжка» (code: `pulls`, `src/domain/pull.js`) — laying cable from points to the rack, with meters per point.
+
+**Statement** (planned, idea 027; UI: «Ведомость») — how many devices are still to be installed, for all points, the pulled ones or an area marked on the plan, and how many meters of cable. **Stock** («есть») — the number of a device counted by the owner; recorded installations take from it.
+
+**Meters estimate** (planned, idea 028; UI: «прикидка») — meters for points without a length, learned from the measured ones; for sums only, never written into a point. _Avoid_: length (that is a measured number of a point).
 
 **Event log** (code: `src/log.js`; UI: «Журнал событий») — debug log on the device, always Russian. _Avoid_: journal.
 
@@ -125,6 +139,8 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 **Management folder** (code: `project.managers`, `src/app/views/managersfolder.js`; UI: «📁 Папка для руководства») — a view-only Google Drive folder shared by link: the management sheets marked «В папке», the rack and labels table and the **management drawings** — copies of «PDF с номерами» with their own names and a Hebrew legend (`project.managers.drawings`). In a management drawing the marks are drawn into the page, not annotations as in the owner's own «PDF с номерами».
 
 **Row link** (code: `src/domain/rowlinks.js`) — a click on a point's frame, circle or tag in a management drawing opens the point's row in the main management sheet: the main sheet only, by point id, and only while that sheet is in the management folder and refreshed every night.
+
+**Live page** (planned, idea 026, ADR 0026; UI: «Живая страница») — a view-only page of a project for management, opened by a secret link, usable without a network. It shows an **extract**: only the fields allowed for it. _Avoid_: site, management folder.
 
 **Update stamp** (code: `stamp`) — «עודכן: …» in E2, the time of the last refresh, written even when the data is unchanged.
 

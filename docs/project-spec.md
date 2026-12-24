@@ -12,7 +12,7 @@ Goal: keep everything about a site in one place on the phone, fully offline, and
 
 - **The owner** — main user, iPhone (home-screen icon) and a Windows PC.
 - **The owner's helper and colleagues**, some Uzbek-speaking, who know neither Hebrew nor the trade terms: hence the in-app guide, the tour and the glossary screen. They sign in with their own Google accounts into a shared project. All members are equal; every change shows who and when, and everything can be rolled back (ADR 0003).
-- **Management and the customer** never open the app: they see only Hebrew Google Sheets the app builds (ADR 0009).
+- **Management and the customer** never open the app: they see only Hebrew Google Sheets the app builds (ADR 0009). From stage 14 also a view-only live page by a link (ADR 0026).
 - Since 1.1 the site is shared: any installer can connect their own Firebase or work in on-device mode (ADR 0004). In practice the owner is almost the only user.
 - Current working project: «Мегасон Бэйт Шемеш» (~750 points, racks FA, FC and others); before it Mega Or (Modiin).
 
@@ -42,9 +42,13 @@ Done as a quick fix (2026-12-22): the readiness bars per rack on «Проект�
 
 Done as stage 10 (2026-12-23): checking cat7 cables and port labels point by point on the plan, with an RJ45 fault window and a list of failed checks (idea 014, `docs/ideas/014-checks-and-labels.md`).
 
-Later (no stage yet): growing the drawing caption catalog as new drawings come (quick fixes); photos on points — only if the owner brings a concrete scenario; project files (spreadsheets, PDFs) kept on the NAS and downloaded by helpers only through the app — an idea after the move (owner, 2026-11-24; the NAS project proposed PocketBase protected file fields).
+Planned as stages 11–16 (2026-12-24, ideas 016–029, from a review of the app with the owner): see "Stages".
+
+Later (no stage yet): growing the drawing caption catalog as new drawings come (quick fixes). Maybe later, the owner decides when (2026-12-24): several crews on one project — separate records that do not overwrite each other (KI-5, KI-19, KI-31) and tasks for helpers (points given to a person, who sees only theirs); points from a customer's Excel list; prices, a month's sum and an offer for the owner's own business.
 
 Never (owner's decisions): copy yesterday's day, favourite work sets, «report not filled» reminder; routes and lengths on the plan, racks on the plan; Firebase Blaze, Firebase Hosting, a native app and an Apple developer account; own LiDAR apartment scanning (OpenPlan3D Capture exists); the manual «cat7×1» field; password sign-in. Technically failed: reading MAC from a photo (Hikvision labels print MAC as small text only) — MAC is typed.
+
+Offered on 2026-12-24 and not wanted now (do not offer again unless the owner asks): a list of helpers with Hebrew names and a Hebrew field for own text in the report; another day than today in «Несколько работ» and moving an entry to another day; «Отменить» right after an action; serial numbers one point after another, search by MAC; progress over time and a forecast; a checks window for doors; notes on the plan; switches, NVR, IP addresses and ports; a hand-over package; project files on the NAS (Google Drive is steadier); a history button in the point card; a piece of the plan as a picture (a screenshot does it); a plan for tomorrow; marks of ordered and received material; small parts in the statement; a QR code on a rack door.
 
 ## Interface
 
@@ -171,3 +175,50 @@ Every change is checked on the NAS copy (ADR 0022).
 - Also in this stage: time is entered in hours and minutes on the app's own keypad, in the entry form and in the time of «Шилют» (idea 015, filed 2026-12-22, `docs/ideas/015-time-in-hours-and-minutes.md`); ticket 08, done before the checks window (04).
 - Sessions (est.): ≈ 12.
 - Review 10 (2026-12-23): 5 findings, all fixed now; no fix round, the stage is done; `.scratch/10-checks-and-labels/review.md`.
+
+### Stage 11. Plan, search and rollback
+
+Every change of stages 11–16 is checked on the NAS copy (ADR 0022). The owner agreed the content on 2026-12-24; each stage has its own description, spec and tickets.
+
+- Goal: the screens used every day — the plan and the list of points — in order, and any point found at once.
+- The owner sees at the end: the drawing starting in the upper half of the screen, its rare tools under a wrench, a gear and a cloud with explanations (idea 017); one search for points by a part of the name, several names, words, on other drawings too, with every filter behind a funnel on «План» and «Точки», and a search in «Что осталось» (idea 018); works recorded from «Точки» and from the point card (idea 019); «Откат записей» with a search by point and a list of what was deleted (idea 020).
+- Data: nothing new.
+- Sessions (est.): ≈ 10.
+
+### Stage 12. Report, to-dos and contacts
+
+- Goal: what the owner sends, must not forget and whom they call.
+- The owner sees at the end: the daily report sent through the phone's own share window without the «Doh» command, with a check for missing data before it (idea 021); urgent to-dos with a deadline, a color by urgency, a morning window, a circle on the tab and phone reminders at a set hour (idea 022); «Контакты» with calls, WhatsApp and the way to the site (idea 023).
+- Data: optional fields of to-dos, push subscriptions of a person, a project subcollection for contacts, the address of the site.
+- For the NAS project: a schedule for reminders in the job runner (a message from this stage's spec).
+- Sessions (est.): ≈ 8.
+
+### Stage 13. Problems: PDF and photos
+
+- Goal: a problem that explains itself to whoever must solve it.
+- The owner sees at the end: a Hebrew PDF of problems — all, by person or picked on the plan — with a piece of the plan per problem and the full plan with links inside, sent from the phone and kept fresh in the management folder; «Кому решать» on every problem (idea 024); photos of problems with arrows, and one place to delete them (idea 025, ADR 0027).
+- Data: a field of problem marks, a shared list, a file store on the NAS with a migration (the first since the move).
+- For the NAS project: the space for files and backups, the Drive archive of photos.
+- To be tried on the owner's drawings and points (owner, 2026-12-24). A sample of the PDF: `.scratch/13-problems-pdf-photos/mockups/`.
+- Sessions (est.): ≈ 11.
+
+### Stage 14. Live page for management
+
+- Goal: management sees the plan itself, view only, by a link (idea 026, ADR 0026).
+- The owner sees at the end: a link they can switch off or change; on the page a choice of the language, the plan in colors, cards of points, problems with photos, everything loaded at once and usable without a network.
+- After stage 13: it needs the same file store.
+- For the NAS project: a public address with limits, a schedule for the extract.
+- Sessions (est.): ≈ 10.
+
+### Stage 15. Statement of devices and cable
+
+- Goal: tell the manager how much to order for the next part of the building.
+- The owner sees at the end: «Ведомость» — devices still needed for all points, for the pulled ones or for an area marked on the plan, with a stock that goes down by itself (idea 027); meters of cable by kind and rack, the sum of a pull, and an estimate for points not measured yet (idea 028).
+- The description begins with the check of the estimate on the owner's data: whole areas hidden and compared, the sum wrong by less than 20 %; otherwise only the exact sums are built.
+- Data: one small record per device in stock.
+- Sessions (est.): ≈ 9.
+
+### Stage 16. Uzbek
+
+- Goal: the app and «Словарик» for helpers who speak Uzbek (idea 029). The last one: before its description ask the owner whether it is still wanted.
+- Sessions (est.): ≈ 7.
