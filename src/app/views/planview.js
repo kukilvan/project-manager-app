@@ -1,8 +1,43 @@
-// Viewer of one drawing sheet on a canvas: dragging, zooming by pinch, wheel or buttons, and a sharp tile re-rendered when zoomed in.
+// Viewer of one drawing sheet on a canvas: one finger drags, two fingers zoom or scroll the page around it, the wheel zooms; a sharp tile is re-rendered when zoomed in.
+// What two fingers do and the glide of the page are rules of src/domain/gesture.js; here they move the drawing or the nearest thing that scrolls.
 // Renders sheet images through the tohnit worker (wk.call('crop')); draws the caller's marks on top (overlay) and reports taps (onTap) and a frame (onRect, while rectMode() is true).
 // Reports every change of the view (onView), gives the point at its centre (centre()), shows a remembered view (restore()) and keeps that centre and zoom when its size changes (the phone is turned).
 import { h } from '../ui.js';
 import { centreOf, cornerOf } from '../../domain/planmemory.js';
+import { createFingers, glideSpeed, glideAt, GLIDE } from '../../domain/gesture.js';
+
+// What scrolls under two fingers: the nearest ancestor that can, else the page; null — nothing to scroll, or the drawing is in a window (the page behind it stays)
+function scrollerOf(el) {
+  for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+    const st = getComputedStyle(p);
+    if (/auto|scroll/.test(st.overflowY) && p.scrollHeight > p.clientHeight) return p;
+    if (st.position === 'fixed') return null;
+  }
+  const page = document.scrollingElement; return page && page.scrollHeight > page.clientHeight ? page : null;
+}
+
+// The page under two fingers: start() finds it, by() moves it, lift() lets it glide on, stop() stops the glide and says whether there was one
+function pageScroll(el) {
+  let box = null; let pos = 0; let places = []; let end = null;
+  const put = (v) => { pos = Math.min(box.scrollHeight - box.clientHeight, Math.max(0, v)); box.scrollTop = pos; return pos === v; };   // false — an end of the page
+  const start = (t) => { box = scrollerOf(el); if (box) { pos = box.scrollTop; places = [{ t, pos }]; } };
+  const by = (dy, t) => { if (!box) return; put(pos + dy); places = [...places.filter((p) => t - p.t <= GLIDE.last), { t, pos }]; };
+  const stop = () => { if (!end) return false; end(); return true; };
+  const lift = (t) => {
+    if (!box) return; const v = glideSpeed(places, t); if (glideAt(v, 0).done) return;
+    const b = box; const from = pos; const t0 = performance.now(); let raf = 0; let seen = b.scrollTop;
+    end = () => { end = null; cancelAnimationFrame(raf); b.removeEventListener('wheel', stop); b.removeEventListener('pointerdown', stop); };
+    b.addEventListener('wheel', stop, { passive: true }); b.addEventListener('pointerdown', stop);
+    const step = () => {
+      if (!el.isConnected || Math.abs(b.scrollTop - seen) > 2) { stop(); return; }   // the window was closed, or something else moved the page
+      const g = glideAt(v, performance.now() - t0);
+      if (!put(from + g.by) || g.done) { stop(); return; }
+      seen = b.scrollTop; raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  };
+  return { start, by, lift, stop };
+}
 
 export function createViewer({ wk, pages, height = '58vh', onTap, onRect, onView, rectMode = () => false, overlay, dim = () => 1 }) {  // dim — brightness of the drawing (0..1); onView() — the page, place or zoom changed (not a redraw alone)
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -60,28 +95,48 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onRect, onView
   // show a remembered view { page, x, y, s }
   const restore = ({ page: p, x, y, s }) => focus(x, y, p, Math.min(20, Math.max(0.05, s)));
 
-  const ptrs = new Map(); let downAt = null; let moved = false; let pinch = null;
+  const fingers = createFingers(); const paper = pageScroll(wrap);
+  // of one finger: where it came down, where it was last, whether it moved, whether it stopped a gliding page (then it is not a tap)
+  let downAt = null; let last = null; let moved = false; let caught = false;
   const local = (e) => { const r = wrap.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  wrap.addEventListener('pointerdown', (e) => { wrap.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, local(e)); downAt = local(e); moved = false;
-    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: view.s, c: toPt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; } });
+  wrap.addEventListener('pointerdown', (e) => {
+    try { wrap.setPointerCapture(e.pointerId); } catch { /* harmless: the finger is already up */ }
+    const glided = paper.stop();
+    if (fingers.down(e.pointerId, e.clientX, e.clientY) === 1) { downAt = local(e); last = downAt; moved = false; caught = glided; }
+    else if (rectNow) { rectNow = null; draw(); }   // a second finger drops the unfinished frame
+  });
   wrap.addEventListener('pointermove', (e) => {
-    if (!ptrs.has(e.pointerId)) return; const prev = ptrs.get(e.pointerId); const cur = local(e); ptrs.set(e.pointerId, cur);
-    if (Math.hypot(cur[0] - downAt[0], cur[1] - downAt[1]) > 6) moved = true;
-    if (ptrs.size === 2 && pinch) {
-      const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const mx = (a[0] + b[0]) / 2; const my = (a[1] + b[1]) / 2;
-      view.s = Math.min(20, Math.max(0.05, pinch.s * d / pinch.d)); view.ox = pinch.c[0] - mx / view.s; view.oy = pinch.c[1] - my / view.s; draw(); onView?.(); return;
+    const was = fingers.mode; const step = fingers.move(e.pointerId, e.clientX, e.clientY);
+    if (fingers.two) {
+      if (!was && fingers.mode === 'scroll') paper.start(e.timeStamp);
+      if (step?.mode === 'scroll') paper.by(-step.dy, e.timeStamp);
+      if (step?.mode === 'zoom') {   // the place of the sheet under the middle of the fingers stays under it
+        const r = wrap.getBoundingClientRect(); const mx = step.x - r.left; const my = step.y - r.top; const [px, py] = toPt(mx - step.dx, my - step.dy);
+        view.s = Math.min(20, Math.max(0.05, view.s * step.k)); view.ox = px - mx / view.s; view.oy = py - my / view.s; draw(); onView?.();
+      }
+      return;
     }
+    if (!last) return;
+    const cur = local(e); const prev = last; last = cur;
+    if (Math.hypot(cur[0] - downAt[0], cur[1] - downAt[1]) > 6) moved = true;
     if (rectMode()) { rectNow = [Math.min(downAt[0], cur[0]), Math.min(downAt[1], cur[1]), Math.max(downAt[0], cur[0]), Math.max(downAt[1], cur[1])]; draw(); return; }
     view.ox -= (cur[0] - prev[0]) / view.s; view.oy -= (cur[1] - prev[1]) / view.s; draw(); schedTile(); onView?.();
   });
-  const up = (e) => {
-    if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
-    if (pinch) { if (!ptrs.size) { pinch = null; schedTile(); } return; }
-    if (rectNow) { const [a0, b0] = toPt(rectNow[0], rectNow[1]); const [a1, b1] = toPt(rectNow[2], rectNow[3]); rectNow = null; onRect?.([a0, b0, a1, b1], page); draw(); return; }
+  // a finger is lifted, or the phone took the gesture away (cancelled): then no tap, no frame and no glide
+  const up = (e, cancelled) => {
+    const g = fingers.up(e.pointerId); if (!g) return;
+    if (g.last) last = null;
+    if (g.two) {
+      if (g.last && g.mode === 'scroll' && !cancelled) paper.lift(e.timeStamp);
+      if (g.last && g.mode === 'zoom') schedTile();
+      return;
+    }
+    if (rectNow) { const f = rectNow; rectNow = null; if (!cancelled) onRect?.([...toPt(f[0], f[1]), ...toPt(f[2], f[3])], page); draw(); return; }
     if (moved) { schedTile(); return; }
+    if (cancelled || caught) return;
     const [sx, sy] = local(e); const [x, y] = toPt(sx, sy); onTap?.(x, y, page, sx, sy);
   };
-  wrap.addEventListener('pointerup', up); wrap.addEventListener('pointercancel', up);
+  wrap.addEventListener('pointerup', (e) => up(e, false)); wrap.addEventListener('pointercancel', (e) => up(e, true));
   wrap.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = local(e); zoomAt(x, y, e.deltaY < 0 ? 1.25 : 0.8); }, { passive: false });
   // a new size keeps the middle of the view and the zoom (the centre is taken with the old size)
   const onResize = () => {

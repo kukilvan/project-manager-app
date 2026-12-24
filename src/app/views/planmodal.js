@@ -331,7 +331,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
       updateInfo();
       holder.replaceChildren(
         h('div', { class: 'mf-bar', style: { margin: '0 0 6px' } }, search, typeF.el, cfgF.el, cabF.el, stageF.el), reset.el, noneLine,
-        h('div', { class: 'btns', style: { marginTop: 0 } }, revBtn, ...viewer.zoomBtns(), selBtn, doorBtn, addBtn, iconBtn, dimBtn, layersBtn), bar, tbar, viewer.el, doorBar,
+        h('div', { class: 'btns', style: { marginTop: 0 } }, revBtn, selBtn, doorBtn, addBtn, iconBtn, dimBtn, layersBtn), bar, tbar, viewer.el, doorBar,
         // the legend: brown — pulled, yellow → green — the works after the pull, circles — the cables of an unfinished pull
         h('div', { style: { display: 'flex', gap: '6px 12px', flexWrap: 'wrap', alignItems: 'center', margin: '6px 2px', fontSize: '13px' } },
           h('span', {}, 'Цвет — протяжка и работы после неё:'),
