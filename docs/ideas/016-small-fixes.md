@@ -1,6 +1,6 @@
 # Idea 016: Small fixes from the list of 2026-12-24
 
-Status: in review — quick fix «Правка: мелочи» (no stage); this file is its spec
+Status: accepted 2026-12-24 — quick fix «Правка: мелочи» (no stage); this file is its spec
 Added: 2026-12-24
 
 ## Why

@@ -6,7 +6,7 @@ Dated details of every accepted step, newest first. Read only when a session nee
 
 - The guide opens without a project (`src/app/shell.js`). A new project takes the helper of the open project instead of a fixed name (`wizard.js`, `projects.js`); the guide says so. A report without contractor and object shows the project's name (`headerParts` in `src/domain/doh.js`).
 - One spelling «шилют» and «Не размеченные» in the app, the dictionaries, tests, `README.md`, `ПЕРЕЕЗД.md` and the night job's report; the plan's technical line stays in the event log only; the guide line about notes no longer advises keeping passwords there.
-- Branch `claude/fix-small`; tests 766, walked in `?mem=1` at 420 px.
+- Branch `claude/fix-small`; tests 766, walked in `?mem=1` at 420 px. Accepted by the owner («Работает»), build 2026-12-24 16:47.
 
 ## 2026-12-24 — Ideas 016–029 accepted: two quick fixes and stages 11–16
 
