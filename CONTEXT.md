@@ -100,6 +100,8 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **History** (code: `history` subcollection; UI: «История изменений») — who changed what and when; rollback source.
 
+**Deleted list** (planned, idea 020; UI: «Удалённое» in «Откат записей») — the project's records with a deletion mark, kept for a year, each with «↩ Вернуть». Built from the records, not from the history. _Avoid_: trash, archive (that is for projects).
+
 ## Drawings
 
 **Drawing** «тохнит» (Hebrew תוכנית; code: `drawings`, `tohnit`) — the customer's PDF plan. _Avoid_: blueprint, map.
@@ -107,6 +109,10 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 **Plan** (UI: «План») — the drawing in the app with points colored by status.
 
 **Plan view memory** (code: device key `pz.planView.<projectId>`) — the last drawing opened on «План» and, for each drawing, its page, centre and zoom, kept on the device across app restarts. Idea 009, stage 8.
+
+**Point search** (planned, idea 018) — the one rule by which every search field finds points: names without separators, a single of a double point, lists and ranges, words of the type, rack, note and problems. On «План» the found points stay bright; on the lists only they are shown. _Avoid_: filter (that is a choice of values).
+
+**Funnel** (planned, idea 018; UI: «▽», window «Фильтры») — the button next to the search on «План» and «Точки» that holds all filters of the screen and shows how many are on.
 
 **Caption catalog** (code: `pool_catalog`, `src/tohnit/`; UI: «Каталог подписей») — rules by which parsing recognises point captions in the PDF text layer.
 

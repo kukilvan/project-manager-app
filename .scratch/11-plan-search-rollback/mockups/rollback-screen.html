@@ -1,0 +1,87 @@
+<!doctype html>
+<!-- Rough mockup of idea 020: «Откат записей» with the search by point and the view «Удалённое». Made-up records. -->
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Макет: Откат записей</title>
+<style>:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#f1f5f9;--mut:#94a3b8;--acc:#0ea5e9;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444;--inset:#0b1220}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;height:100%;background:#020617;color:var(--txt);font:16px/1.4 -apple-system,system-ui,'Segoe UI',Roboto,sans-serif}
+.phone{width:100%;max-width:420px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+.note{flex:none;background:#3a3220;color:#f5e6b8;font-size:12px;padding:5px 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.note button{padding:2px 8px;font-size:12px;font-weight:500;border-radius:6px;background:transparent;color:#f5e6b8;border-color:#8a7a45}
+.note button.on{background:#f5e6b8;color:#3a3220}
+button,input,select{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--inset);color:var(--txt);padding:11px 12px}
+button{background:var(--acc);border-color:var(--acc);color:#04121c;font-weight:600;cursor:pointer}
+button.sec{background:transparent;color:var(--txt);border-color:var(--line)}
+button.danger{background:transparent;color:var(--err);border-color:var(--err)}
+button:disabled{opacity:.5}
+.mut{color:var(--mut);font-size:13px}
+.sheet{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border-radius:16px 16px 0 0;border:1px solid var(--line)}
+.head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 8px;font-weight:700}
+.x{background:transparent;border:0;color:var(--mut);padding:4px 10px;font-size:18px}
+.body{flex:1;min-height:0;overflow:auto;padding:4px 16px 16px;overscroll-behavior:contain}
+.r{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.r>.g{flex:1;min-width:0}
+.ic{flex:none;min-width:48px;height:48px;padding:0 10px;font-size:18px}
+.sf{position:relative;flex:1;min-width:0}.sf input{width:100%;padding-right:38px;height:48px}
+.sf .cl{position:absolute;right:4px;top:6px;background:transparent;border:0;color:var(--mut);padding:6px 10px}
+.fun{position:relative}.fun.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,transparent)}
+.fun b{position:absolute;top:-6px;right:-6px;background:var(--acc);color:#04121c;border-radius:99px;font-size:12px;min-width:20px;padding:1px 5px}
+.found{border:1px solid var(--acc);border-radius:10px;padding:7px 10px;margin-bottom:8px;font-size:14px}
+.found .r{margin:0}.found button{padding:6px 11px;font-size:14px}.found .l2{margin-top:6px;color:var(--mut);font-size:13px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.btns button{flex:1 1 140px}
+.ov{position:absolute;inset:0;background:rgba(2,6,23,.65);display:flex;align-items:flex-end;z-index:5}
+.ov .win{width:100%;max-height:92%;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px 16px 0 0}
+.tool{display:block;width:100%;text-align:start;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--txt);padding:10px 4px;font-weight:600}
+.tool small{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:1px}
+.tool.del{color:var(--err);margin-top:16px;border-top:1px solid var(--line)}
+.item{display:flex;align-items:center;gap:10px;padding:11px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.item .nm{flex:1;min-width:0;font-weight:600}.item .sub{color:var(--mut);font-size:13px;font-weight:400}
+.item input{width:22px;height:22px;flex:none}
+.grp{color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.04em;padding:10px 10px 6px}
+.pill{border:1px solid var(--line);color:var(--mut);border-radius:99px;font-size:12px;padding:2px 8px;white-space:nowrap}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:#0b1220;border:1px solid var(--line);border-radius:22px;padding:9px 16px;font-size:14px;z-index:9;width:max-content;max-width:90%}
+.wk{border-left:4px solid var(--c,#64748b);background:color-mix(in srgb,var(--c,#64748b) 18%,transparent);border-radius:8px;padding:9px 10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+button.wk{width:100%;text-align:start;color:var(--txt);border-top:0;border-right:0;border-bottom:0;font-weight:600}
+.wk span{font-size:13px;color:var(--mut);font-weight:400}
+
+.pg{flex:1;min-height:0;overflow:auto;padding:12px 14px 30px}.tabs{display:flex;gap:8px;margin-bottom:10px}.tabs button{flex:1}
+label.f{flex:1}label.f div{font-size:13px;color:var(--mut)}label.f input,label.f select{width:100%;padding:9px}
+</style></head><body><div class="phone"><div class="note">Макет «Откат записей». Попробуйте в поиске: C12 · C07 · лестница</div><div class="pg" id="B"></div></div>
+<script>const $=(s,p=document)=>p.querySelector(s);
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a||{})){if(n.startsWith('on'))e.addEventListener(n.slice(2),v);else if(n==='class')e.className=v;else if(n==='style')e.style.cssText=v;else if(v===true)e[n]=true;else if(v!==false&&v!=null)n in e&&n!=='list'?e[n]=v:e.setAttribute(n,v)}e.append(...k.flat().filter(x=>x!=null&&x!==false));return e};
+const toast=t=>{$('.toast')?.remove();const e=h('div',{class:'toast'},t);$('.phone').append(e);setTimeout(()=>e.remove(),2600)};
+const win=(title,...kids)=>{const o=h('div',{class:'ov',onclick:e=>{if(e.target===o)o.remove()}},h('div',{class:'win'},h('div',{class:'head'},title,h('button',{class:'x',onclick:()=>o.remove()},'✕')),h('div',{class:'body'},...kids)));$('.phone').append(o);return()=>o.remove()};
+// made-up points: label, type, state 0 new · 1 measured · 2 pulled · 3 part of the works · 4 done · 5 problem, x, y, note, problem
+const P=[['FA/B-01-02','Бакар',0,40,40],['FA/B-03-04','Бакар',3,150,40],['FA/B-05-06','Бакар',2,260,40],['FA/C-05','Камера',4,40,95],['FA/C-06','Камера',3,110,95],['FA/C-07','Камера',5,180,95,'','Потолок не просверлен'],['FA/C-08','Камера',3,250,95],['FA/C-12','Камера',2,320,95],['FA/C-15','Камера',1,40,150],['FA/C-20-21','Камера 2',0,110,150],['FA/C-22','Камера',0,190,150],['FA/C-23','Камера',2,250,150],['FA/C-24','Камера',5,320,150,'','Потолок не просверлен'],['FA/C-25','Камера',0,40,205],['FA/W-01','Вайфай',4,110,205],['FB/C-12','Камера',3,190,205],['FB/B-07','Бакар',0,260,205,'ключ у охраны'],['FB/D-01','Дверь ЭМ',2,330,205],['G-02','Галай',0,40,255]]
+ .map(a=>({l:a[0],t:a[1],s:a[2],x:a[3],y:a[4],note:a[5]||'',pr:a[6]||'',d:'Этаж 1'}))
+ .concat([['FC/D-04','Дверь ЭМ',2,60,60],['FC/C-30','Камера',0,180,60],['FC/B-09-10','Бакар',3,260,120]].map(a=>({l:a[0],t:a[1],s:a[2],x:a[3],y:a[4],note:'',pr:'',d:'Этаж 2'})));
+const COL=['#9e9e9e','#2979ff','#79443B','#9ac93c','#1b5e20','#ff1744'],ST=['Новая','Померяно','Протянута','Захивучена','Готово','Проблема'];
+P.forEach(p=>{const m=p.l.match(/^(?:(\w+)\/)?([A-Z]*)-?(\d+)(?:-(\d+))?$/);p.r=m[1]||'';p.k=m[2];p.a=+m[3];p.b=+(m[4]||m[3])});
+// the search rule in miniature (idea 018)
+const LOOK={'а':'a','в':'b','е':'e','к':'k','м':'m','н':'h','о':'o','р':'p','с':'c','т':'t','у':'y','х':'x'};
+const lat=s=>[...s.toLowerCase()].map(c=>LOOK[c]||c).join('');
+const nameOf=w=>{const m=lat(w).toUpperCase().match(/^(?:(F[A-Z])[\/\-. ]?)?([A-Z]{0,2})[\-. ]?(\d+)(?:[\-–](?:[A-Z]*)(\d+))?$/);return m?{w,r:m[1]||'',k:m[2]||'',a:+m[3],b:+(m[4]||m[3])}:null};
+function find(q,pts=P){
+  q=q.trim();if(!q)return null;const hit=new Set(),miss=[];
+  q.split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean).forEach(part=>{
+    const ws=part.split(/\s+/),names=ws.map(nameOf).filter(Boolean),words=ws.filter(w=>!nameOf(w)).map(w=>w.toLowerCase());
+    const wOk=p=>words.every(w=>[p.t,p.r,p.d,p.note,p.pr].some(f=>f.toLowerCase().includes(w)||lat(f).includes(lat(w)))||lat(p.l).replace(/[\/\-]/g,'').includes(lat(w).replace(/[\/\-]/g,'')));
+    if(!names.length){const f=pts.filter(wOk);f.length?f.forEach(p=>hit.add(p)):miss.push(part);return}
+    names.forEach(n=>{const f=pts.filter(p=>(!n.r||p.r===n.r)&&(!n.k||p.k===n.k)&&p.a<=n.b&&p.b>=n.a&&wOk(p));f.length?f.forEach(p=>hit.add(p)):miss.push(n.w)})});
+  return{hit:[...hit],miss}}
+const field=(ph,on)=>{const i=h('input',{type:'text',placeholder:ph,oninput:()=>{c.style.display=i.value?'':'none';on(i.value)}});const c=h('button',{class:'cl',style:'display:none',onclick:()=>{i.value='';c.style.display='none';on('')}},'✖');const e=h('div',{class:'sf'},i,c);e.set=v=>{i.value=v;c.style.display=v?'':'none';on(v)};return e};
+
+// date, action, kind, text, points, who
+const H=[['24.12.2026 10:12','изменил','Запись дня','Хивут кистона: FA/C-12, FA/C-15','C12 C15'],['24.12.2026 09:40','создал','Проблема на точке','FA/C-07 · Потолок не просверлен','C7'],['23.12.2026 17:05','удалил','Дело','Забрать лестницу у электрика',''],['22.12.2026 12:30','изменил','Точка','FA/C-07 (длина 38 → 41 м)','C7'],['20.12.2026 08:15','создал','День','20.12.2026',''],['28.11.2026 14:20','изменил','Точка','FA/C-12 (раньше FA/C-112)','C12 C112'],['14.11.2026 11:02','создал','Протяжка','Шкаф FA, 9 точек','C12 C7 C15'],['02.11.2026 09:00','создал','Точка','FA/C-112','C12 C112']];
+let D=[['23.12.2026 17:05','Дело','Забрать лестницу у электрика'],['19.12.2026 13:44','Запись дня','Установка: FB/B-07 · день 19.12.2026'],['03.12.2026 10:10','Точка','FA/C-13','clash'],['21.11.2026 18:30','Точка','FA/B-05','merged'],['12.11.2026 09:25','Заметка','Телефоны охраны'],['01.10.2026 15:00','Протяжка','Шкаф FB, 4 точки']];
+let tab=0,q='',kind='',more=false;const B=$('#B'),out=h('div'),tabs=h('div',{class:'tabs'}),per=h('div');const key=s=>lat(s).toUpperCase().replace(/[\/\-\s]/g,'').replace(/^F[A-Z]/,'').replace(/^([A-Z]+)0+/,'$1');
+const sf=field('Точка или слово из записи',x=>{q=x;paint()});
+const ask=(t,yes,f)=>{const c=win('Вернуть запись?',h('p',{style:'margin-top:0'},t),h('div',{class:'btns'},h('button',{class:'sec',onclick:()=>c()},'Отмена'),h('button',{onclick:()=>{c();f()}},yes)))};
+function paint(){tabs.replaceChildren(...['Изменения','Удалённое'].map((t,i)=>h('button',{class:i===tab?'':'sec',onclick:()=>{tab=i;paint()}},t)));
+ per.replaceChildren(...(tab?[h('div',{class:'r'},h('label',{class:'f'},h('div',{},'Что'),h('select',{onchange:e=>{kind=e.target.value;paint()}},['',...new Set(D.map(d=>d[1]))].map(k=>h('option',{value:k,selected:k===kind},k||'Всё')))),h('label',{class:'f'},h('div',{},'Кто удалил'),h('select',{},h('option',{},'Все участники')))),h('div',{class:'mut',style:'margin-bottom:8px'},'Удалённое хранится год, потом стирается совсем.')]:q.trim()?[h('div',{class:'mut',style:'margin-bottom:8px'},'С поиском показано всё время, а не выбранный период.')]:[h('div',{class:'r'},h('label',{class:'f'},h('div',{},'Участник'),h('select',{},h('option',{},'Все участники')))),h('div',{class:'r'},h('label',{class:'f'},h('div',{},'С'),h('input',{type:'date',value:'2026-12-17'})),h('label',{class:'f'},h('div',{},'По'),h('input',{type:'date',value:'2026-12-24'})))]));
+ const w=q.trim(),hit=(t,p='')=>!w||(/\d/.test(w)?p.split(' ').includes(key(w))||key(t).includes(key(w)):t.toLowerCase().includes(w.toLowerCase()));
+ const rows=tab?D.filter(d=>(!kind||d[1]===kind)&&hit(d[2])):H.filter((x,i)=>w?hit(x[3],x[4]):i<5);
+ const back=d=>{const f=()=>{D=D.filter(x=>x!==d);paint();toast('Возвращено: '+d[2])};d[3]==='clash'?ask('В шкафу FA уже есть точка FA/C-13. Вернуть эту с названием «FA/C-13 (2)»?','Вернуть',f):d[3]==='merged'?ask('FA/B-05 объединена с FA/B-05-06, её работы теперь у FA/B-05-06. Вернётся только сама точка, без работ.','Вернуть',f):d[2].includes('день')?ask('День 19.12.2026 тоже удалён. Вернуть его вместе с записью?','Вернуть день и запись',f):f()};
+ out.replaceChildren(h('div',{class:'mut',style:'margin:4px 2px 6px'},tab?`Удалено записей: ${rows.length}`:`Событий: ${w?rows.length:1240}${w?'':' · показаны первые 300'}`),rows.length?h('div',{class:'box'},rows.map(r=>h('div',{class:'item',style:'cursor:default'},h('div',{class:'nm'},tab?`${r[1]} — ${r[2]}`:`${r[1]}: ${r[2]} — ${r[3]}`,h('div',{class:'sub'},`${tab?'удалено ':''}${r[0]} · Я`)),h('button',{class:'sec',style:'flex:none;padding:8px 10px',onclick:()=>tab?back(r):toast('Макет: отмена этого изменения, как сейчас')},tab?'↩ Вернуть':'↩')))):h('div',{class:'mut',style:'padding:20px;text-align:center'},'Ничего не нашлось'),!tab&&!w&&!more?h('div',{class:'btns'},h('button',{class:'sec',onclick:()=>{more=true;paint();toast('Макет: добавятся следующие 300')}},'Показать ещё 300')):'')}
+B.append(h('div',{class:'r'},sf),tabs,per,out);paint();
+</script></body></html>

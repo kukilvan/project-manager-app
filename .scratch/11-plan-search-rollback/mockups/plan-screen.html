@@ -1,0 +1,139 @@
+<!doctype html>
+<!-- Rough mockup of ideas 017 and 018 on «План»: the three rows over the drawing, 🔧 ⚙️ ☁️, the search, the funnel, the selection. Made-up points. -->
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Макет: План</title>
+<style>:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#f1f5f9;--mut:#94a3b8;--acc:#0ea5e9;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444;--inset:#0b1220}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;height:100%;background:#020617;color:var(--txt);font:16px/1.4 -apple-system,system-ui,'Segoe UI',Roboto,sans-serif}
+.phone{width:100%;max-width:420px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+.note{flex:none;background:#3a3220;color:#f5e6b8;font-size:12px;padding:5px 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.note button{padding:2px 8px;font-size:12px;font-weight:500;border-radius:6px;background:transparent;color:#f5e6b8;border-color:#8a7a45}
+.note button.on{background:#f5e6b8;color:#3a3220}
+button,input,select{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--inset);color:var(--txt);padding:11px 12px}
+button{background:var(--acc);border-color:var(--acc);color:#04121c;font-weight:600;cursor:pointer}
+button.sec{background:transparent;color:var(--txt);border-color:var(--line)}
+button.danger{background:transparent;color:var(--err);border-color:var(--err)}
+button:disabled{opacity:.5}
+.mut{color:var(--mut);font-size:13px}
+.sheet{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border-radius:16px 16px 0 0;border:1px solid var(--line)}
+.head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 8px;font-weight:700}
+.x{background:transparent;border:0;color:var(--mut);padding:4px 10px;font-size:18px}
+.body{flex:1;min-height:0;overflow:auto;padding:4px 16px 16px;overscroll-behavior:contain}
+.r{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.r>.g{flex:1;min-width:0}
+.ic{flex:none;min-width:48px;height:48px;padding:0 10px;font-size:18px}
+.sf{position:relative;flex:1;min-width:0}.sf input{width:100%;padding-right:38px;height:48px}
+.sf .cl{position:absolute;right:4px;top:6px;background:transparent;border:0;color:var(--mut);padding:6px 10px}
+.fun{position:relative}.fun.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,transparent)}
+.fun b{position:absolute;top:-6px;right:-6px;background:var(--acc);color:#04121c;border-radius:99px;font-size:12px;min-width:20px;padding:1px 5px}
+.found{border:1px solid var(--acc);border-radius:10px;padding:7px 10px;margin-bottom:8px;font-size:14px}
+.found .r{margin:0}.found button{padding:6px 11px;font-size:14px}.found .l2{margin-top:6px;color:var(--mut);font-size:13px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.btns button{flex:1 1 140px}
+.ov{position:absolute;inset:0;background:rgba(2,6,23,.65);display:flex;align-items:flex-end;z-index:5}
+.ov .win{width:100%;max-height:92%;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px 16px 0 0}
+.tool{display:block;width:100%;text-align:start;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--txt);padding:10px 4px;font-weight:600}
+.tool small{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:1px}
+.tool.del{color:var(--err);margin-top:16px;border-top:1px solid var(--line)}
+.item{display:flex;align-items:center;gap:10px;padding:11px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.item .nm{flex:1;min-width:0;font-weight:600}.item .sub{color:var(--mut);font-size:13px;font-weight:400}
+.item input{width:22px;height:22px;flex:none}
+.grp{color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.04em;padding:10px 10px 6px}
+.pill{border:1px solid var(--line);color:var(--mut);border-radius:99px;font-size:12px;padding:2px 8px;white-space:nowrap}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:#0b1220;border:1px solid var(--line);border-radius:22px;padding:9px 16px;font-size:14px;z-index:9;width:max-content;max-width:90%}
+.wk{border-left:4px solid var(--c,#64748b);background:color-mix(in srgb,var(--c,#64748b) 18%,transparent);border-radius:8px;padding:9px 10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+button.wk{width:100%;text-align:start;color:var(--txt);border-top:0;border-right:0;border-bottom:0;font-weight:600}
+.wk span{font-size:13px;color:var(--mut);font-weight:400}
+
+.draw{background:#fff;border-radius:8px;overflow:hidden;touch-action:none;position:relative}.draw svg{display:block;width:100%;height:100%;user-select:none}
+.leg{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px;margin:4px 2px 12px}.leg h4{grid-column:1/-1;margin:0;font-weight:400;color:var(--mut)}.leg span{display:flex;gap:8px;align-items:center}
+.leg i{flex:none;width:34px;height:12px;border-radius:2px;background:linear-gradient(#fff,#fff) content-box;border:2px solid}
+.strip{border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:14px;margin-bottom:8px}.strip button{padding:5px 10px;font-size:14px}
+.warnb{background:#ff9500;border-color:#ff9500}
+</style></head><body><div class="phone">
+<div class="note">Макет. По чертежу: один палец — двигать чертёж, два пальца врозь — масштаб, два пальца вместе вверх или вниз — листать страницу.</div>
+<div class="sheet"><div class="head">🗺 План<button class="x">✕</button></div><div class="body" id="B"></div></div></div>
+<script>const $=(s,p=document)=>p.querySelector(s);
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a||{})){if(n.startsWith('on'))e.addEventListener(n.slice(2),v);else if(n==='class')e.className=v;else if(n==='style')e.style.cssText=v;else if(v===true)e[n]=true;else if(v!==false&&v!=null)n in e&&n!=='list'?e[n]=v:e.setAttribute(n,v)}e.append(...k.flat().filter(x=>x!=null&&x!==false));return e};
+const toast=t=>{$('.toast')?.remove();const e=h('div',{class:'toast'},t);$('.phone').append(e);setTimeout(()=>e.remove(),2600)};
+const win=(title,...kids)=>{const o=h('div',{class:'ov',onclick:e=>{if(e.target===o)o.remove()}},h('div',{class:'win'},h('div',{class:'head'},title,h('button',{class:'x',onclick:()=>o.remove()},'✕')),h('div',{class:'body'},...kids)));$('.phone').append(o);return()=>o.remove()};
+// made-up points: label, type, state 0 new · 1 measured · 2 pulled · 3 part of the works · 4 done · 5 problem, x, y, note, problem
+const P=[['FA/B-01-02','Бакар',0,40,40],['FA/B-03-04','Бакар',3,150,40],['FA/B-05-06','Бакар',2,260,40],['FA/C-05','Камера',4,40,95],['FA/C-06','Камера',3,110,95],['FA/C-07','Камера',5,180,95,'','Потолок не просверлен'],['FA/C-08','Камера',3,250,95],['FA/C-12','Камера',2,320,95],['FA/C-15','Камера',1,40,150],['FA/C-20-21','Камера 2',0,110,150],['FA/C-22','Камера',0,190,150],['FA/C-23','Камера',2,250,150],['FA/C-24','Камера',5,320,150,'','Потолок не просверлен'],['FA/C-25','Камера',0,40,205],['FA/W-01','Вайфай',4,110,205],['FB/C-12','Камера',3,190,205],['FB/B-07','Бакар',0,260,205,'ключ у охраны'],['FB/D-01','Дверь ЭМ',2,330,205],['G-02','Галай',0,40,255]]
+ .map(a=>({l:a[0],t:a[1],s:a[2],x:a[3],y:a[4],note:a[5]||'',pr:a[6]||'',d:'Этаж 1'}))
+ .concat([['FC/D-04','Дверь ЭМ',2,60,60],['FC/C-30','Камера',0,180,60],['FC/B-09-10','Бакар',3,260,120]].map(a=>({l:a[0],t:a[1],s:a[2],x:a[3],y:a[4],note:'',pr:'',d:'Этаж 2'})));
+const COL=['#9e9e9e','#2979ff','#79443B','#9ac93c','#1b5e20','#ff1744'],ST=['Новая','Померяно','Протянута','Захивучена','Готово','Проблема'];
+P.forEach(p=>{const m=p.l.match(/^(?:(\w+)\/)?([A-Z]*)-?(\d+)(?:-(\d+))?$/);p.r=m[1]||'';p.k=m[2];p.a=+m[3];p.b=+(m[4]||m[3])});
+// the search rule in miniature (idea 018)
+const LOOK={'а':'a','в':'b','е':'e','к':'k','м':'m','н':'h','о':'o','р':'p','с':'c','т':'t','у':'y','х':'x'};
+const lat=s=>[...s.toLowerCase()].map(c=>LOOK[c]||c).join('');
+const nameOf=w=>{const m=lat(w).toUpperCase().match(/^(?:(F[A-Z])[\/\-. ]?)?([A-Z]{0,2})[\-. ]?(\d+)(?:[\-–](?:[A-Z]*)(\d+))?$/);return m?{w,r:m[1]||'',k:m[2]||'',a:+m[3],b:+(m[4]||m[3])}:null};
+function find(q,pts=P){
+  q=q.trim();if(!q)return null;const hit=new Set(),miss=[];
+  q.split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean).forEach(part=>{
+    const ws=part.split(/\s+/),names=ws.map(nameOf).filter(Boolean),words=ws.filter(w=>!nameOf(w)).map(w=>w.toLowerCase());
+    const wOk=p=>words.every(w=>[p.t,p.r,p.d,p.note,p.pr].some(f=>f.toLowerCase().includes(w)||lat(f).includes(lat(w)))||lat(p.l).replace(/[\/\-]/g,'').includes(lat(w).replace(/[\/\-]/g,'')));
+    if(!names.length){const f=pts.filter(wOk);f.length?f.forEach(p=>hit.add(p)):miss.push(part);return}
+    names.forEach(n=>{const f=pts.filter(p=>(!n.r||p.r===n.r)&&(!n.k||p.k===n.k)&&p.a<=n.b&&p.b>=n.a&&wOk(p));f.length?f.forEach(p=>hit.add(p)):miss.push(n.w)})});
+  return{hit:[...hit],miss}}
+const field=(ph,on)=>{const i=h('input',{type:'text',placeholder:ph,oninput:()=>{c.style.display=i.value?'':'none';on(i.value)}});const c=h('button',{class:'cl',style:'display:none',onclick:()=>{i.value='';c.style.display='none';on('')}},'✖');const e=h('div',{class:'sf'},i,c);e.set=v=>{i.value=v;c.style.display=v?'':'none';on(v)};return e};
+
+let dr='Этаж 1',q='',cur=0,sel=null,rect=false,tool='',dim=false,fil={},v={s:1,x:0,y:0};
+const B=$('#B'),FIL={'Шкафы':['FA','FB','FC'],'Типы':['Камера','Бакар','Дверь ЭМ','Вайфай','Галай'],'Этапы':['Осталось: протяжка','Осталось: хивут','⚠ С проблемами']};
+const okF=p=>(!fil['Шкафы']||p.r===fil['Шкафы'])&&(!fil['Типы']||p.t===fil['Типы'])&&(!fil['Этапы']||(fil['Этапы'][0]==='⚠'?p.s===5:fil['Этапы'].includes('протяжка')?p.s<2:p.s<3));
+const nF=()=>Object.values(fil).filter(Boolean).length;
+const sf=field('Точки, слова или порт U38-05',x=>{q=x;cur=0;const f=res();if(f&&f.here.length===1)go(f.here[0]);paint()});
+const res=()=>{const f=find(q);return f&&{...f,here:f.hit.filter(p=>p.d===dr),other:f.hit.filter(p=>p.d!==dr)}};
+const go=p=>{v={s:2.2,x:p.x-85,y:p.y-60}};
+const draw=h('div',{class:'draw'}),top_=h('div'),info=h('div',{class:'mut',style:'margin:0 2px 8px'}),found=h('div'),warn=h('div'),row3=h('div',{class:'r'}),bar=h('div'),under=h('div',{class:'r',style:'margin:8px 0'}),leg=h('div',{class:'leg'}),strip=h('div');
+const fun=h('button',{class:'sec ic fun',title:'Фильтры',onclick:funnel});
+function funnel(){const list=h('div');const p=()=>list.replaceChildren(...Object.entries(FIL).map(([k,o])=>h('label',{style:'display:block;margin-bottom:10px'},h('div',{class:'mut'},k),h('select',{style:'width:100%',onchange:e=>{fil[k]=e.target.value;p();paint()}},h('option',{value:''},'Все'),o.map(x=>h('option',{value:x,selected:fil[k]===x},x))))),nF()?h('button',{class:'danger',onclick:()=>{fil={};p();paint()}},'✖ Сбросить фильтры'):'');p();
+ const c=win('Фильтры',h('div',{class:'mut',style:'margin-bottom:8px'},'В макете — простые списки. В приложении здесь те же кнопки, что сейчас: несколько значений, счётчики, «Все конфигурации дверей».'),list,h('div',{class:'btns'},h('button',{onclick:()=>c()},'Готово')))}
+const tl=(t,s,f,cls='')=>h('button',{class:'tool '+cls,onclick:f},t,h('small',{},s));
+const T=(t,name)=>()=>{document.querySelector('.ov').remove();if(name){tool=name;sel=null;paint();row3.scrollIntoView({block:'start',behavior:'smooth'})}else toast('Макет: откроется «'+t+'», как сейчас')};
+const wrench=()=>win('🔧 Чертежи проекта',tl('➕ Чертёж (PDF)','Добавить в проект ещё один чертёж заказчика',T('Чертёж (PDF)')),tl('📐 Добавить точки из чертежа','Приложение само найдёт на чертеже подписи точек',T('Добавить точки из чертежа')),tl('✏️ Названия и порядок','Свои названия чертежей и порядок в списке',T('Названия и порядок')));
+const gear=()=>win('⚙️ Инструменты чертежа',tl('🚪 Двери','Отметить конфигурации дверей одну за другой',T('','🚪 Двери')),tl('📌 Значки типов','Выбрать значок, которым рисуются новые точки этого типа',T('','📌 Значки типов')),tl(dim?'🌕 Чертёж ярче':'🌗 Чертёж бледнее','Чтобы цвет точек был заметнее',()=>{dim=!dim;$('.ov').remove();paint()}),tl('🗂 Слои чертежа','Скрыть лишнее: мебель, размеры, другие системы',T('Слои чертежа')),tl('🔗 Связать точки','Найти на чертеже места точек, которых на нём ещё нет',T('Связать точки')),tl('✏️ Редактировать','Поправить точки этого чертежа списком',T('Редактировать')),tl('🔎 Значки без номеров','Найти на чертеже значки, у которых нет подписи',T('Значки без номеров')),tl('🔄 Новая версия чертежа','Заменить PDF на новый, точки переедут сами',T('Новая версия чертежа')),tl('🗑 Убрать чертёж','Точки и файл на Диске останутся',T('Убрать чертёж'),'del'));
+const cloud=()=>win('☁️ PDF и Диск',tl('📄 Скачать PDF с номерами','Чертёж с цветными точками — в телефон',T('Скачать PDF с номерами')),tl('☁️ Обновить на Диске сейчас','На Диске с 24.12.2026, 03:10. Ночью обновляется само',T('Обновить на Диске сейчас')));
+function paint(){
+ const f=res(),vis=P.filter(p=>p.d===dr&&(okF(p)||f?.here.includes(p)));
+ top_.replaceChildren(h('div',{class:'r'},h('select',{class:'g',style:'height:48px',onchange:e=>{dr=e.target.value;v={s:1,x:0,y:0};paint()}},['Этаж 1','Этаж 2'].map(d=>h('option',{selected:d===dr},d))),h('button',{class:'sec ic',title:'Чертежи проекта',onclick:wrench},'🔧')));
+ fun.replaceChildren('▽',nF()?h('b',{},nF()):'');fun.classList.toggle('on',nF()>0);
+ found.replaceChildren();
+ if(f){const hid=f.here.filter(p=>!okF(p)).length,k=f.here.length,e=h('div',{class:'found'});
+  if(k)e.append(h('div',{class:'r'},h('div',{class:'g'},'Найдено: ',h('b',{},k),k>1?` · ${cur+1} из ${k}`:` · ${f.here[0].l}`),k>1?[h('button',{class:'sec',onclick:()=>{cur=(cur-1+k)%k;go(f.here[cur]);paint()}},'‹'),h('button',{class:'sec',onclick:()=>{cur=(cur+1)%k;go(f.here[cur]);paint()}},'›')]:'',h('button',{onclick:()=>{sel=new Set(f.here);tool='';paint()}},'☑ Выбрать')));
+  if(f.other.length)e.append(h('div',{class:'r',style:k?'margin-top:6px':''},h('div',{class:'g'},f.other.length===1?`${f.other[0].l} — на чертеже «${f.other[0].d}»`:`На чертеже «${f.other[0].d}»: ${f.other.length}`),h('button',{class:'sec',onclick:()=>{dr=f.other[0].d;const y=find(q).hit.filter(p=>p.d===dr);y.length===1?go(y[0]):v={s:1,x:0,y:0};paint()}},'Открыть')));
+  if(!f.hit.length)e.append('Ничего не нашлось');
+  if(hid)e.append(h('div',{class:'l2'},`Скрыто фильтрами, но показано: ${hid}`));
+  if(f.miss.length&&f.hit.length)e.append(h('div',{class:'l2'},'Не нашлись: '+f.miss.slice(0,10).join(', ')));
+  found.append(e)}
+ warn.replaceChildren(dr==='Этаж 1'?h('div',{class:'r'},h('button',{class:'g',style:'padding:8px;font-size:14px',onclick:()=>toast('Макет: откроется окно объединения, как сейчас')},'🔀 Одинаковые точки: 1')):'');
+ info.textContent=`Точек на чертеже: ${P.filter(p=>p.d===dr).length} · не размеченных: 1`;
+ row3.replaceChildren(h('button',{class:(tool==='add'?'':'sec')+' g',style:'padding:11px 4px',onclick:()=>{tool=tool==='add'?'':'add';sel=null;paint()}},tool==='add'?'✔ Нажмите место':'➕ Точка на плане'),h('button',{class:(sel?'':'sec')+' g',style:'padding:11px 4px',onclick:()=>{sel=sel?null:new Set();tool='';paint()}},sel?'✔ Выбор':'☑ Выбрать на плане'));
+ strip.replaceChildren(tool&&tool!=='add'?h('div',{class:'strip r'},h('div',{class:'g'},tool+(tool.includes('Двери')?': панель под чертежом':': выберите тип и нажмите его значок')),h('button',{class:'sec',onclick:()=>{tool='';paint()}},'Выключить')):'');
+ const n=sel?.size||0,b=(t,c='')=>h('button',{class:c,disabled:!n&&c!=='sec',style:'padding:8px 6px;font-size:14px',onclick:()=>{if(t==='Снять'){sel.clear();paint()}else if(t.includes('Рамкой')){rect=!rect;paint()}else toast('Макет: «'+t+'» — как сейчас')}},t);
+ bar.replaceChildren(sel?h('div',{class:'strip'},h('div',{class:'r',style:'margin:0'},h('b',{class:'g'},'Выбрано: '+n),b(rect?'▭ Рамкой (вкл.)':'▭ Рамкой','sec'),b('Снять','sec')),h('div',{class:'btns'},b(`➕ Работа на выбранные (${n})`),b(`✔ Работы: сделано / не сделано`),b('✏️ Изменить'),b('🏷 Переименовать'),b('⚠ Проблема'),b('✔ Решено'))):'');
+ under.replaceChildren(h('button',{class:'sec g',style:'padding:11px 4px',onclick:gear},'⚙️ Инструменты'),h('button',{class:'sec g',style:'padding:11px 4px',onclick:cloud},'☁️ PDF и Диск'));
+ leg.replaceChildren(h('h4',{},'Цвет — протяжка и работы после неё:'),...[['новая',0],['померяно',1],['протянута',2],['работы после протяжки','g'],['готово',4],['проблема / неисправна',5],['протянутые кабели','c']].map(([t,c])=>h('span',{},c==='g'?h('i',{style:'border:0;background:linear-gradient(90deg,#fdd835,#2e9e45)'}):c==='c'?h('i',{style:'border:0;background:radial-gradient(circle at 9px 6px,#79443B 5px,transparent 5.5px),radial-gradient(circle at 24px 6px,#fff 4px,#79443B 4.2px,#79443B 5.4px,transparent 5.8px)'}):h('i',{style:`border-color:${COL[c]};background:#fff${c===4?';border-width:4px':''}`}),t)));
+ const lit=p=>!f||f.here.includes(p);
+ draw.innerHTML=`<svg viewBox="${v.x} ${v.y} ${380/v.s} ${300/v.s}"><g opacity="${dim?.35:1}" fill="none" stroke="#9aa5b1"><path d="M15 20H365V125H15zM15 125H230V280H15zM230 125H365V280H230zM120 20V60M120 85V125M230 180V210M15 180H60"/><path d="M50 280V250H90V280" stroke="#cbd5e1"/></g>${vis.map(p=>{const w=p.l.length*4.6+6;return`<g data-l="${p.l}" opacity="${lit(p)?1:.22}"><rect x="${p.x-w/2}" y="${p.y-6}" width="${w}" height="12" fill="${sel?.has(p)?'#bae6fd':'#fff'}" stroke="${COL[p.s]}" stroke-width="${p.s===4?2.4:1.5}"/><text x="${p.x}" y="${p.y+3}" font-size="7.5" text-anchor="middle" fill="#111" font-family="Arial">${p.l}</text>${f&&f.here[cur]===p?`<rect x="${p.x-w/2-3}" y="${p.y-9}" width="${w+6}" height="18" fill="none" stroke="#e0007a" stroke-width="2"/>`:''}</g>`}).join('')}</svg>`;
+ B.append(top_,rowS,found,warn,info,row3,strip,bar,draw,leg,under);size()}
+const rowS=h('div',{class:'r'},sf,fun);
+// the height: what is visible minus row 3; while choosing, minus the buttons of the choice
+function size(){const H=B.clientHeight-row3.offsetHeight-20-(sel?bar.offsetHeight+8:0)-strip.offsetHeight;draw.style.height=Math.max(260,H)+'px'}
+addEventListener('resize',size);
+// one finger drags the drawing. Two fingers: the first clear movement decides, once for the whole gesture: the distance between the fingers changes — zoom; both go up or down together — the page scrolls
+const pt=new Map();let mv=0,pin=null;const k=()=>380/v.s/Math.min(draw.clientWidth,draw.clientHeight*380/300);
+const two=()=>{const[a,b]=[...pt.values()];return{d:Math.hypot(a[0]-b[0],a[1]-b[1]),x:(a[0]+b[0])/2,y:(a[1]+b[1])/2}};
+draw.addEventListener('pointerdown',e=>{try{draw.setPointerCapture(e.pointerId)}catch{}pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size===1)mv=0;if(pt.size===2)pin={...two(),s:v.s,mode:''}});
+draw.addEventListener('pointermove',e=>{const a=pt.get(e.pointerId);if(!a)return;const dx=e.clientX-a[0],dy=e.clientY-a[1];pt.set(e.pointerId,[e.clientX,e.clientY]);mv+=Math.abs(dx)+Math.abs(dy);
+ if(pin){if(pt.size!==2)return;const t=two(),dd=Math.abs(t.d-pin.d),my=Math.abs(t.y-pin.y);
+  if(!pin.mode){if(dd>14&&dd>=my)pin.mode='zoom';else if(my>14&&my>dd*1.5)pin.mode='scroll';else return;pin.ly=t.y;pin.d=t.d;return}
+  if(pin.mode==='scroll'){B.scrollTop-=t.y-pin.ly;pin.ly=t.y;return}
+  const s=Math.max(.6,Math.min(8,pin.s*t.d/pin.d)),c=[v.x+190/v.s,v.y+150/v.s];v={s,x:c[0]-190/s,y:c[1]-150/s};vb();return}
+ if(mv<6)return;v.x-=dx*k();v.y-=dy*k();vb()});
+const vb=()=>$('svg',draw)?.setAttribute('viewBox',`${v.x} ${v.y} ${380/v.s} ${300/v.s}`);
+draw.addEventListener('wheel',e=>{e.preventDefault();const s=Math.max(.6,Math.min(8,v.s*(e.deltaY<0?1.25:.8))),c=[v.x+190/v.s,v.y+150/v.s];v={s,x:c[0]-190/s,y:c[1]-150/s};vb()},{passive:false});
+const up=e=>{pt.delete(e.pointerId);if(pin){if(!pt.size)pin=null;return}if(mv>=6||e.type==='pointercancel')return;
+ const g=document.elementFromPoint(e.clientX,e.clientY)?.closest('g[data-l]'),p=g&&P.find(x=>x.l===g.dataset.l);
+ if(p){if(sel){sel.has(p)?sel.delete(p):sel.add(p);paint()}else toast(`Макет: карточка ${p.l} · ${p.t} · ${ST[p.s]}`);return}};
+draw.addEventListener('pointerup',up);draw.addEventListener('pointercancel',up);
+paint();
+</script></body></html>

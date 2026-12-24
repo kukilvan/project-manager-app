@@ -1,6 +1,6 @@
 # Idea 019: Recording works from «Точки» and from the point card
 
-Status: planned — stage 11, taken in by its description
+Status: taken in — `.scratch/11-plan-search-rollback/description.md`, which changes it in places
 Added: 2026-12-24
 
 ## Why

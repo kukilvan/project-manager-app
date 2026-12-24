@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- Rough mockup of ideas 018 and 019: «Точки» with the search and the funnel, works on the selected points, the «осталось» rows of the card, the search in «Что осталось». Made-up points. -->
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Макет: Точки</title>
+<style>:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#f1f5f9;--mut:#94a3b8;--acc:#0ea5e9;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444;--inset:#0b1220}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;height:100%;background:#020617;color:var(--txt);font:16px/1.4 -apple-system,system-ui,'Segoe UI',Roboto,sans-serif}
+.phone{width:100%;max-width:420px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+.note{flex:none;background:#3a3220;color:#f5e6b8;font-size:12px;padding:5px 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.note button{padding:2px 8px;font-size:12px;font-weight:500;border-radius:6px;background:transparent;color:#f5e6b8;border-color:#8a7a45}
+.note button.on{background:#f5e6b8;color:#3a3220}
+button,input,select{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--inset);color:var(--txt);padding:11px 12px}
+button{background:var(--acc);border-color:var(--acc);color:#04121c;font-weight:600;cursor:pointer}
+button.sec{background:transparent;color:var(--txt);border-color:var(--line)}
+button.danger{background:transparent;color:var(--err);border-color:var(--err)}
+button:disabled{opacity:.5}
+.mut{color:var(--mut);font-size:13px}
+.sheet{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border-radius:16px 16px 0 0;border:1px solid var(--line)}
+.head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 8px;font-weight:700}
+.x{background:transparent;border:0;color:var(--mut);padding:4px 10px;font-size:18px}
+.body{flex:1;min-height:0;overflow:auto;padding:4px 16px 16px;overscroll-behavior:contain}
+.r{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.r>.g{flex:1;min-width:0}
+.ic{flex:none;min-width:48px;height:48px;padding:0 10px;font-size:18px}
+.sf{position:relative;flex:1;min-width:0}.sf input{width:100%;padding-right:38px;height:48px}
+.sf .cl{position:absolute;right:4px;top:6px;background:transparent;border:0;color:var(--mut);padding:6px 10px}
+.fun{position:relative}.fun.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,transparent)}
+.fun b{position:absolute;top:-6px;right:-6px;background:var(--acc);color:#04121c;border-radius:99px;font-size:12px;min-width:20px;padding:1px 5px}
+.found{border:1px solid var(--acc);border-radius:10px;padding:7px 10px;margin-bottom:8px;font-size:14px}
+.found .r{margin:0}.found button{padding:6px 11px;font-size:14px}.found .l2{margin-top:6px;color:var(--mut);font-size:13px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.btns button{flex:1 1 140px}
+.ov{position:absolute;inset:0;background:rgba(2,6,23,.65);display:flex;align-items:flex-end;z-index:5}
+.ov .win{width:100%;max-height:92%;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px 16px 0 0}
+.tool{display:block;width:100%;text-align:start;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--txt);padding:10px 4px;font-weight:600}
+.tool small{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:1px}
+.tool.del{color:var(--err);margin-top:16px;border-top:1px solid var(--line)}
+.item{display:flex;align-items:center;gap:10px;padding:11px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.item .nm{flex:1;min-width:0;font-weight:600}.item .sub{color:var(--mut);font-size:13px;font-weight:400}
+.item input{width:22px;height:22px;flex:none}
+.grp{color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.04em;padding:10px 10px 6px}
+.pill{border:1px solid var(--line);color:var(--mut);border-radius:99px;font-size:12px;padding:2px 8px;white-space:nowrap}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:#0b1220;border:1px solid var(--line);border-radius:22px;padding:9px 16px;font-size:14px;z-index:9;width:max-content;max-width:90%}
+.wk{border-left:4px solid var(--c,#64748b);background:color-mix(in srgb,var(--c,#64748b) 18%,transparent);border-radius:8px;padding:9px 10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+button.wk{width:100%;text-align:start;color:var(--txt);border-top:0;border-right:0;border-bottom:0;font-weight:600}
+.wk span{font-size:13px;color:var(--mut);font-weight:400}
+
+.pg{flex:1;min-height:0;overflow:auto;padding:12px 14px 30px}.top button{padding:11px 6px}.chip{font-size:12px;border:1px solid var(--warn);color:#fbbf24;border-radius:99px;padding:1px 8px}
+.selb{position:sticky;top:-12px;z-index:2;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}.selb button{padding:8px 6px;font-size:14px}
+</style></head><body><div class="phone"><div class="note">Макет экрана «Точки». Попробуйте в поиске: B06 · C12, C15, C20-25 · камера просверлен</div><div class="pg" id="B"></div></div>
+<script>const $=(s,p=document)=>p.querySelector(s);
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a||{})){if(n.startsWith('on'))e.addEventListener(n.slice(2),v);else if(n==='class')e.className=v;else if(n==='style')e.style.cssText=v;else if(v===true)e[n]=true;else if(v!==false&&v!=null)n in e&&n!=='list'?e[n]=v:e.setAttribute(n,v)}e.append(...k.flat().filter(x=>x!=null&&x!==false));return e};
+const toast=t=>{$('.toast')?.remove();const e=h('div',{class:'toast'},t);$('.phone').append(e);setTimeout(()=>e.remove(),2600)};
+const win=(title,...kids)=>{const o=h('div',{class:'ov',onclick:e=>{if(e.target===o)o.remove()}},h('div',{class:'win'},h('div',{class:'head'},title,h('button',{class:'x',onclick:()=>o.remove()},'✕')),h('div',{class:'body'},...kids)));$('.phone').append(o);return()=>o.remove()};
+// made-up points: label, type, state 0 new · 1 measured · 2 pulled · 3 part of the works · 4 done · 5 problem, x, y, note, problem
+const P=[['FA/B-01-02','Бакар',0,40,40],['FA/B-03-04','Бакар',3,150,40],['FA/B-05-06','Бакар',2,260,40],['FA/C-05','Камера',4,40,95],['FA/C-06','Камера',3,110,95],['FA/C-07','Камера',5,180,95,'','Потолок не просверлен'],['FA/C-08','Камера',3,250,95],['FA/C-12','Камера',2,320,95],['FA/C-15','Камера',1,40,150],['FA/C-20-21','Камера 2',0,110,150],['FA/C-22','Камера',0,190,150],['FA/C-23','Камера',2,250,150],['FA/C-24','Камера',5,320,150,'','Потолок не просверлен'],['FA/C-25','Камера',0,40,205],['FA/W-01','Вайфай',4,110,205],['FB/C-12','Камера',3,190,205],['FB/B-07','Бакар',0,260,205,'ключ у охраны'],['FB/D-01','Дверь ЭМ',2,330,205],['G-02','Галай',0,40,255]]
+ .map(a=>({l:a[0],t:a[1],s:a[2],x:a[3],y:a[4],note:a[5]||'',pr:a[6]||'',d:'Этаж 1'}))
+ .concat([['FC/D-04','Дверь ЭМ',2,60,60],['FC/C-30','Камера',0,180,60],['FC/B-09-10','Бакар',3,260,120]].map(a=>({l:a[0],t:a[1],s:a[2],x:a[3],y:a[4],note:'',pr:'',d:'Этаж 2'})));
+const COL=['#9e9e9e','#2979ff','#79443B','#9ac93c','#1b5e20','#ff1744'],ST=['Новая','Померяно','Протянута','Захивучена','Готово','Проблема'];
+P.forEach(p=>{const m=p.l.match(/^(?:(\w+)\/)?([A-Z]*)-?(\d+)(?:-(\d+))?$/);p.r=m[1]||'';p.k=m[2];p.a=+m[3];p.b=+(m[4]||m[3])});
+// the search rule in miniature (idea 018)
+const LOOK={'а':'a','в':'b','е':'e','к':'k','м':'m','н':'h','о':'o','р':'p','с':'c','т':'t','у':'y','х':'x'};
+const lat=s=>[...s.toLowerCase()].map(c=>LOOK[c]||c).join('');
+const nameOf=w=>{const m=lat(w).toUpperCase().match(/^(?:(F[A-Z])[\/\-. ]?)?([A-Z]{0,2})[\-. ]?(\d+)(?:[\-–](?:[A-Z]*)(\d+))?$/);return m?{w,r:m[1]||'',k:m[2]||'',a:+m[3],b:+(m[4]||m[3])}:null};
+function find(q,pts=P){
+  q=q.trim();if(!q)return null;const hit=new Set(),miss=[];
+  q.split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean).forEach(part=>{
+    const ws=part.split(/\s+/),names=ws.map(nameOf).filter(Boolean),words=ws.filter(w=>!nameOf(w)).map(w=>w.toLowerCase());
+    const wOk=p=>words.every(w=>[p.t,p.r,p.d,p.note,p.pr].some(f=>f.toLowerCase().includes(w)||lat(f).includes(lat(w)))||lat(p.l).replace(/[\/\-]/g,'').includes(lat(w).replace(/[\/\-]/g,'')));
+    if(!names.length){const f=pts.filter(wOk);f.length?f.forEach(p=>hit.add(p)):miss.push(part);return}
+    names.forEach(n=>{const f=pts.filter(p=>(!n.r||p.r===n.r)&&(!n.k||p.k===n.k)&&p.a<=n.b&&p.b>=n.a&&wOk(p));f.length?f.forEach(p=>hit.add(p)):miss.push(n.w)})});
+  return{hit:[...hit],miss}}
+const field=(ph,on)=>{const i=h('input',{type:'text',placeholder:ph,oninput:()=>{c.style.display=i.value?'':'none';on(i.value)}});const c=h('button',{class:'cl',style:'display:none',onclick:()=>{i.value='';c.style.display='none';on('')}},'✖');const e=h('div',{class:'sf'},i,c);e.set=v=>{i.value=v;c.style.display=v?'':'none';on(v)};return e};
+
+const LEFT=[['Протяжка cat7','Хивут кистона','Установка'],['Протяжка cat7','Хивут кистона','Установка'],['Хивут кистона','Установка'],['Установка','Проверка кабеля Fluke'],[],['Хивут кистона']];const C={'Протяжка cat7':'#ef4444','Хивут кистона':'#f59e0b','Установка':'#8b5cf6','Проверка кабеля Fluke':'#14b8a6'};
+const DONE=new Map();const left=p=>LEFT[p.s].filter(w=>!(DONE.get(p)||[]).includes(w));
+let q='',sel=null,fil={};const B=$('#B'),list=h('div',{class:'box'}),bar=h('div'),found=h('div'),cnt=h('div',{class:'r'});
+const FIL={'Шкафы':['FA','FB','FC'],'Типы':['Камера','Бакар','Дверь ЭМ','Вайфай','Галай'],'Этапы':['Осталось: протяжка','Осталось: хивут','Осталось: установка'],'Этаж':['Этаж 1','Этаж 2'],'План':['📍 Нет на плане','🗺 На плане'],'Проблемы':['⚠ С проблемами']};
+const okF=p=>(!fil['Шкафы']||p.r===fil['Шкафы'])&&(!fil['Типы']||p.t===fil['Типы'])&&(!fil['Этаж']||p.d===fil['Этаж'])&&(!fil['Проблемы']||p.s===5)&&(fil['План']!=='📍 Нет на плане')&&(!fil['Этапы']||left(p).some(w=>w.toLowerCase().includes(fil['Этапы'].slice(10))));
+const nF=()=>Object.values(fil).filter(Boolean).length;
+const sf=field('Точки, слова или порт U38-05',x=>{q=x;paint()});const fun=h('button',{class:'sec ic fun',onclick:()=>{const l=h('div');const p=()=>l.replaceChildren(...Object.entries(FIL).map(([k,o])=>h('label',{style:'display:block;margin-bottom:8px'},h('div',{class:'mut'},k+(k==='Этапы'||k==='Этаж'?' — новое':'')),h('select',{style:'width:100%;padding:8px',onchange:e=>{fil[k]=e.target.value;p();paint()}},h('option',{value:''},'Все'),o.map(x=>h('option',{value:x,selected:fil[k]===x},x))))),nF()?h('button',{class:'danger',onclick:()=>{fil={};p();paint()}},'✖ Сбросить фильтры'):'');p();const c=win('Фильтры',l,h('div',{class:'btns'},h('button',{onclick:()=>c()},'Готово')))}});
+const line=(f,n)=>!f?'':h('div',{class:'found'},f.hit.length?['Найдено: ',h('b',{},n)]:'Ничего не нашлось',f.hit.length>n?h('div',{class:'l2'},`Ещё ${f.hit.length-n} скрыто фильтрами`):'',f.hit.length&&f.miss.length?h('div',{class:'l2'},'Не нашлись: '+f.miss.slice(0,10).join(', ')):'');
+const form=(title,pts,w)=>{const c=win(title,h('div',{class:'mut'},'Сегодня, 24.12 · точки: '+pts.map(p=>p.l).join(', ')),h('p',{},w?h('b',{},w):'Окно «Несколько работ» — то же, что с плана.'),h('div',{class:'btns'},h('button',{onclick:()=>{pts.forEach(p=>DONE.set(p,[...(DONE.get(p)||[]),...(w?[w]:left(p).slice(0,1))]));c();$('.ov')?.remove();if(pts.length===1&&w)card(pts[0]);paint();toast('Записано в сегодняшний день')}},'Сохранить')))};
+function card(p){const L=left(p),D=DONE.get(p)||[];win(p.l,h('div',{class:'mut'},`${p.t} · ${p.r?'шкаф '+p.r:'без шкафа'} · ${p.d}`+(p.note?' · '+p.note:'')),p.pr?h('div',{style:'color:var(--err);margin-top:4px'},'⚠ '+p.pr):'',h('div',{class:'btns'},h('button',{onclick:()=>form('Несколько работ',[p])},'➕ Добавить работу на эту точку')),h('div',{class:'grp',style:'padding:12px 0 6px'},`Работы: осталось ${L.length} · сделано ${D.length}`),L.map(w=>h('button',{class:'wk',style:`--c:${C[w]}`,onclick:()=>form('Добавить работу',[p],w)},w,h('span',{},'осталось ›'))),D.map(w=>h('div',{class:'wk',style:'--c:#22c55e'},h('b',{},'✔ '+w),h('span',{},'24.12.2026'))))}
+function remaining(){let rq='';const l=h('div',{class:'box'}),fo=h('div');const f2=field('Точки или слова',x=>{rq=x;pp()});const pp=()=>{const f=find(rq),r=P.filter(p=>left(p).length&&(!f||f.hit.includes(p)));fo.replaceChildren(line(f&&{...f,hit:r},r.length));l.replaceChildren(...r.map(p=>h('div',{class:'item'},h('input',{type:'checkbox'}),h('div',{class:'nm'},p.l,h('div',{class:'sub'},p.t)),h('div',{style:'display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:55%'},left(p).map(w=>h('span',{class:'chip'},w))))))};pp();
+ win('🧾 Что осталось',h('div',{class:'r'},f2),fo,h('div',{class:'mut',style:'margin-bottom:8px'},'Ниже — фильтры и кнопки, как сейчас: «Все работы», «Все шкафы», «Все типы», «Протяжка: все», «✅ Записать работу».'),l)}
+function paint(){const f=find(q),r=P.filter(p=>okF(p)&&(!f||f.hit.includes(p)));fun.replaceChildren('▽',nF()?h('b',{},nF()):'');fun.classList.toggle('on',nF()>0);found.replaceChildren(line(f,r.length));
+ cnt.replaceChildren(h('div',{class:'g mut'},`Точек: ${P.length} · с длиной: 9`),sel?'':h('button',{class:'sec',style:'padding:6px 12px',onclick:()=>{sel=new Set();paint()}},'☑ Выбрать'));
+ const n=sel?.size,b=(t,on,c='')=>h('button',{class:c,disabled:!n&&c!=='sec',onclick:on||(()=>toast('Макет: «'+t+'» — как сейчас'))},t);
+ bar.replaceChildren(sel?h('div',{class:'selb'},h('div',{class:'r',style:'margin:0'},h('b',{class:'g'},'Выбрано: '+n),b('Все в списке',()=>{r.forEach(p=>sel.add(p));paint()},'sec'),b('Снять',()=>{sel.clear();paint()},'sec'),b('Готово',()=>{sel=null;paint()},'sec')),h('div',{class:'btns'},b(`➕ Работа на выбранные (${n})`,()=>form('Несколько работ',[...sel])),b(`✔ Работы: сделано / не сделано (${n})`),b('✏️ Изменить'),b('🏷 Переименовать'),b('⚠ Проблема'),b('✔ Решено'),b('🗑 Удалить',null,'danger'))):'');
+ let g='';list.replaceChildren(...r.flatMap(p=>{const k=(p.r?'Шкаф '+p.r:'Без шкафа')+' · '+p.t,o=[];if(k!==g){o.push(h('div',{class:'grp'},k));g=k}const all=!left(p).length;o.push(h('div',{class:'item',onclick:()=>{if(!sel){card(p);return}sel.has(p)?sel.delete(p):sel.add(p);paint()}},sel?h('input',{type:'checkbox',checked:sel.has(p)}):'',h('div',{class:'nm'},p.l,p.pr?h('div',{class:'sub',style:'color:var(--err)'},'⚠ '+p.pr):'',p.note?h('div',{class:'sub'},p.note):''),h('span',{class:'pill'},all?'Готово':ST[p.s])));return o}))}
+B.append(h('div',{class:'btns top',style:'margin:0 0 8px'},...['➕ Группа новых точек','Новая точка','🗺 План','🧵 Протяжки','🧾 Что осталось','Проверки/Шилют'].map((t,i)=>h('button',{class:i?'sec':'',onclick:()=>i===4?remaining():toast('Макет: «'+t+'» — как сейчас')},t))),cnt,h('div',{class:'r'},sf,fun),found,bar,list);paint();
+</script></body></html>

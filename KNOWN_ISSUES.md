@@ -48,6 +48,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-33 | singles merged into an existing double that has fewer cables than its label says: the check of the missing cable is not seen until the count is fixed | `cableMover` in `src/domain/merge.js` | open | — |
 | KI-34 | the English and Hebrew screens may change the owner's own text: «обрыв на 27 м» in a note showed with a Hebrew unit | `src/i18n/index.js`, text nodes without `data-notr` | open | — |
 | KI-35 | in the Hebrew pages of a PDF two numbers with no Hebrew word between them come out in a wrong order | `visualOrder` in `src/tohnit/legendhe.js` | open | stage 13 (idea 024 uses the same function) |
+| KI-36 | the point card shows the word «null» above «➕ Добавить работу на эту точку» when the point has no cable faults | `pointCard` in `src/app/views/points.js` | open | stage 11 (with idea 019) |
 
 ## Entries
 
@@ -398,3 +399,13 @@ Entry format:
 - Fix idea: a neutral sign between two numbers takes the direction of the line, as the Unicode rules say; or a Hebrew word between numbers.
 - Status: open
 - Found: 2026-12-24, idea 024, on the sample PDF.
+
+## KI-36. The point card shows the word «null»
+
+- Where: `pointCard` in `src/app/views/points.js`, the block «Ошибки кабелей».
+- What's wrong: without cable faults the block is `null`, and it is passed straight to the browser's `replaceChildren`, which writes `null` as text (`h()` skips it, `replaceChildren` does not).
+- How to reproduce: `?mem=1&memPlan=1` → «Точки» → `FA/B-03-04`: «null» stands under «⚠ Проблема».
+- Likelihood / impact: every card of a point without cable faults; cosmetic.
+- Fix idea: leave the empty blocks out before the call; look for other calls of `replaceChildren` with a block that may be `null`.
+- Status: open
+- Found: 2026-12-24, «Описание 11», in the test mode.
