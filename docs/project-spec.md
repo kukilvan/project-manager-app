@@ -180,13 +180,13 @@ Every change is checked on the NAS copy (ADR 0022).
 
 Every change of stages 11–16 is checked on the NAS copy (ADR 0022). The owner agreed the content on 2026-12-24; each stage has its own description, spec and tickets.
 
-Description approved: `.scratch/11-plan-search-rollback/description.md`, with mockups of the three screens (it overrides this section).
+Description approved: `.scratch/11-plan-search-rollback/description.md`, with mockups of the three screens (it overrides this section). Spec approved: `spec.md` next to it, seven tickets.
 
 - Goal: the screens used every day — the plan and the list of points — in order, and any point found at once.
 - The owner sees at the end: the drawing starting in the upper half of the screen, its rare tools under a wrench, a gear and a cloud with explanations (idea 017), two fingers on the drawing scrolling the page; one search for points by a part of the name, several names, words, on other drawings too, with every filter behind a funnel on «План» and «Точки», and the same search wherever a point is looked for (idea 018); works recorded from «Точки» and from the point card (idea 019); «Откат записей» with a search by point and a list of what was deleted (idea 020).
 - Pulled in: KI-36.
-- Data: nothing new.
-- Sessions (est.): ≈ 10.
+- Data: one mark, `mergedInto`, on the points a merge removes; no migration.
+- Sessions (est.): ≈ 11.
 
 ### Stage 12. Report, to-dos and contacts
 

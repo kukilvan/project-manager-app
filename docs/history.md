@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-24 — «Спека 11» accepted (plan, search and rollback)
+
+- `.scratch/11-plan-search-rollback/spec.md`: the two-finger gesture, the order of the plan screen, one search rule, the funnel, works from «Точки» and the card, the history of a point, «Удалённое»; seven tickets (the description had about six: «Удалённое» is one of its own). No code changed.
+- Decided here and shown to the owner: «Проблемы» leaves the plan's «Этапы» and both are shared; a list hides what a filter hides, the plan shows a found point through it; the reset of filters keeps the search text; the history is shown for at most 40 found points; an old undo warns about later changes; a returned entry of a deleted day brings the whole day; the card stays open under the work form; a point merge leaves the mark `mergedInto`.
+- Tried on a copy of the owner's backup: a draft of the search rule on every kind of point name, the history queries on a local PocketBase as a member (35–66 ms for one point). Every save of a pull is an event, 416 for one point, so pulls are filtered on the server.
+- Not checked: the gesture on a real iPhone (ticket 01 begins with it), the speed of these queries on the NAS, the Firestore side.
+
 ## 2026-12-24 — «Описание 11» accepted (plan, search and rollback)
 
 - `.scratch/11-plan-search-rollback/description.md` takes in ideas 017–020; clickable mockups `plan-screen.html`, `points-screen.html`, `rollback-screen.html`. No code changed.
