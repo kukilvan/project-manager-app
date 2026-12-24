@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-24 — Ticket 11.2 accepted (the order of the plan screen)
+
+- `views/planmodal.js`: the rows of spec 11 § 2.1; the rare actions are lines of three windows (`menuWindow()`: «🔧», «⚙️ Инструменты», «☁️ PDF и Диск»); a strip with «Выключить» for a switched-on tool; the panel of the choice and a two-column legend. `src/domain/planlayout.js` (new) is the height of the drawing, `setHeight()` of the viewer applies it. Guide, tour and translations.
+- Decided here, beyond the spec: the window with a drawing has the full height of the screen (else the height would depend on the content it sizes); a tool that is on shows «✔» in its line of «⚙️» and a second tap switches it off, as the old button did; a drawing opened without a remembered view sits in the middle of the tall viewer.
+- Checked by the owner on the NAS copy (build 2026-12-24 19:30): «все ок»; the owner noted that the filters are still separate buttons, which is until ticket 11.4 (the funnel).
+
 ## 2026-12-24 — Ticket 11.1 accepted (two fingers on the drawing)
 
 - `src/domain/gesture.js` (new): what two fingers do, the fingers of one gesture, the glide of the page; the thresholds and the glide are constants at its top. `views/planview.js` moves the drawing or the nearest thing that scrolls, for every screen with a drawing. «＋», «－», «⤢ Весь лист» left the plan and both steps of «Протяжки»; the windows for parsing, assigning and a new version keep them. Guide and translations.
