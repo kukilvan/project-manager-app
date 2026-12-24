@@ -1,7 +1,7 @@
 // Viewer of one drawing sheet on a canvas: one finger drags, two fingers zoom or scroll the page around it, the wheel zooms; a sharp tile is re-rendered when zoomed in.
 // What two fingers do and the glide of the page are rules of src/domain/gesture.js; here they move the drawing or the nearest thing that scrolls.
 // Renders sheet images through the tohnit worker (wk.call('crop')); draws the caller's marks on top (overlay) and reports taps (onTap) and a frame (onRect, while rectMode() is true).
-// Reports every change of the view (onView), gives the point at its centre (centre()), shows a remembered view (restore()) and keeps that centre and zoom when its size changes (the phone is turned).
+// Reports every change of the view (onView), gives the point at its centre (centre()), shows a remembered view (restore()) and keeps that centre and zoom when its size changes (the phone is turned, setHeight()).
 import { h } from '../ui.js';
 import { centreOf, cornerOf } from '../../domain/planmemory.js';
 import { createFingers, glideSpeed, glideAt, GLIDE } from '../../domain/gesture.js';
@@ -139,12 +139,14 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onRect, onView
   wrap.addEventListener('pointerup', (e) => up(e, false)); wrap.addEventListener('pointercancel', (e) => up(e, true));
   wrap.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = local(e); zoomAt(x, y, e.deltaY < 0 ? 1.25 : 0.8); }, { passive: false });
   // a new size keeps the middle of the view and the zoom (the centre is taken with the old size)
-  const onResize = () => {
-    if (!wrap.isConnected) { window.removeEventListener('resize', onResize); return; }
+  const remeasure = () => {
     const c = centre(); const r = size();
     if (c && r.width && r.height) { const k = cornerOf(c, r.width, r.height); view.ox = k.ox; view.oy = k.oy; }
     draw(); if (c) schedTile();
   };
+  const onResize = () => { if (!wrap.isConnected) { window.removeEventListener('resize', onResize); return; } remeasure(); };
+  // another height, in px (the screen around the viewer changed): nothing is measured before start()
+  const setHeight = (px) => { const v = `${px}px`; if (wrap.style.height === v) return; wrap.style.height = v; if (sz) remeasure(); };
   window.addEventListener('resize', onResize);
 
   const zoomBtns = () => [
@@ -153,7 +155,7 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onRect, onView
     h('button', { type: 'button', class: 'sec', style: { padding: '6px 10px' }, onclick: () => fit() }, '⤢ Весь лист')];
   // re-render the sheet image keeping the view (e.g. after drawing layers are switched on or off)
   async function refreshImage() { const pg = pages[page]; base = await render(page, [0, 0, pg.w, pg.h], baseZ); tile = null; draw(); schedTile(); }
-  const api = { el: wrap, view, toScr, toPt, draw, fit, load, focus, centre, restore, zoomBy, zoomBtns, refreshImage, get page() { return page; }, start: () => new Promise((res) => requestAnimationFrame(() => { size(); res(load(page)); })) };
+  const api = { el: wrap, view, toScr, toPt, draw, fit, load, focus, centre, restore, zoomBy, zoomBtns, refreshImage, setHeight, get page() { return page; }, start: () => new Promise((res) => requestAnimationFrame(() => { size(); res(load(page)); })) };
   return api;
 }
 

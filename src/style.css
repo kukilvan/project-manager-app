@@ -162,6 +162,25 @@ button.mf-reset { display: block; margin: 8px 0 0; padding: 7px 11px; font-size:
 .mf-actions button { padding: 10px 12px; }
 .mf-actions .mf-done { margin-inline-start: auto; }
 input[type=search] { width: 100%; }
+/* «🗺 План» (src/app/views/planmodal.js): the full-height window with a drawing, the rows around it, the windows of rare actions, the legend */
+.sheet.tall { height: 92vh; height: calc(100dvh - env(safe-area-inset-top) - 16px); }
+.plan-row { display: flex; gap: 8px; align-items: center; }
+.plan-row select, .plan-name { flex: 1; min-width: 0; }
+.plan-row select { height: 48px; padding-block: 0; }
+.plan-name { overflow-wrap: anywhere; }
+.plan-icon { flex: none; width: 48px; height: 48px; padding: 0; font-size: 20px; }
+.plan-two { display: flex; gap: 8px; margin-top: 8px; }
+.plan-two button { flex: 1 1 0; padding-inline: 8px; }   /* half each; a flex item is never narrower than its longest word */
+button.plan-warn { display: block; width: 100%; margin-top: 8px; padding: 9px 12px; font-size: 14px; }
+.plan-strip { margin: 8px 0 0; padding: 8px; gap: 8px; flex-wrap: wrap; align-items: center; }
+.plan-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin: 8px 2px 0; font-size: 13px; }
+.plan-legend .head { grid-column: 1 / -1; color: var(--mut); }
+.plan-legend > span { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.plan-legend > span > :first-child { flex: none; }
+@media (min-width: 700px) { .plan-legend { grid-template-columns: repeat(auto-fill, 220px); } }
+.menu-line { display: block; width: 100%; text-align: start; background: transparent; color: var(--txt); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 10px 4px; }
+.menu-line small { display: block; font-weight: 400; color: var(--mut); font-size: 13px; }
+.menu-line.del { color: var(--err); margin-top: 16px; border-top: 1px solid var(--line); }
 .group { z-index: 5; }
 
 /* the daily report: point choice, the report text */

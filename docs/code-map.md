@@ -195,6 +195,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/pbwrite.js` — Write semantics and rules of the NAS copy's write route: app writes → ops, Firestore-like merges, a copy of the Firestore rules, and the whole route logic over a small store.
 - `src/domain/plan.js` — Drawing plan, shared by the app and the server: the color of a point (planColor), readiness by rack, the legend, the drawing's points for the «PDF с номерами» and its fingerprint.
 - `src/domain/planfilters.js` — Pure rules of the plan's filters: the stage options of one drawing, several-value stage matching and the focus-point rule (spec 7 § 2.3).
+- `src/domain/planlayout.js` — The height of the drawing on «🗺 План»: what the window shows of its scrolling part, minus the rows that stay on the screen with the drawing.
 - `src/domain/planmemory.js` — The plan's view memory: the record kept on this device (last drawing, and per drawing the page, centre and zoom), its validation, the choice of the drawing to open and centre ↔ corner of a view.
 - `src/domain/points.js` — Points: natural sorting, cables and metrage (sections 3.4, 3.8, Appendix A).
 - `src/domain/pointsimport.js` — Adds points from a file (for example after a drawing is parsed): parses it, plans the import and builds the write operations.

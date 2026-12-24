@@ -1,0 +1,26 @@
+// Checks the height of the drawing on «🗺 План» (src/domain/planlayout.js, spec 11 § 2.6): the rows are taken from the visible height, never below the smallest drawing.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { drawingHeight, PLAN_HEIGHT } from '../src/domain/index.js';
+
+test('the numbers of spec 11 § 2.6', () => {
+  assert.deepEqual(PLAN_HEIGHT, { min: 260, gap: 24 });
+});
+
+test('the visible height minus row 3, the strip, the panel of the choice and 24 px', () => {
+  assert.equal(drawingHeight({ visible: 800, row: 48 }), 728);
+  assert.equal(drawingHeight({ visible: 800, row: 48, strip: 60 }), 668);
+  assert.equal(drawingHeight({ visible: 800, row: 48, panel: 220 }), 508);
+  assert.equal(drawingHeight({ visible: 800, row: 48, strip: 60, panel: 220 }), 448);
+});
+
+test('at least 260 px (a turned phone, a tall panel)', () => {
+  assert.equal(drawingHeight({ visible: 332, row: 48 }), 260);
+  assert.equal(drawingHeight({ visible: 331, row: 48 }), 260);
+  assert.equal(drawingHeight({ visible: 333, row: 48 }), 261);
+  assert.equal(drawingHeight({ visible: 300, row: 48, strip: 200, panel: 200 }), 260);
+});
+
+test('whole pixels', () => {
+  assert.equal(drawingHeight({ visible: 700.7, row: 48.2 }), 628);
+});

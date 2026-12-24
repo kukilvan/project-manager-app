@@ -3,6 +3,9 @@
 // the tools on the plan call planversion.js (new drawing version), planlink.js (link points), plannumbers.js (PDF with numbers), tohnitview.js (parse, icons) and pointmerge.js.
 // It remembers on this device the last drawing and each drawing's place and zoom (`pz.planView.<projectId>`, planmemory.js), so the plan opens where the owner left it.
 //
+// The screen is a few rows around the drawing (spec 11 § 2): the drawing and «🔧», the search and the filters, «➕ Точка на плане» and the choice, the drawing, the legend, «⚙️» and «☁️»;
+// the rare actions are lines of the three windows of menuWindow(), and the drawing is as high as planlayout.js says.
+//
 // Contents:
 // - planModal() — the plan screen: sheet pages, several-value filters (types with the two modes, door configurations, racks — shared with «Точки» through
 //   sharedfilters.js; stages: what is left, works, problems), the focus point shown through the filters, the legend, layers, the «🚪 Двери» wizard and the brush
@@ -11,6 +14,7 @@
 // - markCard(), moveMark(), chooseFor(), hideArea() — an unlinked caption («Не размеченная»): hide it or link it to a project point
 // - the type-icons tool «📌 Значки типов» and the drawing layers (AutoCAD) switcher
 // - namesModal() — the user's own drawing names and their order
+// - menuWindow() — a window of rare actions, a button with an explanation per action
 import { matchesPanelQuery } from '../../domain/rack.js';
 import { pickPdf } from './pdfpick.js';
 import { h, openModal, toast, confirmDialog, mousePc } from '../ui.js';
@@ -28,6 +32,7 @@ import { sameGroups, mergeModal } from './pointmerge.js';
 import { createViewer } from './planview.js';
 import { openSheet, nearestMark, chooseOnMark, drawPoints, outline, PULL_DOT } from './plandraw.js';
 import { parsePlanMemory, viewFor, rememberView, drawingToOpen } from '../../domain/planmemory.js';
+import { drawingHeight } from '../../domain/planlayout.js';
 import { exportNumberedPdf, publishNumbered } from './plannumbers.js';
 import { linkPoints } from './planlink.js';
 import { choosePoint } from './pointchooser.js';
@@ -60,6 +65,12 @@ function legendSwatch(x) {
   return h('span', { style: { display: 'inline-block', width: '11px', height: '11px', border: `${x.thick ? 3.5 : 2}px solid ${x.color}`, background: '#fff', borderRadius: '2px' } });
 }
 
+// «🔧», «⚙️» and «☁️»: every line is a button with a small explanation; a tap closes the window and then does the action
+function menuWindow(title, lines) {
+  const close = openModal(title, h('div', {}, lines.filter(Boolean).map((l) => h('button', { type: 'button', class: l.danger ? 'menu-line del' : 'menu-line', onclick: () => { close(); l.run(); } },
+    h('span', {}, l.text), h('small', {}, l.note)))));
+}
+
 export function planModal({ point = null, placeFor = null } = {}) {
   const box = h('div', {});
   let wk = null; let viewer = null; let current = null; let focusId = point?.id || null;
@@ -69,6 +80,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
   let openCard = null; let doorPts = () => []; let goDoor = () => {}; let brushTap = () => {};
   const doorSkip = new Set(); let doorCur = null; let doorMode = 'wizard'; let brushId = ''; let pipette = false;  // «Кисть»: a configuration applied by a tap; the pipette takes it from a door  // the «🚪 Двери» wizard: skipped doors and the current door
   let tool = placeFor ? 'place' : null; let iconType = ''; let temp = null; let toolBar = () => {};  // tool: add — «➕ Точка на плане», icon — «📌 Значки типов», place — «📍 Отметить на плане»
+  let sizes = null;  // watches what the height of the drawing is computed from
   let updateInfo = () => {}; const unsub = subscribe(() => { viewer?.draw(); updateInfo(); if (tool === 'doors') toolBar(); });  // statuses and numbers change — the plan follows
   // the view memory of this device (spec 8 § 2): the place and zoom are kept 0.5 s after the view stops changing, when the plan closes and when the page is hidden
   const memKey = `pz.planView.${currentProject()?.id}`; let pendingView = null; let viewTimer = null; let openPoint = point; let placeFresh = !!placeFor;
@@ -80,7 +92,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
   const queueView = (id, view) => { pendingView = { id, view }; clearTimeout(viewTimer); viewTimer = setTimeout(flushView, 500); };
   function onHide() { if (document.visibilityState === 'hidden') flushView(); }
   document.addEventListener('visibilitychange', onHide);
-  const close = openModal('🗺 План', box, { sticky: true, wide: true, onClose: () => { unsub(); wk?.stop(); flushView(); document.removeEventListener('visibilitychange', onHide); } });
+  const close = openModal('🗺 План', box, { sticky: true, wide: true, onClose: () => { unsub(); sizes?.disconnect(); wk?.stop(); flushView(); document.removeEventListener('visibilitychange', onHide); } });
   const sheetPts = (d) => [...state.ctx.points.values()].filter((p) => p.pos && drawingFor(p)?.id === d.id);
 
   function addPdf() {
@@ -114,16 +126,84 @@ export function planModal({ point = null, placeFor = null } = {}) {
   }
 
   async function show(d) {
-    flushView(); current = d; wk?.stop(); wk = makeWorker(); sel.clear(); selMode = false; temp = null; doorCur = null;
+    flushView(); current = d; wk?.stop(); wk = makeWorker(); sizes?.disconnect(); viewer = null; sel.clear(); selMode = false; temp = null; doorCur = null;
+    selBar = () => {}; toolBar = () => {};
     let settled = false;  // false until the view is chosen below: the fit of start() and a page load on the way must not replace the remembered view
-    const status = h('div', { class: 'mut', style: { margin: '6px 0' } }, 'Открываю чертёж…');
-    const holder = h('div', {}); body.replaceChildren(status, holder);
+    let opened = false;   // the file of the drawing is open: the count line takes the place of «Открываю чертёж…»
+    const status = h('div', { class: 'mut', style: { margin: '6px 2px' } }, 'Открываю чертёж…');
+    const holder = h('div', {});
+    const cur = () => drawingsOf().find((x) => x.id === d.id) || d;
+    const unl = () => (cur().unlinked || []); const hid = () => (cur().hidden || []);
+    // a point passes the type, rack and door-configuration filters (the shared sets; values of one filter add up)
+    const pass = (p) => { const f = sharedFilters(); return rackMatch(f.cab, p) && typeSetMatch(f.type, p) && cfgSetMatch(f.cfg, p); };
+    const search = h('input', { type: 'search', placeholder: 'Найти точку или порт U38-05', style: { flex: 1, minWidth: '120px' }, onchange: (e) => {
+      const q = e.target.value.trim().toLowerCase(); if (!q || !viewer) return;
+      let p = sheetPts(d).find((x) => latinKey(x.label) === latinKey(q));
+      if (!p) {  // by a panel port (U38-05): first in the chosen rack
+        const byPort = sheetPts(d).filter((x) => matchesPanelQuery(x, q)).sort((a, b) => sharedFilters().cab.has(b.cabinet) - sharedFilters().cab.has(a.cabinet));
+        if (byPort.length) { p = byPort[0]; toast(byPort.length > 1 ? `Порт ${q.toUpperCase()} есть в шкафах: ${byPort.map((x) => `${x.cabinet || '—'} (${x.label})`).join(', ')}. Показана ${p.label}` : `Порт в панели ${q.toUpperCase()}: ${p.label}`); }
+      }
+      p ??= sheetPts(d).find((x) => latinKey(x.label).includes(latinKey(q)));
+      if (!p) { toast('Такой точки на этом чертеже нет'); return; }
+      focusId = p.id; viewer.focus(p.pos.x, p.pos.y, p.pos.page || 0);
+    } });
+    // ---- the filter row: types (with the two modes), door configurations, racks, stages — several-value buttons (multifilter.js) ----
+    // options are built from this drawing's points on every draw; counts are points of this drawing
+    const countIn = (key) => { const n = new Map(); sheetPts(d).forEach((p) => { const k = key(p); n.set(k, (n.get(k) || 0) + 1); }); return n; };
+    const typeOpts = () => { const n = countIn((p) => p.typeId);
+      return [...typeOptions([...n.keys()], (t) => n.get(t)),
+        { value: UNL, text: '❔ Не размеченные', kind: 'mode', count: unl().length }, { value: HID, text: '🙈 Скрытые', kind: 'mode', count: hid().length }]; };
+    const cabOpts = () => rackOptions(sheetPts(d));
+    const cfgOpts = () => cfgOptions(sheetPts(d));
+    const stageOpts = () => stageOptions(planFilterGroups(sheetPts(d), state.ctx, infoOf), (id) => problemName(state.ctx.problems?.get(id), lang()));
+    // a shared value absent on this drawing (rack FC ticked in «Точки») stays ticked, greyed at the end of the window (spec 7 D2); the plan never prunes shared sets
+    const cfgName = (v) => (v === '__nolock' ? '⚠ Без запирания' : v === '__none' ? 'Без конфигурации' : allDoorCfgs().get(v)?.name || state.ctx.configs?.get(v)?.name || v);
+    const missingOf = (key, opts, nameOf) => () => missingValues(sharedFilters()[key], opts()).map((v) => { const label = nameOf(v); return { value: v, label, text: `${label} — нет на этом чертеже` }; });
+    const cabMissing = missingOf('cab', cabOpts, (v) => (v === '__none' ? 'Без шкафа' : v));
+    const typeMissing = missingOf('type', typeOpts, (v) => v);
+    const cfgMissing = missingOf('cfg', cfgOpts, cfgName);
+    const changed = (clearSel) => { if (clearSel) { sel.clear(); selBar(); } refreshFilters(); viewer?.draw(); };
+    const shared = (key, title, allText, prefix, options, missing, covering, clearSel) => multiFilter({ title, allText, prefix, options, missing, covering,
+      get: () => sharedFilters()[key], set: (s) => setShared(key, s), onChange: () => changed(clearSel) });
+    // types: the shared set plus the plan-local mode; ticking a mode clears the shared type set (so «Точки» shows every type after it)
+    const typeF = multiFilter({ title: 'Типы', allText: 'Все типы', prefix: 'Типы', options: typeOpts, missing: typeMissing, covering: true,
+      get: () => { const s = new Set(sharedFilters().type); if (fMode) s.add(fMode); return s; },
+      set: (s) => { fMode = s.has(UNL) ? UNL : s.has(HID) ? HID : ''; setShared('type', fMode ? new Set() : [...s].filter((v) => v !== UNL && v !== HID)); },
+      onChange: () => changed(true) });
+    const cfgF = shared('cfg', 'Конфигурации дверей', 'Все конфигурации дверей', 'Двери', cfgOpts, cfgMissing, false, true);
+    // covering is against this drawing's racks: all of them ticked — the filter is off here, the button «Все шкафы»
+    const cabF = shared('cab', 'Шкафы', 'Все шкафы', 'Шкафы', cabOpts, cabMissing, true, false);
+    const stageF = multiFilter({ title: 'Этапы', allText: 'Все этапы', prefix: 'Этапы', options: stageOpts, get: () => fStage, set: (s) => { fStage = s; }, onChange: () => changed(false) });
+    const active = () => { const f = sharedFilters();
+      return !!fMode || fStage.size > 0 || f.cfg.size > 0 || !isOff(f.cab, cabOpts(), { covering: true }) || !isOff(f.type, typeOpts(), { covering: true }); };
+    // «✖ Сбросить фильтры»: shared sets (for «Точки» too), stages and the mode; the selection is cleared as a type change clears it; «Найти точку» stays
+    const reset = resetButton({ active, onReset: () => { clearShared(); fStage = new Set(); fMode = ''; sel.clear(); selBar(); refreshFilters(); viewer?.draw(); } });
+    const noneLine = h('div', { class: 'mut', style: { fontSize: '13px', margin: '6px 2px 0' } }, 'Под фильтры на этом чертеже точек нет');
+    const refreshFilters = () => {
+      fStage = prune(fStage, stageOpts());   // a gone work or problem (all done) is dropped silently
+      cfgF.el.style.display = cfgOpts().length || cfgMissing().length ? '' : 'none';
+      cabF.el.style.display = cabOpts().length || cabMissing().length ? '' : 'none';
+      [typeF, cfgF, cabF, stageF, reset].forEach((x) => x.refresh());
+      noneLine.style.display = noneUnderFilters(sheetPts(d), pass, { active: active(), mode: !!fMode }) ? '' : 'none';
+    };
+    // after a «Новая версия чертежа»: points to check (moved on the new sheet, missing from it, icon not in place)
+    const revBtn = h('button', { class: 'plan-warn', style: { display: 'none', background: '#ff9500' }, onclick: () => reviewModal(cur(), {
+      onFocus: (id) => { const p = state.ctx.points.get(id); focusId = id; if (p?.pos) viewer?.focus(p.pos.x, p.pos.y, p.pos.page || 0); viewer?.draw(); },
+      onOpen: (id) => { const p = state.ctx.points.get(id); if (p) openCard?.(p); },
+      onChange: () => setTimeout(() => { updateInfo(); viewer?.draw(); }, 300) }) });
+    const mergeBtn = h('button', { class: 'plan-warn', style: { display: 'none' }, onclick: () => mergeModal({ onDone: () => setTimeout(() => draw(d.id), 300) }) });
+    updateInfo = () => {
+      const nr = reviewOf(cur()).length; revBtn.style.display = nr ? '' : 'none'; revBtn.textContent = `⚠ Проверить после новой версии (${nr})`;
+      const same = sameGroups().length; mergeBtn.style.display = same ? '' : 'none'; mergeBtn.textContent = `🔀 Одинаковые точки: ${same}`;
+      // each part is a text of its own, so the translation layer finds its pattern
+      if (opened) status.replaceChildren(...[h('span', {}, `Точек на чертеже: ${sheetPts(d).length}`), unl().length ? h('span', {}, ` · не размеченных: ${unl().length}`) : null].filter(Boolean));
+      refreshFilters();
+    };
+    body.replaceChildren(h('div', { class: 'mf-bar', style: { margin: '8px 0 0' } }, search, typeF.el, cfgF.el, cabF.el, stageF.el), reset.el, revBtn, mergeBtn, status, noneLine, holder);
+    updateInfo();
     try {
       const { buf, from, pages, t0, t1, t2, tw } = await openSheet(d, wk, { onDownload: () => { status.textContent = 'Чертёж скачан с Google Диска (раньше на этом устройстве не был)…'; } });
-      const cur = () => drawingsOf().find((x) => x.id === d.id) || d;
-      const unl = () => (cur().unlinked || []); const hid = () => (cur().hidden || []);
-      // a point passes the type, rack and door-configuration filters (the shared sets; values of one filter add up)
-      const pass = (p) => { const f = sharedFilters(); return rackMatch(f.cab, p) && typeSetMatch(f.type, p) && cfgSetMatch(f.cfg, p); };
+      if (!holder.isConnected) return;   // another drawing was chosen or the plan was closed meanwhile
       // the stage filter (sections «Осталось», «Работа», «Проблемы»): points matching any ticked value stay bright
       const stageOk = (p) => stageMatch(fStage, p, state.ctx, infoOf);
       // drawn points: those passing the filters and the point in focus even when the filters hide it; it is bright and tappable
@@ -131,7 +211,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
       const lit = (p) => stageOk(p) || p.id === focusId;
       const marks = () => (fMode === UNL ? unl() : fMode === HID ? hid() : []);
       const nearest = (list, getPos, x, y, page) => nearestMark(viewer.view.s, list, getPos, x, y, page);
-      viewer = createViewer({ wk, pages, height: '62vh', dim: () => (dimDrawing ? 0.35 : 1), rectMode: () => selMode && rectSel,
+      viewer = createViewer({ wk, pages, height: '260px', dim: () => (dimDrawing ? 0.35 : 1), rectMode: () => selMode && rectSel,
         onView: () => { if (current !== d || !settled) return; const c = viewer?.centre(); if (c) queueView(d.id, c); },
         onRect: (b, page) => { pts().filter((p) => lit(p) && (p.pos.page || 0) === page && p.pos.x >= b[0] && p.pos.x <= b[2] && p.pos.y >= b[1] && p.pos.y <= b[3]).forEach((p) => sel.add(p.id)); selBar(); viewer.draw(); },
         onTap: (x, y, page) => {
@@ -158,66 +238,19 @@ export function planModal({ point = null, placeFor = null } = {}) {
           if (tool === 'doors') for (const p of doorPts()) { if ((p.pos.page || 0) !== api.page || p.id === doorCur) continue; outline(g, api, p.pos, doorCfgOf(p, state.ctx) ? '#34c759' : doorSkip.has(p.id) ? '#8e8e93' : '#ff9500', { width: 3, pad: 1.5 + 3 / api.view.s }); }
           if (temp && (temp.page || 0) === api.page) { g.setLineDash([5, 3]); outline(g, api, temp, '#e0007a', { width: 2.5, pad: 2 + 3 / api.view.s, fill: 'rgba(224,0,122,.12)' }); g.setLineDash([]); }
         } });
-      const search = h('input', { type: 'search', placeholder: 'Найти точку или порт U38-05', style: { flex: 1, minWidth: '120px' }, onchange: (e) => {
-        const q = e.target.value.trim().toLowerCase(); if (!q) return;
-        let p = sheetPts(d).find((x) => latinKey(x.label) === latinKey(q));
-        if (!p) {  // by a panel port (U38-05): first in the chosen rack
-          const byPort = sheetPts(d).filter((x) => matchesPanelQuery(x, q)).sort((a, b) => sharedFilters().cab.has(b.cabinet) - sharedFilters().cab.has(a.cabinet));
-          if (byPort.length) { p = byPort[0]; toast(byPort.length > 1 ? `Порт ${q.toUpperCase()} есть в шкафах: ${byPort.map((x) => `${x.cabinet || '—'} (${x.label})`).join(', ')}. Показана ${p.label}` : `Порт в панели ${q.toUpperCase()}: ${p.label}`); }
-        }
-        p ??= sheetPts(d).find((x) => latinKey(x.label).includes(latinKey(q)));
-        if (!p) { toast('Такой точки на этом чертеже нет'); return; }
-        focusId = p.id; viewer.focus(p.pos.x, p.pos.y, p.pos.page || 0);
-      } });
-      // ---- the filter row: types (with the two modes), door configurations, racks, stages — several-value buttons (multifilter.js) ----
-      // options are built from this drawing's points on every draw; counts are points of this drawing
-      const countIn = (key) => { const n = new Map(); sheetPts(d).forEach((p) => { const k = key(p); n.set(k, (n.get(k) || 0) + 1); }); return n; };
-      const typeOpts = () => { const n = countIn((p) => p.typeId);
-        return [...typeOptions([...n.keys()], (t) => n.get(t)),
-          { value: UNL, text: '❔ Не размеченные', kind: 'mode', count: unl().length }, { value: HID, text: '🙈 Скрытые', kind: 'mode', count: hid().length }]; };
-      const cabOpts = () => rackOptions(sheetPts(d));
-      const cfgOpts = () => cfgOptions(sheetPts(d));
-      const stageOpts = () => stageOptions(planFilterGroups(sheetPts(d), state.ctx, infoOf), (id) => problemName(state.ctx.problems?.get(id), lang()));
-      // a shared value absent on this drawing (rack FC ticked in «Точки») stays ticked, greyed at the end of the window (spec 7 D2); the plan never prunes shared sets
-      const cfgName = (v) => (v === '__nolock' ? '⚠ Без запирания' : v === '__none' ? 'Без конфигурации' : allDoorCfgs().get(v)?.name || state.ctx.configs?.get(v)?.name || v);
-      const missingOf = (key, opts, nameOf) => () => missingValues(sharedFilters()[key], opts()).map((v) => { const label = nameOf(v); return { value: v, label, text: `${label} — нет на этом чертеже` }; });
-      const cabMissing = missingOf('cab', cabOpts, (v) => (v === '__none' ? 'Без шкафа' : v));
-      const typeMissing = missingOf('type', typeOpts, (v) => v);
-      const cfgMissing = missingOf('cfg', cfgOpts, cfgName);
-      const changed = (clearSel) => { if (clearSel) { sel.clear(); selBar(); } refreshFilters(); viewer.draw(); };
-      const shared = (key, title, allText, prefix, options, missing, covering, clearSel) => multiFilter({ title, allText, prefix, options, missing, covering,
-        get: () => sharedFilters()[key], set: (s) => setShared(key, s), onChange: () => changed(clearSel) });
-      // types: the shared set plus the plan-local mode; ticking a mode clears the shared type set (so «Точки» shows every type after it)
-      const typeF = multiFilter({ title: 'Типы', allText: 'Все типы', prefix: 'Типы', options: typeOpts, missing: typeMissing, covering: true,
-        get: () => { const s = new Set(sharedFilters().type); if (fMode) s.add(fMode); return s; },
-        set: (s) => { fMode = s.has(UNL) ? UNL : s.has(HID) ? HID : ''; setShared('type', fMode ? new Set() : [...s].filter((v) => v !== UNL && v !== HID)); },
-        onChange: () => changed(true) });
-      const cfgF = shared('cfg', 'Конфигурации дверей', 'Все конфигурации дверей', 'Двери', cfgOpts, cfgMissing, false, true);
-      // covering is against this drawing's racks: all of them ticked — the filter is off here, the button «Все шкафы»
-      const cabF = shared('cab', 'Шкафы', 'Все шкафы', 'Шкафы', cabOpts, cabMissing, true, false);
-      const stageF = multiFilter({ title: 'Этапы', allText: 'Все этапы', prefix: 'Этапы', options: stageOpts, get: () => fStage, set: (s) => { fStage = s; }, onChange: () => changed(false) });
-      const active = () => { const f = sharedFilters();
-        return !!fMode || fStage.size > 0 || f.cfg.size > 0 || !isOff(f.cab, cabOpts(), { covering: true }) || !isOff(f.type, typeOpts(), { covering: true }); };
-      // «✖ Сбросить фильтры»: shared sets (for «Точки» too), stages and the mode; the selection is cleared as a type change clears it; «Найти точку» stays
-      const reset = resetButton({ active, onReset: () => { clearShared(); fStage = new Set(); fMode = ''; sel.clear(); selBar(); refreshFilters(); viewer.draw(); } });
-      const noneLine = h('div', { class: 'mut', style: { fontSize: '13px', margin: '6px 2px 0' } }, 'Под фильтры на этом чертеже точек нет');
-      const refreshFilters = () => {
-        fStage = prune(fStage, stageOpts());   // a gone work or problem (all done) is dropped silently
-        cfgF.el.style.display = cfgOpts().length || cfgMissing().length ? '' : 'none';
-        cabF.el.style.display = cabOpts().length || cabMissing().length ? '' : 'none';
-        [typeF, cfgF, cabF, stageF, reset].forEach((x) => x.refresh());
-        noneLine.style.display = noneUnderFilters(sheetPts(d), pass, { active: active(), mode: !!fMode }) ? '' : 'none';
-      };
+      const endSel = () => { selMode = false; sel.clear(); selBar(); };
+      // one tool at a time: the same one again switches it off, a tool ends the choice of points
+      const toggleTool = (name) => { tool = tool === name ? null : name; doorCur = null; temp = null; if (tool) endSel(); toolBar(); viewer.draw(); };
+      const toolOff = () => { tool = null; temp = null; doorCur = null; pipette = false; toolBar(); viewer.draw(); };
       const selBtn = h('button', { class: 'sec', onclick: () => { selMode = !selMode; rectSel = false; if (!selMode) sel.clear(); if (selMode) tool = null; toolBar(); selBar(); viewer.draw(); } });
-      const addBtn = h('button', { class: 'sec', onclick: () => { tool = tool === 'add' ? null : 'add'; if (tool) { selMode = false; sel.clear(); selBar(); } temp = null; toolBar(); viewer.draw(); } });
-      const iconBtn = h('button', { class: 'sec', onclick: () => { tool = tool === 'icon' ? null : 'icon'; if (tool) { selMode = false; sel.clear(); selBar(); } temp = null; toolBar(); viewer.draw(); } });
-      const tbar = h('div', { class: 'card', style: { display: 'none', margin: '6px 0', padding: '8px', gap: '8px', flexWrap: 'wrap', alignItems: 'center' } });
+      const addBtn = h('button', { class: 'sec', onclick: () => toggleTool('add') });
+      const row3 = h('div', { class: 'plan-two' }, addBtn, selBtn);
+      const tbar = h('div', { class: 'card plan-strip', style: { display: 'none' } });
       const doorBar = h('div', { class: 'card', style: { display: 'none', margin: '6px 0', padding: '8px', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } });  // under the plan: the door is visible above
       // ---- the «🚪 Двери» wizard: tap a door → choose a configuration → the next nearest unmarked one ----
       const isDoor = (p) => usesConfig(state.ctx.types.get(p.typeId));
       doorPts = () => sheetPts(d).filter(isDoor);
       const doorDone = (p) => !!doorCfgOf(p, state.ctx);
-      const doorBtn = h('button', { class: 'sec', onclick: () => { tool = tool === 'doors' ? null : 'doors'; doorCur = null; if (tool) { selMode = false; sel.clear(); selBar(); } temp = null; toolBar(); viewer.draw(); if (tool) setTimeout(() => viewer.el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); } });
       const nextDoor = (from) => {
         const left = doorPts().filter((p) => p.id !== from?.id && !doorDone(p) && !doorSkip.has(p.id)); if (!left.length) return null;
         const pg = from?.pos?.page || 0; const dist = (p) => ((p.pos.page || 0) === pg ? 0 : 1e9) + (from ? Math.hypot(p.pos.x - from.pos.x, p.pos.y - from.pos.y) : 0);
@@ -261,7 +294,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
         const modes = h('div', { style: { flexBasis: '100%', display: 'flex', gap: '6px' } },
           h('button', { class: doorMode === 'wizard' ? '' : 'sec', style: { flex: 1 }, onclick: () => { doorMode = 'wizard'; pipette = false; toolBar(); } }, '🧭 Мастер'),
           h('button', { class: doorMode === 'brush' ? '' : 'sec', style: { flex: 1 }, onclick: () => { doorMode = 'brush'; doorCur = null; toolBar(); viewer.draw(); } }, '🖌 Кисть'),
-          h('button', { class: 'sec', onclick: () => { tool = null; doorCur = null; pipette = false; toolBar(); viewer.draw(); } }, 'Готово'));
+          h('button', { class: 'sec', onclick: toolOff }, 'Готово'));
         if (doorMode === 'brush') return [modes, ...brushPanel(head)];
         const p = doorCur && state.ctx.points.get(doorCur);
         if (!p) {
@@ -281,13 +314,12 @@ export function planModal({ point = null, placeFor = null } = {}) {
           h('button', { class: 'sec', onclick: () => goDoor(null) }, '✖ Стоп')];
       };
       toolBar = () => {
-        addBtn.textContent = tool === 'add' ? '✔ Точка на плане: нажмите место' : '➕ Точка на плане'; addBtn.className = tool === 'add' ? '' : 'sec';
-        iconBtn.textContent = tool === 'icon' ? '✔ Значки типов' : '📌 Значки типов'; iconBtn.className = tool === 'icon' ? '' : 'sec';
-        doorBtn.textContent = tool === 'doors' ? '✔ Двери' : '🚪 Двери'; doorBtn.className = tool === 'doors' ? '' : 'sec';
-        tbar.style.display = tool && tool !== 'doors' ? 'flex' : 'none';
+        addBtn.textContent = tool === 'add' ? '✔ Нажмите место' : '➕ Точка на плане'; addBtn.className = tool === 'add' ? '' : 'sec';
+        tbar.style.display = tool ? 'flex' : 'none';
+        const off = () => h('button', { class: 'sec', onclick: toolOff }, 'Выключить');
         doorBar.style.display = tool === 'doors' ? 'flex' : 'none'; if (tool === 'doors') doorBar.replaceChildren(...doorPanel().filter(Boolean)); else doorBar.replaceChildren();
         if (tool === 'add') tbar.replaceChildren(h('span', {}, 'Нажмите на значок, надпись или свободное место — приложение прицепится к ближайшему значку/надписи. Потом: оставить отметку, привязать к точке или создать новую.'));
-        else if (tool === 'doors') tbar.replaceChildren();
+        else if (tool === 'doors') tbar.replaceChildren(h('span', { class: 'grow' }, '🚪 Двери: панель под чертежом'), off());
         else if (tool === 'place') tbar.replaceChildren(h('span', {}, h('b', {}, `📍 Где точка «${placeFor?.label}»? `), drawingsOf().length > 1 ? 'Выберите чертёж сверху, если не этот, и ' : '', 'нажмите на её значок или надпись.'),
           h('button', { class: 'sec', onclick: () => { tool = null; placeFor = null; temp = null; toolBar(); viewer.draw(); } }, 'Отмена'));
         else if (tool === 'icon') {
@@ -297,56 +329,63 @@ export function planModal({ point = null, placeFor = null } = {}) {
             h('div', { style: { flex: 1, minWidth: '200px' } }, tp),
             ...Object.entries(icons).map(([t, ic]) => h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '4px', border: '1px solid #ddd', borderRadius: '6px', padding: '2px 6px' } },
               h('img', { src: ic.png, style: { height: '22px', background: '#fff' } }), t,
-              h('button', { class: 'sec', style: { padding: '0 6px' }, title: 'Убрать значок', onclick: async () => { if (!(await confirmDialog(`Убрать значок типа «${t}»?`, { yes: 'Убрать' }))) return; const p = currentProject(); const n = { ...(p.typeIcons || {}) }; delete n[t]; getRepo().saveProject(p.id, { typeIcons: n }, { replace: true }); setTimeout(() => { toolBar(); viewer.draw(); }, 300); } }, '✕'))));
+              h('button', { class: 'sec', style: { padding: '0 6px' }, title: 'Убрать значок', onclick: async () => { if (!(await confirmDialog(`Убрать значок типа «${t}»?`, { yes: 'Убрать' }))) return; const p = currentProject(); const n = { ...(p.typeIcons || {}) }; delete n[t]; getRepo().saveProject(p.id, { typeIcons: n }, { replace: true }); setTimeout(() => { toolBar(); viewer.draw(); }, 300); } }, '✕'))),
+            off());
         } else tbar.replaceChildren();
       };
       selBar = () => {
-        selBtn.textContent = selMode ? '✔ Выбор: нажимайте точки' : '☑ Выбрать на плане'; selBtn.className = selMode ? '' : 'sec';
-        bar.style.display = selMode ? 'flex' : 'none';
-        bar.replaceChildren(h('b', {}, `Выбрано: ${sel.size}`),
-          h('button', { class: rectSel ? '' : 'sec', onclick: () => { rectSel = !rectSel; selBar(); } }, rectSel ? '▭ Рамкой (вкл.)' : '▭ Рамкой'),
-          h('button', { disabled: !sel.size, onclick: () => { addWorksForPoints([...sel]); } }, `➕ Работа на выбранные (${sel.size})`),
-          h('button', { disabled: !sel.size, onclick: () => historyEditForm([...sel], () => { selBar(); viewer.draw(); }) }, `✔ Работы: сделано / не сделано (${sel.size})`),
-          h('button', { disabled: !sel.size, onclick: () => bulkEditForm([...sel], () => { selBar(); viewer.draw(); }) }, `✏️ Изменить (${sel.size})`),
-          h('button', { disabled: !sel.size, onclick: () => renameForm([...sel], () => { selBar(); viewer.draw(); }) }, '🏷 Переименовать'),
-          ...problemButtons([...sel], () => { selBar(); viewer.draw(); }),
-          h('button', { class: 'sec', onclick: () => { sel.clear(); selBar(); viewer.draw(); } }, 'Снять'));
+        selBtn.textContent = selMode ? '✔ Выбор' : '☑ Выбрать на плане'; selBtn.className = selMode ? '' : 'sec';
+        bar.style.display = selMode ? 'block' : 'none';
+        const done = () => { selBar(); viewer.draw(); };
+        bar.replaceChildren(
+          h('div', { class: 'row' }, h('b', { class: 'grow' }, `Выбрано: ${sel.size}`),
+            h('button', { class: rectSel ? '' : 'sec', onclick: () => { rectSel = !rectSel; selBar(); } }, rectSel ? '▭ Рамкой (вкл.)' : '▭ Рамкой'),
+            h('button', { class: 'sec', onclick: () => { sel.clear(); done(); } }, 'Снять')),
+          h('div', { class: 'btns' },
+            h('button', { disabled: !sel.size, onclick: () => { addWorksForPoints([...sel]); } }, `➕ Работа на выбранные (${sel.size})`),
+            h('button', { disabled: !sel.size, onclick: () => historyEditForm([...sel], done) }, `✔ Работы: сделано / не сделано (${sel.size})`),
+            h('button', { disabled: !sel.size, onclick: () => bulkEditForm([...sel], done) }, '✏️ Изменить'),
+            h('button', { disabled: !sel.size, onclick: () => renameForm([...sel], done) }, '🏷 Переименовать'),
+            ...problemButtons([...sel], done)));
       };
-      const bar = h('div', { class: 'card', style: { display: 'none', margin: '6px 0', padding: '8px', gap: '8px', flexWrap: 'wrap', alignItems: 'center' } });
-      const layersBtn = h('button', { class: 'sec', onclick: () => layersModal(d) }, '🗂 Слои чертежа');
-      const dimBtn = h('button', { class: 'sec', onclick: () => { dimDrawing = !dimDrawing; dimBtn.textContent = dimDrawing ? '🌕 Чертёж ярче' : '🌗 Чертёж бледнее'; viewer.draw(); } }, dimDrawing ? '🌕 Чертёж ярче' : '🌗 Чертёж бледнее');
-      // after a «Новая версия чертежа»: points to check (moved on the new sheet, missing from it, icon not in place)
-      const revBtn = h('button', { style: { display: 'none', background: '#ff9500' }, onclick: () => reviewModal(cur(), {
-        onFocus: (id) => { const p = state.ctx.points.get(id); focusId = id; if (p?.pos) viewer.focus(p.pos.x, p.pos.y, p.pos.page || 0); viewer.draw(); },
-        onOpen: (id) => { const p = state.ctx.points.get(id); if (p) openCard?.(p); },
-        onChange: () => setTimeout(() => { updateInfo(); viewer.draw(); }, 300) }) });
-      updateInfo = () => {
-        const nr = reviewOf(cur()).length; revBtn.style.display = nr ? '' : 'none'; revBtn.textContent = `⚠ Проверить после новой версии (${nr})`;
-        const n = sheetPts(d).length;
-        // each part is a text of its own, so the translation layer finds its pattern
-        status.replaceChildren(...[drawingTitle(d), d.title ? h('span', {}, ` (файл ${d.name})`) : null, d.floor ? h('span', {}, ` · этаж ${d.floor}`) : null,
-          h('span', {}, ` · точек на чертеже: ${n}`), unl().length ? h('span', {}, ` · не размеченных: ${unl().length}`) : null].filter(Boolean));
-        refreshFilters();
+      const bar = h('div', { class: 'card plan-strip', style: { display: 'none' } });
+      const toRow3 = () => setTimeout(() => sheetBody.scrollTo({ top: sheetBody.scrollTop + row3.getBoundingClientRect().top - sheetBody.getBoundingClientRect().top, behavior: 'smooth' }), 50);
+      const pickTool = (name) => { toggleTool(name); if (tool) toRow3(); };
+      const removeThis = async () => { if (await confirmDialog(`Убрать чертёж «${drawingTitle(d)}» из проекта? Точки останутся, файл на Диске — тоже.`, { yes: 'Убрать', danger: true })) { removeDrawing(d); setTimeout(() => draw(), 300); } };
+      const toolsMenu = () => menuWindow('⚙️ Инструменты чертежа', [
+        { text: tool === 'doors' ? '✔ Двери' : '🚪 Двери', note: 'Отметить конфигурации дверей одну за другой', run: () => pickTool('doors') },
+        { text: tool === 'icon' ? '✔ Значки типов' : '📌 Значки типов', note: 'Выбрать значок, которым рисуются новые точки этого типа', run: () => pickTool('icon') },
+        { text: dimDrawing ? '🌕 Чертёж ярче' : '🌗 Чертёж бледнее', note: dimDrawing ? 'Вернуть обычную яркость' : 'Чтобы цвет точек был заметнее', run: () => { dimDrawing = !dimDrawing; viewer.draw(); } },
+        { text: '🗂 Слои чертежа', note: 'Скрыть лишнее: мебель, размеры, другие системы', run: () => layersModal(d) },
+        { text: '🔗 Связать точки', note: 'Найти на чертеже места точек, которых на нём ещё нет', run: () => linkPoints(d, buf, { onDone: () => draw(d.id) }).catch((e) => toast(e.message)) },
+        { text: '✏️ Редактировать', note: 'Исправить точки, найденные на этом чертеже', run: () => pointsFromDrawing({ drawing: d, buf }) },
+        { text: '🔄 Новая версия чертежа', note: 'Прислали обновлённый чертёж — точки переедут на него', run: () => newVersion(cur(), { onDone: (id) => setTimeout(() => draw(id), 300) }) },
+        { text: '🔎 Значки без номеров', note: 'Найти значки без подписи и сделать из них точки', run: () => pointsFromDrawing({ drawing: d, buf, iconsOnly: true, onDone: () => draw(d.id) }) },
+        { text: '🗑 Убрать чертёж', note: 'Точки и файл на Диске останутся', danger: true, run: removeThis }]);
+      const cloudMenu = () => {
+        const x = cur();
+        menuWindow('☁️ PDF и Диск', [
+          { text: '📄 Скачать PDF с номерами', note: 'Чертёж с цветными точками — в телефон', run: async () => { try { await exportNumberedPdf(cur(), buf); } catch (e) { toast(`Не получилось: ${e.message}`); } } },
+          { text: x.numberedFileId ? '☁️ Обновить на Диске сейчас' : '☁️ PDF с номерами на Диск', note: x.numberedFileId && x.numberedAt ? `На Диске с ${new Date(x.numberedAt).toLocaleString('ru-RU')}` : 'Положить чертёж с цветными точками на Google Диск',
+            run: async () => { if (!cur().fileId) { toast('Сначала «⬆ На Диск» — исходный чертёж'); return; } try { await publishNumbered(cur(), buf); } catch (e) { toast(`Не получилось: ${e.message}`); } } },
+          x.fileId ? null : { text: '⬆ На Диск', note: 'Чертёж есть только на этом устройстве', run: async () => { try { toast('Отправляю на Диск…'); await pushDrawing(cur()); toast('Чертёж на Диске — откроется и на других устройствах'); draw(d.id); } catch (e) { toast(`Не получилось: ${e.message}`); } } }]);
       };
-      updateInfo();
-      holder.replaceChildren(
-        h('div', { class: 'mf-bar', style: { margin: '0 0 6px' } }, search, typeF.el, cfgF.el, cabF.el, stageF.el), reset.el, noneLine,
-        h('div', { class: 'btns', style: { marginTop: 0 } }, revBtn, selBtn, doorBtn, addBtn, iconBtn, dimBtn, layersBtn), bar, tbar, viewer.el, doorBar,
+      opened = true; updateInfo();
+      holder.replaceChildren(row3, tbar, bar, h('div', { style: { marginTop: '8px' } }, viewer.el), doorBar,
         // the legend: brown — pulled, yellow → green — the works after the pull, circles — the cables of an unfinished pull
-        h('div', { style: { display: 'flex', gap: '6px 12px', flexWrap: 'wrap', alignItems: 'center', margin: '6px 2px', fontSize: '13px' } },
-          h('span', {}, 'Цвет — протяжка и работы после неё:'),
-          ...PLAN_LEGEND.map((x) => h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '4px' } }, legendSwatch(x), x.ru))),
-        h('div', { class: 'btns' },
-          h('button', { class: 'sec', onclick: () => linkPoints(d, buf, { onDone: () => draw(d.id) }).catch((e) => toast(e.message)) }, '🔗 Связать точки'),
-          h('button', { class: 'sec', onclick: async () => { try { await exportNumberedPdf(cur(), buf); } catch (e) { toast(`Не получилось: ${e.message}`); } } }, '📄 Скачать PDF с номерами'),
-          h('button', { class: 'sec', title: cur().numberedAt ? `На Диске с ${new Date(cur().numberedAt).toLocaleString('ru-RU')}` : '', onclick: async () => { if (!cur().fileId) { toast('Сначала «⬆ На Диск» — исходный чертёж'); return; } try { await publishNumbered(cur(), buf); } catch (e) { toast(`Не получилось: ${e.message}`); } } }, cur().numberedFileId ? '☁️ Обновить на Диске сейчас' : '☁️ PDF с номерами на Диск'),
-          h('button', { class: 'sec', onclick: () => pointsFromDrawing({ drawing: d, buf }) }, '✏️ Редактировать'),
-          h('button', { class: 'sec', onclick: () => pointsFromDrawing({ drawing: d, buf, iconsOnly: true, onDone: () => draw(d.id) }) }, '🔎 Значки без номеров'),
-          h('button', { class: 'sec', onclick: () => newVersion(cur(), { onDone: (id) => setTimeout(() => draw(id), 300) }) }, '🔄 Новая версия чертежа'),
-          (() => { const n = sameGroups().length; return n ? h('button', { onclick: () => mergeModal({ onDone: () => setTimeout(() => draw(d.id), 300) }) }, `🔀 Одинаковые точки: ${n}`) : null; })(),
-          d.fileId ? null : h('button', { class: 'sec', onclick: async () => { try { toast('Отправляю на Диск…'); await pushDrawing(d); toast('Чертёж на Диске — откроется и на других устройствах'); draw(d.id); } catch (e) { toast(`Не получилось: ${e.message}`); } } }, '⬆ На Диск'),
-          h('button', { class: 'sec', onclick: async () => { if (await confirmDialog(`Убрать чертёж «${drawingTitle(d)}» из проекта? Точки останутся, файл на Диске — тоже.`, { yes: 'Убрать', danger: true })) { removeDrawing(d); setTimeout(() => draw(), 300); } } }, '🗑 Убрать чертёж')));
+        h('div', { class: 'plan-legend' },
+          h('div', { class: 'head' }, 'Цвет — протяжка и работы после неё:'),
+          ...PLAN_LEGEND.map((x) => h('span', {}, legendSwatch(x), h('span', {}, x.ru)))),
+        h('div', { class: 'plan-two' },
+          h('button', { class: 'sec', onclick: toolsMenu }, '⚙️ Инструменты'),
+          h('button', { class: 'sec', onclick: cloudMenu }, '☁️ PDF и Диск')));
       selBar(); toolBar();
+      // the drawing is as high as the screen allows; computed again when the strip or the panel of the choice comes, changes or goes, and with the window
+      const fitHeight = () => {
+        if (document.documentElement.classList.contains('kb')) return;   // the keyboard is open: computed again when it closes
+        viewer.setHeight(drawingHeight({ visible: sheetBody.clientHeight, row: row3.offsetHeight, strip: tbar.offsetHeight, panel: bar.offsetHeight }));
+      };
+      fitHeight(); sizes = new ResizeObserver(fitHeight); [sheetBody, row3, tbar, bar].forEach((el) => sizes.observe(el));
       await viewer.start(); const t3 = performance.now();
       const sec = (a, b) => `${((b - a) / 1000).toFixed(1)} с`;
       info(`Открытие плана: ${sec(t0, t3)} · файл чертежа с ${from} ${sec(t0, t1)} (${(buf.byteLength / 1048576).toFixed(1)} МБ) · модуль PDF ${(tw / 1000).toFixed(1)} с · открытие ${sec(t1, t2)} · лист ${sec(t2, t3)}`);
@@ -577,16 +616,24 @@ export function planModal({ point = null, placeFor = null } = {}) {
   }
 
   const body = h('div', {});
+  const sheetBody = box.closest('.sheet-body');
   function draw(selectId) {
     const list = drawingsOf();
     const want = drawingToOpen({ ids: list.map((x) => x.id), selectId, pointId: point && drawingFor(point)?.id, placeId: placeFor && list.find((x) => x.floor && x.floor === placeFor.floor)?.id, currentId: current?.id, last: readMem().last });
     const d = list.find((x) => x.id === want);
-    const sel = list.length > 1 ? h('select', { onchange: (e) => show(list.find((x) => x.id === e.target.value)) }, list.map((x) => h('option', { value: x.id, selected: x.id === d?.id }, `${drawingTitle(x)}${x.floor ? ` (этаж ${x.floor})` : ''}`))) : null;
-    box.replaceChildren(
-      h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, sel, h('button', { class: list.length ? 'sec' : '', onclick: addPdf }, '➕ Чертёж (PDF)'),
-        h('button', { class: 'sec', onclick: () => import('./tohnitview.js').then((m) => m.drawingsHub()) }, '📐 Добавить точки из чертежа'),
-        list.length ? h('button', { class: 'sec', onclick: () => namesModal() }, '✏️ Названия и порядок') : null),
-      list.length ? body : h('div', { class: 'empty', style: { marginTop: '10px' } }, 'Чертежей пока нет. Добавьте PDF тохнита — точки с местом на чертеже (после разбора «📐 Добавить точки из чертежа» или из файла) появятся на нём. Чертёж хранится на вашем Google Диске и открыт участникам проекта.'));
+    const name = (x) => `${drawingTitle(x)}${x.floor ? ` (этаж ${x.floor})` : ''}`;
+    const picker = !d ? null : list.length > 1 ? h('select', { onchange: (e) => show(list.find((x) => x.id === e.target.value)) }, list.map((x) => h('option', { value: x.id, selected: x.id === d.id }, name(x))))
+      : h('b', { class: 'plan-name' }, name(d));
+    const hub = () => import('./tohnitview.js').then((m) => m.drawingsHub());
+    const drawingsMenu = () => menuWindow('🔧 Чертежи проекта', [
+      { text: '➕ Чертёж (PDF)', note: 'Добавить в проект ещё один чертёж заказчика', run: addPdf },
+      { text: '📐 Добавить точки из чертежа', note: 'Приложение само найдёт на чертеже подписи точек', run: hub },
+      { text: '✏️ Названия и порядок', note: 'Свои названия чертежей и порядок в списке', run: namesModal }]);
+    // with a drawing the window has its full height, so the drawing can be sized from it
+    box.closest('.sheet').classList.toggle('tall', !!d);
+    box.replaceChildren(...(d ? [h('div', { class: 'plan-row' }, picker, h('button', { type: 'button', class: 'sec plan-icon', 'aria-label': 'Чертежи проекта', onclick: drawingsMenu }, '🔧')), body]
+      : [h('div', { class: 'btns', style: { marginTop: 0 } }, h('button', { onclick: addPdf }, '➕ Чертёж (PDF)'), h('button', { class: 'sec', onclick: hub }, '📐 Добавить точки из чертежа')),
+        h('div', { class: 'empty', style: { marginTop: '10px' } }, 'Чертежей пока нет. Добавьте PDF тохнита — точки с местом на чертеже (после разбора «📐 Добавить точки из чертежа» или из файла) появятся на нём. Чертёж хранится на вашем Google Диске и открыт участникам проекта.')]));
     if (d) show(d);
   }
   // the user's own drawing names and their order in the list (the file name does not change — points are linked and duplicates found by it)
