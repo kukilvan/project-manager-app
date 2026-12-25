@@ -4,7 +4,7 @@
 // It remembers on this device the last drawing and each drawing's place and zoom (`pz.planView.<projectId>`, planmemory.js), so the plan opens where the owner left it.
 //
 // The screen is a few rows around the drawing (spec 11 § 2): the drawing and «🔧», the search and the filters, «➕ Точка на плане» and the choice, the drawing, the legend, «⚙️» and «☁️»;
-// the rare actions are lines of the three windows of menuWindow(), and the drawing is as high as planlayout.js says.
+// the rare actions are lines of the three windows of menuWindow() (menuwindow.js), and the drawing is as high as planlayout.js says.
 //
 // Contents:
 // - planModal() — the plan screen: sheet pages, the filters behind the funnel (funnel.js: types with the two modes, door configurations, racks hide; stages and problems
@@ -15,8 +15,8 @@
 // - markCard(), moveMark(), chooseFor(), hideArea() — an unlinked caption («Не размеченная»): hide it or link it to a project point
 // - the type-icons tool «📌 Значки типов» and the drawing layers (AutoCAD) switcher
 // - namesModal() — the user's own drawing names and their order
-// - menuWindow() — a window of rare actions, a button with an explanation per action
 import { pickPdf } from './pdfpick.js';
+import { menuWindow } from './menuwindow.js';
 import { h, openModal, toast, confirmDialog, mousePc } from '../ui.js';
 import { info } from '../../log.js';
 import { state, currentProject, infoOf, getRepo, subscribe } from '../store.js';
@@ -69,11 +69,6 @@ function legendSwatch(x) {
 }
 
 // «🔧», «⚙️» and «☁️»: every line is a button with a small explanation; a tap closes the window and then does the action
-function menuWindow(title, lines) {
-  const close = openModal(title, h('div', {}, lines.filter(Boolean).map((l) => h('button', { type: 'button', class: l.danger ? 'menu-line del' : 'menu-line', onclick: () => { close(); l.run(); } },
-    h('span', {}, l.text), h('small', {}, l.note)))));
-}
-
 export function planModal({ point = null, placeFor = null } = {}) {
   const box = h('div', {});
   let wk = null; let viewer = null; let current = null; let focusId = point?.id || null;

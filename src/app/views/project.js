@@ -7,6 +7,7 @@ import { readsCount, readsToday, readsResetAt, DAILY_READ_LIMIT, writesToday, DA
 import { state, currentProject, pointsSorted, infoOf, getRepo, ready } from '../store.js';
 import { projectForm } from './projects.js';
 import { pointForm, generatorForm } from './points.js';
+import { lengthTotals } from '../../domain/points.js';
 import { openToday } from './doh.js';
 import { h, formModal, confirmDialog, toast } from '../ui.js';
 import { getToken, realApi, clearToken } from '../google.js';
@@ -144,7 +145,7 @@ function summary(ui) {
     if (info.checked) r.checked += 1; if (info.status === 'Неисправна') r.bad += 1;
     rows.set(pt.typeId, r);
   });
-  if (!rows.size) return hint(ui, 'Точек пока нет. Сначала создайте все точки проекта по плану заказчика: вкладка «Точки» → «Группа новых точек» создаёт их (например, 1A-01 … 1A-24).', 'points', '📖 Как добавить точки');
+  if (!rows.size) return hint(ui, 'Точек пока нет. Сначала создайте все точки проекта по плану заказчика: вкладка «Точки» → «➕ Добавить точки» → «Группа новых точек» создаёт их (например, 1A-01 … 1A-24).', 'points', '📖 Как добавить точки');
   const sum = [...rows.values()].reduce((a, r) => ({ total: a.total + r.total, pulled: a.pulled + r.pulled, installed: a.installed + r.installed, checked: a.checked + r.checked, bad: a.bad + r.bad }), { total: 0, pulled: 0, installed: 0, checked: 0, bad: 0 });
   const line = (name, r, bold) => h('tr', {}, h('td', {}, bold ? h('b', {}, name) : name), ...['total', 'pulled', 'installed', 'checked'].map((k) => h('td', {}, bold ? h('b', {}, r[k]) : r[k])));
   return h('div', {},
@@ -155,8 +156,8 @@ function summary(ui) {
     h('div', { class: 'mut', style: { marginTop: '6px' } }, ctxMetres(ctx)));
 }
 function ctxMetres() {
-  const m = pointsSorted().reduce((s, pt) => s + infoOf(pt).metrage, 0);
-  return m ? `Метраж по точкам с длиной: ${Math.round(m * 100) / 100} м` : '';
+  const { withLength, total, meters } = lengthTotals(pointsSorted(), (pt) => infoOf(pt).metrage);
+  return meters ? `Точек с длиной: ${withLength} из ${total} · метраж: ${meters} м` : `Точек с длиной: ${withLength} из ${total}`;
 }
 
 // Database reads: how much of the daily limit is left (for this device) and when the limit resets

@@ -105,6 +105,12 @@ export function parseCables(text) {
 // Metrage = length per 1 cable × number of cables (all kinds); no length — 0
 export const metrageOf = (point, ctx) => round2((Number(point.length) || 0) * cablesCountOf(point, ctx));
 
+// How many points have a length (0 counts as entered) and the meters of all: the line under the table of «Проект»
+export function lengthTotals(points, metersOf) {
+  const withLength = points.filter((p) => !blank(p.length)).length;
+  return { withLength, total: points.length, meters: round2(points.reduce((s, p) => s + metersOf(p), 0)) };
+}
+
 // Label of the next point: the last (by number) point of this type in this rack + 1 in the same format.
 // Pairs «17-18» → «19-20»; leading zeros are kept (C-083 → C-084); no such points — ''.
 export function nextLabel(points, typeId, cabinet = '') {

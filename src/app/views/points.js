@@ -6,6 +6,7 @@
 // - compField(), compData() — the point's composition editor (devices, cables, works) and the part of it that is saved
 // - scanField(), pickOrNewField() — form fields: text with a scanner, a choice among the project's values or a new one
 // - pointForm() — add and edit one point
+// - addPointsMenu() — the window «➕ Добавить точки»: a group, one point or from a drawing
 // - generatorForm() — create points in a batch by a label pattern
 // - meterForm() — enter lengths point after point
 // - pointCard() — one point: details, problems, work history and actions (bindToPoint turns a plan mark into an existing point); an «осталось» row records its work over the card (recordLeft)
@@ -23,7 +24,8 @@ import { doorCfgOf, doorCfgShort, isDoorCfg } from '../../domain/index.js';
 import { dateText, cablesText, missingDetails, isComposedType, isSystemType, UNSORTED_TYPE, cableOverrideFor } from '../../domain/index.js';
 import { addWorkForPoints, addWorksForPoints, todayBlocked } from './doh.js';
 import { whoIs, editForm } from './journal.js';
-import { unsortedModal } from './tohnitview.js';
+import { unsortedModal, drawingsHub } from './tohnitview.js';
+import { menuWindow } from './menuwindow.js';
 import { cablesField, cablesPicker } from './cablespick.js';
 import { doorField } from './doorcfgview.js';
 import { doorChips, doorShortChip } from './doorchips.js';
@@ -252,6 +254,14 @@ export function pointForm(point, { onDone } = {}) {
       toast(panel.length && panel.length !== need ? `Сохранено. Внимание: портов в панели ${panel.length}, а кабелей cat7 у точки ${need}` : point ? 'Сохранено' : 'Точка добавлена'); onDone?.();
     },
   });
+}
+
+function addPointsMenu() {
+  menuWindow('➕ Добавить точки', [
+    { text: 'Группа новых точек', note: 'Сразу много, например 1A-01 … 1A-24', run: () => generatorForm() },
+    { text: 'Новая точка', note: 'Одна: обозначение, шкаф, тип, длина', run: () => pointForm(null) },
+    { text: '📐 Из чертежа', note: 'Приложение само найдёт на чертеже подписи точек', run: () => drawingsHub() },
+  ]);
 }
 
 export function generatorForm() {
@@ -681,7 +691,6 @@ export function showProblemPoints(ui) {
 export function meterView(ui) {
   const list = h('div', { class: 'card', style: { padding: 0 } });
   const total = pointsSorted();
-  const withLen = total.filter((p) => p.length !== undefined && p.length !== null && p.length !== '').length;
   const bar = h('div', { class: 'card selbar', style: { position: 'sticky', top: '53px', zIndex: 6, margin: '8px 0 0' } });
   const shown = () => listNow().pts;
   function updateBar() {
@@ -712,7 +721,7 @@ export function meterView(ui) {
     const { found, pts } = listNow(); const here = new Set(pts.map((p) => p.id));
     listLine(foundBox, found, found && listAnswer(found.points, { pass: (p) => here.has(p.id) }), dropFilters);
     list.replaceChildren(); list.style.display = found && !pts.length ? 'none' : '';   // nothing to list: the line of the search says why
-    if (!pts.length) { list.append(total.length ? h('div', { class: 'empty' }, 'Ничего не найдено') : hint(ui, 'Точек пока нет. Добавьте их группой («Группа новых точек») или по одной. Нажмите точку: откроется её карточка с историей работ, там же кнопка «📏 Длина».', 'meter', '📖 Как вносить метраж')); return; }
+    if (!pts.length) { list.append(total.length ? h('div', { class: 'empty' }, 'Ничего не найдено') : hint(ui, 'Точек пока нет. Нажмите «➕ Добавить точки»: группой, по одной или из чертежа. Нажмите точку: откроется её карточка с историей работ, там же кнопка «📏 Длина».', 'meter', '📖 Как вносить метраж')); return; }
     let lastKey = null;
     pts.forEach((p) => {
       const key = `${p.cabinet || ''}\u0000${p.typeId}`;
@@ -765,17 +774,16 @@ export function meterView(ui) {
   fill();
   return h('div', {},
     h('div', { class: 'btns', style: { marginTop: 0 } },
-      h('button', { onclick: () => generatorForm() }, '➕ Группа новых точек'),
-      h('button', { class: 'sec', onclick: () => pointForm(null) }, 'Новая точка'),
-      h('button', { class: 'sec', onclick: () => planModal() }, '🗺 План'),
-      h('button', { class: 'sec', onclick: () => import('./pullview.js').then((m) => m.openPulls()) }, '🧵 Протяжки'),
+      h('div', { class: 'btns', style: { flexBasis: '100%', marginTop: 0 } }, h('button', { class: 'sec', onclick: () => planModal() }, '🗺 План'),
+        h('button', { class: 'sec', onclick: () => import('./pullview.js').then((m) => m.openPulls()) }, '🧵 Протяжки')),
       h('div', { class: 'btns', style: { flexBasis: '100%', marginTop: 0 } }, h('button', { class: 'sec', onclick: () => remainingModal() }, '🧾 Что осталось'),
         total.length ? h('button', { class: 'sec', onclick: () => import('./checkswindow.js').then((m) => m.checksWindow()) }, 'Проверки/Шилют') : null),
       (() => { const n = cablesMismatch([...state.ctx.points.values()], state.ctx).length; return n ? h('button', { class: 'wide', onclick: () => import('./pointmerge.js').then((m) => m.cablesFixModal()) }, `🔌 Кабели не по номеру точки: ${n} — исправить`) : null; })(),
       (() => { const n = findSameGroups([...state.ctx.points.values()]).length; return n ? h('button', { class: 'wide', onclick: () => import('./pointmerge.js').then((m) => m.mergeModal()) }, `🔀 Одинаковые точки в разном виде: ${n} — объединить`) : null; })(),
       total.some((p) => p.typeId === UNSORTED_TYPE) ? h('button', { class: 'wide', onclick: () => unsortedModal(ui) }, `❓ Точки без типа: ${total.filter((p) => p.typeId === UNSORTED_TYPE).length} — разобрать`) : null),
-    h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '10px 2px' } },
-      h('span', { class: 'mut' }, `Точек: ${total.length} · с длиной: ${withLen}`),
-      selMode ? null : h('button', { class: 'sec', style: { padding: '6px 12px' }, onclick: () => { selMode = true; ui.render(); } }, '☑ Выбрать')),
+    h('div', { class: 'count-row' },
+      h('span', { class: 'mut' }, `Точек: ${total.length}`),
+      h('button', { onclick: () => addPointsMenu() }, '➕ Добавить точки'),
+      selMode ? null : h('button', { class: 'sec', onclick: () => { selMode = true; ui.render(); } }, '☑ Выбрать')),
     h('div', { class: 'plan-row' }, field.el, fun.el), foundBox, bar, h('div', { style: { height: '10px' } }), list);
 }

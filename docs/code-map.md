@@ -136,6 +136,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/managersfolder.js` — Management folder «Для руководства»: a view-only shared Google Drive folder of a project with its management sheets and numbered drawings.
 - `src/app/views/manualsview.js` — «Инструкции» card in the guide: a list by section, adding (title, section, file) and viewing photos and PDFs inside the app.
 - `src/app/views/members.js` — Project members: names, invitations and removal (offering to undo the removed member's edits), plus the connect-link card (on the NAS copy «Как подключить коллегу» with the address).
+- `src/app/views/menuwindow.js` — A window of actions: a button with an explanation per action, shared by the plan's tools and «➕ Добавить точки» on «Точки».
 - `src/app/views/month.js` — «Месяц» screen: workdays of one month across all projects (date and place as in the daily report), with copy and send.
 - `src/app/views/multifilter.js` — The several-value point filter control: a button that opens a window with checkboxes, and the «✖ Сбросить фильтры» button (spec 7 § 1.7).
 - `src/app/views/ownworks.js` — Form field «Работы на точках» of the «Изменить» dialog (one point or a group, from «Точки», the plan or a rack): the works required now (from type, devices, cables) and an own set on top of them.

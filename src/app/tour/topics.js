@@ -20,6 +20,8 @@ export function buildTopics(ui) {
     if (section) { [...document.querySelectorAll('.backdrop .group')].find((g) => g.textContent.includes(section) || g.textContent.includes(tr(section)))?.click(); await wait(80); }
   };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // opens the window «➕ Добавить точки» again: the step closed the windows before it
+  const addWindow = async () => { btn('➕ Добавить точки')()?.click(); await wait(80); };
   const T = (topic) => (s) => ({ topic, ...s });
 
   const know = T('Знакомство');
@@ -51,15 +53,16 @@ export function buildTopics(ui) {
     ] },
     { id: 'points', icon: '➕', title: 'Добавить точки', steps: [
       add({ title: 'Что такое точка', center: true, text: 'Точка — это место, где что-то подключают: камера, дверь, вайфай. У каждой точки есть обозначение, например 1A-01.', go: tabGo('meter') }),
-      add({ title: 'Сразу много', sel: btn('Группа новых точек'), click: true, text: 'Нужно добавить много однотипных точек — нажмите «Группа новых точек».' }),
+      add({ title: 'Добавить точки', sel: btn('➕ Добавить точки'), click: true, text: 'Нажмите «➕ Добавить точки»: здесь все способы добавить точки.', go: () => {} }),
+      add({ title: 'Сразу много', sel: btn('Группа новых точек'), click: true, text: 'Нужно добавить много однотипных точек — нажмите «Группа новых точек».', go: addWindow }),
       add({ title: 'Префикс', sel: field('Префикс'), keepModals: true, text: 'Начало обозначения, например «1A-». Можно оставить пустым.' }),
       add({ title: 'От', sel: field('От'), keepModals: true, text: 'Первый номер. Например, 1.' }),
       add({ title: 'До', sel: field('До'), keepModals: true, text: 'Последний номер. От 1 до 24 с префиксом «1A-» даст точки 1A-01 … 1A-24.' }),
       add({ title: 'Цифр в номере', sel: field('Цифр'), keepModals: true, text: '2 — это номера с нулём впереди: 01, 02… Если 0, нули не добавляются.' }),
       add({ title: 'Тип', sel: field('Тип'), keepModals: true, text: 'Выберите тип точек: камера, дверь, вайфай. От типа зависят работы и статус.' }),
       add({ title: 'Шкаф и этаж', sel: field('Шкаф'), keepModals: true, text: 'Шкаф обязателен: точки добавляются только с шкафом. Потом нажмите «Создать». В тур мы ничего не создаём, закрываем окно.' }),
-      add({ title: 'По одной', sel: btn('Новая точка'), text: 'Одну точку добавляют кнопкой «Новая точка»: обозначение, шкаф, тип, длина.', go: () => {} }),
-      add({ title: 'Из чертежа', sel: btn('План'), text: 'Если чертёж заказчика уже загружен, точки можно найти на нём автоматически: «План» → «🔧» → «Добавить точки из чертежа».' }),
+      add({ title: 'По одной', sel: btn('Новая точка'), text: 'Одну точку добавляют строкой «Новая точка»: обозначение, шкаф, тип, длина.', go: addWindow }),
+      add({ title: 'Из чертежа', sel: btn('Из чертежа'), text: 'Если чертёж заказчика уже загружен, точки можно найти на нём автоматически: «📐 Из чертежа».', go: addWindow }),
     ] },
     { id: 'plan', icon: '🗺', title: 'План (чертёж)', steps: [
       plan({ title: 'План', sel: find('.card button', 'План'), text: 'Здесь чертёж проекта. Точки на нём цветные: по цвету видно, что на точке уже сделано.', go: tabGo('project') }),

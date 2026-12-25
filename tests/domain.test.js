@@ -1373,3 +1373,11 @@ test('удалённая работа: количество на точке из
   assert.equal(at(CATALOG), 'Установка камеры 2 шт');
   assert.equal(at(CATALOG.map((w) => (w.id === 'INS_CAM' ? { ...w, deleted: true } : w))), 'Установка камеры 2 шт');
 });
+
+test('lengthTotals: points with a length and the meters, 0 counts as entered', async () => {
+  const { lengthTotals } = await import('../src/domain/points.js');
+  const meters = (p) => (Number(p.length) || 0) * 2;
+  assert.deepEqual(lengthTotals([{ length: 10.5 }, { length: 0 }, {}, { length: '' }], meters), { withLength: 2, total: 4, meters: 21 });
+  assert.deepEqual(lengthTotals([{}, { length: null }], meters), { withLength: 0, total: 2, meters: 0 });
+  assert.deepEqual(lengthTotals([{ length: 1 }, { length: 2 }], meters), { withLength: 2, total: 2, meters: 6 });
+});
