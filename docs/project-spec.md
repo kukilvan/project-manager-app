@@ -194,10 +194,12 @@ Description approved: `.scratch/12-report-todos-contacts/description.md`, with m
 
 - Goal: what the owner sends, must not forget and whom they call.
 - The owner sees at the end: the daily report sent through the phone's own share window without the «Doh» command, with a check for missing data before it (idea 021); urgent to-dos with a deadline, a color by urgency, a morning window, a circle on the tab and phone reminders at a set hour (idea 022); «Контакты» with calls, WhatsApp and the way to the site (idea 023).
+- Also in this stage: the search and the funnel «▽» on every screen with point filters — «Что осталось», the point pickers, «Протяжки», the checks window, points into a panel (idea 030, filed 2026-12-25, `docs/ideas/030-funnel-everywhere.md`); taken in by the spec of the stage: the description closed without it.
+- Also here, apart from the goal (owner, 2026-12-25): one button «➕ Добавить точки» on «Точки» with a group, one point and «Из чертежа»; the number of points with a length moves to «Проект» (idea 031, `docs/ideas/031-add-points-button.md`, taken in by the spec of the stage).
 - Pulled in: KI-39.
 - Data: optional fields of to-dos, push subscriptions of a person, a project subcollection for contacts, the address of the site, a shared list of roles (stage 13 uses it for «Кому решать»).
 - For the NAS project: a schedule for reminders in the job runner (a message from this stage's spec).
-- Sessions (est.): ≈ 8.
+- Sessions (est.): ≈ 11.
 
 ### Stage 13. Problems: PDF and photos
 
