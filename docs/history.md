@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 11.7 accepted («Удалённое» and «↩ Вернуть», `mergedInto`)
+
+- `src/domain/deletedlist.js` (new): `deletedList` (kinds, order, the last 30 days), `searchDeleted`, `mergedNames` (by the mark, older merges by their traces), `returnPlan` (ops, questions, refusals, the stuck ports, the cables with an open fault). `src/app/views/deletedview.js` (new): the view with «Что», «Кто удалил», the search, and `returnRecord`, used by the undo of a deletion in `views/history.js` too. `merge.js` and `pointmerge.js` write `mergedInto`; `repo.js`: `restore` leaves `snap` alone, a new deletion drops an old `mergedInto`. Guide, tour, translations. No migration, no hook.
+- Decided here, beyond the spec: in the ticket, «Decided while building». Not fixed: KI-37 (an entry deleted before a merge), KI-38 («Время за день» after a return into another day).
+- On a local PocketBase with the data of 2026-12-25: 159 and 713 deleted records, 86 older merges recognised; returns online and offline changed only the returned records and the port of a returned label.
+- Checked by the owner on the NAS copy (build 2026-12-25 07:21): «Работает».
+
 ## 2026-12-25 — Ticket 11.6 accepted («Откат записей»: the search, what changed, «Показать ещё 300»)
 
 - `src/domain/historysearch.js` (new): `changedFields` (up to three fields with their values), the events of a point (`inPoints`; pulls by D10), old names (`historyIndex`), the words. `src/app/historyfind.js` (new): the three questions of a search, the answers kept while the screen is open, the fallback to the phone. `repo.findHistory` → `pb/backend.js`, `pb/reader.js` (ten ids a request, 6 s each; no migration, no hook). `pointsearch.js`: `readNames`, `isPast`. `views/history.js`: the field, what changed in every row, «Показать ещё 300», the second sentence of the undo question. Guide, translations (`24-history.json`).
