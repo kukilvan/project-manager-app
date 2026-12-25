@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 12.2 accepted (urgent to-dos), checked by the owner on the NAS copy
+
+- A to-do with `due` (and `dueTime`) is urgent: no migration. Rules in `src/domain/urgent.js` (Israel's clock by our own summer-time rule, the color, the words in three languages, `remindDays` and `dueCount` for ticket 12.3), written in the syntax of rule 15; the second copy for the hooks comes with ticket 12.3.
+- `store.js` listens to `todos` of every living project (`allTodos`), on the Firebase copy of the open one only. `src/app/urgent.js` holds the list, the circle and the moment of the morning window (`pz.urgentShown.<uid>`), `src/app/views/urgenttodos.js` the block, the form and the windows.
+- Decided in the ticket: a start or a return lasts until the data is there; when a window is open or a field has the focus then, the morning window waits for the next return. The form writes only what was changed in it. «✔ Выполнено» saves a changed text too. «Сделать срочным» stands only in the form of an open to-do.
+- While «Новое дело…» has the focus the shell repaints only what is around it (`repaintTodos`), so the focus stays. `formModal` got the field type `time` and `fail(message)` in `onSubmit`.
+- Build on the NAS: 2026-12-25 15:23, commit `82e2efb`. Tests: 886. The morning window itself was not seen on the iPhone yet: it comes the next morning.
+
 ## 2026-12-25 — Ticket 12.1 accepted (sending the report, KI-39), checked by the owner on the NAS copy
 
 - «➡️ Отправить» of the day (three languages) and of «Отчёт за месяц» opens the phone's share window; a computer copies the text. The link to the Shortcuts command «Doh» is gone (`src/app/share.js`, which also holds `copyText` now).

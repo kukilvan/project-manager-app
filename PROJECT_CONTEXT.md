@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-«Тикет 12.2» — urgent to-dos: the list, the form, the words and the color, the circle, the morning window: `.scratch/12-report-todos-contacts/issues/02-urgent-todos.md`. Model: Opus 5.6, effort high. After it: tickets 03–08 in `issues/` (accepted 2026-12-25) in number order.
+«Тикет 12.3» — reminders of urgent to-dos and the number on the app's icon, with the first migration since the move (schema 3): `.scratch/12-report-todos-contacts/issues/03-reminders.md`. Model: Opus 5.6, effort high. After it: tickets 04–08 in `issues/` (accepted 2026-12-25) in number order.
 
 Then stages 13 … 16 one after another, each from its own description to its review (the plan of 2026-12-24, ideas 016–029). Descriptions run on Opus 5.6 with effort high (the owner's choice).
 
@@ -23,7 +23,8 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 - Stage 10 done 2026-12-23: «Ревью 10» accepted (5 findings, all fixed now; no fix round; the fixes not checked on the phone). Checks and labels, ideas 014 and 015 in eight tickets, each checked by the owner on the NAS copy 2026-12-22…23 (ADR 0025): the state and the faults of every cat7 cable (`cablefaults.js`, `cableFaults`), the checks window (`checkround.js`, `checkrecord.js`, `views/checkswindow.js`), the fault window and the list «Проверки с ошибками», reports that count checks by cable without results, the time keypad (`timepad.js`), the fault lines of the management sheet, the guide. Details: `docs/history.md`.
 - Stage 11 done 2026-12-25: «Ревью 11» accepted (5 findings: three fixed, KI-37 and KI-38 deferred; no fix round). Plan, search and rollback, ideas 017–020 in seven tickets, each checked by the owner 2026-12-24…25: two fingers on a drawing (`src/domain/gesture.js`), the plan screen in rows (`views/planmodal.js`, `planlayout.js`), one point search for every field (`pointsearch.js`, `views/searchfield.js`; coding standard 17), the funnel with the filters shared by «План» and «Точки» (`views/funnel.js`, `sharedfilters.js`; standard 13), works from «Точки» and the point card, «Откат записей» with the search (`historysearch.js`, `src/app/historyfind.js`) and «Удалённое» with «↩ Вернуть» (`deletedlist.js`, `mergedInto`). The time of a history search on the NAS is not known yet («Журнал событий»: «Поиск в истории (PocketBase): …»). Details: `docs/history.md`.
 - Stage 12, ticket 12.1 checked by the owner on the NAS copy 2026-12-25: «➡️ Отправить» opens the phone's share window (`src/app/share.js`), a report with a gap is checked first (`src/domain/reportcheck.js`, `views/reportcheck.js`), a deleted work keeps its name (KI-39, `workOf` in `context.js`).
-- Tests: 875 (63 of them against a real PocketBase), all pass on the owner's Windows PC and on the Linux deploy.
+- Ticket 12.2 accepted by the owner on the NAS copy 2026-12-25 (build 2026-12-25 15:23): urgent to-dos (`src/domain/urgent.js`, `src/app/urgent.js`, `views/urgenttodos.js`), the circle on the tab, the end of the working day (`prefs.dayEnd`). The morning window is seen on the phone only the next morning (2026-12-26).
+- Tests: 886 (63 of them against a real PocketBase), all pass on the owner's Windows PC and on the Linux deploy.
 - The owner's NAS is set up by the NAS project, which builds from `docs/nas-requirements.md` (the owner gives it the file and says when the version line changes) and reports back after the move (R-MOVE-3).
 
 ## Stages
@@ -41,7 +42,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 9 | Field improvements 4 | done | 6 | 010 |
 | 10 | Checks and labels | done | 12 | 014, 015 |
 | 11 | Plan, search and rollback | done | 11 | 017, 018, 019, 020 |
-| 12 | Report, to-dos and contacts | tickets 1/8 | 12 | 021, 022, 023, 030, 031 |
+| 12 | Report, to-dos and contacts | tickets 2/8 | 12 | 021, 022, 023, 030, 031 |
 | 13 | Problems: PDF and photos | not started | 11 | 024, 025 |
 | 14 | Live page for management (after stage 13) | not started | 10 | 026 |
 | 15 | Statement of devices and cable (its description begins with the check of the estimate) | not started | 9 | 027, 028 |
