@@ -1,11 +1,12 @@
 // «История» tab: journal rows (point × work, from which statuses are computed) and the «Правка» form that adds or removes rows without a daily report entry.
-// Reads the journal from store.js and writes through repo (save, remove); the point picker comes from doh.js, member names from members.js.
+// Reads the journal from store.js and writes through repo (save, remove); the point picker comes from doh.js, the search of points from searchfield.js, member names from members.js.
 import { h, formModal, toast } from '../ui.js';
 import { state, getRepo, currentProject, infoOf } from '../store.js';
 import { dateText, workApplicable } from '../../domain/index.js';
 import { hint } from './guide.js';
 import { memberName } from './members.js';
 import { pointsPicker, todayIso } from './doh.js';
+import { searchField, findPoints } from './searchfield.js';
 
 let search = '';
 
@@ -85,7 +86,10 @@ export function journalView(ui) {
   const box = h('div', {});
   const fill = () => {
     const q = search.trim().toLowerCase();
-    const list = all.filter((r) => !q || `${r.label} ${r.work} ${r.action}`.toLowerCase().includes(q));
+    // a row fits by its work, or by its point, found by the rule of every point search (names only: «камера» would be every row of a camera); other words then narrow by the work: «C12 хивут»
+    const found = q ? findPoints(search, { names: true }) : null; const hit = new Set(found?.points.map((p) => p.id));
+    const words = (found?.missed || []).filter((w) => !/\d/.test(w)).map((w) => w.toLowerCase());
+    const list = all.filter((r) => { if (!q) return true; const work = `${r.work} ${r.action || ''}`.toLowerCase(); return work.includes(q) || (hit.has(r.point?.id) && words.every((w) => work.includes(w))); });
     const shown = list.slice(0, 300);
     info.textContent = `Строк: ${all.length}${list.length > shown.length ? ` · показаны первые ${shown.length}` : ''}`;
     box.replaceChildren(shown.length ? h('div', { class: 'card', style: { padding: 0 } }, shown.map((r) =>
@@ -98,6 +102,6 @@ export function journalView(ui) {
   return h('div', {},
     h('div', { class: 'btns', style: { marginTop: 0 } }, h('button', { class: 'sec', onclick: editForm }, '✏️ Правка истории')),
     info,
-    h('input', { type: 'search', placeholder: 'Поиск: точка или работа', value: search, oninput: (e) => { search = e.target.value; fill(); } }),
+    searchField({ pause: 0, placeholder: 'Поиск: точка или работа', value: search, onSearch: (text) => { search = text; fill(); } }).el,
     h('div', { style: { height: '10px' } }), box);
 }

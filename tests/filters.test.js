@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   toggleValue, tickAll, clearAll, isOff, normalize, prune, buttonText, anyOf, groupState,
-  rackMatch, typeSetMatch, problemMatch, worksMatch, rackOptions,
+  rackMatch, typeSetMatch, problemMatch, problemOptions, floorMatch, floorOptions, worksMatch, rackOptions,
 } from '../src/domain/filters.js';
 import { nearestPoint } from '../src/domain/pull.js';
 
@@ -158,4 +158,24 @@ test('«Метраж» step: «next unmeasured point» walks through several tic
   assert.deepEqual(walk(S('C', 'D2')), ['a', 'c'], 'only the ticked types, nearest first');
   assert.deepEqual(walk(S('D1', 'W')), ['b', 'd'], 'the other types are untouched by the first walk');
   assert.deepEqual(walk(S()), [], 'everything is measured');
+});
+
+test('floors: numbers from the lowest up (a minus keeps its side in Hebrew), then names, «Без этажа» last; spaces and numbers as text do not matter', () => {
+  const pts = ['2', '10', '-1', 'Гараж', '', 1, ' 2 ', undefined, '-2', '0'].map((floor, i) => ({ id: String(i), floor }));
+  const opts = floorOptions(pts);
+  assert.deepEqual(opts.map((o) => [o.value, o.text, o.count]), [['-2', 'Этаж \u200E-2', 1], ['-1', 'Этаж \u200E-1', 1], ['0', 'Этаж 0', 1], ['1', 'Этаж 1', 1], ['2', 'Этаж 2', 2], ['10', 'Этаж 10', 1], ['Гараж', 'Этаж Гараж', 1], ['__none', 'Без этажа', 2]]);
+  const ids = (set) => pts.filter((p) => floorMatch(set, p)).map((p) => p.id);
+  assert.deepEqual(ids(S('2')), ['0', '6']); assert.deepEqual(ids(S('1', '__none')), ['4', '5', '7']); assert.equal(ids(S()).length, pts.length);
+  opts.forEach((o) => assert.equal(ids(S(o.value)).length, o.count, o.text));
+  assert.equal(isOff(new Set(opts.map((o) => o.value)), opts, { covering: true }), true, 'every floor ticked is off');
+  assert.equal(buttonText({ set: S('1', '2'), options: opts, allText: 'Все этажи', prefix: 'Этаж', covering: true }), 'Этаж: 1, 2');
+  assert.deepEqual(floorOptions([{ floor: '' }, {}]), [], 'no floors: no filter');
+});
+
+test('problems: «⚠ С проблемами» with every problem as a member, names in order; nothing open — no filter', () => {
+  const counts = { points: 2, marks: 3, byProblem: new Map([['pow', 1], ['lock', 2]]) };
+  const opts = problemOptions(counts, (id) => ({ lock: 'Замок' })[id]);
+  assert.deepEqual(opts.map((o) => [o.value, o.text, o.label, o.count]), [['__any', '⚠ С проблемами', undefined, 2], ['lock', 'Проблема: Замок', 'Замок', 2], ['pow', 'Проблема: pow', 'pow', 1]]);
+  assert.deepEqual([opts[0].kind, arr(opts[0].members)], ['any', ['lock', 'pow']]);
+  assert.deepEqual(problemOptions({ points: 0, marks: 0, byProblem: new Map() }), []);
 });

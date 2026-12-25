@@ -1,4 +1,4 @@
-// Checks the app side of the several-value point filter: shared filters per project, type and door-configuration options and matching, and the coding-standards rule 13 check.
+// Checks the app side of the several-value point filter: shared filters per project, type and door-configuration options and matching, and the checks of coding-standards rules 13 and 17.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -30,14 +30,25 @@ test('shared filters: a change through set() is seen by a second reader; listene
   assert.deepEqual(calls, ['cab', 'all']);
 });
 
+test('shared filters: five sets — racks, types, door configurations, stages, problems — cleared together', async () => {
+  const { createSharedFilters, SHARED_KEYS } = await import('../src/app/sharedfilters.js');
+  assert.deepEqual(SHARED_KEYS, ['cab', 'type', 'cfg', 'stage', 'prob']);
+  const store = createSharedFilters(() => 'p1'); const calls = []; store.onChange((k) => calls.push(k));
+  SHARED_KEYS.forEach((k) => assert.equal(store.set(k, S(`${k}1`)), true));
+  assert.deepEqual(SHARED_KEYS.map((k) => arr(store.get()[k])), SHARED_KEYS.map((k) => [`${k}1`]));
+  assert.equal(store.clear(), true); assert.deepEqual(calls, [...SHARED_KEYS, 'all'], 'one call for the whole reset');
+  assert.ok(SHARED_KEYS.every((k) => store.get()[k].size === 0));
+  store.set('stage', S('Хивут')); assert.equal(store.clear(), true, 'a stage alone is something to clear');
+});
+
 test('shared filters: another project clears the sets', async () => {
   const { createSharedFilters } = await import('../src/app/sharedfilters.js');
   let pid = 'p1';
   const store = createSharedFilters(() => pid);
-  store.set('type', S('C', 'D1')); store.set('cfg', S('__nolock'));
+  store.set('type', S('C', 'D1')); store.set('cfg', S('__nolock')); store.set('stage', S('Хивут')); store.set('prob', S('__any'));
   assert.deepEqual(arr(store.get().type), ['C', 'D1']);
   pid = 'p2';
-  assert.deepEqual([...store.get().type, ...store.get().cab, ...store.get().cfg], []);
+  assert.deepEqual(Object.values(store.get()).flatMap((s) => [...s]), []);
   pid = 'p1';
   assert.deepEqual(arr(store.get().type), [], 'coming back does not restore the old sets');
 });
@@ -103,7 +114,7 @@ test('door configurations: several values match by cfgMatch (no locking, no conf
 // wizard.js stays outside the rule: its «Все типы» filters catalog types in the setup wizard, not points.
 const STILL_TO_CONVERT = [];
 const NOT_POINT_FILTERS = ['wizard.js'];
-const ALL_TEXTS = ['Все шкафы', 'Все типы', 'Все конфигурации дверей', 'Все работы', 'Все этапы', 'Проблемы: все'];
+const ALL_TEXTS = ['Все шкафы', 'Все типы', 'Все конфигурации дверей', 'Все работы', 'Все этапы', 'Все этажи', 'Проблемы: все'];
 const dropDownRe = new RegExp(`(?:h\\('option', \\{ value: '' \\}, |opt\\('', |sel\\()'(?:${ALL_TEXTS.join('|')})'`);
 
 test('rule 13: single-value «all» drop-downs only in files still to convert', () => {
@@ -115,4 +126,17 @@ test('rule 13: single-value «all» drop-downs only in files still to convert', 
   const done = STILL_TO_CONVERT.filter((f) => !found.includes(f));
   assert.deepEqual(done, [], `converted — remove from the allow-list in tests/filter-control.test.js: ${done.join(', ')}`);
   assert.ok(dropDownRe.test("sel('Все типы', opts)") && !dropDownRe.test("allText: 'Все типы'"));
+});
+
+// Rule 17 (docs/coding-standards.md): points are found by src/domain/pointsearch.js; no view compares the typed text with point names by itself.
+const ownSearch = [/latinKey\([^\n]*\)\.includes\(/, /\blabel\b[^\n]{0,80}\.toLowerCase\(\)\.includes\(/];
+
+test('rule 17: no view compares point names by itself', () => {
+  const dir = path.join(root, 'src/app/views');
+  const bad = fs.readdirSync(dir).filter((f) => f.endsWith('.js'))
+    .flatMap((f) => fs.readFileSync(path.join(dir, f), 'utf8').split('\n').map((s, i) => [`${f}:${i + 1}`, s]).filter(([, s]) => ownSearch.some((re) => re.test(s))).map(([at]) => at));
+  assert.deepEqual(bad, [], `use searchField and findPoints of src/app/views/searchfield.js: ${bad.join(', ')}`);
+  const hit = (s) => ownSearch.some((re) => re.test(s));
+  assert.ok(hit("latinKey(`${p.label} ${p.planName || ''}`).includes(latinKey(q))") && hit('`${r.label} ${r.work}`.toLowerCase().includes(q)'), 'the check sees the old comparisons');
+  assert.ok(!hit('p.label.startsWith(common)'));
 });

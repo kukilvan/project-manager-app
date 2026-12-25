@@ -1,11 +1,11 @@
 // Checks the plan colors (src/domain/plan.js): planColor by the rules of idea 006 (brown for pulled, pink before 2026-11-27, an OKLab gradient by the works after the pull, circles for an unfinished pull), the shared-mark rule, the legend and palette,
-// the «PDF с номерами» input and fingerprint, the plan filter groups, and leftTasks of src/domain/remaining.js against the old «Что осталось» function.
+// the «PDF с номерами» input and fingerprint, the stage filter and its works, and leftTasks of src/domain/remaining.js against the old «Что осталось» function.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CATALOG, POINT_TYPES, CABLES, UNITS, CULPRITS, DELAY_REASONS, EXAMPLE_PROBLEMS,
   buildContext, pointInfo, missingStages, leftTasks,
-  planColor, markColor, pointStages, gradientColor, inPlanColour, planColourPatch, readinessByCabinet, PLAN_PALETTE, PLAN_LEGEND, FULL_WIDTH, numberedInput, numberedHash, planFilterMatch, planFilterGroups, LEFT_FILTERS,
+  planColor, markColor, pointStages, gradientColor, inPlanColour, planColourPatch, readinessByCabinet, PLAN_PALETTE, PLAN_LEGEND, FULL_WIDTH, numberedInput, numberedHash, planFilterMatch, waitingWorks, LEFT_FILTERS,
 } from '../src/domain/index.js';
 
 const project = { id: 'P1', name: 'Mega Or' };
@@ -234,24 +234,20 @@ test('PDF с номерами: цвета плана, розовая у прот
   assert.notEqual(numberedHash(gray, d), oldHash(gray, d));
 });
 
-test('план: фильтр — «Осталось: шилют», группа «Работа» и «Проблемы»', () => {
-  const marks = [{ id: 'm1', pointId: 'b', problemId: 'pr_cable', markedAt: 1 }, { id: 'm2', pointId: 'c', problemId: 'pr_access', markedAt: 2 }, { id: 'm3', pointId: 'c', problemId: 'pr_cable', markedAt: 3 }];
+test('план: фильтр — «Осталось: шилют» и группа «Работа»', () => {
   const ctx = make([{ id: 'a', label: 'C-01', typeId: 'Камера' }, { id: 'b', label: 'C-02', typeId: 'Камера' }, { id: 'c', label: 'B-01', typeId: 'Бакар' }],
-    [...first('a', 4), ...first('b', 1)], { problemMarks: marks, shared: { problems: EXAMPLE_PROBLEMS } });
+    [...first('a', 4), ...first('b', 1)]);
   const [a, b, c] = ['a', 'b', 'c'].map((id) => ctx.points.get(id));
   assert.equal(planFilterMatch('Шилют', a, ctx), true);
   assert.equal(planFilterMatch('Шилют', c, ctx), false);  // «Бакар» has no shilut stage
   assert.equal(planFilterMatch('Хивут', b, ctx), true); assert.equal(planFilterMatch('Хивут', a, ctx), false);
   assert.equal(planFilterMatch('', a, ctx), true);
-  assert.equal(planFilterMatch('pr|*', a, ctx), false); assert.equal(planFilterMatch('pr|*', b, ctx), true);
-  assert.equal(planFilterMatch('pr|pr_access', c, ctx), true); assert.equal(planFilterMatch('pr|pr_access', b, ctx), false);
-  const g = planFilterGroups([a, b, c], ctx);
-  assert.deepEqual(g.problems, { n: 2, list: [{ problemId: 'pr_cable', n: 2 }, { problemId: 'pr_access', n: 1 }] });
-  const hiv = g.works.find((w) => w.key === 's:Хивут'); assert.equal(hiv.n, 2);
-  assert.ok(g.works.every((w) => w.n > 0));
-  assert.equal(g.works[0].key, 's:Протяжка');  // pulls first
+  const works = waitingWorks([a, b, c], ctx);
+  const hiv = works.find((w) => w.key === 's:Хивут'); assert.equal(hiv.n, 2);
+  assert.ok(works.every((w) => w.n > 0));
+  assert.equal(works[0].key, 's:Протяжка');  // pulls first
   assert.equal(planFilterMatch('w|s:Хивут', b, ctx), true); assert.equal(planFilterMatch('w|s:Хивут', a, ctx), false);
-  assert.deepEqual(planFilterGroups([a], make([{ id: 'a', label: 'C-01', typeId: 'Камера' }])).problems, { n: 0, list: [] });
+  assert.deepEqual(waitingWorks([], ctx), []);
 });
 
 // The old «Что осталось» function of views/points.js (before it moved to src/domain/remaining.js), with pointInfo for the cached status

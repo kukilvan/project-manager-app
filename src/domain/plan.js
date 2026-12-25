@@ -151,34 +151,25 @@ export function markColor(points, ctx, infoFn = pointInfo) {
   return all.reduce((best, c) => (progressOf(c) < progressOf(best) ? c : best), all[0]);
 }
 
-// ---- the plan's stage filter: matching points stay bright, the others go pale ----
-// Group «Осталось»: [value, label]; group «Работа»: `w|<key of leftTasks>`; group «Проблемы»: `pr|*` (any open problem) or `pr|<problemId>`
+// ---- the stage filter of «План» (matching points stay bright, the others go pale) and «Точки» ----
+// Group «Осталось»: [value, label]; group «Работа»: `w|<key of leftTasks>`
 export const LEFT_FILTERS = [['Длина', 'Осталось: длина (не померяно)'], ['Протяжка', 'Осталось: протяжка'], ['Дотянуть', 'Осталось: дотянуть'], ['Хивут', 'Осталось: хивут'],
   ['Установка', 'Осталось: установка'], ['Проверка', 'Осталось: проверка'], ['Шилют', 'Осталось: шилют']];
 export function planFilterMatch(value, point, ctx, infoFn = pointInfo) {
   if (!value) return true;
   if (value.startsWith('w|')) return leftTasks(point, ctx, infoFn(point, ctx)).some((t) => t.key === value.slice(2));
-  if (value.startsWith('pr|')) { const open = openProblemsOf(point, ctx); return value === 'pr|*' ? open.length > 0 : open.some((m) => m.problemId === value.slice(3)); }
   if (value === 'Длина') return blank(point.length);
   const info = infoFn(point, ctx);
   if (value === 'Протяжка') return !info.pulled && !info.pullDone;
   if (value === 'Шилют') return pointStages(point, ctx, info).list.some((x) => x.stage === 'Шилют' && !x.done);
   return missingStages(point, ctx).includes(value);
 }
-// The «Работа» and «Проблемы» groups over the drawing's points → { works: [{ key, label, n }] (pulls first, then by name; only N > 0),
-// problems: { n: points with an open problem, list: [{ problemId, n }] by count } }
-export function planFilterGroups(points, ctx, infoFn = pointInfo) {
-  const works = new Map(); const byProblem = new Map(); let withProblems = 0;
-  for (const p of points) {
-    leftTasks(p, ctx, infoFn(p, ctx)).forEach((t) => { const w = works.get(t.key) || { key: t.key, label: t.label, n: 0 }; w.n += 1; works.set(t.key, w); });
-    const open = openProblemsOf(p, ctx); if (open.length) withProblems += 1;
-    open.forEach((m) => byProblem.set(m.problemId, (byProblem.get(m.problemId) || 0) + 1));
-  }
+// The works the points still wait for, the group «Работа» → [{ key, label, n }]: pulls first, then by name; only N > 0
+export function waitingWorks(points, ctx, infoFn = pointInfo) {
+  const works = new Map();
+  for (const p of points) leftTasks(p, ctx, infoFn(p, ctx)).forEach((t) => { const w = works.get(t.key) || { key: t.key, label: t.label, n: 0 }; w.n += 1; works.set(t.key, w); });
   const pull = (k) => (k.startsWith('p:') || k === 's:Протяжка' || k === 's:Дотянуть' ? 0 : 1);
-  return {
-    works: [...works.values()].sort((a, b) => pull(a.key) - pull(b.key) || a.label.localeCompare(b.label, 'ru')),
-    problems: { n: withProblems, list: [...byProblem].map(([problemId, n]) => ({ problemId, n })).sort((a, b) => b.n - a.n || String(a.problemId).localeCompare(String(b.problemId))) },
-  };
+  return [...works.values()].sort((a, b) => pull(a.key) - pull(b.key) || a.label.localeCompare(b.label, 'ru'));
 }
 
 export const onDrawing = (p, d) => !!p.pos && !p.deleted && (p.pos.sheet === d.name || (d.aliases || []).includes(p.pos.sheet));

@@ -6,6 +6,7 @@
 // - nameKey(), splitRack(), rangeNames() — how a name is read; joinLines() — a pasted list in one line
 // - pointFields() — the texts of a point the words look at
 // - buildPointIndex(), searchPoints() — the index and the search
+// - listAnswer() — the found points of a list: shown, hidden by its filters, not in it
 // - planAnswer(), stepPoint() — the found points by drawings for «План», the next one for «‹» «›»
 import { latinKey } from './latin.js';
 import { comparePoints } from './points.js';
@@ -206,6 +207,17 @@ export function searchPoints(ix, text) {
     if (s.size) s.forEach((i) => like.add(i)); else missed.push(piece);
   }));
   return out(like, like.size > 0, [...missed, ...over]);
+}
+
+// ---------- the answer on a list ----------
+/**
+ * The found points against a list (spec 11 § 4.4) → { shown, hidden, outside }, each in the order found: on the screen; hidden by the filters; points this list never holds
+ * («Что осталось» has no finished points). inList(point) — the list may hold it, pass(point) — it passes the filters.
+ */
+export function listAnswer(points, { inList = () => true, pass = () => true } = {}) {
+  const out = { shown: [], hidden: [], outside: [] };
+  points.forEach((p) => out[!inList(p) ? 'outside' : pass(p) ? 'shown' : 'hidden'].push(p));
+  return out;
 }
 
 // ---------- the answer on the plan ----------

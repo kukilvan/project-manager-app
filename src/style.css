@@ -161,8 +161,15 @@ button.mf-reset { display: block; margin: 8px 0 0; padding: 7px 11px; font-size:
 .mf-actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 12px; }
 .mf-actions button { padding: 10px 12px; }
 .mf-actions .mf-done { margin-inline-start: auto; }
+/* the funnel (src/app/views/funnel.js): the button with the number in its corner; in its window every filter takes the whole width */
+button.funnel { position: relative; flex: none; width: 48px; height: 48px; padding: 0; font-size: 20px; }
+button.funnel.on { background: color-mix(in srgb, var(--acc) 22%, transparent); border-color: var(--acc); }
+button.funnel b { position: absolute; top: -6px; inset-inline-end: -6px; min-width: 20px; padding: 1px 5px; border-radius: 99px; background: var(--acc); color: var(--on-acc); font-size: 12px; line-height: 18px; }
+.funnel-row { margin-bottom: 10px; }
+.funnel-row .mut { font-size: 13px; margin-bottom: 4px; }
+.funnel-row button.mf { width: 100%; max-width: none; justify-content: space-between; padding: 12px 14px; font-size: 16px; }
 input[type=search] { width: 100%; }
-/* The search field of points (src/app/views/searchfield.js) and its answer on the plan (plananswer.js) */
+/* The search field of points (src/app/views/searchfield.js) and its answer: on lists the line of listLine(), on the plan plananswer.js */
 .sf { position: relative; flex: 1 1 240px; min-width: 0; }
 .sf input { height: 48px; padding-block: 0; padding-inline-end: 44px; }
 .sf input:placeholder-shown { padding-inline-end: 8px; }

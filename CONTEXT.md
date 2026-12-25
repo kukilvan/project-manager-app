@@ -30,11 +30,11 @@ Per-point works on top of type, devices and cables: `[{ workId, qty, per? }]`, `
 
 **Door configuration** (code: `doorcfg`) — the kind of door (locking, accessories) giving composition and cables to a «Дверь» point.
 
-**Point filter** (UI: «Все шкафы», «Все типы», «Все конфигурации дверей», «Все работы»…) — narrows a list of points or the plan. From stage 7 (idea 007) a button opens a window with checkboxes: ticked values of one filter add up (rack FA or FC), different filters narrow each other; nothing ticked — the filter is off, and for racks and types also everything ticked. «✖ Сбросить фильтры» clears a screen's filters and search. Code: `src/domain/filters.js` (rules), `src/app/views/multifilter.js` (button and window). _Avoid_: selection (that is the points ticked for an action).
+**Point filter** (UI: «Все шкафы», «Все типы», «Все конфигурации дверей», «Все работы», «Все этажи»…) — narrows a list of points or the plan. From stage 7 (idea 007) a button opens a window with checkboxes: ticked values of one filter add up (rack FA or FC), different filters narrow each other; nothing ticked — the filter is off, and for racks and types also everything ticked. «✖ Сбросить фильтры» clears a screen's filters and leaves the text of its search. Code: `src/domain/filters.js` (rules), `src/app/views/multifilter.js` (button and window). _Avoid_: selection (that is the points ticked for an action).
 
-**Shared filters** (idea 007; code: `src/app/sharedfilters.js`) — the rack, type and door-configuration filters that «Точки» and «План» share while the app is open, per project; kept in memory only, another project clears them.
+**Shared filters** (idea 007; code: `src/app/sharedfilters.js`) — the rack, type, door-configuration, stage («Этапы») and problem («Проблемы») filters that «Точки» and «План» share while the app is open, per project; kept in memory only, another project clears them.
 
-**Funnel** (planned, idea 018; UI: «воронка») — the one button right of the search field that opens every filter of a screen and shows how many are on. _Avoid_: filter (that is one of them).
+**Funnel** (idea 018; code: `src/app/views/funnel.js`; UI: «▽», window «Фильтры») — the one button beside the search of «План» and «Точки» that holds every filter of the screen and shows how many are on. _Avoid_: filter (that is one of them).
 
 ## Work and reports
 
@@ -110,9 +110,7 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **Plan view memory** (code: device key `pz.planView.<projectId>`) — the last drawing opened on «План» and, for each drawing, its page, centre and zoom, kept on the device across app restarts. Idea 009, stage 8.
 
-**Point search** (idea 018; code: `src/domain/pointsearch.js`, `src/app/views/searchfield.js`, `src/app/views/plananswer.js`) — the one rule by which every search field finds points: names without separators, a single of a double point, lists and ranges, racks, panel ports, words of the type, floor, cables, note and problems. On «План» the found points stay bright and the lines under the field say where the others are; on the lists only they are shown (from ticket 11.4). _Avoid_: filter (that is a choice of values).
-
-**Funnel** (planned, idea 018; UI: «▽», window «Фильтры») — the button next to the search on «План» and «Точки» that holds all filters of the screen and shows how many are on.
+**Point search** (idea 018; code: `src/domain/pointsearch.js`, `src/app/views/searchfield.js`, `src/app/views/plananswer.js`) — the one rule by which every search field finds points: names without separators, a single of a double point, lists and ranges, racks, panel ports, words of the type, floor, cables, note and problems. On «План» the found points stay bright and the lines under the field say where the others are; on the lists only they are shown, and the line under the field says how many the filters hide. _Avoid_: filter (that is a choice of values).
 
 **Caption catalog** (code: `pool_catalog`, `src/tohnit/`; UI: «Каталог подписей») — rules by which parsing recognises point captions in the PDF text layer.
 

@@ -9,9 +9,9 @@
 // - generatorForm() — create points in a batch by a label pattern
 // - meterForm() — enter lengths point after point
 // - pointCard() — one point: details, problems, work history and actions (bindToPoint turns a plan mark into an existing point)
-// - remainingModal() — «Что осталось»: works still waiting for points, several-value filters; pick points and record one or several works
+// - remainingModal() — «Что осталось»: works still waiting for points, the point search and several-value filters; pick points and record one or several works
 // - renameForm(), bulkEditForm() — mass rename and mass change of the selected points
-// - meterView() — the «Точки» tab: the list with search, several-value filters (racks, types and door configurations shared with the plan, problems) and selection;
+// - meterView() — the «Точки» tab: the list with the point search (searchfield.js), the filters behind the funnel (funnel.js; racks, types, door configurations, stages and problems shared with the plan, floors and «План» its own) and selection;
 //   showProblemPoints() opens it filtered to points with open problems
 import { h, formModal, openModal, closeAllModals, confirmDialog, toast, qtyList, attachShortcuts } from '../ui.js';
 import { nav, state, getRepo, pointsSorted, infoOf, currentProject, subscribe } from '../store.js';
@@ -30,19 +30,22 @@ import { doorChips, doorShortChip } from './doorchips.js';
 import { ensureDoorCfg, pinsOf as doorPins, allDoorCfgs } from '../doorpool.js';
 import { drawingFor, drawingsOf } from '../drawings.js';
 import { typeOptions as typeFilterItems } from '../typegroups.js';
-import { latinKey, choiceList, openProblemsOf, problemCounts, markName } from '../../domain/index.js';
+import { choiceList, openProblemsOf, problemCounts, markName, waitingWorks, listAnswer } from '../../domain/index.js';
 import { problemsBlock, problemButtons } from './problems.js';
 import { lang } from '../../i18n/index.js';
 import { cfgOptions, cfgSetMatch } from '../cfgfilter.js';
-import { rackMatch, typeSetMatch, problemMatch, prune, normalize, isOff, rackOptions, worksMatch } from '../../domain/filters.js';
+import { rackMatch, typeSetMatch, problemMatch, problemOptions, floorMatch, floorOptions, prune, normalize, rackOptions, worksMatch } from '../../domain/filters.js';
+import { stageOptions, stageMatch } from '../../domain/planfilters.js';
 import { sharedFilters, setShared, clearShared, onSharedChange } from '../sharedfilters.js';
 import { multiFilter, resetButton } from './multifilter.js';
+import { funnel } from './funnel.js';
+import { searchField, findPoints, listLine } from './searchfield.js';
 import { planModal } from './planmodal.js';
 import { faultListModal, faultRowsNow, faultRowEl } from './faultlist.js';
 import { ownWorksField, ownWorksData, ownWorksText } from './ownworks.js';
 import { choosePoint } from './pointchooser.js';
 import { cableShortName } from '../../domain/rack.js';
-import { printedPortsOf, panelText, panelOf, parsePanelPorts, panelOccupancy, rackPortsOf, matchesPanelQuery, fmtPanelPort, slotKey, subsOf, subNameOf, blockedOf } from '../../domain/rack.js';
+import { printedPortsOf, panelText, panelOf, parsePanelPorts, panelOccupancy, rackPortsOf, fmtPanelPort, slotKey, subsOf, subNameOf, blockedOf } from '../../domain/rack.js';
 
 const typeOptions = () => [...state.ctx.types.values()].filter((t) => !isSystemType(t)).map((t) => ({ value: t.id, label: t.id }));
 const hasIdType = (id) => hasDeviceId(state.ctx.types.get(id));
@@ -433,8 +436,10 @@ export function remainingModal() {
   const typeN = new Map(); pts.forEach((p) => typeN.set(p.typeId, (typeN.get(p.typeId) || 0) + 1));
   const typeOpts = typeFilterItems([...typeN.keys()], (t) => typeN.get(t));
   const cfgOpts = cfgOptions(pts);
-  const shown = () => all.filter((r) => worksMatch(fWork, r.left) && rackMatch(fCab, r.point) && typeSetMatch(fType, r.point) && cfgSetMatch(fCfg, r.point)
-    && (!fPull || (fPull === 'yes' ? r.info.pulled : !r.info.pulled)));
+  const passes = (r) => worksMatch(fWork, r.left) && rackMatch(fCab, r.point) && typeSetMatch(fType, r.point) && cfgSetMatch(fCfg, r.point)
+    && (!fPull || (fPull === 'yes' ? r.info.pulled : !r.info.pulled));
+  const rowOf = new Map(all.map((r) => [r.point.id, r]));
+  let text = ''; const field = searchField({ pause: 0, onSearch: (t) => { text = t; fill(); } }); const foundBox = h('div', {});
   const changed = () => { reset.refresh(); fill(); };
   const mf = (title, allText, prefix, options, get, set, covering) => multiFilter({ title, allText, prefix, options: () => options, covering, get, set, onChange: changed });
   const workF = mf('Работы', 'Все работы', 'Работы', workOpts, () => fWork, (s) => { fWork = s; }, false);
@@ -444,10 +449,11 @@ export function remainingModal() {
   const pullSel = h('select', { class: 'mf-select', onchange: (e) => { fPull = e.target.value; changed(); } },
     ...[['', 'Протяжка: все'], ['yes', 'Только протянутые'], ['no', 'Ещё не протянутые']].map(([v, t]) => h('option', { value: v, selected: v === fPull }, t)));
   const buttons = [workF, cabF, typeF, cfgF].filter(Boolean);
-  const reset = resetButton({ active: () => !!(fWork.size || fCab.size || fType.size || fCfg.size || fPull), onReset: () => {
+  const dropFilters = () => {
     fWork = new Set(); fCab = new Set(); fType = new Set(); fCfg = new Set(); fPull = ''; pullSel.value = '';
-    buttons.forEach((b) => b.refresh()); fill();
-  } });
+    buttons.forEach((b) => b.refresh()); reset.refresh(); fill();
+  };
+  const reset = resetButton({ active: () => !!(fWork.size || fCab.size || fType.size || fCfg.size || fPull), onReset: dropFilters });
   const filters = h('div', { class: 'mf-bar' }, ...buttons.map((b) => b.el), pullSel);
   const bar = h('div', { class: 'btns', style: { marginTop: '6px' } });
   const listBox = h('div', {});
@@ -455,12 +461,15 @@ export function remainingModal() {
     // the list is rebuilt on every tick — remember the scroll position so it does not jump to the top
     const oldList = listBox.querySelector('.rem-list'); const sb = body.closest('.sheet-body');
     const keep = { list: oldList ? oldList.scrollTop : 0, sheet: sb ? sb.scrollTop : 0 };
-    const rows = shown(); const ids = new Set(rows.map((r) => r.point.id));
+    // a tick goes with its row when a filter hides it, but not when the search does: points are ticked one search after another
+    const passed = all.filter(passes); const ids = new Set(passed.map((r) => r.point.id));
     [...chosen].forEach((id) => { if (!ids.has(id)) chosen.delete(id); });
+    const found = findPoints(text); const hit = found && new Set(found.points.map((p) => p.id)); const rows = hit ? passed.filter((r) => hit.has(r.point.id)) : passed;
+    listLine(foundBox, found, found && listAnswer(found.points, { inList: (p) => rowOf.has(p.id), pass: (p) => ids.has(p.id) }), dropFilters);
     const groups = new Map(); rows.forEach((r) => { const k = r.point.cabinet || ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
     // the record button follows the works filter (spec 7 § 4.1): one recordable key — the one-work form, two or more — «Несколько работ»;
     // `s:` keys of old points cannot be recorded from here (a toast names them when the form opens)
-    const ids2 = rows.map((r) => r.point.id).filter((id) => chosen.has(id));   // the ticked points in list order
+    const ids2 = passed.map((r) => r.point.id).filter((id) => chosen.has(id));   // the ticked points in list order
     const pre = remainingPreset(fWork, ids2, ctx);
     const one = pre.mode === 'one' ? counts.get(pre.key) : null;
     bar.replaceChildren(h('b', { style: { alignSelf: 'center' } }, `Выбрано: ${chosen.size}`),
@@ -472,7 +481,7 @@ export function remainingModal() {
         close();
         setTimeout(() => (pre.mode === 'one' ? addWorkForPoints(ids2, pre.one) : addWorksForPoints(ids2, { workIds: pre.workIds, pullCables: pre.pullCables })), 60);
       } }, pre.mode === 'one' ? `✅ Записать «${one?.label ?? pre.key.slice(2)}» (${chosen.size})` : pre.mode === 'many' ? `✅ Записать выбранные работы (${chosen.size})` : '✅ Записать работу'));
-    listBox.replaceChildren(h('div', { class: 'rem-total' }, rows.length ? h('span', {}, 'Точек: ', h('b', {}, rows.length), fWork.size ? ' — фильтр по работе' : '') : (all.length ? 'Ничего не найдено' : 'Всё сделано 🎉')),
+    listBox.replaceChildren(h('div', { class: 'rem-total' }, rows.length ? h('span', {}, 'Точек: ', h('b', {}, rows.length), fWork.size ? ' — фильтр по работе' : '') : !all.length ? 'Всё сделано 🎉' : found ? '' : 'Ничего не найдено'),
       rows.length ? h('div', { class: 'rem-list' }, ...[...groups.entries()].flatMap(([cab, items]) => [
         h('div', { class: 'rem-group' }, h('span', {}, cab ? `Шкаф ${cab}` : 'Без шкафа'), h('span', { class: 'rem-count' }, items.length)),
         ...items.map(({ point, left }) => {
@@ -487,7 +496,7 @@ export function remainingModal() {
   // the faults are counted over the whole project, whatever the filters show, and follow the data while the window is open
   const faultsBtn = h('button', { type: 'button', class: 'sec fl-open', onclick: () => faultListModal() });
   const paintFaults = () => { const n = faultRowsNow().length; faultsBtn.style.display = n ? '' : 'none'; faultsBtn.textContent = `✖ Проверки с ошибками: ${n}`; };
-  body.replaceChildren(h('div', { class: 'mut', style: { marginBottom: '6px' } }, 'Выберите работу, шкаф или тип — галочками отметьте точки и запишите работу сразу на все. Нажатие на название — карточка точки.'), faultsBtn, filters, reset.el, bar, listBox);
+  body.replaceChildren(h('div', { class: 'mut', style: { marginBottom: '6px' } }, 'Выберите работу, шкаф или тип — галочками отметьте точки и запишите работу сразу на все. Нажатие на название — карточка точки.'), faultsBtn, field.el, foundBox, filters, reset.el, bar, listBox);
   fill(); paintFaults();
   const unsub = subscribe(() => { if (body.isConnected && state.ctx) paintFaults(); });
   close = openModal('Что осталось', body, { wide: true, onClose: () => unsub() });
@@ -636,15 +645,19 @@ export function bulkEditForm(ids, done) {
   });
 }
 
-// «Точки» filters: search, «План: …» and problems are kept here while the app is open; racks, types and door configurations are the shared sets (sharedfilters.js)
-let searchText = ''; let fPlan = ''; let fProb = new Set();
+// «Точки» filters: the search text, «План: …» and the floors (of one project) are kept here while the app is open; racks, types, door configurations, stages and problems are the shared sets (sharedfilters.js)
+let searchText = ''; let fPlan = ''; let floors = { pid: null, set: new Set() };
+const fFloor = () => { const pid = currentProject()?.id ?? null; if (floors.pid !== pid) floors = { pid, set: new Set() }; return floors.set; };
+const setFloor = (set) => { fFloor(); floors.set = set; };
 const planOk = (p) => !fPlan || (fPlan === 'off' ? !drawingFor(p) : !!drawingFor(p));  // «Нет на плане» / «На плане»
 // problems filter: empty — all, '__any' — points with an open problem, otherwise problem ids (any of them)
-const probOk = (p) => problemMatch(fProb, openProblemsOf(p, state.ctx).map((m) => m.problemId));
-const listOk = (f = sharedFilters()) => { const q = searchText.trim().toLowerCase(); const qk = latinKey(q);
-  return (p) => (!q || latinKey(`${p.label} ${p.planName ?? ''} ${panelText(p)}`).includes(qk) || matchesPanelQuery(p, q))
-    && rackMatch(f.cab, p) && typeSetMatch(f.type, p) && cfgSetMatch(f.cfg, p) && planOk(p) && probOk(p); };
-// a shared set changed elsewhere (the plan, ticket 03): the rendered «Точки» tab refreshes its buttons and list in place
+const probOk = (set, p) => !set.size || problemMatch(set, openProblemsOf(p, state.ctx).map((m) => m.problemId));
+const passes = (p) => { const f = sharedFilters();
+  return rackMatch(f.cab, p) && typeSetMatch(f.type, p) && cfgSetMatch(f.cfg, p) && floorMatch(fFloor(), p) && planOk(p) && probOk(f.prob, p) && stageMatch(f.stage, p, state.ctx, infoOf); };
+// → { found: findPoints() or null, pts: the points of the list — those the filters let through and, with a text, only the found ones }
+const listNow = () => { const found = findPoints(searchText); const hit = found && new Set(found.points.map((p) => p.id));
+  return { found, pts: pointsSorted().filter((p) => (!hit || hit.has(p.id)) && passes(p)) }; };
+// a shared set changed elsewhere (the plan): the rendered «Точки» tab refreshes its buttons and list in place
 let ownChange = false; let liveMeter = null;
 const ownSet = (key, set) => { ownChange = true; try { setShared(key, set); } finally { ownChange = false; } };
 const ownClear = () => { ownChange = true; try { clearShared(); } finally { ownChange = false; } };
@@ -652,7 +665,7 @@ onSharedChange(() => { if (ownChange || !liveMeter) return; if (liveMeter.alive(
 const countBy = (list, key) => { const n = new Map(); list.forEach((x) => { const k = key(x); n.set(k, (n.get(k) || 0) + 1); }); return n; };
 // «Проект» → «⚠ Открытых проблем … — показать»: the «Точки» list with only the points that have an open problem
 export function showProblemPoints(ui) {
-  searchText = ''; fPlan = ''; fProb = new Set(['__any']); ownClear();
+  searchText = ''; fPlan = ''; setFloor(new Set()); ownClear(); ownSet('prob', new Set(['__any']));
   ui.go('meter');
 }
 export function meterView(ui) {
@@ -660,7 +673,7 @@ export function meterView(ui) {
   const total = pointsSorted();
   const withLen = total.filter((p) => p.length !== undefined && p.length !== null && p.length !== '').length;
   const bar = h('div', { class: 'card selbar', style: { position: 'sticky', top: '53px', zIndex: 6, margin: '8px 0 0' } });
-  const shown = () => pointsSorted().filter(listOk());
+  const shown = () => listNow().pts;
   function updateBar() {
     for (const id of [...selected]) if (!state.ctx.points.has(id)) selected.delete(id);
     bar.style.display = selMode ? '' : 'none';
@@ -683,8 +696,9 @@ export function meterView(ui) {
   }
   function fill() {
     updateBar();
-    const pts = pointsSorted().filter(listOk());
-    list.replaceChildren();
+    const { found, pts } = listNow(); const here = new Set(pts.map((p) => p.id));
+    listLine(foundBox, found, found && listAnswer(found.points, { pass: (p) => here.has(p.id) }), dropFilters);
+    list.replaceChildren(); list.style.display = found && !pts.length ? 'none' : '';   // nothing to list: the line of the search says why
     if (!pts.length) { list.append(total.length ? h('div', { class: 'empty' }, 'Ничего не найдено') : hint(ui, 'Точек пока нет. Добавьте их группой («Группа новых точек») или по одной. Нажмите точку: откроется её карточка с историей работ, там же кнопка «📏 Длина».', 'meter', '📖 Как вносить метраж')); return; }
     let lastKey = null;
     pts.forEach((p) => {
@@ -703,41 +717,37 @@ export function meterView(ui) {
         h('span', { class: statusClass(info.status) }, info.status)));
     });
   }
-  const search = h('input', { type: 'search', placeholder: 'Поиск по обозначению', value: searchText, oninput: (e) => { searchText = e.target.value; reset.refresh(); fill(); } });
-  // options with point counts of the whole project
-  const cabOpts = rackOptions(total);
-  const typeN = countBy(total, (p) => p.typeId);
-  const typeOpts = typeFilterItems([...typeN.keys()], (t) => typeN.get(t));
-  const cfgOpts = cfgOptions(total);
-  const probs = problemCounts(total, state.ctx);
-  const probIds = [...probs.byProblem.keys()];
-  const probOpts = [{ value: '__any', text: '⚠ С проблемами', kind: 'any', members: probIds, count: probs.points },
-    ...probIds.map((id) => ({ value: id, text: `Проблема: ${markName({ problemId: id }, state.ctx, lang() === 'he' ? 'he' : 'ru')}`, count: probs.byProblem.get(id) })).sort((a, b) => a.text.localeCompare(b.text, 'ru'))];
+  const field = searchField({ pause: 0, value: searchText, onSearch: (text) => { searchText = text; fill(); } }); const foundBox = h('div', {});
+  // options with point counts of the whole project; counted when they are asked for, so a funnel window left open over new data follows it
+  const cabOpts = () => rackOptions(pointsSorted());
+  const typeOpts = () => { const n = countBy(pointsSorted(), (p) => p.typeId); return typeFilterItems([...n.keys()], (t) => n.get(t)); };
+  const cfgOpts = () => cfgOptions(pointsSorted());
+  const stageOpts = () => stageOptions(waitingWorks(pointsSorted(), state.ctx, infoOf));
+  const probOpts = () => problemOptions(problemCounts(pointsSorted(), state.ctx), (id) => markName({ problemId: id }, state.ctx, lang() === 'he' ? 'he' : 'ru'));
+  const floorOpts = () => floorOptions(pointsSorted());
   // vanished values are dropped silently (spec 7 § 1.5); only «Точки» prunes the shared sets, against the whole project
   if (total.length) {
-    const f = sharedFilters();
-    [['cab', cabOpts, true], ['type', typeOpts, true], ['cfg', cfgOpts, false]].forEach(([key, opts, covering]) => ownSet(key, normalize(prune(f[key], opts), opts, { covering })));
-    fProb = prune(fProb, probOpts);
+    const kept = (set, opts, covering) => { if (!set.size) return set; const o = opts(); return normalize(prune(set, o), o, { covering }); };
+    [['cab', cabOpts, true], ['type', typeOpts, true], ['cfg', cfgOpts, false], ['stage', stageOpts, false], ['prob', probOpts, false]].forEach(([key, opts, covering]) => ownSet(key, kept(sharedFilters()[key], opts, covering)));
+    setFloor(kept(fFloor(), floorOpts, true));
   }
-  const active = () => { const f = sharedFilters();
-    return !!searchText.trim() || !!fPlan || fProb.size > 0 || !isOff(f.cab, cabOpts, { covering: true }) || !isOff(f.type, typeOpts, { covering: true }) || f.cfg.size > 0; };
   // the tab may have been drawn again while a filter window was open (new data): then draw the current one
-  const refreshAll = () => { if (!list.isConnected) { ui.render(); return; } buttons.forEach((b) => b.refresh()); reset.refresh(); fill(); };
-  const shared = (key, title, allText, prefix, options, covering) => multiFilter({ title, allText, prefix, options: () => options, covering,
+  const refreshAll = () => { fun.refresh(); if (!list.isConnected) { ui.render(); return; } fill(); };
+  const shared = (key, title, allText, prefix, options, covering) => multiFilter({ title, allText, prefix, options, covering, lazy: true,
     get: () => sharedFilters()[key], set: (s) => ownSet(key, s), onChange: refreshAll });
-  const cabF = shared('cab', 'Шкафы', 'Все шкафы', 'Шкафы', cabOpts, true);
-  const typeF = shared('type', 'Типы', 'Все типы', 'Типы', typeOpts, true);
-  const cfgF = cfgOpts.length ? shared('cfg', 'Конфигурации дверей', 'Все конфигурации дверей', 'Двери', cfgOpts, false) : null;
-  const probF = probs.points || fProb.size ? multiFilter({ title: 'Проблемы', allText: 'Проблемы: все', prefix: 'Проблемы', options: () => probOpts,
-    get: () => fProb, set: (s) => { fProb = s; }, onChange: refreshAll }) : null;
-  const buttons = [cabF, typeF, cfgF, probF].filter(Boolean);
-  const planSel = h('select', { class: 'mf-select', onchange: (e) => { fPlan = e.target.value; reset.refresh(); fill(); } },
+  const planSel = h('select', { onchange: (e) => { fPlan = e.target.value; refreshAll(); } },
     ...[['', 'План: все'], ['off', '📍 Нет на плане'], ['on', '🗺 На плане']].map(([v, t]) => h('option', { value: v, selected: v === fPlan }, t)));
-  const reset = resetButton({ active, onReset: () => {
-    searchText = ''; search.value = ''; fPlan = ''; planSel.value = ''; fProb = new Set(); ownClear();
-    buttons.forEach((b) => b.refresh()); fill();
-  } });
-  const filters = h('div', { class: 'mf-bar' }, cabF.el, typeF.el, cfgF?.el, planSel, probF?.el);
+  // «✖ Сбросить фильтры» of the funnel and of the search line: every filter goes, the text of the search stays (spec 11 § 5.4)
+  const dropFilters = () => { fPlan = ''; setFloor(new Set()); ownClear(); refreshAll(); };
+  const fun = funnel({ onReset: dropFilters, filters: [
+    shared('cab', 'Шкафы', 'Все шкафы', 'Шкафы', cabOpts, true),
+    shared('type', 'Типы', 'Все типы', 'Типы', typeOpts, true),
+    shared('cfg', 'Конфигурации дверей', 'Все конфигурации дверей', 'Двери', cfgOpts, false),
+    shared('stage', 'Этапы', 'Все этапы', 'Этапы', stageOpts, false),
+    shared('prob', 'Проблемы', 'Проблемы: все', 'Проблемы', probOpts, false),
+    multiFilter({ title: 'Этаж', allText: 'Все этажи', prefix: 'Этаж', options: floorOpts, covering: true, lazy: true, get: fFloor, set: setFloor, onChange: refreshAll }),
+    { title: 'План', el: planSel, refresh: () => { planSel.value = fPlan; }, on: () => !!fPlan, any: () => true },
+  ] });
   liveMeter = { alive: () => list.isConnected, refresh: refreshAll };
   fill();
   return h('div', {},
@@ -754,5 +764,5 @@ export function meterView(ui) {
     h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '10px 2px' } },
       h('span', { class: 'mut' }, `Точек: ${total.length} · с длиной: ${withLen}`),
       selMode ? null : h('button', { class: 'sec', style: { padding: '6px 12px' }, onclick: () => { selMode = true; ui.render(); } }, '☑ Выбрать')),
-    search, filters, reset.el, bar, h('div', { style: { height: '10px' } }), list);
+    h('div', { class: 'plan-row' }, field.el, fun.el), foundBox, bar, h('div', { style: { height: '10px' } }), list);
 }

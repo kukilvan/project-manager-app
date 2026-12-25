@@ -5,9 +5,7 @@
 import { h } from '../ui.js';
 import { drawingsOf, drawingFor, drawingTitle } from '../drawings.js';
 import { planAnswer } from '../../domain/index.js';
-import { notrList } from './searchfield.js';
-
-const NAMES = 3; const MISSED = 10;   // names of points without a place; missed pieces shown
+import { notrList, namesOrCount, missedLine } from './searchfield.js';
 
 /** The found points by drawings for the drawing `d`; shown(point) — it passes the filters */
 export const answerOf = (points, d, shown) => planAnswer(points, { drawings: drawingsOf().map((x) => x.id), current: d.id, drawingIdOf: (p) => drawingFor(p)?.id, shown });
@@ -34,8 +32,8 @@ export function answerView(box, found, a, { ready, step, onStep, onPick, onOpen 
     ...a.others.map((o) => line(o.points.length === 1
       ? h('div', { class: 'grow' }, ...notrList([o.points[0].label]), h('span', {}, ' — на чертеже '), quoted(o.id))
       : h('div', { class: 'grow' }, h('span', {}, 'На чертеже '), quoted(o.id), `: ${o.points.length}`), btn('Открыть', null, () => onOpen(o.id)))),
-    a.nowhere.length ? h('div', {}, h('span', {}, 'Нет на чертежах: '), ...(a.nowhere.length > NAMES ? [String(a.nowhere.length)] : notrList(a.nowhere.map((p) => p.label)))) : null,
+    a.nowhere.length ? h('div', {}, h('span', {}, 'Нет на чертежах: '), ...namesOrCount(a.nowhere)) : null,
     n && a.hidden ? small(`Скрыты фильтрами, но показаны: ${a.hidden}`) : null,
-    found.missed.length ? small(h('span', {}, 'Не нашлись: '), ...notrList(found.missed.slice(0, MISSED)), found.missed.length > MISSED ? h('span', {}, ` и ещё ${found.missed.length - MISSED}`) : null) : null,
+    missedLine(found),
   ].filter(Boolean)));
 }

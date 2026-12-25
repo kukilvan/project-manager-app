@@ -96,7 +96,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/scan.js` — Barcode and QR scanner for a serial number / MAC: the live camera or a photo from the gallery.
 - `src/app/setup.js` — The «своя база Firebase» wizard: one step at a time, with «Открыть страницу» and «Проверить» buttons; the draft is kept on the device.
 - `src/app/shared.js` — The shared lists inside the app (ADR 0016): listens to pool_delayReasons, pool_culprits and pool_problems, merges the projects' old lists into the pool once and seeds empty lists with their defaults.
-- `src/app/sharedfilters.js` — Shared filters of «Точки» and «План»: the rack, type and door-configuration sets kept in memory per project while the app is open (spec 7 § 3).
+- `src/app/sharedfilters.js` — Shared filters of «Точки» and «План»: the rack, type, door-configuration, stage and problem sets kept in memory per project while the app is open (spec 7 § 3, spec 11 § 5.2).
 - `src/app/shell.js` — The shell: top bar, bottom bar of 5 tabs, the menu, screen switching, and the status badges (waiting to send, waiting to read, rejected by the server).
 - `src/app/start.js` — First launch of a clean app: welcome → home-screen icon (on a phone) → «Как будете работать»: on this device (no setup) or one's own Firebase database (the wizard), or joining by an invitation link.
 - `src/app/starter.js` — Seeds a new database (open edition) with the starter set of the shared pool on the administrator's first sign-in.
@@ -118,6 +118,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/doorchips.js` — Door configuration name as chips (locking filled, other parts in a colored outline, count «×2» on top, cables in grey at the end) and the device color picker.
 - `src/app/views/faultlist.js` — «Проверки с ошибками»: the list of cable faults and failed checks of the whole project, live while open, and the rows of one point's faults for its card (spec 10 § 5).
 - `src/app/views/faultwindow.js` — The fault window «Ошибка»: what is wrong with one cat7 cable — the side, the standard, the wires cut, swapped or shorted on a drawn RJ45 connector, a note (spec 10 § 4).
+- `src/app/views/funnel.js` — The funnel «▽»: one button beside the search that holds every filter of «План» or «Точки» and shows how many are on (spec 11 § 5.1).
 - `src/app/views/guide.js` — The in-app guide «Как пользоваться приложением»: sections from the design and the project to serial numbers and MAC, plus the separate «Шпаргалка» and «Словарик» parts.
 - `src/app/views/history.js` — Change history screen: who changed what and when, with undo of one record and undo of all a member's edits in a period.
 - `src/app/views/hourspad.js` — The «Дополнительные часы» field of the day form (idea 012): «−», the number, «+» and its own keypad, so the system keyboard does not pop up.
@@ -141,7 +142,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/planpick.js` — «🔎 Значки без номеров»: a modal where icons on the drawing plan are found, numbered and turned into points.
 - `src/app/views/planversion.js` — «🔄 Новая версия чертежа»: moves the points of a drawing onto its updated version, with recalculated coordinates.
 - `src/app/views/planview.js` — Viewer of one drawing sheet on a canvas: one finger drags, two fingers zoom or scroll the page around it, the wheel zooms; a sharp tile is re-rendered when zoomed in.
-- `src/app/views/pointchooser.js` — Dialog to choose a point of the project: search, several-value type and rack filters, «only without a place on the drawing» and a reset button; on choice it calls onPick(point, { rename }).
+- `src/app/views/pointchooser.js` — Dialog to choose a point of the project: the point search, several-value type and rack filters, «only without a place on the drawing» and a reset button; on choice it calls onPick(point, { rename }).
 - `src/app/views/pointmerge.js` — Dialogs «🔀 Одинаковые точки» (point merge) and «🔌 Кабели не по номеру»: merge a point recorded two ways, and fix cable counts that do not follow the label.
 - `src/app/views/points.js` — Points screens: the point form, the batch generator, the length input, the point card with history, the «Что осталось» list, mass actions and the «Точки» tab.
 - `src/app/views/pointsfile.js` — Preview and adding of points from drawing parsing (JSON format polevoy-points-1).
@@ -176,7 +177,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/export.js` — Export of a whole project to Excel: sheets with values only (no formulas).
 - `src/domain/extrahours.js` — Extra hours of a working day «шаот носафот» (idea 012): the day's value, the word by the number, the report addition and the input rules.
 - `src/domain/fbcheck.js` — Checks of the own-database setup wizard: no sign-in, only public Google endpoints with the key from the settings (apiKey).
-- `src/domain/filters.js` — Pure rules of the several-value point filter: ticking, group lines, special lines, «all ticked = off», button text (spec 7 § 1.6).
+- `src/domain/filters.js` — Pure rules of the several-value point filter: ticking, group lines, special lines, «all ticked = off», button text; options and matching of each filter (spec 7 § 1.6, spec 11 § 5).
 - `src/domain/generator.js` — Batch point generator (section 2.4): prefix + number (+ «-» and the next number for a pair) (+ suffix).
 - `src/domain/gesture.js` — Fingers on a drawing: one finger is left to the viewer, two fingers either zoom the drawing or scroll the page, decided once per gesture; and the glide of the page after the fingers are lifted.
 - `src/domain/googleauth.js` — Rules of the Google Drive and Sheets sign-in: which OAuth client and scopes, the authorization address, the return address and telling this flow's return from any other.
@@ -196,7 +197,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/pbstate.js` — What the NAS copy's screens show about the server: which one banner is under the top bar, the «Сейчас» line of «Подключение к базе», the last update and the «⬇» parts.
 - `src/domain/pbwrite.js` — Write semantics and rules of the NAS copy's write route: app writes → ops, Firestore-like merges, a copy of the Firestore rules, and the whole route logic over a small store.
 - `src/domain/plan.js` — Drawing plan, shared by the app and the server: the color of a point (planColor), readiness by rack, the legend, the drawing's points for the «PDF с номерами» and its fingerprint.
-- `src/domain/planfilters.js` — Pure rules of the plan's filters: the stage options of one drawing, several-value stage matching and the focus-point rule (spec 7 § 2.3).
+- `src/domain/planfilters.js` — Pure rules of the stage filter of «План» and «Точки», of a ticked stage no point of the drawing has, and of the focus point on the plan (spec 7 § 2.3, spec 11 § 5.2).
 - `src/domain/planlayout.js` — The height of the drawing on «🗺 План»: what the window shows of its scrolling part, minus the rows that stay on the screen with the drawing.
 - `src/domain/planmemory.js` — The plan's view memory: the record kept on this device (last drawing, and per drawing the page, centre and zoom), its validation, the choice of the drawing to open and centre ↔ corner of a view.
 - `src/domain/points.js` — Points: natural sorting, cables and metrage (sections 3.4, 3.8, Appendix A).

@@ -7,7 +7,7 @@
 // - copyText(), shortcutUrl() — copy to the clipboard and the link to the iPhone Shortcuts command «Doh»
 // - dayForm() — create and edit a day (one day per date, «🌴 Выходной» with a reason, extra hours, a warning for a suspicious date)
 // - todayBlocked() — the check of the recording paths: today is a day off (here or in another project) — a message and nothing is written
-// - pointsPicker() — choose points with several-value filters by rack, type and door configuration
+// - pointsPicker() — choose points with the point search (searchfield.js) and several-value filters by rack, type and door configuration
 // - entryForm() — one entry (one work): works that fit the chosen points, devices, quantities, delay, saving as several entries; a pull limited to some cables
 // - askFaults() — the question of both forms before «Работает» of the cable check over open cable faults (spec 10 § 7)
 // - addWorkForPoints(), addWorksForPoints() — work on chosen points in today's day: one work («Добавить работу») or several («Несколько работ»)
@@ -18,11 +18,12 @@
 // - dayScreen(), dohView() — the screen of one day and the tab itself
 import { lang as uiLang, tr } from '../../i18n/index.js';
 import { typeOptions as typeFilterItems } from '../typegroups.js';
-import { latinKey, choiceList } from '../../domain/index.js';
+import { choiceList, listAnswer } from '../../domain/index.js';
 import { rackPortsOf, stuckPortsOf } from '../../domain/rack.js';
 import { cfgSetMatch, cfgOptions } from '../cfgfilter.js';
 import { rackMatch, typeSetMatch, rackOptions } from '../../domain/filters.js';
 import { multiFilter, resetButton } from './multifilter.js';
+import { searchField, findPoints, listLine } from './searchfield.js';
 import { hoursField } from './hourspad.js';
 import { timeField } from './timepad.js';
 import { h, formModal, openModal, confirmDialog, messageDialog, toast } from '../ui.js';
@@ -172,13 +173,17 @@ export function pointsPicker({ typesOf, fits, onPick }) {
     const allowed = typesOf ? typesOf(vals) : null;
     const pts = pointsSorted().filter((pt) => (fits ? fits(pt, vals) : (!allowed || allowed.includes(pt.typeId))));
     const chosen = new Set(ids);
-    let q = ''; let fCab = new Set(); let fType = new Set(); let fCfg = new Set();
-    const list = h('div', { class: 'picklist' });
+    let text = ''; let fCab = new Set(); let fType = new Set(); let fCfg = new Set();
+    const list = h('div', { class: 'picklist' }); const foundBox = h('div', {});
+    const known = new Set(pts.map((pt) => pt.id));
     const count = h('b', {});
     const fill = () => {
       list.replaceChildren(); let last = null;
-      const shown = pts.filter((pt) => (!q || latinKey(`${pt.label} ${pt.planName ?? ''}`).includes(latinKey(q)))
-        && rackMatch(fCab, pt) && typeSetMatch(fType, pt) && cfgSetMatch(fCfg, pt));
+      const passes = (pt) => rackMatch(fCab, pt) && typeSetMatch(fType, pt) && cfgSetMatch(fCfg, pt);
+      const found = findPoints(text); const hit = found && new Set(found.points.map((pt) => pt.id));
+      const shown = pts.filter((pt) => (!hit || hit.has(pt.id)) && passes(pt));
+      listLine(foundBox, found, found && listAnswer(found.points, { inList: (pt) => known.has(pt.id), pass: passes }), dropFilters);
+      list.style.display = found && !shown.length ? 'none' : '';
       if (!shown.length) list.append(h('div', { class: 'empty' }, pts.length ? 'Ничего не найдено' : 'Подходящих точек нет'));
       shown.forEach((pt) => {
         const key = `${pt.cabinet || ''}\u0000${pt.typeId}`;
@@ -189,7 +194,7 @@ export function pointsPicker({ typesOf, fits, onPick }) {
       count.textContent = `Выбрано: ${chosen.size}`;
       list._shown = shown;
     };
-    const search = h('input', { type: 'search', placeholder: 'Поиск по обозначению', oninput: (e) => { q = e.target.value.trim().toLowerCase(); fill(); reset.refresh(); } });
+    const field = searchField({ pause: 0, onSearch: (t) => { text = t; fill(); } });
     // filters as on the «Точки» tab: several values of rack, type (with group lines — «▸ Все: Дверь») and door configuration; own sets, empty when the picker opens
     const cabOpts = rackOptions(pts);
     const typeN = new Map(); pts.forEach((pt) => typeN.set(pt.typeId, (typeN.get(pt.typeId) || 0) + 1));
@@ -199,12 +204,10 @@ export function pointsPicker({ typesOf, fits, onPick }) {
     const cabF = cabOpts.length > 1 ? mf('Шкафы', 'Все шкафы', 'Шкафы', cabOpts, () => fCab, (s) => { fCab = s; }, true) : null;
     const typeF = mf('Типы', 'Все типы', 'Типы', typeOpts, () => fType, (s) => { fType = s; }, true);
     const cfgF = cfgOpts.length ? mf('Конфигурации дверей', 'Все конфигурации дверей', 'Двери', cfgOpts, () => fCfg, (s) => { fCfg = s; }, false) : null;
-    const reset = resetButton({ active: () => !!(q || fCab.size || fType.size || fCfg.size), onReset: () => {
-      q = ''; search.value = ''; fCab = new Set(); fType = new Set(); fCfg = new Set();
-      [cabF, typeF, cfgF].forEach((f) => f?.refresh()); fill();
-    } });
+    const dropFilters = () => { fCab = new Set(); fType = new Set(); fCfg = new Set(); [cabF, typeF, cfgF, reset].forEach((f) => f?.refresh()); fill(); };
+    const reset = resetButton({ active: () => fCab.size + fType.size + fCfg.size > 0, onReset: dropFilters });
     const close = openModal('Точки', h('div', {},
-      search, h('div', { style: { display: 'flex', gap: '8px', marginTop: '8px', flexWrap: 'wrap' } }, cabF?.el, typeF.el, cfgF?.el), reset.el, h('div', { class: 'row', style: { margin: '8px 0' } }, count,
+      field.el, foundBox, h('div', { style: { display: 'flex', gap: '8px', marginTop: '8px', flexWrap: 'wrap' } }, cabF?.el, typeF.el, cfgF?.el), reset.el, h('div', { class: 'row', style: { margin: '8px 0' } }, count,
         h('button', { type: 'button', class: 'sec', onclick: () => { (list._shown || []).forEach((pt) => chosen.add(pt.id)); fill(); } }, 'Все показанные'),
         h('button', { type: 'button', class: 'sec', onclick: () => { chosen.clear(); fill(); } }, 'Снять все')),
       list,

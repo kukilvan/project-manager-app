@@ -1,6 +1,6 @@
 // Pulls «🧵 Протяжки»: pick points on the plan → «До шкафа» → meters per point (own numeric keypad) → checklist → «Завершить» (the report form).
 // Every action is saved at once on the phone (localStorage, key pz.pull.<pid>.<id>) and on the server (the pulls collection), so reopening continues from the same place.
-// The point filters of steps 1 and 3 are several-value buttons (multifilter.js, rules in src/domain/filters.js). Pull logic comes from src/domain/pull.js; the plan is shown with planview.js and plandraw.js helpers, the work is recorded through doh.js.
+// The point filters of steps 1 and 3 are several-value buttons (multifilter.js, rules in src/domain/filters.js), points are found by searchfield.js. Pull logic comes from src/domain/pull.js; the plan is shown with planview.js and plandraw.js helpers, the work is recorded through doh.js.
 //
 // Contents:
 // - localAll(), allPulls(), savePull() — storage: phone + server, the fresher copy wins
@@ -17,11 +17,12 @@ import { createViewer } from './planview.js';
 import { makeWorker } from './tohnitview.js';
 import { outline, placeTags, tagOf, shOf, isText, nearestMark } from './plandraw.js';
 import { addWorkForPoints } from './doh.js';
-import { latinKey } from '../../domain/index.js';
+import { listAnswer } from '../../domain/index.js';
 import { typeOptions as typeFilterItems } from '../typegroups.js';
 import { cfgSetMatch, cfgOptions } from '../cfgfilter.js';
 import { rackMatch, typeSetMatch, rackOptions, prune, normalize } from '../../domain/filters.js';
 import { multiFilter, resetButton } from './multifilter.js';
+import { searchField, findPoints, listLine, notrList, missedLine } from './searchfield.js';
 
 // ---------- storage: phone + server ----------
 const lsKey = (pid, id) => `pz.pull.${pid}.${id}`;
@@ -53,16 +54,18 @@ function savePull(p) {
 
 // ---------- the «Протяжки» list ----------
 export function openPulls() {
-  const body = h('div', {}); let q = '';
-  const search = h('input', { type: 'search', placeholder: 'Найти точку: в каких протяжках была', oninput: (e) => { q = e.target.value.trim().toLowerCase(); paint(); } });
+  const body = h('div', {}); let text = '';
+  const field = searchField({ pause: 0, placeholder: 'Найти точку: в каких протяжках была', onSearch: (t) => { text = t; paint(); } }); const foundBox = h('div', {});
   const list = h('div', {});
   function paint() {
     const ctx = state.ctx; if (!ctx) return;
+    const found = findPoints(text); const hit = new Set(found?.points.map((x) => x.id)); const inPulls = new Set();
     const rows = allPulls().map((p0) => {
       const p = reconcilePull(p0, (id) => state.ctx.points.get(id));
-      const hits = q ? (p.pointIds || []).map((id) => ctx.points.get(id)).filter((x) => x && latinKey(`${x.label} ${x.planName || ''}`).includes(latinKey(q))) : [];
+      const hits = (p.pointIds || []).filter((id) => hit.has(id)).map((id) => ctx.points.get(id)); hits.forEach((x) => inPulls.add(x.id));
       return { p, hits };
-    }).filter((r) => !q || r.hits.length);
+    }).filter((r) => !found || r.hits.length);
+    listLine(foundBox, found, found && listAnswer(found.points, { inList: (x) => inPulls.has(x.id) }));
     list.replaceChildren(...(rows.length ? rows.map(({ p, hits }) => {
       const needs = (id) => { const pt = state.ctx.points.get(id); return !pt || hasCablesOf(pt, state.ctx); };
       const st = pullStatus(p, (id) => state.ctx.points.has(id), needs); const n = (p.pointIds || []).filter(needs).length; const m = (p.pointIds || []).filter((id) => needs(id) && isMeasured(p, id)).length; const f = (p.finished || []).length;
@@ -79,9 +82,9 @@ export function openPulls() {
             if (!(await confirmDialog(`Удалить протяжку «${pullTitle(p)}»? Метражи в карточках точек останутся.`, { yes: 'Удалить', danger: true }))) return;
             const pid = currentProject().id; dropLocal(pid, p.id); getRepo().remove(pid, 'pulls', p.id); toast('Удалена'); setTimeout(paint, 200);
           } }, '🗑') : null));
-    }) : [h('div', { class: 'empty' }, q ? 'Нет протяжек с такой точкой' : 'Протяжек пока нет')]));
+    }) : [h('div', { class: 'empty' }, found ? 'Нет протяжек с такой точкой' : 'Протяжек пока нет')]));
   }
-  body.append(h('div', { class: 'btns', style: { marginTop: 0 } }, h('button', { class: 'wide', onclick: () => newPull() }, '➕ Новая протяжка')), search, list);
+  body.append(h('div', { class: 'btns', style: { marginTop: 0 } }, h('button', { class: 'wide', onclick: () => newPull() }, '➕ Новая протяжка')), h('div', { style: { marginTop: '8px' } }, field.el), foundBox, list);
   paint();
   const off = subscribe(() => { if (!body.isConnected) { off?.(); return; } paint(); });
   openModal('🧵 Протяжки', body, {});
@@ -190,6 +193,25 @@ export async function openPull(id) {
 
   const unsub = subscribe(() => { if (!body.isConnected) { unsub?.(); return; } viewer.draw(); });
 
+  // «Найти точку и добавить»: one point found by its name is added and shown; several, or only similar names, are asked about first (spec 11 § 3.5)
+  async function addFound(text) {
+    const found = findPoints(text); if (!found) return;
+    const onSheet = new Set(sheetPts().map((p) => p.id)); const here = found.points.filter((p) => onSheet.has(p.id)); const n = here.length;
+    if (!n) { toast('Такой точки на этом чертеже нет'); return; }
+    if (n > 1 || found.similar) {
+      const again = here.filter(pulledBefore).length;
+      const ok = await confirmDialog([
+        found.similar ? h('span', {}, 'Точного названия нет.') : null, h('b', { style: { display: 'block' } }, `Добавить точек: ${n}?`),
+        h('span', {}, ...notrList(here.slice(0, 40).map((p) => p.label)), n > 40 ? h('span', {}, ` и ещё ${n - 40}`) : null),
+        again ? h('span', { class: 'sf-small', style: { display: 'block' } }, `Из них уже протянуты: ${again}`) : null, missedLine(found)], { yes: 'Добавить' });
+      if (!ok || !body.isConnected) return;
+    }
+    const p = here[0]; toggle(here, true);
+    if (n > 1) { toast(`Добавлено точек: ${n}`); screen(); return; }
+    const added = `${p.label} добавлена${pulledBefore(p) ? ' (уже протянута)' : ''}`;
+    focusId = p.id; toast(found.missed.length ? [h('div', {}, added), missedLine(found)] : added); screen(); viewer.focus(p.pos.x, p.pos.y, p.pos.page || 0);
+  }
+
   // ---- step 1: choose points ----
   function selectScreen() {
     const pts = sheetPts();
@@ -206,16 +228,11 @@ export async function openPull(id) {
     const cfgF = cfgOpts.length ? mf('Конфигурации дверей', 'Все конфигурации дверей', 'Двери', cfgOpts, () => fCfg, (s) => { fCfg = s; }, false) : null;
     const cabF = cabOpts.some((o) => o.value !== '__none') ? mf('Шкафы', 'Все шкафы', 'Шкафы', cabOpts, () => fCab, (s) => { fCab = s; }, true) : null;
     const reset = resetButton({ active: () => !!(fType.size || fCfg.size || fCab.size || !onlyOpen), onReset: () => { fType = new Set(); fCfg = new Set(); fCab = new Set(); onlyOpen = true; screen(); } });
-    const search = h('input', { type: 'search', placeholder: 'Найти точку и добавить', style: { flex: 1, minWidth: '140px' }, onchange: (e) => {
-      const q = e.target.value.trim().toLowerCase(); if (!q) return;
-      const p = pts.find((x) => latinKey(x.label) === latinKey(q)) || pts.find((x) => latinKey(x.label).includes(latinKey(q)));
-      if (!p) { toast('Такой точки на этом чертеже нет'); return; }
-      toggle([p], true); focusId = p.id; e.target.value = ''; toast(`${p.label} добавлена${pulledBefore(p) ? ' (уже протянута)' : ''}`); screen(); viewer.focus(p.pos.x, p.pos.y, p.pos.page || 0);
-    } });
+    const field = searchField({ placeholder: 'Найти точку и добавить', onEnter: addFound });
     const n = (P.pointIds || []).length;
     return [
       h('div', { class: 'mut', style: { fontSize: '13px' } }, h('b', {}, 'Шаг 1. Выберите точки'), ' — нажатием, рамкой, поиском или «Все видимые» после фильтров. Серые — уже протянуты.'),
-      h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', margin: '6px 0' } }, search,
+      h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', margin: '6px 0' } }, field.el,
         typeF.el, cfgF?.el, cabF?.el,
         h('label', { class: 'pickrow', style: { margin: 0 } }, h('input', { type: 'checkbox', checked: onlyOpen, onchange: (e) => { onlyOpen = e.target.checked; screen(); } }), h('span', {}, 'Только не протянутые'))),
       reset.el,

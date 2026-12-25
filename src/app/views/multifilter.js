@@ -2,9 +2,10 @@
 // The rules (ticking, group lines, special lines, «all ticked = off», button text) are the pure functions of src/domain/filters.js.
 // The ticks are applied once, when the window closes by any way («Готово», ✕, a tap outside); `onChange` runs only when the stored set changed.
 //
-// - multiFilter({ title, allText, prefix, options, get, set, covering, missing, onChange }) → { el, refresh() }
+// - multiFilter({ title, allText, prefix, options, get, set, covering, missing, lazy, onChange }) → { title, el, refresh(), on(), any() }
 //   options: () => [{ value, text, label?, count?, kind?, members? }]; get/set: the stored Set; covering: racks and types (D1);
-//   missing: () => [{ value, text, label }] — ticked shared values not among the options (D2): shown greyed at the end, named last in the button.
+//   missing: () => [{ value, text, label }] — ticked shared values not among the options (D2): shown greyed at the end, named last in the button;
+//   lazy: the text is not drawn before the first refresh() (the funnel draws its filters when its window opens); on() — the filter is on; any() — it has options.
 // - resetButton({ active, onReset }) → { el, refresh() } — hidden while active() is false.
 import { h, openModal } from '../ui.js';
 import { tr } from '../../i18n/index.js';
@@ -12,7 +13,7 @@ import { toggleValue, tickAll, clearAll, normalize, isOff, buttonText, groupStat
 
 const sameSet = (a, b) => a.size === b.size && [...a].every((v) => b.has(v));
 
-export function multiFilter({ title, allText, prefix, options, get, set, covering = false, missing = () => [], onChange }) {
+export function multiFilter({ title, allText, prefix, options, get, set, covering = false, missing = () => [], lazy = false, onChange }) {
   const txt = h('span', { class: 'mf-txt' });
   const el = h('button', { type: 'button', class: 'sec mf', onclick: () => openWindow() }, txt, h('span', { class: 'mf-arrow', 'aria-hidden': 'true' }, '▾'));
 
@@ -63,8 +64,11 @@ export function multiFilter({ title, allText, prefix, options, get, set, coverin
         h('button', { type: 'button', class: 'mf-done', onclick: () => close() }, 'Готово'))), { onClose: apply });
   }
 
-  refresh();
-  return { el, refresh };
+  // off without counting the options when nothing is ticked: a screen asks this on every change of its data
+  const on = () => { const cur = get(); if (!cur?.size) return false; return !covering || missing().length > 0 || !isOff(cur, options(), { covering }); };
+
+  if (!lazy) refresh();
+  return { title, el, refresh, on, any: () => options().length > 0 };
 }
 
 export function resetButton({ active, onReset }) {

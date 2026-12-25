@@ -1,7 +1,7 @@
-// Checks the point search (src/domain/pointsearch.js, spec 11 § 3, § 4.2): names of every shape, levels, doubles, ranges, lists, noise, racks, ports, words, similar names, the answer on the plan and its steps.
+// Checks the point search (src/domain/pointsearch.js, spec 11 § 3, § 4.2): names of every shape, levels, doubles, ranges, lists, noise, racks, ports, words, similar names, the answer on a list, the answer on the plan and its steps.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPointIndex, searchPoints, pointFields, nameKey, splitRack, rangeNames, joinLines, planAnswer, stepPoint } from '../src/domain/pointsearch.js';
+import { buildPointIndex, searchPoints, pointFields, nameKey, splitRack, rangeNames, joinLines, listAnswer, planAnswer, stepPoint } from '../src/domain/pointsearch.js';
 import { CATALOG, POINT_TYPES, CABLES, DEVICES, UNITS, EXAMPLE_PROBLEMS, composedTypes, buildContext, standardDoorCfgs } from '../src/domain/index.js';
 
 const pt = (label, cabinet = '', o = {}) => ({ id: `${cabinet}|${label}`, label, cabinet, typeId: '', ...o });
@@ -200,6 +200,13 @@ test('speed: several hundred points, a long message', () => {
   const ix = build(pts); searchPoints(ix, 'C15');
   const t = performance.now(); for (let i = 0; i < 50; i++) searchPoints(ix, 'C12, C15 камера, C20-25, привет');
   const ms = (performance.now() - t) / 50; assert.ok(ms < 20, `one search ${ms.toFixed(2)} ms`);
+});
+
+test('the answer on a list: shown, hidden by its filters, not in the list; the order of the search is kept', () => {
+  const list = ['a', 'b', 'c', 'd'].map((id) => ({ id })); const ids = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.map((p) => p.id).join('')]));
+  assert.deepEqual(ids(listAnswer(list, { inList: (p) => p.id !== 'b', pass: (p) => p.id !== 'c' })), { shown: 'ad', hidden: 'c', outside: 'b' });
+  assert.deepEqual(ids(listAnswer(list, { inList: (p) => p.id !== 'b', pass: () => false })), { shown: '', hidden: 'acd', outside: 'b' }, 'a point the list never holds is not hidden by a filter');
+  assert.deepEqual(ids(listAnswer(list)), { shown: 'abcd', hidden: '', outside: '' });
 });
 
 test('the answer on the plan: here, other drawings in the order of the list, without a place, hidden by filters', () => {

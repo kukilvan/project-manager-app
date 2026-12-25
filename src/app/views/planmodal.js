@@ -7,8 +7,8 @@
 // the rare actions are lines of the three windows of menuWindow(), and the drawing is as high as planlayout.js says.
 //
 // Contents:
-// - planModal() — the plan screen: sheet pages, several-value filters (types with the two modes, door configurations, racks — shared with «Точки» through
-//   sharedfilters.js; stages: what is left, works, problems), the focus point shown through the filters, the legend, layers, the «🚪 Двери» wizard and the brush;
+// - planModal() — the plan screen: sheet pages, the filters behind the funnel (funnel.js: types with the two modes, door configurations, racks hide; stages and problems
+//   pale the others; all shared with «Точки» through sharedfilters.js), the focus point shown through the filters, the legend, layers, the «🚪 Двери» wizard and the brush;
 //   the search (searchfield.js, plananswer.js): the found points of the drawing are bright whatever the filters say, one found point is shown at once, «‹» «›» walk over several
 // - addPdf() — add a drawing to the project from a PDF
 // - tap handling and addCard(), existingCard(), pickGroup() — «➕ Точка на плане»: add a point, link a place to a point, draw or remove a type icon
@@ -44,16 +44,17 @@ import { problemButtons } from './problems.js';
 import { editForm as historyEditForm } from './journal.js';
 import { doorCfgOf, usesConfig } from '../../domain/index.js';
 import { cfgOptions, cfgSetMatch } from '../cfgfilter.js';
-import { rackMatch, typeSetMatch, rackOptions, missingValues, isOff, prune } from '../../domain/filters.js';
-import { stageOptions, stageMatch, shownPoints, noneUnderFilters } from '../../domain/planfilters.js';
+import { rackMatch, typeSetMatch, rackOptions, missingValues, problemMatch, problemOptions } from '../../domain/filters.js';
+import { stageOptions, stageOptionsHere, stageMatch, shownPoints, noneUnderFilters } from '../../domain/planfilters.js';
 import { sharedFilters, setShared, clearShared } from '../sharedfilters.js';
-import { multiFilter, resetButton } from './multifilter.js';
+import { multiFilter } from './multifilter.js';
+import { funnel } from './funnel.js';
 import { allDoorCfgs, pinsOf as doorPins, ensureDoorCfg } from '../doorpool.js';
 import { doorPicker } from './doorcfgview.js';
 import { doorChips } from './doorchips.js';
 import { typeOptions } from '../typegroups.js';
 
-import { markColor, gradientColor, PLAN_LEGEND, planFilterGroups, problemName } from '../../domain/index.js';
+import { markColor, gradientColor, PLAN_LEGEND, LEFT_FILTERS, waitingWorks, problemName, problemCounts, openProblemsOf } from '../../domain/index.js';
 import { lang, tr } from '../../i18n/index.js';
 const labelLike = (t = '') => /\d/.test(t) && !/[\u0590-\u05FF]/.test(t) && t.length <= 24 && !/\s{2,}/.test(t);
 const UNL = '__unlinked'; const HID = '__hidden';
@@ -76,8 +77,8 @@ function menuWindow(title, lines) {
 export function planModal({ point = null, placeFor = null } = {}) {
   const box = h('div', {});
   let wk = null; let viewer = null; let current = null; let focusId = point?.id || null;
-  // filters: racks, types and door configurations are the shared sets of «Точки» (sharedfilters.js); the stage set and the mode («❔ Не размеченные» / «🙈 Скрытые») live while the plan is open
-  let fStage = new Set(); let fMode = '';
+  // filters: the shared sets of «Точки» (sharedfilters.js) and the mode («❔ Не размеченные» / «🙈 Скрытые»), which lives while the plan is open
+  let fMode = '';
   let dimDrawing = false; let selMode = false; let rectSel = false; const sel = new Set(); let selBar = () => {};
   let openCard = null; let doorPts = () => []; let goDoor = () => {}; let brushTap = () => {};
   const doorSkip = new Set(); let doorCur = null; let doorMode = 'wizard'; let brushId = ''; let pipette = false;  // «Кисть»: a configuration applied by a tap; the pipette takes it from a door  // the «🚪 Двери» wizard: skipped doors and the current door
@@ -141,40 +142,48 @@ export function planModal({ point = null, placeFor = null } = {}) {
     const unl = () => (cur().unlinked || []); const hid = () => (cur().hidden || []);
     // a point passes the type, rack and door-configuration filters (the shared sets; values of one filter add up)
     const pass = (p) => { const f = sharedFilters(); return rackMatch(f.cab, p) && typeSetMatch(f.type, p) && cfgSetMatch(f.cfg, p); };
-    // ---- the filter row: types (with the two modes), door configurations, racks, stages — several-value buttons (multifilter.js) ----
-    // options are built from this drawing's points on every draw; counts are points of this drawing
+    // ---- the filters behind the funnel: racks, types (with the two modes), door configurations, stages, problems — several-value buttons (multifilter.js) ----
+    // options are built from this drawing's points; counts are points of this drawing
     const countIn = (key) => { const n = new Map(); sheetPts(d).forEach((p) => { const k = key(p); n.set(k, (n.get(k) || 0) + 1); }); return n; };
     const typeOpts = () => { const n = countIn((p) => p.typeId);
       return [...typeOptions([...n.keys()], (t) => n.get(t)),
         { value: UNL, text: '❔ Не размеченные', kind: 'mode', count: unl().length }, { value: HID, text: '🙈 Скрытые', kind: 'mode', count: hid().length }]; };
     const cabOpts = () => rackOptions(sheetPts(d));
     const cfgOpts = () => cfgOptions(sheetPts(d));
-    const stageOpts = () => stageOptions(planFilterGroups(sheetPts(d), state.ctx, infoOf), (id) => problemName(state.ctx.problems?.get(id), lang()));
+    const stageOpts = () => { const pts = sheetPts(d); return stageOptionsHere(stageOptions(waitingWorks(pts, state.ctx, infoOf)), sharedFilters().stage, pts, state.ctx, infoOf); };
+    const problemLabel = (id) => problemName(state.ctx.problems?.get(id), lang()) || id;
+    const probOpts = () => problemOptions(problemCounts(sheetPts(d), state.ctx), problemLabel);
     // a shared value absent on this drawing (rack FC ticked in «Точки») stays ticked, greyed at the end of the window (spec 7 D2); the plan never prunes shared sets
     const cfgName = (v) => (v === '__nolock' ? '⚠ Без запирания' : v === '__none' ? 'Без конфигурации' : allDoorCfgs().get(v)?.name || state.ctx.configs?.get(v)?.name || v);
     const missingOf = (key, opts, nameOf) => () => missingValues(sharedFilters()[key], opts()).map((v) => { const label = nameOf(v); return { value: v, label, text: `${label} — нет на этом чертеже` }; });
     const cabMissing = missingOf('cab', cabOpts, (v) => (v === '__none' ? 'Без шкафа' : v));
     const typeMissing = missingOf('type', typeOpts, (v) => v);
     const cfgMissing = missingOf('cfg', cfgOpts, cfgName);
+    // a work no point of this drawing waits for is named as in the whole project; the last one of it may be done meanwhile
+    const stageName = (v) => { const left = LEFT_FILTERS.find(([value]) => value === v); if (left) return left[1];
+      const id = v.slice(4); return waitingWorks(state.ctx.points.values(), state.ctx, infoOf).find((w) => `w|${w.key}` === v)?.label || state.ctx.catalog.get(id)?.name || id; };
+    const stageMissing = missingOf('stage', stageOpts, stageName);
+    const probMissing = missingOf('prob', probOpts, (v) => (v === '__any' ? '⚠ С проблемами' : problemLabel(v)));
     const changed = (clearSel) => { if (clearSel) { sel.clear(); selBar(); } refreshFilters(); viewer?.draw(); };
-    const shared = (key, title, allText, prefix, options, missing, covering, clearSel) => multiFilter({ title, allText, prefix, options, missing, covering,
+    const shared = (key, title, allText, prefix, options, missing, covering, clearSel) => multiFilter({ title, allText, prefix, options, missing, covering, lazy: true,
       get: () => sharedFilters()[key], set: (s) => setShared(key, s), onChange: () => changed(clearSel) });
     // types: the shared set plus the plan-local mode; ticking a mode clears the shared type set (so «Точки» shows every type after it)
-    const typeF = multiFilter({ title: 'Типы', allText: 'Все типы', prefix: 'Типы', options: typeOpts, missing: typeMissing, covering: true,
+    const typeF = multiFilter({ title: 'Типы', allText: 'Все типы', prefix: 'Типы', options: typeOpts, missing: typeMissing, covering: true, lazy: true,
       get: () => { const s = new Set(sharedFilters().type); if (fMode) s.add(fMode); return s; },
       set: (s) => { fMode = s.has(UNL) ? UNL : s.has(HID) ? HID : ''; setShared('type', fMode ? new Set() : [...s].filter((v) => v !== UNL && v !== HID)); },
       onChange: () => changed(true) });
     const cfgF = shared('cfg', 'Конфигурации дверей', 'Все конфигурации дверей', 'Двери', cfgOpts, cfgMissing, false, true);
     // covering is against this drawing's racks: all of them ticked — the filter is off here, the button «Все шкафы»
     const cabF = shared('cab', 'Шкафы', 'Все шкафы', 'Шкафы', cabOpts, cabMissing, true, false);
-    const stageF = multiFilter({ title: 'Этапы', allText: 'Все этапы', prefix: 'Этапы', options: stageOpts, get: () => fStage, set: (s) => { fStage = s; }, onChange: () => changed(false) });
-    const active = () => { const f = sharedFilters();
-      return !!fMode || fStage.size > 0 || f.cfg.size > 0 || !isOff(f.cab, cabOpts(), { covering: true }) || !isOff(f.type, typeOpts(), { covering: true }); };
-    // «✖ Сбросить фильтры»: shared sets (for «Точки» too), stages and the mode; the selection is cleared as a type change clears it; the text of the search stays
-    const reset = resetButton({ active, onReset: () => { clearShared(); fStage = new Set(); fMode = ''; sel.clear(); selBar(); refreshFilters(); viewer?.draw(); } });
+    const stageF = shared('stage', 'Этапы', 'Все этапы', 'Этапы', stageOpts, stageMissing, false, false);
+    const probF = shared('prob', 'Проблемы', 'Проблемы: все', 'Проблемы', probOpts, probMissing, false, false);
+    const filters = [cabF, typeF, cfgF, stageF, probF];
+    // «✖ Сбросить фильтры»: the shared sets (for «Точки» too) and the mode; the selection is cleared as a type change clears it; the text of the search stays
+    const fun = funnel({ filters, onReset: () => { clearShared(); fMode = ''; changed(true); } });
     const noneLine = h('div', { class: 'mut', style: { fontSize: '13px', margin: '6px 2px 0' } }, 'Под фильтры на этом чертеже точек нет');
     // ---- the search: the found points by drawings, their set on this one, the lines under the field ----
-    const stageOk = (p) => stageMatch(fStage, p, state.ctx, infoOf);   // the stage filter (sections «Осталось», «Работа», «Проблемы»): points matching any ticked value stay bright
+    // «Этапы» and «Проблемы» narrow each other: the points that fit both stay bright
+    const bright = (p) => { const f = sharedFilters(); return stageMatch(f.stage, p, state.ctx, infoOf) && (!f.prob.size || problemMatch(f.prob, openProblemsOf(p, state.ctx).map((m) => m.problemId))); };
     let answer = null; let hereIds = new Set(); const answerBox = h('div', {});
     const frame = (p, s) => { framed = p.id; focusId = p.id; viewer.focus(p.pos.x, p.pos.y, p.pos.page || 0, s, () => visibleMiddle(viewer.el.getBoundingClientRect(), sheetBody.getBoundingClientRect())); };
     // captions, not points, are shown by «❔ Не размеченные» and «🙈 Скрытые»: points found here switch the mode off
@@ -182,18 +191,15 @@ export function planModal({ point = null, placeFor = null } = {}) {
     const goStep = (dir) => { step = stepPoint(answer.here, step, dir); const p = answer.here.find((x) => x.id === step?.id); if (!p) return; modeOff(); refreshFilters(); frame(p, Math.max(viewer.view.s, 1.2)); };
     const pickFound = () => { modeOff(); if (!selMode) { selMode = true; rectSel = false; tool = null; temp = null; } hereIds.forEach((id) => sel.add(id)); refreshFilters(); toolBar(); selBar(); viewer.draw(); };
     const paintAnswer = () => {
-      answer = found && answerOf(found.points, d, (p) => pass(p) && stageOk(p)); hereIds = new Set(answer?.here.map((p) => p.id));
+      answer = found && answerOf(found.points, d, (p) => pass(p) && bright(p)); hereIds = new Set(answer?.here.map((p) => p.id));
       answerView(answerBox, found, answer, { ready: settled, step, onStep: goStep, onPick: pickFound, onOpen: (id) => draw(id) });
     };
     // one point found on this drawing is shown at once; with several nothing moves (spec 11 D5)
     const goOne = () => { if (answer?.here.length === 1) frame(answer.here[0]); };
     onFound = () => { paintAnswer(); modeOff(); refreshFilters(); if (settled) goOne(); viewer?.draw(); };
     const refreshFilters = () => {
-      fStage = prune(fStage, stageOpts());   // a gone work or problem (all done) is dropped silently
-      cfgF.el.style.display = cfgOpts().length || cfgMissing().length ? '' : 'none';
-      cabF.el.style.display = cabOpts().length || cabMissing().length ? '' : 'none';
-      [typeF, cfgF, cabF, stageF, reset].forEach((x) => x.refresh());
-      noneLine.style.display = noneUnderFilters(sheetPts(d), pass, { active: active(), mode: !!fMode }) ? '' : 'none';
+      fun.refresh();
+      noneLine.style.display = noneUnderFilters(sheetPts(d), (p) => pass(p) && bright(p), { active: filters.some((f) => f.on()), mode: !!fMode }) ? '' : 'none';
       paintAnswer();
     };
     // after a «Новая версия чертежа»: points to check (moved on the new sheet, missing from it, icon not in place)
@@ -209,15 +215,15 @@ export function planModal({ point = null, placeFor = null } = {}) {
       if (opened) status.replaceChildren(...[h('span', {}, `Точек на чертеже: ${sheetPts(d).length}`), unl().length ? h('span', {}, ` · не размеченных: ${unl().length}`) : null].filter(Boolean));
       refreshFilters();
     };
-    body.replaceChildren(h('div', { class: 'mf-bar', style: { margin: '8px 0 0' } }, field.el, typeF.el, cfgF.el, cabF.el, stageF.el), reset.el, answerBox, revBtn, mergeBtn, status, noneLine, holder);
+    body.replaceChildren(h('div', { class: 'plan-row', style: { marginTop: '8px' } }, field.el, fun.el), answerBox, revBtn, mergeBtn, status, noneLine, holder);
     paintAnswer(); modeOff(); updateInfo();
     try {
       const { buf, from, pages, t0, t1, t2, tw } = await openSheet(d, wk, { onDownload: () => { status.textContent = 'Чертёж скачан с Google Диска (раньше на этом устройстве не был)…'; } });
       if (!holder.isConnected) return;   // another drawing was chosen or the plan was closed meanwhile
       // drawn points: those passing the filters, the found ones and the point in focus even when the filters hide them; both are bright and tappable
       const pts = () => (fMode ? [] : shownPoints(sheetPts(d), (p) => pass(p) || hereIds.has(p.id), focusId));
-      // while the search has found points here, it says what is bright, not the stage filter
-      const lit = (p) => (hereIds.size ? hereIds.has(p.id) : stageOk(p)) || p.id === focusId;
+      // while the search has found points here, it says what is bright, not the stage and problem filters
+      const lit = (p) => (hereIds.size ? hereIds.has(p.id) : bright(p)) || p.id === focusId;
       const marks = () => (fMode === UNL ? unl() : fMode === HID ? hid() : []);
       const nearest = (list, getPos, x, y, page) => nearestMark(viewer.view.s, list, getPos, x, y, page);
       viewer = createViewer({ wk, pages, height: '260px', dim: () => (dimDrawing ? 0.35 : 1), rectMode: () => selMode && rectSel,

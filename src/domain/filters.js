@@ -1,4 +1,4 @@
-// Pure rules of the several-value point filter: ticking, group lines, special lines, «all ticked = off», button text (spec 7 § 1.6).
+// Pure rules of the several-value point filter: ticking, group lines, special lines, «all ticked = off», button text; options and matching of each filter (spec 7 § 1.6, spec 11 § 5).
 // No DOM: the button and window live in src/app/views/multifilter.js; tested by tests/filters.test.js.
 //
 // Option shape: { value, text, label?, count?, kind: 'plain' | 'group' | 'any' | 'mode' | 'head', members?: [values] }.
@@ -119,6 +119,35 @@ export function typeSetMatch(set, point) {
 /** Problems matching: `__any` — any open problem; ids — an open mark of any of them. `openIds` are the point's open problem ids. */
 export function problemMatch(set, openIds) {
   return anyOf(set, (v) => (v === '__any' ? openIds.length > 0 : openIds.includes(v)));
+}
+
+/** Problem options from problemCounts() of a list of points: «⚠ С проблемами», then each problem by name; empty — no open problem. `nameOf(problemId)` gives the name on the screen. */
+export function problemOptions(counts, nameOf = (id) => id) {
+  if (!counts.points) return [];
+  const single = [...counts.byProblem].map(([id, count]) => { const label = String(nameOf(id) || id); return { value: id, text: `Проблема: ${label}`, label, count }; })
+    .sort((a, b) => a.text.localeCompare(b.text, 'ru'));
+  return [{ value: '__any', text: '⚠ С проблемами', kind: 'any', members: single.map((o) => o.value), count: counts.points }, ...single];
+}
+
+const floorOf = (point) => String(point.floor ?? '').trim();
+const floorNumber = (v) => (/^[+-]?\d+(?:[.,]\d+)?$/.test(v) ? Number(v.replace(',', '.')) : NaN);
+/** Floor options of a list of points: «Этаж 1» (label «1») — numbers from the lowest up, then other names — and «Без этажа» (`__none`); empty when no point has a floor. */
+export function floorOptions(points) {
+  const n = new Map(); points.forEach((p) => { const k = floorOf(p) || '__none'; n.set(k, (n.get(k) || 0) + 1); });
+  const names = [...n.keys()].filter((k) => k !== '__none'); if (!names.length) return [];
+  const order = (a, b) => {
+    const x = floorNumber(a); const y = floorNumber(b); const textA = Number.isNaN(x); const textB = Number.isNaN(y);
+    if (textA !== textB) return textA ? 1 : -1;
+    return (!textA && x - y) || a.localeCompare(b, 'ru', { numeric: true });
+  };
+  const ltr = (v) => (v.startsWith('-') ? `\u200E${v}` : v);   // in a Hebrew line «-1» would turn into «1-»
+  return names.sort(order).map((v) => ({ value: v, text: `Этаж ${ltr(v)}`, label: ltr(v), count: n.get(v) }))
+    .concat(n.has('__none') ? [{ value: '__none', text: 'Без этажа', count: n.get('__none') }] : []);
+}
+
+/** Floor matching: «Без этажа» is `__none`. */
+export function floorMatch(set, point) {
+  return anyOf(set, (v) => v === (floorOf(point) || '__none'));
 }
 
 /** Works matching («Что осталось»): the point still waits for any ticked work key; `left` is `leftTasks(point)`. Empty set passes all. */

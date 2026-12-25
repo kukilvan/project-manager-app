@@ -100,7 +100,7 @@ One rule per item: the rule, why, how it is checked. Reviews check against this 
 
 ## 13. Point filters use `multiFilter`
 
-**Rule.** A filter of points by rack, type, door configuration, work, plan stage or problem is a `multiFilter` button (`src/app/views/multifilter.js`) with its rules in `src/domain/filters.js`, and a screen with filters gets `resetButton` under its filter row. No new single-value drop-down with an «all» text («Все шкафы», «Все типы», «Все конфигурации дверей», «Все работы», «Все этапы», «Проблемы: все») for point filters. Two-value choices such as «План: все» stay drop-downs.
+**Rule.** A filter of points by rack, type, door configuration, work, stage, problem or floor is a `multiFilter` button (`src/app/views/multifilter.js`) with its rules in `src/domain/filters.js`. On «План» and «Точки» all filters stand in the funnel (`src/app/views/funnel.js`), and a new filter of theirs goes there; another screen with filters gets `resetButton` under its filter row. A reset leaves the text of the search. No new single-value drop-down with an «all» text («Все шкафы», «Все типы», «Все конфигурации дверей», «Все работы», «Все этапы», «Все этажи», «Проблемы: все») for point filters. Two-value choices such as «План: все» stay drop-downs, in the funnel too.
 
 **Why.** Stage 7 (idea 007): the owner picks several racks or types at once; one control for every screen keeps the behaviour the same and the rules tested.
 
@@ -129,3 +129,11 @@ One rule per item: the rule, why, how it is checked. Reviews check against this 
 **Why.** In a right-to-left line a dash or an arrow splits the numbers and turns them round: «1–6» is shown as «6–1», «1→2» as «2→1»; «1-6» stays (measured in the browser, spec 10 § 11).
 
 **Checked.** `tests/cablefaults.test.js` (`marksLine`); review of new Hebrew texts with numbers.
+
+## 17. Points are found by `pointsearch.js`
+
+**Rule.** A field that looks for points is `searchField` of `src/app/views/searchfield.js`, and what it finds comes from `findPoints` (the rule is `src/domain/pointsearch.js`); a list shows the answer with `listLine`. No view compares the typed text with point names by itself, such as `latinKey(p.label).includes(latinKey(q))`.
+
+**Why.** Stage 11 (idea 018): every screen had its own comparison, so «C12, C15» or a single of a double point was found on one screen and not on another.
+
+**Checked.** `tests/filter-control.test.js` (rule 17): no file of `src/app/views/` compares names this way.
