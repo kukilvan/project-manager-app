@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 12.5 accepted (the address of a site, copying contacts), checked by the owner on the NAS copy
+
+- «Контакты» starts with the card of the address (`src/app/views/siteaddress.js`): project fields `address` and `place`, «📍 Я сейчас здесь», «🚗 Waze». «Взять из другого проекта» is `src/app/views/contactcopy.js`; who is already there and what is copied are rules of `src/domain/contacts.js`. Address and point are in the backup file.
+- Added at the owner's check: a site may have no address, so the window takes «Ссылка на точку» (`mapLink`) — a map link or bare coordinates; the point is one, a new link removes the remembered place and «📍» removes the link. A short Google Maps link holds no coordinates and opens as it is by «🗺 Карта» (spec 12 § 5.1).
+- Decided in the ticket: «📍» writes at once and keeps the window, so a typed address is not lost.
+- Build on the NAS: 2026-12-25 20:48, commit `b5bcf5b`. Tests: 945.
+
 ## 2026-12-25 — Ticket 12.4 accepted (roles and contacts, schema 4), checked by the owner on the NAS copy
 
 - «Ещё» → «👤 Контакты»: rules in `src/domain/contacts.js` (numbers, order, a role's name), the screen and the form in `src/app/views/contacts.js`. The project subcollection `contacts` is in the backups, the import, the history and «Удалённое».

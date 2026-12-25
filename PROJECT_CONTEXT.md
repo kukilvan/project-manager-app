@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-«Тикет 12.5» — the address of a site, «🚗 Waze» and «Взять из другого проекта» on the screen «Контакты»: `.scratch/12-report-todos-contacts/issues/05-address-waze-copy.md`. Model: Sonnet 5.6, effort high. After it: tickets 06–08 in `issues/` in number order.
+«Тикет 12.6» — one button «➕ Добавить точки» on «Точки», the count of points with a length moves to «Проект»: `.scratch/12-report-todos-contacts/issues/06-add-points-button.md`. Model: Sonnet 5.6, effort medium. After it: tickets 07 and 08 in `issues/` in number order.
 
 With the owner: `.scratch/12-report-todos-contacts/nas-message-10.md` goes to the NAS project (schema 3, R-PB-10: outgoing HTTPS to the push services); its answer is one line in its next report.
 
@@ -29,7 +29,8 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 - Ticket 12.3 accepted by the owner on the NAS copy 2026-12-25 (build 2026-12-25 16:58): reminders by PocketBase's hooks (`pb/pb_hooks/pm/push.js`, `webpush.js`; ADR 0028), this phone's subscription (`src/app/pb/push.js`, `src/push-sw.js`), «Время напоминаний», the number on the icon; migration `pm_schema_3`. The first real morning reminder comes 2026-12-26 07:30, after the acceptance: exactly one is expected.
 - Quick fix checked by the owner on the iPhone 2026-12-25 (build 2026-12-25 17:25): «Время напоминаний» opens by «🔧» beside «➕ Добавить»; windows with a time or date field no longer scroll sideways.
 - Ticket 12.4 accepted by the owner on the NAS copy 2026-12-25 (build 2026-12-25 20:03): «Ещё» → «👤 Контакты» (`src/domain/contacts.js`, `views/contacts.js`, the subcollection `contacts`) and the shared list «Роли» (`pool_roles`, `views/roles.js`; schema 4 without a migration; never in the starter pool).
-- Tests: 938 (76 of them against a real PocketBase), all pass on the owner's Windows PC and on the Linux deploy.
+- Ticket 12.5 accepted by the owner on the NAS copy 2026-12-25 (build 2026-12-25 20:48): on «Контакты» the address of the site, «🚗 Waze», a link to the point (project fields `address`, `place`, `mapLink`; `views/siteaddress.js`) and «Взять из другого проекта» (`views/contactcopy.js`).
+- Tests: 945 (76 of them against a real PocketBase), all pass on the owner's Windows PC and on the Linux deploy.
 - The owner's NAS is set up by the NAS project, which builds from `docs/nas-requirements.md` (the owner gives it the file and says when the version line changes) and reports back after the move (R-MOVE-3).
 
 ## Stages
@@ -47,7 +48,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 9 | Field improvements 4 | done | 6 | 010 |
 | 10 | Checks and labels | done | 12 | 014, 015 |
 | 11 | Plan, search and rollback | done | 11 | 017, 018, 019, 020 |
-| 12 | Report, to-dos and contacts | tickets 4/8 | 12 | 021, 022, 023, 030, 031 |
+| 12 | Report, to-dos and contacts | tickets 5/8 | 12 | 021, 022, 023, 030, 031 |
 | 13 | Problems: PDF and photos | not started | 11 | 024, 025 |
 | 14 | Live page for management (after stage 13) | not started | 10 | 026 |
 | 15 | Statement of devices and cable (its description begins with the check of the estimate) | not started | 9 | 027, 028 |
