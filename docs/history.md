@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 12.1 accepted (sending the report, KI-39), checked by the owner on the NAS copy
+
+- «➡️ Отправить» of the day (three languages) and of «Отчёт за месяц» opens the phone's share window; a computer copies the text. The link to the Shortcuts command «Doh» is gone (`src/app/share.js`, which also holds `copyText` now).
+- A report with a gap is shown first: `src/domain/reportcheck.js` (the kinds of spec 12 § 1.2), `src/app/views/reportcheck.js` (the window, filling on the spot).
+- A work deleted from the list keeps its name in every text about the past (`workOf`, `ctx.goneWorks`); a work erased for good reads as its type of work; the day says «работа удалена из каталога» until accepted (`changedSince`, `goneSeen`).
+- Decided in the ticket, where the spec left a gap: after filled lengths, every pull entry of the day with these points is saved again, not only the one of that cable (a point with two cables would turn the day red); a report line of a deleted work counts on composite points as before the deletion; a filled meters gap gets the green line «метры указаны».
+- Build on the NAS: 2026-12-25 14:59, commit `3de0640`. Tests: 875.
+
 ## 2026-12-25 — «Тикеты 12» accepted (eight tickets)
 
 - `.scratch/12-report-todos-contacts/issues/01` … `08`, as the spec proposed in § 12. No code changed.
