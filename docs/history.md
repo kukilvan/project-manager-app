@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 11.3 accepted (the search rule and the search on the plan)
+
+- `src/domain/pointsearch.js` (new): names, lists, ranges, both numbers of a double, racks, ports, words, similar names; the found points by drawings and the steps of «‹» «›». `views/searchfield.js` (new): the field, the pause, Enter, the paste of several lines, one index per context. `views/plananswer.js` (new): the lines under the field. `planmodal.js`: found points are bright and tappable through the filters, one is shown at once, the text stays over drawings. «Test drawing 2» got three points, four points stand on no drawing. Guide, tour and translations.
+- Decided here, beyond the spec (all in the ticket, «Decided while building»): talk around names («на», «в 10», «2 шт», a word that fits no named point) does not drop or add points and is reported; two racks add up; a found point is put in the middle of the visible part of the drawing (`visibleMiddle` in `planlayout.js`).
+- Checked on a copy of the backup of 2026-12-24: all 1,016 points of both projects by their own names, every number of the doubles; a search about 0.01 ms.
+- Checked by the owner on the NAS copy (build 2026-12-24 22:53): «Работает».
+
 ## 2026-12-24 — Ticket 11.2 accepted (the order of the plan screen)
 
 - `views/planmodal.js`: the rows of spec 11 § 2.1; the rare actions are lines of three windows (`menuWindow()`: «🔧», «⚙️ Инструменты», «☁️ PDF и Диск»); a strip with «Выключить» for a switched-on tool; the panel of the choice and a two-column legend. `src/domain/planlayout.js` (new) is the height of the drawing, `setHeight()` of the viewer applies it. Guide, tour and translations.
