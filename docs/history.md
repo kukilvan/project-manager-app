@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 12.3 accepted (reminders, the number on the icon, schema 3), checked by the owner on the NAS copy
+
+- The first migration since the move, `1764000002_pm_schema_3.js`: `push` and `push_keys`, every rule `null`, outside the export. Before the push it ran on a restored copy of the export of 2026-12-25: every record and rule of the other collections equal, a second start changed nothing. The owner let it go out without a backup of their own; rollback branch `rollback-2026-12-25` (`0e0642b`).
+- Server: `pb/pb_hooks/pm/webpush.js` (P-256, SHA-256, AES-128-GCM, RFC 8291 and 8292), `pm/push.js` (phones, test message, the cron `pm_remind`), `pm/urgent.js` generated from `src/domain/urgent.js`. Phone: `src/app/pb/push.js`, `src/push-sw.js` (NAS build only), plugged into the shared screens by `setReminders` of `src/app/urgent.js`.
+- Decided in the ticket, where the spec left a gap: a phone subscribed after today's hour starts the next day (else a reminder would come at once, or twice after a repair); a phone sends its former address, and the server drops it; the state «waiting» when the server was not reached; `pz.push` also keeps the person.
+- Another way than the spec (D5): «🔄 Обновить приложение» on a subscribed phone does not clear the app's cache. The kept service worker would not fill an emptied cache, and the app would not open offline. It waits for a new version to install, or loads the cached files again in place.
+- Tried in a real Chrome with a throwaway profile: a reminder of the real cron came through Google's push service with the app closed; a lost subscription came back at the next start; the subscription outlived the update button with and without a new build; the app opened offline afterwards.
+- Build on the NAS: 2026-12-25 16:58, commit `044acae`. Tests: 922. The owner accepted before the first morning reminder (2026-12-26 07:30).
+
 ## 2026-12-25 — Ticket 12.2 accepted (urgent to-dos), checked by the owner on the NAS copy
 
 - A to-do with `due` (and `dueTime`) is urgent: no migration. Rules in `src/domain/urgent.js` (Israel's clock by our own summer-time rule, the color, the words in three languages, `remindDays` and `dueCount` for ticket 12.3), written in the syntax of rule 15; the second copy for the hooks comes with ticket 12.3.
