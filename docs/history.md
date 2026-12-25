@@ -2,6 +2,10 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — Idea 030 accepted (one button «➕ Добавить точки»)
+
+- `docs/ideas/030-add-points-button.md`: on «Точки» the two add buttons become one, right of «Точек: N», with a window of three lines (a group, one point, «Из чертежа»); the number of points with a length moves to «Проект». The owner chose stage 12 over a quick fix; its spec takes the idea in, because its description was already being written. Stage 12 is now ≈ 9 sessions. The Next step stays. No code changed.
+
 ## 2026-12-25 — «Ревью 11» accepted, stage 11 closed
 
 - `.scratch/11-plan-search-rollback/review.md`: 5 findings, no fix round. Fixed: «U38» finds the points of a whole panel again (`byPanel` in `pointsearch.js`); a deleted cable fault is not returned next to a newer open one (`returnPlan` in `deletedlist.js`); a replacing import clears `mergedInto` (`runImport` in `views/import.js`). Deferred as rare: KI-37, KI-38 (KI-38 confirmed by running). Spec §§ 3.2 and 7.6 have the rules.
