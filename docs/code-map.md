@@ -73,6 +73,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/drivefolders.js` — The app's folders on Google Drive: «Менеджер проектов» → the project folder → «Чертежи», «Резервные копии»; sheets go into the project folder.
 - `src/app/excel.js` — Exports a project to .xlsx and saves it on the phone (on iPhone through the «Поделиться» → «Сохранить в Файлы» menu).
 - `src/app/google.js` — Access to Google Drive and Sheets on the user's behalf (on a button press, a separate consent is needed): tokens, sign-in flows and the Drive/Sheets api object.
+- `src/app/historyfind.js` — The search of «Откат записей»: turns the text of the field into questions to the storage (repo.findHistory) and its answers into the events to show.
 - `src/app/keyboard.js` — Keeps input windows visible above the iPhone on-screen keyboard, which covers the page instead of shrinking it.
 - `src/app/localdb.js` — On-device storage for the «на этом телефоне» mode: every document lives in IndexedDB (`pm-local`), a working copy in memory.
 - `src/app/managers.js` — Management sheets: the app itself creates a Google Sheet (no template) and writes the ready values and the update stamp into it.
@@ -120,7 +121,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/faultwindow.js` — The fault window «Ошибка»: what is wrong with one cat7 cable — the side, the standard, the wires cut, swapped or shorted on a drawn RJ45 connector, a note (spec 10 § 4).
 - `src/app/views/funnel.js` — The funnel «▽»: one button beside the search that holds every filter of «План» or «Точки» and shows how many are on (spec 11 § 5.1).
 - `src/app/views/guide.js` — The in-app guide «Как пользоваться приложением»: sections from the design and the project to serial numbers and MAC, plus the separate «Шпаргалка» and «Словарик» parts.
-- `src/app/views/history.js` — Change history screen: who changed what and when, with undo of one record and undo of all a member's edits in a period.
+- `src/app/views/history.js` — Change history screen «Откат записей»: who changed what and when, with undo of one record and undo of all a member's edits in a period, and the search by point or word.
 - `src/app/views/hourspad.js` — The «Дополнительные часы» field of the day form (idea 012): «−», the number, «+» and its own keypad, so the system keyboard does not pop up.
 - `src/app/views/import.js` — One-off import of a project's data from a polevoy-import-1 file (prepared from the AppSheet table) and its screen (opened by shell.js).
 - `src/app/views/journal.js` — «История» tab: journal rows (point × work, from which statuses are computed) and the «Правка» form that adds or removes rows without a daily report entry.
@@ -181,6 +182,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/generator.js` — Batch point generator (section 2.4): prefix + number (+ «-» and the next number for a pair) (+ suffix).
 - `src/domain/gesture.js` — Fingers on a drawing: one finger is left to the viewer, two fingers either zoom the drawing or scroll the page, decided once per gesture; and the glide of the page after the fingers are lifted.
 - `src/domain/googleauth.js` — Rules of the Google Drive and Sheets sign-in: which OAuth client and scopes, the authorization address, the return address and telling this flow's return from any other.
+- `src/domain/historysearch.js` — The search in the change history: which events belong to a point, the old names of points, the words of an event, and what a change changed (spec 11 § 7.2, § 7.3).
 - `src/domain/index.js` — Re-exports the pure domain modules as one import point for the app.
 - `src/domain/latin.js` — Cyrillic ↔ Latin in point names: look-alike letters, layout-independent search and quick-input shortcuts.
 - `src/domain/managers.js` — Small shared helpers of the management sheets: file names, dates for Google Sheets, the update stamp text and the data hash.

@@ -1,18 +1,20 @@
 // The reader of the NAS copy: one realtime connection with the keep-alive, the reads after every (re)connect (full, delta, Saturday, rollback check), new and removed projects, history and one-off reads.
 // After every `PB_CONNECT`: GET /api/pm/info (schema, administrator) → rollback check → `projects` in full → `invites`, `prefs` in full → `records` per project, `pool`, `inbox` full or delta;
 // subscriptions are made before the reads, events are grouped for 100 ms. Feeds src/app/pb/localcopy.js (setDocs), wakes src/app/pb/sender.js after each connect,
-// keeps the state behind «⬇» (readState, onReadState). Rules are pure in src/domain/pbread.js (spec 4 § 3.5, § 3.6). Talks to PocketBase through the SDK client it is given.
+// keeps the state behind «⬇» (readState, onReadState). findHistory() answers the search of «Откат записей» (spec 11 § 7.4). Rules are pure in src/domain/pbread.js (spec 4 § 3.5, § 3.6). Talks to PocketBase through the SDK client it is given.
 import { PB_SCHEMA } from '../../domain/pbwrite.js';
 import { backoffDelay } from '../../domain/pbqueue.js';
 import {
   PAGE_SIZE, READ_PARTS, PREFIX, recordsPrefix, newestOf, recordToDoc, projectKeyMap, pageFilter, nextAfter, deltaSince,
   readMode, rolledBack, shouldApply, serverVersion, fullReadRemovals, dropsEveryProject, queuedIds, orphanRecords,
 } from '../../domain/pbread.js';
+import { HISTORY_MAX } from '../../domain/historysearch.js';
 import { info, warn, error } from '../../log.js';
 
 export const GROUP_MS = 100;                    // realtime events are grouped this long
 export const INFO_EVERY_MS = 10 * 60 * 1000;    // /api/pm/info (and the project list) is checked this often while connected
 export const HISTORY_WAIT_MS = 6000;            // the history screens wait for the server no longer than this
+const SEARCH_IDS = 10;                          // points asked for in one request of a history search (spec 11 § 7.4)
 const STALE_MS = 150 * 1000;                    // no message (the keep-alive comes every minute) for this long → the stream is re-made
 const WATCH_MS = 30 * 1000;
 const SERVER_ERROR_TRIES = 3;                   // a part shows «ошибка» after this many server errors in a row
@@ -20,6 +22,7 @@ const TOPICS = ['projects', 'records', 'pool', 'invites', 'prefs'];   // `inbox`
 const FIELDS = {
   projects: 'id,updated,key,data', records: 'id,updated,project,coll,key,data', pool: 'id,updated,kind,key,data',
   inbox: 'id,updated,key,data', prefs: 'id,updated,data', invites: 'id,updated,project,email,data', history: 'id,at,key,data',
+  names: 'id,at,data.id,data.at,data.coll,data.action,data.docId,data.before.label,data.after.label',   // the changed names of points, without the records themselves
 };
 
 // network: no answer; expired: 401; refused: 403 (the only answer the pool listeners' onError hears, spec 4 § 3.10); missing: 404 (the route or the collection
@@ -110,6 +113,47 @@ export function createReader(opts) {
       after = nextAfter(items);
       if (!after) return { missing: false };
     }
+  }
+
+  // ---------- history ----------
+  // The filter of a project's history; more — a condition with its values
+  function historyOf(pid, more = '', values = {}) {
+    const p = copy.get(`${PREFIX.projects}|${pid}`); const id = p?._pb?.id;
+    return pb.filter(`${id ? 'project = {:p}' : 'project.key = {:p}'}${more ? ` && ${more}` : ''}`, { p: id || pid, ...values });
+  }
+  // Entries of the history by a filter, newest first, up to `max`, in pages of 1,000
+  async function listHistory(base, max, { fields = FIELDS.history, alive = () => true } = {}) {
+    const out = []; let after = null;
+    while (out.length < max && alive()) {
+      const filter = after ? `(${base}) && (at < ${after.at} || (at = ${after.at} && id < ${JSON.stringify(after.id)}))` : base;
+      const size = Math.min(PAGE_SIZE, max - out.length);
+      const res = await pb.collection('history').getList(1, size, { filter, sort: '-at,-id', skipTotal: true, fields, requestKey: null });
+      const items = res.items || [];
+      items.forEach((r) => out.push({ ...(r.data || {}) }));
+      if (items.length < size) break;
+      const last = items[items.length - 1]; after = { at: Number(last.at) || 0, id: last.id };
+    }
+    heard();
+    return out;
+  }
+  // The answer of `work`, or null after 6 s without one
+  async function inTime(work) {
+    let timer = null;
+    const late = new Promise((r) => { timer = timers.setTimeout(() => r(null), HISTORY_WAIT_MS); });
+    try { return await Promise.race([work, late]); } finally { timers.clearTimeout(timer); work.catch(() => {}); }
+  }
+  // The filters of one question of a history search (spec 11 § 7.4) → [{ base, fields }]. `~` finds a point's id anywhere in the entry: the caller checks every row again
+  function searchFilters(pid, query) {
+    if (query.names) return [{ base: historyOf(pid, 'data.coll = "points" && data.action = "update" && data.before.label != data.after.label'), fields: FIELDS.names }];
+    if (query.words) return [{ base: historyOf(pid, 'data.coll != "points" && data.coll != "journal" && data.coll != "pulls"') }];
+    const out = [];
+    for (let i = 0; i < query.points.length; i += SEARCH_IDS) {
+      const ids = query.points.slice(i, i + SEARCH_IDS);
+      const any = `(${ids.map((_, n) => `data ~ {:i${n}}`).join(' || ')})`; const values = Object.fromEntries(ids.map((id, n) => [`i${n}`, id]));
+      out.push({ base: historyOf(pid, `data.coll != "pulls" && (data.coll != "journal" || data.after.entryId = null) && ${any}`, values) },
+        { base: historyOf(pid, `data.coll = "pulls" && (data.action != "update" || data.before.finished != data.after.finished || data.before.pointIds != data.after.pointIds) && ${any}`, values) });
+    }
+    return out;
   }
 
   // One scope, full or delta (spec 4 § 3.5 steps 5–6). A full read replaces the scope and stamps `full|…`; the mark = the newest `updated` read (server time).
@@ -420,26 +464,8 @@ export function createReader(opts) {
     async loadHistory(pid, since = 0, max = 2000) {
       const local = () => copy.history(pid, since, max);
       if (!online()) return local();
-      const work = (async () => {
-        const p = copy.get(`${PREFIX.projects}|${pid}`);
-        const base = p?._pb?.id ? pb.filter('project = {:p} && at >= {:s}', { p: p._pb.id, s: Number(since) || 0 }) : pb.filter('project.key = {:k} && at >= {:s}', { k: pid, s: Number(since) || 0 });
-        const out = []; let after = null;
-        while (out.length < max) {
-          const filter = after ? `(${base}) && (at < ${after.at} || (at = ${after.at} && id < ${JSON.stringify(after.id)}))` : base;
-          const size = Math.min(PAGE_SIZE, max - out.length);
-          const res = await pb.collection('history').getList(1, size, { filter, sort: '-at,-id', skipTotal: true, fields: FIELDS.history, requestKey: null });
-          const items = res.items || [];
-          items.forEach((r) => out.push({ ...(r.data || {}) }));
-          if (items.length < size) break;
-          const last = items[items.length - 1]; after = { at: Number(last.at) || 0, id: last.id };
-        }
-        heard();
-        return out;
-      })();
-      let timer = null;
-      const late = new Promise((r) => { timer = timers.setTimeout(() => r(null), HISTORY_WAIT_MS); });
       try {
-        const got = await Promise.race([work, late]);
+        const got = await inTime(listHistory(historyOf(pid, 'at >= {:s}', { s: Number(since) || 0 }), max));
         if (!got) { info('История (PocketBase): сервер не ответил за 6 с — показана история с телефона'); return local(); }
         copy.putHistory(pid, got);
         return got;
@@ -447,7 +473,28 @@ export function createReader(opts) {
         if (errorKind(e) === 'expired') auth.markExpired();
         info(`История (PocketBase): ${e?.status || 'нет связи'} — показана история с телефона`);
         return local();
-      } finally { timers.clearTimeout(timer); work.catch(() => {}); }
+      }
+    },
+    // One question of a history search over the whole time: { names }, { words } or { points: [ids] } (fitsQuery of src/domain/historysearch.js), one request after another,
+    // each waits at most 6 s → { rows, cut }; null — offline, a request failed, or alive() says that a newer search has replaced this one
+    async findHistory(pid, query, { alive = () => true } = {}) {
+      if (!online()) return null;
+      const rows = new Map(); let cut = false; const t0 = now(); const list = searchFilters(pid, query);
+      try {
+        for (const { base, fields } of list) {
+          if (!alive()) return null;
+          const got = await inTime(listHistory(base, HISTORY_MAX, { fields, alive }));
+          if (!got) { info('Поиск в истории (PocketBase): сервер не ответил за 6 с'); return null; }
+          cut ||= got.length >= HISTORY_MAX;
+          got.forEach((e) => rows.set(e.id, e));
+        }
+      } catch (e) {
+        if (errorKind(e) === 'expired') auth.markExpired();
+        info(`Поиск в истории (PocketBase): ${e?.status || 'нет связи'}`);
+        return null;
+      }
+      info(`Поиск в истории (PocketBase): ${query.points ? `точек ${query.points.length}` : query.names ? 'прежние названия' : 'слова'}, запросов ${list.length}, событий ${rows.size}, ${now() - t0} мс`);
+      return { rows: [...rows.values()], cut };
     },
   };
 }

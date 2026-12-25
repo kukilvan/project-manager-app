@@ -1,7 +1,7 @@
 // Checks the NAS copy's reader against a real PocketBase 0.42.3 (spec 4 § 3.5, § 10 cases 3, 10, 12, 13; ticket 4.6): the app's own reader and local copy
 // (memory only) with the real SDK client over a small EventSource for Node (tests/pb-helper.js). Two phones on one project see each other's changes; a new phone reads
 // everything; a phone that was away catches up by a delta from its mark minus 10 minutes; the stream is re-made after the server restarts; a server restored from an
-// older copy makes the phone read everything; a removed project leaves, a project shared later is read in full at once; a non-member gets nothing.
+// older copy makes the phone read everything; a history search (ticket 11.6); a removed project leaves, a project shared later is read in full at once; a non-member gets nothing.
 // Needs `node tools/pb-dev.mjs fetch`; skipped with a message without the binary, fails then in CI (PB_TESTS_REQUIRED=1), as tests/pb-server.test.js.
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -125,6 +125,27 @@ describe('reader against PocketBase', { skip: missing ? missing : false }, () =>
     const back = await until(async () => { await b.reader.idle(); return b.copy.get('r|P1|points|pt1')?.label === 'C1-new' && b.copy.get('p|||P1')?.archived === undefined; });
     assert.ok(back, JSON.stringify({ pt1: b.copy.get('r|P1|points|pt1'), p: b.copy.get('p|||P1') }));
     assert.equal(b.copy.get('r|P1|points|pt1')._pending, undefined);
+  });
+
+  test('a history search over the whole time: a renamed point, entries, pulls that concern the point, edit rows of the journal; words; a non-member gets nothing (ticket 11.6)', async () => {
+    const { createPocketBaseBackend } = await import('../src/app/pb/backend.js');
+    const h = (key, coll, docId, action, before, after) => ({ t: 'history', pid: 'P1', key, data: { id: key, at: 1000 + Number(key.slice(1)), coll, docId, action, before, after, by: A.id } });
+    const rows = [
+      h('s1', 'points', 'pq1', 'create', null, { id: 'pq1', label: 'Z-1' }), h('s2', 'points', 'pq1', 'update', { label: 'Z-1' }, { label: 'Z-2' }), h('s3', 'points', 'other', 'update', { note: 'a' }, { note: 'pq1' }),
+      h('s4', 'entries', 'en1', 'update', { pointIds: ['pq1', 'x'] }, { pointIds: ['x'] }), h('s5', 'journal', 'en1_pq1', 'create', null, { pointId: 'pq1', entryId: 'en1' }),
+      h('s6', 'journal', 'edit_pq1_w', 'create', null, { pointId: 'pq1', editWorkId: 'w', entryId: null }), h('s7', 'problemMarks', 'm1', 'create', null, { pointId: 'pq1' }),
+      h('s8', 'pulls', 'pl', 'update', { pointIds: ['pq1'], finished: [], meters: [] }, { pointIds: ['pq1'], finished: [], meters: [{ id: 'pq1', v: 1 }] }),
+      h('s9', 'pulls', 'pl', 'update', { pointIds: ['pq1'], finished: [] }, { pointIds: ['pq1'], finished: ['pq1'] }), h('s10', 'todos', 't1', 'create', null, { text: 'лестница' }),
+    ];
+    const saved = await srv.save(A.token, rows); assert.equal(saved.status, 200, saved.text);
+    const of = (p, user) => createPocketBaseBackend({ copy: p.copy, user: { uid: user.id }, server: p.reader });
+    const ask = async (p, user, query) => { const r = await of(p, user).findHistory('P1', query); assert.equal(r.from, 'server'); return r.rows.map((e) => e.id).filter((id) => /^s\d/.test(id)); };
+    assert.deepEqual(await ask(b, B, { points: ['pq1'] }), ['s9', 's7', 's6', 's4', 's2', 's1']);
+    assert.deepEqual(await ask(b, B, { names: true }), ['s2']);
+    assert.deepEqual(await ask(b, B, { words: true }), ['s10', 's7', 's4']);
+    const name = (await b.reader.findHistory('P1', { names: true })).rows.find((e) => e.id === 's2');
+    assert.deepEqual([name.docId, name.before, name.after], ['pq1', { label: 'Z-1' }, { label: 'Z-2' }], 'only the names are read, not the records');
+    for (const q of [{ points: ['pq1'] }, { names: true }, { words: true }]) assert.deepEqual((await of(c, C).findHistory('P1', q)).rows, [], 'a non-member');
   });
 
   test('a phone that was away catches up by a delta read from its mark minus 10 minutes', async () => {

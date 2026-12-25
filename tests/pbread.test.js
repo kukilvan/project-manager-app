@@ -2,7 +2,7 @@
 // marks, the delta and page filters, the rollback check, full-read replacement keeping queued documents, the event-apply order, a server version with queued ops on top)
 // and the reader of src/app/pb/reader.js over the real local copy (memory only) with a small fake of the SDK client; ticket 4.7 adds the invitation filter,
 // the history merge, orphaned records, the 403 → onRefused rule and the full read of a project accepted on this phone; ticket 4.11 the export shape of the jobs
-// (`updatedAtServer` timestamps, `source`, `allowed`, `meta` and `prefs`). The real server: tests/pb-read.test.js, tests/pb-jobs.test.js.
+// (`updatedAtServer` timestamps, `source`, `allowed`, `meta` and `prefs`); ticket 11.6 the requests of a history search. The real server: tests/pb-read.test.js, tests/pb-jobs.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -450,6 +450,45 @@ test('reader: history and one-off reads go to the server; history falls back to 
   assert.deepEqual(copy.history('P1').map((e) => e.id), ['e1'], 'kept in the phone\'s history store');
   db.fail = { history: { status: 0 } };
   assert.deepEqual((await backend.loadHistory('P1', 0, 100)).map((e) => e.id), ['e1'], 'no answer: the phone\'s history');
+  reader.stop();
+});
+
+test('reader: a history search asks by the filters of spec 11 § 7.4, ten points a request; every row is checked again; no answer → the phone', async () => {
+  const at = Date.now() - 1000; const e = (id, coll, docId, before, after, action = 'update') => ({ id: `r${id}`, project: 'pb1', at, key: id, data: { id, at, coll, docId, action, before, after } });
+  const db = { projects: [proj('P1', 'pb1', T('00:01'))], records: [], pool: [], invites: [], prefs: [],
+    history: [e('n1', 'points', 'a', { label: 'C1' }, { label: 'C2' }), e('n2', 'points', 'b', { label: 'C3', note: 'a' }, { label: 'C3', note: 'about a' }), e('w1', 'todos', 't', null, { text: 'a' }, 'create'),
+      { ...e('x1', 'points', 'a', {}, {}), project: 'pb2' }] };
+  const { copy, pb, reader } = await setup(db);
+  pb.connect(); await reader.idle();
+  const backend = createPocketBaseBackend({ copy, user: { uid: 'u1' }, server: reader });
+  const asked = () => pb.calls.filter((c) => c[0] === 'history').map((c) => c[1]);
+  // the fake answers every history filter of the project with all its rows, as `~` may give too much
+  const r = await backend.findHistory('P1', { points: ['a'] });
+  assert.deepEqual([r.rows.map((x) => x.id), r.from, r.cut], [['n1'], 'server', false]);
+  assert.deepEqual(asked(), [
+    'project = "pb1" && data.coll != "pulls" && (data.coll != "journal" || data.after.entryId = null) && (data ~ "a")',
+    'project = "pb1" && data.coll = "pulls" && (data.action != "update" || data.before.finished != data.after.finished || data.before.pointIds != data.after.pointIds) && (data ~ "a")']);
+  assert.deepEqual((await backend.findHistory('P1', { names: true })).rows.map((x) => x.id), ['n1']);
+  assert.deepEqual((await backend.findHistory('P1', { words: true })).rows.map((x) => x.id), ['w1']);
+  pb.calls.length = 0; await backend.findHistory('P1', { points: Array.from({ length: 21 }, (_, i) => `id"${i}`) });
+  assert.equal(asked().length, 6, '21 points — three times ten, each with its pulls'); assert.match(asked()[4], /\(data ~ "id\\"20"\)$/, 'the values go in quoted');
+  pb.calls.length = 0; assert.equal((await reader.findHistory('P1', { points: ['a'] }, { alive: () => false })), null); assert.equal(asked().length, 0, 'an older search asks nothing more');
+  // no answer, and a question for the phone only
+  copy.putHistory('P1', [db.history[0].data, db.history[2].data]);
+  db.fail = { history: { status: 0 } };
+  const local = await backend.findHistory('P1', { points: ['a'] }); assert.deepEqual([local.rows.map((x) => x.id), local.from], [['n1'], 'phone']);
+  delete db.fail; pb.calls.length = 0;
+  assert.equal((await backend.findHistory('P1', { words: true, phone: true })).from, 'phone'); assert.equal(asked().length, 0);
+  reader.stop();
+});
+
+test('reader: a history search waits 6 s for each request, then the phone answers', async () => {
+  const db = { projects: [proj('P1', 'pb1', T('00:01'))], records: [], pool: [], invites: [], prefs: [], history: [] };
+  const { copy } = await openLocalCopy({ uid: 'u1', idb: null, win: null, doc: null }); const pb = fakePb(db); const waits = [];
+  const timers = { setTimeout: (f, ms) => { if (ms !== 6000) return setTimeout(f, ms); waits.push(ms); return setTimeout(f, 5); }, clearTimeout: (t) => clearTimeout(t), setInterval: () => 0, clearInterval: () => {} };
+  const reader = createReader({ pb, copy, uid: () => 'u1', timers, win: null, doc: null }); await reader.start(); pb.connect(); await reader.idle();
+  const real = pb.collection; pb.collection = (name) => (name === 'history' ? { getList: () => new Promise(() => {}) } : real(name));
+  assert.equal(await reader.findHistory('P1', { points: ['a'] }), null); assert.deepEqual(waits, [6000]);
   reader.stop();
 });
 

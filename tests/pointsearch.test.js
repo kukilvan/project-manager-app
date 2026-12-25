@@ -1,7 +1,7 @@
 // Checks the point search (src/domain/pointsearch.js, spec 11 § 3, § 4.2): names of every shape, levels, doubles, ranges, lists, noise, racks, ports, words, similar names, the answer on a list, the answer on the plan and its steps.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPointIndex, searchPoints, pointFields, nameKey, splitRack, rangeNames, joinLines, listAnswer, planAnswer, stepPoint } from '../src/domain/pointsearch.js';
+import { buildPointIndex, searchPoints, pointFields, nameKey, splitRack, rangeNames, joinLines, readNames, listAnswer, planAnswer, stepPoint } from '../src/domain/pointsearch.js';
 import { CATALOG, POINT_TYPES, CABLES, DEVICES, UNITS, EXAMPLE_PROBLEMS, composedTypes, buildContext, standardDoorCfgs } from '../src/domain/index.js';
 
 const pt = (label, cabinet = '', o = {}) => ({ id: `${cabinet}|${label}`, label, cabinet, typeId: '', ...o });
@@ -35,6 +35,15 @@ test('names: the rack in a label, the singles of a range', () => {
   assert.deepEqual(rangeNames('B01-09'), [], 'a range of nine is not a multiple point');
   assert.deepEqual(rangeNames('B06-05'), []); assert.deepEqual(rangeNames('1A-1.2', '1A'), []);
   assert.deepEqual(rangeNames('GA1-5', 'GA1'), [], 'the rack is no part of the range');
+});
+
+test('names of the past are found but hide no living double; a text cut into names and words', () => {
+  const ix = buildPointIndex([pt('FC/B05-06', 'FC'), { ...pt('FC/B06', 'FC'), past: true }, pt('FC/C-12', 'FC')], { isPast: (p) => !!p.past });
+  ['B06', 'FC/B06'].forEach((t) => assert.deepEqual(labels(ix, t).sort(), ['FC/B05-06', 'FC/B06'], t));
+  const names = (t) => readNames(ix, t).map((r) => [r.points && r.points.map((p) => p.label), r.words, r.missed]);
+  assert.deepEqual(names('C12 хивут и свет'), [[['FC/C-12'], ['хивут', 'свет'], []]]);
+  assert.deepEqual(names('хивут, C12 C99'), [[null, ['хивут'], []], [['FC/C-12'], [], ['C99']]]);
+  assert.deepEqual(names('C1'), [[null, ['C1'], []]], 'similar names are not names');
 });
 
 test('level 1: a label with its rack, typed exactly, finds only that point; otherwise equal numbers find both', () => {

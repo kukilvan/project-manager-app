@@ -127,6 +127,7 @@ button.sec.fl-open { width: 100%; min-height: 44px; margin-bottom: 8px; border-c
 .item { display: flex; align-items: center; gap: 10px; padding: 12px 10px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .item:active { background: var(--inset); }
 .item .name { flex: 1; min-width: 0; font-weight: 600; }
+.item .hist-what { font-weight: 400; overflow-wrap: anywhere; } .hist-what bdi { display: inline-block; max-width: 100%; }
 .item .sub { color: var(--mut); font-size: 13px; font-weight: 400; }
 .item .len { color: var(--mut); min-width: 52px; text-align: end; }
 .pill.st-ok { color: var(--ok); border-color: var(--ok); } .pill.st-mid { color: var(--acc); border-color: var(--acc); }

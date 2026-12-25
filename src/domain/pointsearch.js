@@ -6,6 +6,7 @@
 // - nameKey(), splitRack(), rangeNames() — how a name is read; joinLines() — a pasted list in one line
 // - pointFields() — the texts of a point the words look at
 // - buildPointIndex(), searchPoints() — the index and the search
+// - readNames() — the points a text names and the words left over, part by part, for the search in the history (historysearch.js)
 // - listAnswer() — the found points of a list: shown, hidden by its filters, not in it
 // - planAnswer(), stepPoint() — the found points by drawings for «План», the next one for «‹» «›»
 import { latinKey } from './latin.js';
@@ -63,10 +64,13 @@ export const pointFields = (ctx, tr = (s) => s) => (p) => {
 };
 const push = (map, key, i) => { if (!key) return; const s = map.get(key); if (s) s.add(i); else map.set(key, new Set([i])); };
 
-/** The index of the points of one context. fieldsOf(point) → texts for the words (pointFields); namesOf(point) → its names besides the label */
-export function buildPointIndex(points, { fieldsOf = () => [], namesOf = (p) => [p.planName] } = {}) {
+/**
+ * The index of the points of one context. fieldsOf(point) → texts for the words (pointFields); namesOf(point) → its names besides the label;
+ * isPast(point) — a name of the past (a deleted point, an old name): it is found too, but hides no living point (a double that holds the name).
+ */
+export function buildPointIndex(points, { fieldsOf = () => [], namesOf = (p) => [p.planName], isPast = () => false } = {}) {
   const list = [...points].sort(comparePoints);
-  const ix = { list, racks: new Map(), exact: new Map(), own: new Map(), single: new Map(), ends: new Map(), ports: [], compact: [], plain: [], folded: [] };
+  const ix = { past: new Set(list.flatMap((p, i) => (isPast(p) ? [i] : []))), list, racks: new Map(), exact: new Map(), own: new Map(), single: new Map(), ends: new Map(), ports: [], compact: [], plain: [], folded: [] };
   list.forEach((p, i) => {
     const cab = String(p.cabinet ?? '').trim(); const compact = new Set();
     const addName = (name, map, ofLabel) => {
@@ -94,10 +98,11 @@ export function buildPointIndex(points, { fieldsOf = () => [], namesOf = (p) => 
 const none = new Set();
 const union = (sets) => { const out = new Set(); sets.forEach((s) => s.forEach((i) => out.add(i))); return out; };
 // levels 1 and 2: the label exactly; the whole name — a double that holds it only in a rack where no point has the name itself
-const byExact = (ix, text) => ix.exact.get(latinKey(text.trim())) || none;
+const allPast = (ix, s) => ix.past.size > 0 && [...s].every((i) => ix.past.has(i));
+const byExact = (ix, text) => { const s = ix.exact.get(latinKey(text.trim())); return s && !allPast(ix, s) ? s : none; };
 function byKey(ix, key) {
   const own = ix.own.get(key) || none; const single = ix.single.get(key); if (!single) return own;
-  const racks = new Set([...own].map((i) => ix.list[i].cabinet || ''));
+  const racks = new Set([...own].filter((i) => !ix.past.has(i)).map((i) => ix.list[i].cabinet || ''));
   return union([own, [...single].filter((i) => !racks.has(ix.list[i].cabinet || ''))]);
 }
 // «C20-25», «C20-C25», «FC/C20-FC/C25» → the keys of every number
@@ -134,6 +139,7 @@ function byPhrase(ix, text) {
 // ---------- the text ----------
 // «C20 - C25» → «C20-C25»: a dash with spaces between two numbers that grow; «C12 - 2 шт» stays as it is
 const tightRanges = (s) => s.replace(/(\d+)\s+-\s+([\p{L}\d/.\-]*?)(\d+)(?=$|[\s,;])/gu, (all, a, pre, b) => (pre.length <= 6 && Number(b) > Number(a) ? `${a}-${pre}${b}` : all));
+const partsOf = (text) => tightRanges(String(text ?? '').replace(DASHES, '-')).split(/[,;\r\n\t]+/).map((x) => x.trim()).filter(Boolean);
 const cutSigns = (s) => s.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
 // beside a name, words of one or two Russian or Hebrew letters are «и», «на», «до»: they stand in many notes and would drop named points, so they are skipped like a single letter
 const SMALL = /^[\u0400-\u04FF\u0590-\u05FF]{1,2}$/;
@@ -191,7 +197,7 @@ function joinPart(r, named) {
  * similar — no exact name was found, the points are those whose names contain the text; missed — the pieces that found nothing, in the order typed; empty — there was nothing to look for.
  */
 export function searchPoints(ix, text) {
-  const parts = tightRanges(String(text ?? '').replace(DASHES, '-')).split(/[,;\r\n\t]+/).map((x) => x.trim()).filter(Boolean);
+  const parts = partsOf(text);
   const read = parts.slice(0, MAX_PARTS).map((p) => readPart(ix, p)).filter(Boolean);
   const named = read.some((r) => r.strong); const results = read.map((r) => joinPart(r, named));
   if (!results.length) return { points: [], similar: false, missed: [], empty: true };
@@ -207,6 +213,26 @@ export function searchPoints(ix, text) {
     if (s.size) s.forEach((i) => like.add(i)); else missed.push(piece);
   }));
   return out(like, like.size > 0, [...missed, ...over]);
+}
+
+/**
+ * The names of a text apart from its other words (spec 11 § 7.3) → [{ points, words, missed }], one per part; the index has no fieldsOf.
+ * points — what the names, racks and ports of the part find (never similar names), null — the part names nothing; words — its words in the order typed,
+ * for the caller to look for in its own texts; missed — names without a point.
+ */
+export function readNames(ix, text) {
+  const parts = partsOf(text);
+  const read = parts.slice(0, MAX_PARTS).map((p) => readPart(ix, p)).filter(Boolean);
+  const named = read.some((r) => r.strong);
+  const out = read.map((r) => {
+    if (r.found) return { points: [...r.found].map((i) => ix.list[i]), words: [], missed: [] };
+    const loose = new Set([...r.words.map((w) => w.text), ...r.lost]);
+    if (!r.racks.length && !r.names.length) return { points: null, words: r.pieces.filter((x) => DIGIT.test(x) || [...x].length > 1), missed: [] };
+    const j = joinPart({ ...r, words: [], lost: [], small: r.small || loose.size > 0 }, named);
+    return { points: [...j.found].map((i) => ix.list[i]), words: r.pieces.filter((x) => loose.has(x) && !SMALL.test(x)), missed: j.missed };
+  });
+  const over = parts.slice(MAX_PARTS); if (over.length) out.push({ points: [], words: [], missed: over });
+  return out;
 }
 
 // ---------- the answer on a list ----------

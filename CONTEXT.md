@@ -98,7 +98,7 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **Event log** (code: `src/log.js`; UI: «Журнал событий») — debug log on the device, always Russian. _Avoid_: journal.
 
-**History** (code: `history` subcollection; UI: «История изменений») — who changed what and when; rollback source.
+**History** (code: `history` subcollection; UI: «Откат записей») — who changed what and when, one **event** per changed record; rollback source. Its search (`src/domain/historysearch.js`, `src/app/historyfind.js`) finds the events of a point by any name it ever had, or by a word of a record.
 
 **Deleted list** (planned, idea 020; UI: «Удалённое» in «Откат записей») — the project's records with a deletion mark, kept for a year, each with «↩ Вернуть». Built from the records, not from the history. _Avoid_: trash, archive (that is for projects).
 

@@ -8,12 +8,13 @@
 //  - commit, commitPool, setInbox, allowEmails, saveUserPrefs → the write queue (ops `project`/`rec`/`history`, `pool`, `inbox`, `allowed`, `prefs`)
 //  - listenProjects → scope `p||`; listenColl → `r|<pid>|<coll>`; listenPool → `pool||<kind>` (+ onError on a refusal, 403); listenInbox → `inbox||` (administrator only);
 //    listenUserPrefs → `prefs||`; listenInvitations → `inv||` filtered against `p||` (invitationsOf of src/domain/pbread.js)
-//  - loadHistory → the server's `history` merged with the phone's own entries; readColl, readPool → the server (all pages), reject offline
+//  - loadHistory, findHistory → the server's `history` merged with the phone's own entries; readColl, readPool → the server (all pages), reject offline
 //  - loadAdmin, claimAdmin → the administrator of `POST /api/pm/admin` (src/app/pb/auth.js resolveAdmin), given as `admin`
 //  - loadSettings, saveSettings are left out on purpose: createFirestoreBackend has none and nothing calls them (only the memory backend keeps them)
 import { toOps } from '../../domain/pbwrite.js';
 import { queueCount, docId, PROJECTS_SCOPE, recordsScope, poolScope, INBOX_SCOPE, PREFS_SCOPE, INVITES_SCOPE } from '../../domain/pbqueue.js';
 import { invitationsOf, mergeHistory, withInvitationNames } from '../../domain/pbread.js';
+import { fitsQuery } from '../../domain/historysearch.js';
 import { noteRejected, notifyPending } from '../repo.js';
 import { error } from '../../log.js';
 
@@ -25,7 +26,7 @@ const bareWrites = (writes) => (writes || []).map((w) => (w && w.data ? { ...w, 
 // would travel to the pool's inbox and make every project item differ from the pool); `_pending` stays for «⬆»
 const shown = (d) => { if (!d || !d._pb) return d; const c = { ...d }; delete c._pb; return c; };
 
-// opts: { copy, user, onQueued() — the sender's kick after a write, server — { readColl, readPool, loadHistory } of src/app/pb/reader.js,
+// opts: { copy, user, onQueued() — the sender's kick after a write, server — { readColl, readPool, loadHistory, findHistory } of src/app/pb/reader.js,
 //   isAdmin() — the user is the database administrator, admin — { load() → e-mail or null, claim(email) → e-mail } }
 export function createPocketBaseBackend({ copy, user, onQueued = () => {}, server = null, isAdmin = () => false, admin = null }) {
   const live = new Map();       // seq → { resolve, reject } of the write calls of this run
@@ -85,6 +86,11 @@ export function createPocketBaseBackend({ copy, user, onQueued = () => {}, serve
     async loadHistory(pid, since, max) {
       const local = copy.history(pid, since, max);
       return server ? mergeHistory(await server.loadHistory(pid, since, max), local, max) : local;
+    },
+    // → { rows, from: 'server' | 'phone', cut }: 'phone' — the server did not answer (or was not asked: query.phone), the rows are those of the phone's 60 days
+    async findHistory(pid, query) {
+      const got = server && !query.phone ? await server.findHistory(pid, query, { alive: query.alive }) : null;
+      return { rows: mergeHistory(got?.rows, copy.history(pid)).filter((e) => fitsQuery(e, query)), from: got ? 'server' : 'phone', cut: !!got?.cut };
     },
     async readColl(pid, coll) { return server ? server.readColl(pid, coll) : copy.list(recordsScope(pid, coll)).map(bare); },
     async readPool(kind) { return server ? server.readPool(kind) : copy.list(poolScope(kind)).map(bare); },

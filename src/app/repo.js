@@ -18,6 +18,7 @@ import {
 } from 'firebase/firestore';
 import { info, error } from '../log.js';
 import { isAdminEmail } from '../edition.js';
+import { HISTORY_MAX, fitsQuery } from '../domain/historysearch.js';
 import { DELTA_MARGIN, decideMode, maxMillis, DAILY_WRITE_LIMIT, writeWarnLevel, ownRejected } from '../domain/sync.js';
 import {
   CATALOG, POINT_TYPES, CABLES, UNITS, DEVICES, composedTypes, fixLatin, fixCabinet,
@@ -472,7 +473,15 @@ export function createRepo(backend, user) {
       track(backend.commit(pid, writes), 1)?.catch?.(onReject('project', pid, writes));
     },
     // The change history and rollback. A rollback is itself written to the history, so it can be undone too.
-    loadHistory: (pid, since, max = 2000) => backend.loadHistory(pid, since, max),
+    loadHistory: (pid, since, max = HISTORY_MAX) => backend.loadHistory(pid, since, max),
+    // The events of one question of a history search (spec 11 § 7.4): query — { names: true }, { words: true } or { points: [ids] }, see fitsQuery → { rows, from, cut }.
+    // from: 'server' — the whole time, 'phone' — the server did not answer, 'recent' — a backend that cannot search: the last HISTORY_MAX events, filtered here;
+    // query.recent — those events, already loaded; the answer has them as `recent`, so a screen reads them once
+    async findHistory(pid, query) {
+      if (backend.findHistory) return backend.findHistory(pid, query);
+      const recent = query.recent || await backend.loadHistory(pid, 0, HISTORY_MAX);
+      return { rows: recent.filter((e) => fitsQuery(e, query)), from: 'recent', cut: recent.length >= HISTORY_MAX, recent };
+    },
     // Return a record to its state «before» the given event (before === null → the record was created by this event → remove it)
     revertTo(pid, coll, docId, before) {
       if (!before) { api.remove(pid, coll, docId); return; }
