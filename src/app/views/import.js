@@ -25,7 +25,7 @@ export function runImport(repo, pid, data, { replace }, cur = { data: state.data
   let removed = 0;
   if (replace) {
     COLLS.forEach((c) => (cur.data[c] || []).filter((d) => !d.deleted && !incoming.has(`${c}/${d.id}`)).forEach((d) => {
-      ops.push({ coll: c, id: d.id, action: 'delete', data: { deleted: true, deletedAt: now, deletedBy: repo.by.uid, deletedByName: repo.by.name } });
+      ops.push({ coll: c, id: d.id, action: 'delete', data: { deleted: true, deletedAt: now, deletedBy: repo.by.uid, deletedByName: repo.by.name, ...(d.mergedInto ? { mergedInto: null } : {}) } });   // a mark of an earlier merge is not about this deletion
       removed += 1;
     }));
   }

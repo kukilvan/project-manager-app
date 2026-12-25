@@ -125,6 +125,8 @@ function byName(ix, text) {
 }
 const indices = (ix, ok) => { const out = new Set(); ix.list.forEach((p, i) => { if (ok(p, i)) out.add(i); }); return out; };
 const byPort = (ix, text) => (/\d\s*[-/.:]\s*\d{1,2}$/.test(text) ? new Set(ix.ports.filter((i) => matchesPanelQuery(ix.list[i], text))) : none);
+// «U38» — a whole panel: every point with a port in it; with the «U» only, a bare number is a name
+const byPanel = (ix, text) => { const m = /^u\s*0*(\d+)$/i.exec(text); return m ? new Set(ix.ports.filter((i) => panelOf(ix.list[i]).some((x) => x.u === Number(m[1])))) : none; };
 
 // ---------- words ----------
 // a word with a number in it is not looked for inside the names: the levels of a name do that
@@ -149,7 +151,7 @@ function readPart(ix, part) {
   const whole = cutSigns(part); if (!whole) return null;
   const rack = ix.racks.get(nameKey(whole)); if (rack) return { found: rack, strong: true };
   if (/^u\s*\d/i.test(whole)) { const s = byPort(ix, whole); if (s.size) return { found: s, strong: true }; }
-  for (const s of [byExact(ix, whole), byKey(ix, nameKey(whole))]) if (s.size) return { found: s, strong: true };
+  for (const s of [byExact(ix, whole), byKey(ix, nameKey(whole)), byPanel(ix, whole)]) if (s.size) return { found: s, strong: true };
   if (/\s/.test(whole) && DIGIT.test(whole)) { const s = byPhrase(ix, whole); if (s.size) return { found: s, strong: false }; }
 
   const r = { whole, pieces: whole.split(/\s+/).map(cutSigns).filter(Boolean), racks: [], names: [], words: [], asked: [], lost: [], small: false };
@@ -157,7 +159,7 @@ function readPart(ix, part) {
     const inRack = ix.racks.get(nameKey(text)); if (inRack) { r.racks.push(inRack); return; }
     if (DIGIT.test(text)) {
       const { s, strong } = byName(ix, text); if (s.size) { const number = /^\d+$/.test(text); r.names.push({ text, s, strong: strong && !number, number }); return; }
-      const ports = byPort(ix, text); if (ports.size) { r.names.push({ text, s: ports, strong: true }); return; }
+      const ports = union([byPort(ix, text), byPanel(ix, text)]); if (ports.size) { r.names.push({ text, s: ports, strong: true }); return; }
       const w = byWord(ix, text); if (w.size) r.words.push({ text, s: w }); else r.asked.push(text);
       return;
     }

@@ -34,6 +34,9 @@ test('cable faults: a copy holds the live ones and the import brings them back; 
   runImport(repo, 'Q', file, { replace: true }, { data: { cableFaults: [{ id: 'old', pointId: 'x', i: 0 }] }, shared: {} });
   assert.deepEqual(saved.find((o) => o.id === 'f1'), { coll: 'cableFaults', id: 'f1', action: 'import', data: { ...fault, deleted: false } });
   assert.equal(saved.find((o) => o.id === 'old').action, 'delete', 'replacing removes the faults the file does not have');
+  // a mark of an earlier merge is not about this deletion
+  saved.length = 0; runImport(repo, 'Q', file, { replace: true }, { data: { days: [{ id: 'd', mergedInto: ['e'] }, { id: 'e' }] }, shared: {} });
+  assert.deepEqual(['d', 'e'].map((id) => saved.find((o) => o.id === id).data.mergedInto), [null, undefined]);
   // a file made before the stage has no such list
   delete b.cableFaults; saved.length = 0;
   const r = runImport(repo, 'Q', parseImport(JSON.stringify(b)), { replace: true }, { data: {}, shared: {} });

@@ -169,7 +169,7 @@ The text is split into parts by commas, semicolons and new lines; the results of
 A part is tried in this order, and the first that finds something ends it:
 
 1. The part is a rack of the project («FB», «1A») → the points of the rack.
-2. The part is a port, «U38-05» → `matchesPanelQuery`.
+2. The part is a port, «U38-05» → `matchesPanelQuery`. A whole panel, «U38», finds the points with a port in it, after the names (review 11, F1).
 3. The part as a whole is a name (levels 1 and 2 of § 3.3), also with spaces inside: «C 12», «INT DOOR».
 4. The part has a space and a digit and stands as it is in some field («этаж 2») → a phrase.
 5. Piece by piece, by spaces. Signs around a piece are cut off. A piece is a rack; or, with a digit, a name (§ 3.3), then a port without «U» («38-05»), then a word, then a similar name; or, without a digit, a word.
@@ -387,7 +387,8 @@ The record is written whole without its deletion marks, action `restore`, so tha
 | day | the date has a day | «На 12.12.2026 уже есть день. Вернуть записи удалённого дня (5) в него?»; the deleted day stays deleted and leaves the list. Without entries: «На эту дату уже есть день» |
 | day or entry | the day that is there is a day off | «12.12.2026 — выходной. Сначала снимите «🌴 Выходной»», nothing is written |
 | problem mark, cable fault | its point is deleted | «Сначала верните точку FC/C-13» |
-| cable fault | — | only the fault; the check deleted with it is a record of its own in the list |
+| cable fault | the cable has an open fault now | «У кабеля B19 уже есть открытая ошибка», nothing is written: one open fault on a cable (review 11, F2) |
+| cable fault | otherwise | only the fault; the check deleted with it is a record of its own in the list |
 | others | — | the record |
 
 **A fault an entry had closed** stays open: the deletion opened it and nothing remembers the link. When such a cable has an open fault, the message after the return says «У кабеля B19 есть открытая ошибка».

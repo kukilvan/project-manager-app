@@ -163,6 +163,13 @@ test('ports: with «U» as a part, without it after the names, several, with a r
   assert.deepEqual(labels(ix, '38-05'), ['X38-05'], 'a name before a port');
 });
 
+test('ports: «U38» is the whole panel, unless a point or a rack has this name', () => {
+  const ports = [pt('C-1', 'FA', { panel: [{ u: 38, p: 5 }] }), pt('C-2', 'FB', { panel: [{ u: 38, p: 6 }] }), pt('C-3', 'FB', { panel: [{ u: 3, p: 8 }] })]; const ix = build(ports);
+  ['U38', 'u38', 'U38-', 'U 38'].forEach((q) => assert.deepEqual(labels(ix, q), ['C-1', 'C-2'], q));
+  assert.deepEqual(labels(ix, 'FB U38'), ['C-2']); assert.deepEqual(labels(ix, 'U38, C3'), ['C-1', 'C-2', 'C-3']); assert.deepEqual(labels(ix, 'U40'), []);
+  assert.deepEqual(labels(build([...ports, pt('U38', 'FC')]), 'U38'), ['U38'], 'a name before a panel');
+});
+
 test('empty: nothing to look for', () => {
   ['', '  ', ',; ,', '-', 'к', 'к ,'].forEach((q) => assert.deepEqual(searchPoints(site, q), { points: [], similar: false, missed: [], empty: true }, JSON.stringify(q)));
   assert.equal(searchPoints(site, 'робот').empty, false);

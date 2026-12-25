@@ -16,7 +16,7 @@ import { historyIndex, readHistoryText, searchEvents } from './historysearch.js'
 import { cableShortName, panelOccupancy, panelOf, slotKey } from './rack.js';
 import { faultsAsked } from './checkrecord.js';
 import { pointInfo } from './status.js';
-import { BAD_RESULT } from './cablefaults.js';
+import { BAD_RESULT, isOpenFault } from './cablefaults.js';
 
 /** The kinds of the list, in the order of the filter «Что». Not here: journal rows (they follow their entry or «✔ Работы») and the project's old lists of delay reasons and culprits (ADR 0016) */
 export const DELETED_COLLS = ['points', 'days', 'entries', 'todos', 'notes', 'pulls', 'problemMarks', 'cableFaults', 'catalog', 'types', 'devices', 'cables', 'configs', 'units', 'cabinetSettings'];
@@ -164,6 +164,11 @@ export function returnPlan({ coll, record }, data, env) {
   if (['problemMarks', 'cableFaults'].includes(coll) && !env.ctx.points.has(record.pointId)) {
     const point = (data.points || []).find((p) => p.id === record.pointId);
     return { refuse: { text: point ? `Сначала верните точку ${point.label}` : 'Точка этой записи уже стёрта — вернуть её некуда' } };
+  }
+  // one open fault on a cable (spec 10): a newer one has taken the place of the returned one
+  if (coll === 'cableFaults' && isOpenFault({ ...record, deleted: false }) && (env.ctx.faultsByPoint?.get(record.pointId) || []).some((f) => f.id !== record.id && f.i === record.i && isOpenFault(f))) {
+    const point = env.ctx.points.get(record.pointId);
+    return { refuse: { text: `У кабеля ${cableShortName(point, record.i, pointInfo(point, env.ctx).cables7.states.length)} уже есть открытая ошибка` } };
   }
   return plan({ ops: [whole(coll, record)] });
 }

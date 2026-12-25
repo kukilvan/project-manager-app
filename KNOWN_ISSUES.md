@@ -419,15 +419,15 @@ Entry format:
 - How to reproduce: delete an entry of FC/B05, merge FC/B05 and FC/B06 into FC/B05-06, return the entry: the day has it, the card of FC/B05-06 does not. Reasoned from the code, not run.
 - Likelihood / impact: rare: a deletion, a merge and a return in this order. The work is easily added by hand.
 - Fix idea: on the return, put the points of `mergedInto` in place of the removed ones, by cable as in `mergeOps`.
-- Status: open
+- Status: open (deferred by «Ревью 11»: rare)
 - Found: 2026-12-25, ticket 11.7.
 
 ## KI-38. The day's time of «Шилют» is lost to «Время за день» after a return into another day
 
 - Where: `dayTimeId` in `src/domain/checkrecord.js`: the time entry of the checks window is found by an id made of its day; `returnEntry` and `returnDay` in `src/domain/deletedlist.js` keep the ids.
 - What's wrong: when a deleted day's entries go into another day of the same date, the report adds that time up rightly, but the field «Время за день» of the new day is empty, and a time typed there is added to the old one.
-- How to reproduce: a day with «Шилют» from the checks window and its time; delete the day, make a new day of the same date, return the deleted one into it. Reasoned from the code, not run.
+- How to reproduce: a day with «Шилют» from the checks window and its time; delete the day, make a new day of the same date, return the deleted one into it. Run in «Ревью 11»: the entry is in the new day under the id of the old one.
 - Likelihood / impact: very rare; a wrong time in one day's report.
 - Fix idea: find the time entry by its work and the empty list of points, not by the id.
-- Status: open
+- Status: open (deferred by «Ревью 11»: rare)
 - Found: 2026-12-25, ticket 11.7.

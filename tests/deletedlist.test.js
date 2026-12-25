@@ -170,6 +170,12 @@ test('a problem mark and a cable fault wait for their point; the rest comes back
   assert.deepEqual(plan('todos', 't', data), { ops: [{ coll: 'todos', id: 't', action: 'restore', data: { id: 't', text: 'x', ...LIVE } }], questions: [], faults: [], sync: [] });
 });
 
+test('a cable fault: a cable with a newer open fault takes no second one; a closed one, another cable and a closed newer one do not matter', () => {
+  const back = (o, newer) => { const data = { points: [dbl('b', 'FC/B19-20')], cableFaults: [{ id: 'f', pointId: 'b', i: 0, markedAt: 1, ...gone(), ...o }, { id: 'g', pointId: 'b', i: 0, markedAt: 2, ...newer }] }; return plan('cableFaults', 'f', data); };
+  assert.deepEqual(back({}, {}), { refuse: { text: 'У кабеля B19 уже есть открытая ошибка' } });
+  [[{ solvedAt: 5 }, {}], [{}, { i: 1 }], [{}, { solvedAt: 5 }], [{}, { ...gone() }]].forEach(([o, newer]) => assert.deepEqual(brief(back(o, newer)), ['restore cableFaults/f']));
+});
+
 // ---------- through the repo ----------
 test('repo.save: a return keeps the stored line of an entry and is a «restore» in the history; a new deletion drops the mark of an old merge', async () => {
   setSnapProvider(() => 'новая строка');
