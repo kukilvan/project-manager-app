@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — «Спека 12» accepted (report, to-dos and contacts, with ideas 030 and 031)
+
+- `.scratch/12-report-todos-contacts/spec.md`, ADR 0028; ideas 030 and 031 taken in, `docs/project-spec.md` (stages 12 and 13) and `CONTEXT.md` («Push subscription») updated. No code changed.
+- Reminders are sent by a cron in PocketBase's hooks, not by the job runner: no schedule is asked from the NAS project. Two new collections, closed to users and outside the export; schema 3 with the first migration since the move, schema 4 for the list of roles.
+- Tried with throwaway local servers and made-up keys: the example of RFC 8291 equal; about 25 ms a message inside PocketBase; delivered through Mozilla's push service; Apple tells our signature (`BadWebPushToken`, an unknown phone) from a broken one (`BadJwtToken`); `$http.send` needs a `Uint8Array`; the hooks have no time zones, so Israel's summer time is a rule in the code, equal to the real data for 2026–2040.
+- The agent's decisions, accepted with the spec (§ 0): late by 6 hours at most; the days of a reminder on its button; «Проверить уведомление»; the morning window is used up by the first opening; «В других проектах: N»; 0 m is a gap; people from archived projects; «🔄 Обновить приложение» keeps the service worker, because the subscription dies with it.
+- Not checked: the share window and a notification with the app closed on the real iPhone — first in tickets 01 and 03; Firestore by reading only.
+- Eight tickets instead of the five of the description; the stage is ≈ 12 sessions.
+
 ## 2026-12-25 — «Описание 12» accepted (report, to-dos and contacts)
 
 - `.scratch/12-report-todos-contacts/description.md` takes in ideas 021–023; clickable mockups `report-send.html`, `urgent-todos.html`, `contacts.html`. No code changed.

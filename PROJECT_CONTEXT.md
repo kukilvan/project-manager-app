@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-«Спека 12» — the spec of stage 12 «Report, to-dos and contacts» from `.scratch/12-report-todos-contacts/description.md` (approved 2026-12-25, mockups next to it), output `spec.md` in the same folder. Its open questions come first: who sends the reminders (the job runner or a PocketBase cron, tried on the local PocketBase), where a phone's subscription is kept, the new shared list of roles. The spec also takes in ideas 030 (the search and the funnel on every screen with point filters) and 031 (one button «➕ Добавить точки»), accepted by the owner while the description was being written and not in it. Model: Opus 5.6, effort xhigh (a new shared list, keys and subscriptions of Web Push).
+«Тикеты 12» — cutting stage 12 «Report, to-dos and contacts» into tickets from `.scratch/12-report-todos-contacts/spec.md` (approved 2026-12-25), one file per ticket in `issues/` next to it. The spec proposes eight in § 12: (01) sending the report with the check, KI-39; (02) urgent to-dos; (03) reminders, with the first migration since the move (ADR 0028); (04) roles and contacts; (05) the address, Waze, copying; (06) «➕ Добавить точки» (idea 031); (07, 08) the funnel and the searches (idea 030). Tickets 06–08 also name their idea files, which are part of the spec. Every idea of the stage is taken in. Model: Sonnet 5.6, effort high.
 
 Then stages 13 … 16 one after another, each from its own description to its review (the plan of 2026-12-24, ideas 016–029). Descriptions run on Opus 5.6 with effort high (the owner's choice).
 
@@ -40,7 +40,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 9 | Field improvements 4 | done | 6 | 010 |
 | 10 | Checks and labels | done | 12 | 014, 015 |
 | 11 | Plan, search and rollback | done | 11 | 017, 018, 019, 020 |
-| 12 | Report, to-dos and contacts | description | 11 | 021, 022, 023, 030, 031 (the last two into the spec) |
+| 12 | Report, to-dos and contacts | spec | 12 | 021, 022, 023, 030, 031 |
 | 13 | Problems: PDF and photos | not started | 11 | 024, 025 |
 | 14 | Live page for management (after stage 13) | not started | 10 | 026 |
 | 15 | Statement of devices and cable (its description begins with the check of the estimate) | not started | 9 | 027, 028 |

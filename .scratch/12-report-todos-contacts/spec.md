@@ -1,4 +1,4 @@
-Status: in review
+Status: accepted
 
 # Stage 12. Report, to-dos and contacts — spec
 
