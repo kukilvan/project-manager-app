@@ -52,6 +52,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-37 | an entry deleted before a point merge comes back on the removed points, not on the kept one | `returnEntry` in `src/domain/deletedlist.js`, `mergeOps` in `src/domain/merge.js` | open | — |
 | KI-38 | the day's time of «Шилют» that went into another day with a return is not seen by «Время за день» there | `dayTimeId` in `src/domain/checkrecord.js`, `returnDay` in `src/domain/deletedlist.js` | open | — |
 | KI-39 | a report line of a work deleted from the list reads «undefined 2 undefined» | `workLine` in `src/domain/doh.js`, `buildContext` in `src/domain/context.js` | fixed | ticket 12.1 |
+| KI-40 | Israel's summer time is a rule in the code: if the law changes, reminders and deadlines are an hour off until an update | `israelOffset` in `src/domain/urgent.js` (and its copy for the hooks) | open | when the law changes |
 
 ## Entries
 
@@ -442,3 +443,12 @@ Entry format:
 - Fix idea: keep deleted works for lookups, as the shared lists do, out of the pickers; the day still warns that something changed (owner, 2026-12-25).
 - Status: fixed (ticket 12.1, 2026-12-25): `workOf` in `src/domain/context.js` reads deleted works for every text about the past; a work erased for good reads as its type of work; the day says «работа удалена из каталога» until accepted.
 - Found: 2026-12-25, «Описание 12», on the owner's backup.
+
+## KI-40. Israel's summer time is a rule in the code
+
+- Where: `israelOffset` in `src/domain/urgent.js` and its generated copy `pb/pb_hooks/pm/urgent.js`.
+- What's wrong: PocketBase's engine and the NAS image have no time zone data, so the dates of summer time are written as today's law has them. If Israel changes the law, reminders, deadlines and «сегодня» are an hour off between the old and the new dates.
+- How to reproduce: a changed law; the test «the clock equals Node's time zone data» fails after the Node.js that knows it is installed.
+- Likelihood / impact: rare; an hour, for some weeks a year.
+- Status: open (accepted with spec 12, D3)
+- Found: 2026-12-25, «Спека 12».

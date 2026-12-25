@@ -114,13 +114,13 @@ One rule per item: the rule, why, how it is checked. Reviews check against this 
 
 **Checked.** `tests/pb-server.test.js`: the migration source has no other non-null write rule, and against a real PocketBase every app collection's write rules are `null` and a direct create is refused.
 
-## 15. The generated hook module is never edited by hand
+## 15. The generated hook modules are never edited by hand
 
-**Rule.** `pb/pb_hooks/pm/pbwrite.js` is generated from `src/domain/pbwrite.js` by `npm run pb:hooks` (`scripts/pb-hooks-build.mjs`) and committed with it; nobody edits it by hand. `src/domain/pbwrite.js` keeps to syntax PocketBase's JS engine runs: ES2019, no optional chaining, no `??`, no object spread, no imports, `export` only on top-level functions and constants.
+**Rule.** `pb/pb_hooks/pm/pbwrite.js` and `pb/pb_hooks/pm/urgent.js` are generated from the files of the same name in `src/domain/` by `npm run pb:hooks` (`scripts/pb-hooks-build.mjs`) and committed with them; nobody edits them by hand. Both sources keep to syntax PocketBase's JS engine runs: ES2019, no optional chaining, no `??`, no object spread, no imports, `export` only on top-level functions and constants.
 
-**Why.** The phone and the write route must merge and check writes the same way (spec 4 § 2.3, ADR 0020); two hand-kept copies drift, and a syntax the engine refuses breaks every write on the NAS copy.
+**Why.** The phone and the write route must merge and check writes the same way (spec 4 § 2.3, ADR 0020), and the reminder must hold what the phone shows (ADR 0028); two hand-kept copies drift, and a syntax the engine refuses breaks every write on the NAS copy.
 
-**Checked.** `tests/pbwrite.test.js`: the committed copy equals the built one (`node scripts/pb-hooks-build.mjs --check` too), and acorn with `ecmaVersion: 2019` parses the source with no import or object spread. Ticket 4.2 runs the copy in the real engine.
+**Checked.** `tests/pbwrite.test.js` and `tests/urgent.test.js`: the committed copies equal the built ones (`node scripts/pb-hooks-build.mjs --check` too), and acorn with `ecmaVersion: 2019` parses the sources with no import or object spread. `tests/pb-server.test.js` and `tests/pb-push.test.js` run the copies in the real engine.
 
 ## 16. Hebrew texts write wire and port numbers with a plain hyphen
 

@@ -148,5 +148,9 @@
  "сентября": "word of the deadline of an urgent to-do, chosen by language in dueText (never laid over the screen)",
  "октября": "word of the deadline of an urgent to-do, chosen by language in dueText (never laid over the screen)",
  "ноября": "word of the deadline of an urgent to-do, chosen by language in dueText (never laid over the screen)",
- "декабря": "word of the deadline of an urgent to-do, chosen by language in dueText (never laid over the screen)"
+ "декабря": "word of the deadline of an urgent to-do, chosen by language in dueText (never laid over the screen)",
+ " и ": "text of a reminder's notification, chosen by language in src/domain/urgent.js (never laid over the screen)",
+ "Срочных дел: ": "text of a reminder's notification, chosen by language in src/domain/urgent.js (never laid over the screen)",
+ "Уведомления работают": "text of a reminder's notification, chosen by language in src/domain/urgent.js (never laid over the screen)",
+ "О срочных делах напомним в ": "text of a reminder's notification, chosen by language in src/domain/urgent.js (never laid over the screen)"
 }

@@ -1,8 +1,8 @@
-// Urgent to-dos over the projects: the list every screen shows, the circle on the tab «Дела и заметки» and when the morning window opens (spec 12 § 2.5).
+// Urgent to-dos over the projects: the list every screen shows, the circle on the tab «Дела и заметки», the number on the app's icon and when the morning window opens (spec 12 § 2.5).
 // Reads the to-dos of every living project from store.js (on the Firebase copy — of the open one only) and the end of the working day from the user's prefs; the rules are src/domain/urgent.js,
-// the rows and windows are views/urgenttodos.js. Started by shell.js. The day of the last morning window is kept in localStorage `pz.urgentShown.<uid>`.
+// the rows and windows are views/urgenttodos.js. Started by shell.js. Holds the phone's reminders (src/app/pb/push.js), plugged in by pbstart.js on the NAS copy only. The day of the last morning window is kept in localStorage `pz.urgentShown.<uid>`.
 import { allTodos, allTodosLoaded, demo, getRepo, liveProjects } from './store.js';
-import { openUrgent, byDeadline, dueColor, clockTime, morningDay, DEFAULT_DAY_END } from '../domain/index.js';
+import { openUrgent, byDeadline, dueColor, dueCount, clockTime, morningDay, DEFAULT_DAY_END, DEFAULT_REMIND_AT } from '../domain/index.js';
 import { isField } from './keyboard.js';
 import { tourActive } from './tour/engine.js';
 
@@ -12,6 +12,13 @@ const RETRY_MS = 500;
 
 /** The end of the working day of this person, «14:00» */
 export const dayEnd = () => clockTime(getRepo()?.prefs?.dayEnd, DEFAULT_DAY_END);
+/** The hour of this person's reminders, «07:30» */
+export const remindAt = () => clockTime(getRepo()?.prefs?.remindAt, DEFAULT_REMIND_AT);
+
+let phone = null;
+/** The reminders on this phone: createPush() of src/app/pb/push.js; null on the copies that cannot send them (Firebase, on the device) */
+export const setReminders = (r) => { phone = r; };
+export const reminders = () => phone;
 
 /** Open urgent to-dos of every living project, the nearest deadline first: [{ …to-do, projectId, projectName }] */
 export function urgentTodos() {
@@ -22,6 +29,17 @@ export function urgentTodos() {
 export function urgentCircle() {
   const list = urgentTodos();
   return list.length ? { color: dueColor(list[0], Date.now(), dayEnd()), count: list.length } : null;
+}
+
+// The number on the app's icon: to-dos of today and earlier days, over all projects. An iPhone shows it once notifications are allowed.
+// `iconNumber` — what was set last; a reminder changes the icon behind our back, so a return to the app sets it anew
+let iconNumber = null;
+export function paintIcon() {
+  if (!navigator.setAppBadge || demo.on || !allTodosLoaded()) return;
+  const n = dueCount(urgentTodos(), Date.now());
+  if (n === iconNumber) return;
+  iconNumber = n;
+  (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
 }
 
 const ticks = new Set();
@@ -55,8 +73,8 @@ export function startUrgent({ show, serverReading = () => false }) {
     setShown(day);
     if (urgentTodos().length) show();
   }
-  const tick = () => ticks.forEach((fn) => fn());
-  const onVisible = () => { if (document.visibilityState !== 'visible') return; tick(); look(); };
+  const tick = () => { paintIcon(); ticks.forEach((fn) => fn()); };
+  const onVisible = () => { if (document.visibilityState !== 'visible') return; iconNumber = null; tick(); look(); };
   const every = setInterval(tick, REPAINT_MS);
   document.addEventListener('visibilitychange', onVisible);
   look();

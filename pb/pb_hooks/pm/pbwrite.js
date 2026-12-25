@@ -15,8 +15,8 @@
 // ---------- constants ----------
 
 // The server's schema version (CONTEXT.md «Schema version»); equals PM_SCHEMA of pb/pb_hooks/pm.pb.js and `schema` of nas-site.json
-// 2: an invitation (`invites.data`) carries the project's key, so the invited user can accept it (ticket 4.7)
-const PB_SCHEMA = 2;
+// 2: an invitation (`invites.data`) carries the project's key, so the invited user can accept it (ticket 4.7); 3: the collections and routes of the reminders (ticket 12.3)
+const PB_SCHEMA = 3;
 // The oldest app schema the server still serves; an older app gets 426 `app_old`
 const MIN_CLIENT_SCHEMA = 1;
 // Kinds of the `pool` collection (spec § 2.1); a new kind needs a rule below and a schema step

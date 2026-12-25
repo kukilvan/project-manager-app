@@ -1,13 +1,14 @@
 /// <reference path="../pb_data/types.d.ts" />
-// The app's server routes on the NAS copy: the write route POST /api/pm/save, GET /api/pm/info, POST /api/pm/admin and the keep-alive cron.
+// The app's server routes on the NAS copy: the write route POST /api/pm/save, GET /api/pm/info, POST /api/pm/admin, the phones of the reminders /api/pm/push, and two crons.
 // Spec 4 § 2.4–2.6, ADR 0020. The route runs runSave of the generated pm/pbwrite.js (src/domain/pbwrite.js, coding-standards rule 15)
 // over the PocketBase store of pm/pbstore.js in one transaction, and answers with its own JSON (200, 409, 422, 426).
+// The reminders of urgent to-dos (spec 12 § 3.3, ADR 0028) are in pm/push.js.
 // Top-level names of a hook file are not visible inside handlers, so every handler loads its modules with require() itself;
 // PM_SCHEMA below states the version this file serves and a test keeps it equal to PB_SCHEMA, which the handlers read from pbwrite.js.
-// Checked by tests/pb-server.test.js against a real PocketBase.
+// Checked by tests/pb-server.test.js and tests/pb-push.test.js against a real PocketBase.
 
 // The server's schema version (CONTEXT.md «Schema version»); equals PB_SCHEMA of src/domain/pbwrite.js
-const PM_SCHEMA = 2;
+const PM_SCHEMA = 3;
 
 // Users write only here (coding-standards rule 14). Body { schema, ops }: at most 500 ops (runSave) and 4 MB (413 above).
 // A refused op rolls back the whole request: runSave's answer is kept, the transaction is aborted by a throw, the answer is sent.
@@ -73,3 +74,29 @@ cronAdd('pm_ping', '* * * * *', () => {
     if (clients[id].hasSubscription('pm_ping')) clients[id].send(msg);
   }
 });
+
+// ---------- the reminders ----------
+
+// The key a phone subscribes with
+routerAdd('GET', '/api/pm/push', (e) => e.json(200, { key: require(`${__hooks}/pm/push.js`).publicKey($app) }), $apis.requireAuth('users'));
+
+// This phone wants the reminders of the signed-in user: { endpoint, p256dh, auth, lang, was }
+routerAdd('POST', '/api/pm/push', (e) => {
+  const problem = require(`${__hooks}/pm/push.js`).savePhone($app, e.auth.id, e.requestInfo().body, Date.now());
+  return problem ? e.json(422, { status: 422, code: problem }) : e.json(200, { ok: true });
+}, $apis.requireAuth('users'), $apis.bodyLimit(16 * 1024));
+
+// This phone wants them no more: { endpoint }
+routerAdd('POST', '/api/pm/push/off', (e) => {
+  require(`${__hooks}/pm/push.js`).dropPhone($app, e.auth.id, e.requestInfo().body.endpoint);
+  return e.json(200, { ok: true });
+}, $apis.requireAuth('users'), $apis.bodyLimit(16 * 1024));
+
+// «Проверить уведомление»: { endpoint } → { status } of the push service (0 — no answer); 404 when the server does not know this phone
+routerAdd('POST', '/api/pm/push/test', (e) => {
+  const res = require(`${__hooks}/pm/push.js`).testPhone($app, e.auth.id, e.requestInfo().body.endpoint, Date.now());
+  return res ? e.json(200, res) : e.json(404, { status: 404, code: 'no_phone' });
+}, $apis.requireAuth('users'), $apis.bodyLimit(16 * 1024));
+
+// Every minute: the phones whose hour has come
+cronAdd('pm_remind', '* * * * *', () => { require(`${__hooks}/pm/push.js`).remind($app, Date.now()); });

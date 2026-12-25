@@ -2,10 +2,12 @@
 // Defines __VERSION__ (from package.json) and __BUILD__ (build time) for the app; `worker.format` is `es` for the drawing-parsing worker.
 // The NAS build (scripts/build-nas.mjs) sets VITE_BASE=/ and VITE_BACKEND=pocketbase; import.meta.env.VITE_BACKEND is always defined, so isPocketBase() folds to a constant.
 // Both builds also write build.json next to index.html (what the build is), read from the NAS by tools/nas-live.mjs (ADR 0022).
+// The NAS build's service worker also imports src/push-sw.js, the notifications of the reminders (spec 12 § 3.2).
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const VERSION = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
@@ -65,6 +67,11 @@ const buildInfo = () => ({
   },
 });
 
+// push-sw.js next to the service worker, NAS build only. The hash in its address: PocketBase sends no Cache-Control, and a browser may keep an imported script
+const PUSH_SW = BACKEND === 'pocketbase' ? readFileSync(new URL('./src/push-sw.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n') : null;
+const pushWorker = () => ({ name: 'push-worker', generateBundle() { if (PUSH_SW) this.emitFile({ type: 'asset', fileName: 'push-sw.js', source: PUSH_SW }); } });
+const PUSH_SW_URL = PUSH_SW && `${BASE}push-sw.js?v=${createHash('sha256').update(PUSH_SW).digest('hex').slice(0, 12)}`;
+
 export default defineConfig({
   base: BASE,
   define: {
@@ -87,12 +94,14 @@ export default defineConfig({
         // never answer these with the app: Firebase/Google (`__/`), and on the NAS copy PocketBase's API with its OAuth redirect page (`api/`) and dashboard (`_/`), spec 4 § 3.9
         navigateFallbackDenylist: [/^\/__\//, new RegExp(`^${BASE}__/`), new RegExp(`^${BASE}api/`), new RegExp(`^${BASE}_/`)],
         cleanupOutdatedCaches: true,
-        globIgnores: ['**/mupdf*'],  // the PDF reader module (≈10 MB) is fetched at the first drawing parse, not at install
+        ...(PUSH_SW ? { importScripts: [PUSH_SW_URL] } : {}),
+        globIgnores: ['**/mupdf*', 'push-sw.js'],  // the PDF reader module (≈10 MB) is fetched at the first drawing parse, not at install
         runtimeCaching: [{ urlPattern: /mupdf.*\.(?:wasm|js)$/, handler: 'CacheFirst', options: { cacheName: 'mupdf', expiration: { maxEntries: 6 } } }],
       },
       manifest: MANIFEST,
     }),
     langManifests(),
     buildInfo(),
+    pushWorker(),
   ],
 });

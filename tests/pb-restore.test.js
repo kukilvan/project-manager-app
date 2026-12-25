@@ -283,3 +283,12 @@ test('the way back keeps a Firebase backup as it was: same uids, revived timesta
   assert.deepEqual(lines.slice(1, 4), ['  projects: 2', '  projects/…/catalog: 1', '  projects/…/days: 1']);
   assert.equal(lines.at(-1), 'Готово. Залейте правила firestore.rules и войдите в приложение.');
 });
+
+test('who wants a reminder (`remind` of a to-do) gets the new ids; an unknown person is reported', () => {
+  const b = clone(backup()); const p = b.projects[0];
+  p.data.todos = [{ id: 't1', text: 'x', due: '2027-01-03', remind: { [U1]: true, [U2]: false, FbGone: true } }];
+  const plan = planRestore(b);
+  assert.ok(plan.unmapped.some((u) => u.uid === 'FbGone' && u.where.includes('todos')));
+  const todo = materialize(plan, MAP).projects[0].records.find((r) => r.coll === 'todos' && r.key === 't1');
+  assert.deepEqual(todo.data.remind, { [PB[U1]]: true, [PB[U2]]: false, FbGone: true });
+});

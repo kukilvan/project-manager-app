@@ -5,11 +5,12 @@
 // The superuser and the test users have fixed passwords written below on purpose: they exist only on this local instance,
 // which also switches password sign-in on and the batch API on; the NAS sets its own Settings (docs/nas-requirements.md, "Who sets what").
 // The environment variable PM_DEV_SCHEMA (a number, `up` only) serves a copy of the hooks with that schema version, to see «server older» in the app.
+// PM_PUSH_TEST (an origin such as http://127.0.0.1:9100) lets the hooks send reminders to a fake push service there (pb/pb_hooks/pm/push.js).
 //
 // Contents:
 // - constants — PB_VERSION, SHA256 per platform, SUPERUSER, TEST_USERS, TEST_PASSWORD, folders
 // - platformKey(), binaryPath() — which build and where it lives
-// - hooksWithSchema() — the test-only copy of the hooks with another schema version
+// - hooksWithSchema() — the test-only copy of the hooks with another schema version; hooksWithExtra() — with one more hook file
 // - fetchPocketBase() — download, SHA-256 check, unzip (scripts/zip-lib.mjs)
 // - startPocketBase(), stopPocketBase() — an instance on a port with a data folder; superuser, settings, test users
 // - setLocalPassword() — a local password for an existing (restored) user
@@ -134,9 +135,17 @@ export function hooksWithSchema(root, dir, schema) {
   return dir;
 }
 
+// A copy of the repo's hooks (into `dir`) with one more hook file, loaded last: a test reaches the hook modules through it
+export function hooksWithExtra(root, dir, source) {
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.cpSync(path.join(root, 'pb', 'pb_hooks'), dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'zz_test.pb.js'), source);
+  return dir;
+}
+
 // Starts PocketBase and prepares it. Options: dataDir (a new temp folder when omitted), port (a free one when omitted),
 // serve (folder served as pb_public), hooks / migrations (false = start without the repo's folder), users (create TEST_USERS),
-// detached (keep running after this process exits; output into <dataDir>/../pocketbase.log), root, schema (hooksWithSchema).
+// detached (keep running after this process exits; output into <dataDir>/../pocketbase.log), root, schema (hooksWithSchema), extraHook (hooksWithExtra), env.
 // Returns { url, port, dataDir, child, superToken, users: [{id, email, name, token}] } — tokens only when users is on.
 export async function startPocketBase(opts = {}) {
   const root = opts.root || ROOT;
@@ -148,7 +157,8 @@ export async function startPocketBase(opts = {}) {
   const empty = path.join(dataDir, '..', `.pm-empty-${path.basename(dataDir)}`);
   const hooksDir = opts.hooks === false ? empty
     : opts.schema !== undefined ? hooksWithSchema(root, path.join(dataDir, '..', `.pm-hooks-${path.basename(dataDir)}`), opts.schema)
-      : path.join(root, 'pb', 'pb_hooks');
+      : opts.extraHook ? hooksWithExtra(root, path.join(dataDir, '..', `.pm-hooks-${path.basename(dataDir)}`), opts.extraHook)
+        : path.join(root, 'pb', 'pb_hooks');
   const migrationsDir = opts.migrations === false ? empty : path.join(root, 'pb', 'pb_migrations');
   fs.mkdirSync(dataDir, { recursive: true });
   if (opts.hooks === false || opts.migrations === false) fs.mkdirSync(empty, { recursive: true });
@@ -159,13 +169,14 @@ export async function startPocketBase(opts = {}) {
   // --automigrate=false: a collection change through the API (the tests' OAuth2 setup, the dashboard) must never write a migration file into pb/pb_migrations/
   const args = ['serve', `--http=127.0.0.1:${port}`, `--dir=${dataDir}`, `--hooksDir=${hooksDir}`, `--migrationsDir=${migrationsDir}`, '--hooksWatch=false', '--automigrate=false'];
   if (opts.serve) args.push(`--publicDir=${path.resolve(root, opts.serve)}`);
+  const env = { ...process.env, ...opts.env };
   let child;
   if (opts.detached) {
     const logFd = fs.openSync(path.join(dataDir, '..', 'pocketbase.log'), 'a');
-    child = spawn(bin, args, { detached: true, stdio: ['ignore', logFd, logFd], windowsHide: true });
+    child = spawn(bin, args, { detached: true, stdio: ['ignore', logFd, logFd], windowsHide: true, env });
     child.unref();
   } else {
-    child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+    child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, env });
     child.output = '';
     const keep = (d) => { child.output = (child.output + d).slice(-20000); };
     child.stdout.on('data', keep); child.stderr.on('data', keep);

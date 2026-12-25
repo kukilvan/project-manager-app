@@ -55,7 +55,7 @@ function collectUids(v, out, where) {
   Object.keys(v).forEach((k) => {
     const x = v[k];
     if (UID_FIELDS.includes(k)) (Array.isArray(x) ? x : [x]).forEach((u) => { if (typeof u === 'string' && u) add(out, u, where); });
-    if (k === 'removedMembers' && isObj(x)) Object.keys(x).forEach((u) => add(out, u, where));
+    if ((k === 'removedMembers' || k === 'remind') && isObj(x)) Object.keys(x).forEach((u) => add(out, u, where));
     collectUids(x, out, where);
   });
 }

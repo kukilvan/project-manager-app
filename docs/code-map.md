@@ -33,7 +33,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `.github/workflows/` — `pages.yml` (deploy on push to `main`), `server-backup.yml` (every 2 days 08:30 UTC), `server-tables.yml` (00:00 UTC, retry 07:20 UTC), `export-pool.yml` (Mondays 09:00 UTC). All run by hand too; `server-backup.yml` and `server-tables.yml` re-enable their own schedule (GitHub disables schedules after 60 idle days). `backup-check.yml` — the copy check's steps, only `workflow_call`: called from `polevoy-backups` by `tools/check-copies.yml` (kept here, copied there verbatim; Sundays 04:17 UTC).
 - `tools/tohnit/` — Claude's drawing-parsing tool (`tohnit.py`, `catalog.json`; `SKILL.md` built by `build_skill.py` from `skill_head.md` and `library.md`; `PROMPT.md` — the starting prompt of a parsing chat; `ОПИСАНИЕ_ДЛЯ_ИИ.md` — the tool described for another AI, Russian).
 - `tools/code-map.mjs` — builds the module list below (`--check` only checks). `tools/ru-comments.mjs` — lists Russian comments in the code; exit 1 if there is one. `tools/same-code.mjs` — same-code check: only comments changed since a base commit and the built site is byte-identical (`--no-build`, `--expect <path>`). `tools/nas-check.mjs` — NAS check: probes a NAS address and reports PASS, FAIL or SKIP for the acceptance checks A1–A9 of `docs/nas-requirements.md`; no credentials, changes nothing (`--quick`, `--hold <s>`). `tools/nas-live.mjs` — NAS live check: waits until the NAS serves the pushed build (ADR 0022); the address from `.nas-host` of the main checkout (git-ignored).
-- `pb/` — the NAS copy's PocketBase side: `pb_migrations/` (the collections and their rules, migration 1 = schema 1), `pb_hooks/pm.pb.js` (the write route `POST /api/pm/save`, `GET /api/pm/info`, `POST /api/pm/admin`, the keep-alive cron), `pb_hooks/pm/pbstore.js` (the route's store over PocketBase records), `pb_hooks/pm/pbwrite.js` (generated from `src/domain/pbwrite.js`, never edited).
+- `pb/` — the NAS copy's PocketBase side: `pb_migrations/` (the collections and their rules, migration 1 = schema 1, the second one = schema 3), `pb_hooks/pm.pb.js` (the write route `POST /api/pm/save`, `GET /api/pm/info`, `POST /api/pm/admin`, the phones of the reminders `/api/pm/push`, the keep-alive and the reminder crons), `pb_hooks/pm/pbstore.js` (the route's store over PocketBase records), `pb_hooks/pm/pbwrite.js` and `pm/urgent.js` (generated from `src/domain/`, never edited), `pm/push.js` (subscriptions, the test message, the daily reminder) with `pm/webpush.js` (signature and encryption of Web Push).
 - `tools/pb-dev.mjs` — local PocketBase: `fetch` (0.42.3 with its SHA-256 into `.cache/pocketbase/`), `up` (migrations, hooks, password sign-in, test users; `--empty`, `--port`, `--serve dist-nas`), `down`; `startPocketBase` for the server tests (`tests/pb-helper.js`).
 - `tests/` — `node:test` suites. `.gitattributes` — keeps both rules files LF on every checkout (KI-2). `.gitignore`.
 - `README.md`, `ВОССТАНОВЛЕНИЕ.md`, `ПЕРЕЕЗД.md` (the switch-over to the NAS copy: what each phone and the owner do) — for people, Russian. Docs for sessions: `docs/workflow.md`, "Documents".
@@ -53,7 +53,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `scripts/nas-git.mjs` — Git for the NAS job runner: keeps a clone of the private backup repository up to date, commits a new backup folder and pushes it.
 - `scripts/nas-jobs.mjs` — The job runner of the NAS copy: `backup` (export, git push, cleanup, the zip on the owner's Drive), `tables` (the night sheets) and `catch-up`.
 - `scripts/nas-pack.mjs` — NAS release packer: makes the four files of the GitHub release `nas-build` — nas-site.zip, nas-pb.zip, nas-jobs.zip and the manifest nas-site.json.
-- `scripts/pb-hooks-build.mjs` — Generates PocketBase's copy of the write semantics: src/domain/pbwrite.js → pb/pb_hooks/pm/pbwrite.js (ESM `export` turned into `module.exports`).
+- `scripts/pb-hooks-build.mjs` — Generates PocketBase's copies of domain modules: src/domain/pbwrite.js and src/domain/urgent.js → pb/pb_hooks/pm/ (ESM `export` turned into `module.exports`).
 - `scripts/pb-restore.mjs` — The restore tool: loads a full server backup folder (from Firebase or a PocketBase export) into an empty PocketBase with the same ids, then checks counts and contents.
 - `scripts/pb-source.mjs` — The PocketBase job source: the server jobs' reads and writes on the NAS over HTTP as the `jobs` superuser.
 - `scripts/server-backup-lib.mjs` — Server backup logic: the backup run and the cleanup run over a job source, reading projects from Firestore, writing the backup folders and planning a restore.
@@ -85,6 +85,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/pb/client.js` — The PocketBase clients of the NAS copy: the one signed-in client for the page's own origin (sign-in kept under the SDK's own key `pocketbase_auth`) and a guest client for sign-in requests.
 - `src/app/pb/drive.js` — Google Drive and Sheets on the NAS copy: the owner's Client ID from PocketBase's `auth-methods`, kept on the device, with the user's e-mail.
 - `src/app/pb/localcopy.js` — The local copy of the NAS copy: IndexedDB `pm-pb` with the stores docs, queue, meta and history, held in memory with listeners per scope.
+- `src/app/pb/push.js` — This phone's subscription to the reminders on the NAS copy: the permission, subscribing, the repair at every start, «Проверить уведомление», sign-out (spec 12 § 3.2).
 - `src/app/pb/reader.js` — The reader of the NAS copy: one realtime connection with the keep-alive, the reads after every (re)connect (full, delta, Saturday, rollback check), new and removed projects, history and one-off reads.
 - `src/app/pb/screens.js` — Screens of the NAS copy that depend on the server: the one banner under the top bar, «Подключение к базе» with «Связь с сервером», and the «⬇» state for the shell.
 - `src/app/pb/sender.js` — The sender of the NAS copy's write queue: one request at a time to `POST /api/pm/save`, every answer of spec 4 § 3.4, back-off and the state behind the banners.
@@ -111,7 +112,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/tour/topics.js` — Tour topics: the step lists (title, text, target element) for each topic, built for the current UI by `buildTopics`.
 - `src/app/typegroups.js` — Shared groups of point types (e.g. «Дверь» holds every door type with its own devices and cables) for type filters.
 - `src/app/ui.js` — Small interface helpers: element creation (`h`), popup windows and forms, confirmation and message windows, toast notifications.
-- `src/app/urgent.js` — Urgent to-dos over the projects: the list every screen shows, the circle on the tab «Дела и заметки» and when the morning window opens (spec 12 § 2.5).
+- `src/app/urgent.js` — Urgent to-dos over the projects: the list every screen shows, the circle on the tab «Дела и заметки», the number on the app's icon and when the morning window opens (spec 12 § 2.5).
 - `src/app/views/cablespick.js` — Cables picker for a point, shown next to the type chooser: the type's default cables appear at once and their kind and count can be changed.
 - `src/app/views/catalogview.js` — «🧩 Каталог подписей» screen: the caption rules the drawing parser uses to recognise points, with an editor for the user's own rules.
 - `src/app/views/checkdaylist.js` — The list behind a row of the checks window in the day: its records by rack, each with ✕, and the time of the day for «Шилют» (spec 10 § 6.4).
@@ -166,7 +167,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/timepad.js` — The time field (idea 015): a button with the time and its own window with the boxes «часы» and «минуты», so the system keyboard does not pop up.
 - `src/app/views/todos.js` — «Дела» tab: the urgent to-dos, the project's to-do checklist and reference notes with a full-screen note editor.
 - `src/app/views/tohnitview.js` — «📐 Из чертежа»: parses a drawing (PDF) right in the app, without AI, by the caption catalog, and turns the captions into points.
-- `src/app/views/urgenttodos.js` — Urgent to-dos on the screen: the block on top of «Дела и заметки», the form with the deadline, the window «Срочные дела» of all projects and «Конец рабочего дня» (spec 12 § 2.3–2.5, § 3.5).
+- `src/app/views/urgenttodos.js` — Urgent to-dos on the screen: the block of «Дела и заметки», the form with the deadline, «🔔 Напомнить», the window «Срочные дела» of all projects and «Время напоминаний» (spec 12 § 2.3–2.5, § 3).
 - `src/app/views/wizard.js` — New project wizard: the required steps from the project data to the «Создать проект» summary, then optional steps after the project is created.
 - `src/domain/backupcheck.js` — Rules of the copy check: the six weekly checks of the off-site copies in `polevoy-backups` and their Russian summary (stage 5 spec § 2.2, § 2.3).
 - `src/domain/batchworks.js` — Several works at once: the works the chosen points wait for, grouped by work type, the «all» box of a group and the entries to write.
@@ -234,6 +235,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/i18n/index.js` — Interface languages: Russian (the source), English, Hebrew (right to left), and the translation layer over the screen.
 - `src/log.js` — Event log for debugging: kept in memory and in localStorage (`pz.log.v1`, the last 300 lines).
 - `src/main.js` — App entry point: starts the language, theme and device helpers, decides what to show (the first-launch screens, the on-device mode or the Firebase sign-in) and starts the shell.
+- `src/push-sw.js` — The push part of the service worker on the NAS copy: shows a reminder, sets the number on the icon, opens «Дела и заметки» at a tap.
 - `src/tohnit/engine.js` — Drawing parsing without AI, step 2: the logic that turns the extracted PDF text into points (a port of tools/tohnit/tohnit.py: scan → catalog rules → points + questions for a person).
 - `src/tohnit/extract.js` — Drawing parsing, step 1: extracts text, icons and layers from a PDF through MuPDF (the same engine as tools/tohnit/tohnit.py).
 - `src/tohnit/hefont.js` — Noto Sans Hebrew (Hebrew letters only) as a base64 string, for the Hebrew legend of «PDF с номерами».

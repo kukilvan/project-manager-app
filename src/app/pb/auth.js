@@ -141,10 +141,11 @@ let unsentCounter = () => 0;
 export function setUnsentCounter(fn) { unsentCounter = typeof fn === 'function' ? fn : () => 0; }
 export const unsentCount = () => Number(unsentCounter()) || 0;
 
-// ☰ → «Выйти»: with unsent changes asks first (confirm(question) → true/false). Returns whether the user signed out.
-export async function signOut({ confirm } = {}) {
+// ☰ → «Выйти»: with unsent changes asks first (confirm(question) → true/false); before() runs after the answer, while the token is still there. Returns whether the user signed out.
+export async function signOut({ confirm, before } = {}) {
   const q = signOutQuestion(unsentCount());
   if (q && !(await confirm?.(q))) return false;
+  await before?.();
   store().clear();
   info('Выход (PocketBase)');
   set({ signedIn: false, expired: false, user: null });

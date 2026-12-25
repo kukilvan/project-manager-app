@@ -1,16 +1,19 @@
 // Urgent to-dos: Israel's clock, the deadline of a to-do, its color, order and words, the days of a reminder and the day of the morning window (spec 12 § 2.2).
-// Pure. The screens read it through src/app/urgent.js and src/app/views/urgenttodos.js; ticket 12.3 builds a second copy for PocketBase's hooks, whose engine has no
-// time zones, so the summer time is a rule here (D3). Syntax of coding-standards rule 15: ES2019, no optional chaining, no `??`, no object spread, no imports;
+// Also what a reminder holds and says. Pure. The screens read it through src/app/urgent.js and src/app/views/urgenttodos.js; scripts/pb-hooks-build.mjs builds a second copy for
+// PocketBase's hooks (pb/pb_hooks/pm/urgent.js), whose engine has no time zones, so the summer time is a rule here (D3). Syntax of coding-standards rule 15: ES2019, no optional chaining, no `??`, no object spread, no imports;
 // `export` only on top-level functions and constants.
 //
 // Contents:
-// - DEFAULT_DAY_END, clockTime() — the end of the working day, and a time of a setting made safe
+// - DEFAULT_DAY_END, DEFAULT_REMIND_AT, clockTime() — the end of the working day, the hour of the reminders, and a time of a setting made safe
 // - israelOffset(), israelNow(), israelTime(), addDays(), daysBetween(), weekdayOf() — the clock
 // - isUrgent(), openUrgent(), dueAt(), isLate(), dueProblem() — the deadline
 // - dueColor(), byDeadline(), dueText() — what the screen shows
-// - remindDays(), dueCount(), morningDay() — the reminder, the number on the icon, the morning window
+// - remindDays(), dueCount(), morningDay() — the days of a reminder, the number on the icon, the morning window
+// - remindersAhead(), remindDaysText(), asksReminder() — «🔔» of the form and of the rows
+// - remindMoment(), remindTodos(), reminderMessage(), testMessage() — what the server sends (spec 12 § 3.3, § 3.4)
 
 export const DEFAULT_DAY_END = '14:00';
+export const DEFAULT_REMIND_AT = '07:30';
 
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
@@ -95,6 +98,7 @@ const WORDS = {
     week: ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'],
     months: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
     date: function (week, day, month) { return week + ', ' + day + ' ' + month; },
+    and: ' и ', one: 'Срочное дело', many: 'Срочных дел: ', test: 'Уведомления работают', testBody: 'О срочных делах напомним в ',
   },
   en: {
     near: ['today', 'tomorrow', 'the day after tomorrow'], by: ' by ', today: 'overdue today',
@@ -102,6 +106,7 @@ const WORDS = {
     week: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     date: function (week, day, month) { return week + ', ' + month + ' ' + day; },
+    and: ' and ', one: 'Urgent task', many: 'Urgent tasks: ', test: 'Notifications work', testBody: 'Reminders of urgent tasks come at ',
   },
   he: {
     near: ['היום', 'מחר', 'מחרתיים'], by: ' עד ', today: 'עבר המועד היום',
@@ -109,6 +114,7 @@ const WORDS = {
     week: ['יום א׳', 'יום ב׳', 'יום ג׳', 'יום ד׳', 'יום ה׳', 'יום ו׳', 'שבת'],
     months: ['בינואר', 'בפברואר', 'במרץ', 'באפריל', 'במאי', 'ביוני', 'ביולי', 'באוגוסט', 'בספטמבר', 'באוקטובר', 'בנובמבר', 'בדצמבר'],
     date: function (week, day, month) { return week + ', ' + day + ' ' + month; },
+    and: ' ו', one: 'משימה דחופה', many: 'משימות דחופות: ', test: 'ההתראות פועלות', testBody: 'תזכורות על משימות דחופות מגיעות בשעה ',
   },
 };
 /** The deadline in words, ready in the language: «завтра до 12:00», «вс, 3 января, до 12:00», «просрочено на 2 дня» */
@@ -139,4 +145,55 @@ const MORNING = '04:00';
 export function morningDay(now) {
   const n = israelNow(now);
   return n.time < MORNING ? addDays(n.day, -1) : n.day;
+}
+
+/** Does this person want a reminder of the to-do */
+export function asksReminder(todo, uid) { return !!(todo.remind && todo.remind[uid] === true); }
+/** The days of a reminder that are still to come: the hour is ahead, and the deadline is later than it */
+export function remindersAhead(due, dueTime, remindAt, dayEnd, now) {
+  const hour = clockTime(remindAt, DEFAULT_REMIND_AT);
+  const end = dueAt({ due: due, dueTime: dueTime }, dayEnd);
+  return remindDays(due).filter(function (day) { const at = israelTime(day, hour); return at > now && at < end; });
+}
+/** «чт 31 декабря и вс 3 января», ready in the language */
+export function remindDaysText(days, lang) {
+  const w = WORDS[lang] || WORDS.ru;
+  return days.map(function (day) { return w.date(w.week[weekdayOf(day)], Number(day.slice(8)), w.months[Number(day.slice(5, 7)) - 1]).replace(',', ''); }).join(w.and);
+}
+
+const REMIND_LATE = 6 * HOUR;   // a server that was off sends no later than this after the hour (D4)
+/** What a phone gets at this moment: 'sent' — today is done, 'wait' — the hour has not come, 'now', or 'late' — too late for today. `sent` — the day of its last reminder */
+export function remindMoment(sent, remindAt, now) {
+  const today = israelNow(now).day;
+  if (sent === today) return 'sent';
+  const at = israelTime(today, clockTime(remindAt, DEFAULT_REMIND_AT));
+  return now < at ? 'wait' : now - at > REMIND_LATE ? 'late' : 'now';
+}
+/** The to-dos of today's reminder of this person, the nearest deadline first; `todos` — of the living projects of theirs */
+export function remindTodos(todos, uid, now, dayEnd) {
+  const today = israelNow(now).day;
+  return byDeadline(openUrgent(todos).filter(function (t) { return asksReminder(t, uid) && remindDays(t.due).indexOf(today) >= 0 && !isLate(t, now, dayEnd); }), dayEnd);
+}
+
+const TEXT_MAX = 120;
+function cut(text) {
+  const all = Array.from(String(text || '').replace(/\s+/g, ' ').trim());   // whole characters: half of an emoji would spoil the message
+  return all.length > TEXT_MAX ? all.slice(0, TEXT_MAX - 1).join('') + '…' : all.join('');
+}
+// The form Safari shows by itself (D6); src/push-sw.js reads the same one in other browsers
+function message(lang, title, body, tag, link) {
+  const known = WORDS[lang] ? lang : 'ru';
+  return { web_push: 8030, notification: { title: title, body: body, lang: known, dir: known === 'he' ? 'rtl' : 'ltr', tag: tag, navigate: link } };
+}
+/** The reminder: list — remindTodos(), opts = { now, dayEnd, lang, link, badge — the number on the icon } */
+export function reminderMessage(list, opts) {
+  const w = WORDS[opts.lang] || WORDS.ru;
+  const m = message(opts.lang, list.length === 1 ? w.one : w.many + list.length, cut(list[0].text) + ' — ' + dueText(list[0], opts.now, opts.dayEnd, opts.lang), 'urgent', opts.link);
+  m.notification.app_badge = String(opts.badge);
+  return m;
+}
+/** «Проверить уведомление»; opts = { lang, link, remindAt } */
+export function testMessage(opts) {
+  const w = WORDS[opts.lang] || WORDS.ru;
+  return message(opts.lang, w.test, w.testBody + clockTime(opts.remindAt, DEFAULT_REMIND_AT), 'test', opts.link);
 }

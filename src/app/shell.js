@@ -37,7 +37,7 @@ import { logView } from './views/log.js';
 import { dohView } from './views/doh.js';
 import { todosView, repaintTodos } from './views/todos.js';
 import { urgentWindow } from './views/urgenttodos.js';
-import { startUrgent, urgentCircle, onTick } from './urgent.js';
+import { startUrgent, urgentCircle, paintIcon, onTick } from './urgent.js';
 import { journalView } from './views/journal.js';
 import { importView } from './views/import.js';
 import { historyView } from './views/history.js';
@@ -232,6 +232,7 @@ export function createShell({ user, onLogout, diag, server = null }) {
   // the circle on «Дела и заметки»: the color of the nearest urgent to-do of all projects
   let todosTab = null; let circle = null;
   const paintCircle = () => {
+    paintIcon();
     if (!todosTab) return;
     const c = urgentCircle();
     circle.style.display = c ? '' : 'none'; if (c) circle.style.background = c.color;

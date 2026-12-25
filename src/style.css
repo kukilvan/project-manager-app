@@ -341,6 +341,9 @@ body.tour-on .sheet { max-height: 100%; }
 input[type=time] { min-height: 50px; }   /* an iPhone draws an empty one flat */
 .daychips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; } .daychips button { padding: 8px 12px; font-size: 14px; }
 .daychips button.on { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 22%, transparent); }
+.remind { width: 100%; text-align: start; font-weight: 500; white-space: normal; } .remind.on { border-color: var(--acc); }
+.remind-phone { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px; color: var(--mut); font-size: 13px; } .remind-phone:empty { display: none; }
+.remind-phone button { padding: 6px 12px; font-size: 14px; } .phone-push button { margin: 8px 0 4px; padding: 8px 14px; font-size: 14px; }
 .todo-cb { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--acc); }
 .todo-text { flex: 1; min-width: 0; font-weight: 600; line-height: 1.35; padding: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; }
 .note-row { display: flex; align-items: flex-start; gap: 4px; padding: 6px 10px 6px 4px; border-bottom: 1px solid var(--line); }

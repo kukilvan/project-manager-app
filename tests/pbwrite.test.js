@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import * as acorn from 'acorn';
 import * as walk from 'acorn-walk';
 import * as pb from '../src/domain/pbwrite.js';
-import { build, isFresh, SRC, OUT } from '../scripts/pb-hooks-build.mjs';
+import { build, isFresh, MODULES } from '../scripts/pb-hooks-build.mjs';
 
 const { toOps, mergeDeep, mergeFields, applyArrayOps, applyItemPatches, mergeDoc, checkOp, validateOp, changedKeys, invitesOf, membersOf, runSave } = pb;
 
@@ -441,12 +441,14 @@ test('runSave: repo writes of a whole session applied in order give the Firestor
 
 // ---------- the generated hook copy and the syntax guard ----------
 
+const { src: SRC, out: OUT } = MODULES[0];
+
 test('the generated hook module is fresh (rule 15) and exports what the source exports', () => {
-  assert.ok(isFresh(), `${OUT} is stale: run npm run pb:hooks`);
+  assert.ok(isFresh(MODULES[0]), `${OUT} is stale: run npm run pb:hooks`);
   // LF first: a Windows checkout (core.autocrlf) has the source in CRLF, which the CRLF case below would double
   const src = fs.readFileSync(SRC, 'utf8').replace(/\r\n/g, '\n');
-  assert.notEqual(build(`${src}\nexport const EXTRA = 1;\n`), fs.readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n'), 'a changed source makes the copy stale');
-  assert.equal(build(src.replace(/\n/g, '\r\n')), build(src), 'a CRLF checkout builds the same copy');
+  assert.notEqual(build(`${src}\nexport const EXTRA = 1;\n`, SRC), fs.readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n'), 'a changed source makes the copy stale');
+  assert.equal(build(src.replace(/\n/g, '\r\n'), SRC), build(src, SRC), 'a CRLF checkout builds the same copy');
   // load it as PocketBase's require() does: a CommonJS module (the repo's package.json says ESM, so not through node's require)
   const mod = { exports: {} };
   new Function('module', 'exports', fs.readFileSync(OUT, 'utf8'))(mod, mod.exports);

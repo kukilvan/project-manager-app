@@ -2,7 +2,8 @@
 // Loaded lazily by src/main.js only when isPocketBase() (the NAS build); absent from the GitHub Pages build (tests/pb-import.test.js). Spec 4 § 3.1–3.4.
 // Opens the local copy (src/app/pb/localcopy.js) for the signed-in user, builds the reader (src/app/pb/reader.js), the backend (src/app/pb/backend.js) and the sender
 // (src/app/pb/sender.js), then starts store.js and the shell as main.js does for Firestore, with the server screens of src/app/pb/screens.js;
-// plugs the NAS client of Google Drive (src/app/pb/drive.js) into src/app/google.js.
+// plugs the NAS client of Google Drive (src/app/pb/drive.js) into src/app/google.js and this phone's reminders (src/app/pb/push.js) into src/app/urgent.js.
+// A tap on a reminder starts the app at `/?open=urgent`: the parameter leaves the address and «Дела и заметки» opens.
 // `window.__pmPb` gives browser checks the sign-in state, the copy, the sender, the reader and the backend.
 import { h, toast, confirmDialog, openModal } from './ui.js';
 import { info, error } from '../log.js';
@@ -19,12 +20,25 @@ import { openLocalCopy } from './pb/localcopy.js';
 import { createPocketBaseBackend } from './pb/backend.js';
 import { createSender } from './pb/sender.js';
 import { createReader } from './pb/reader.js';
+import { createPush, onNotificationTap } from './pb/push.js';
+import { setReminders } from './urgent.js';
+import { lang } from '../i18n/index.js';
 import { isAdminEmail, setAdminEmail, adminEmail } from '../edition.js';
 import { SEND_DELAY_MS } from '../domain/pbqueue.js';
 import { otherAccountNotice } from '../domain/pbauth.js';
 
+// Read before the sign-in, which may clean the address
+let openUrgent = false;
+function takeOpenParameter() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('open') !== 'urgent') return;
+  openUrgent = true; q.delete('open');
+  history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : ''));
+}
+
 // diag: { build, device, standalone } for «Журнал событий»
 export async function startPocketBase(app, diag = {}) {
+  takeOpenParameter();
   info('Сборка для домашнего сервера: вход PocketBase');
   window.__pmPb = { auth, setUnsentCounter, authRefresh };
   const r = await startSession();
@@ -75,12 +89,14 @@ async function enter(app, diag, message = '') {
   reader.onReadState((s) => { if (wasOlder && !s.serverOlder) sender.wake(); wasOlder = s.serverOlder; });
 
   const repo = createRepo(backend, user);
-  window.__pmPb = { ...window.__pmPb, copy, sender, reader, backend, repo, google };
+  const push = createPush({ uid: () => auth.user?.uid || user.uid, lang, call: (method, path, body) => getPb().send(path, { method, body }) });
+  setReminders(push);
+  window.__pmPb = { ...window.__pmPb, copy, sender, reader, backend, repo, google, push };
   store.start(repo);
   createShell({
     user,
     server: createNasScreens({ sender, reader }),
-    onLogout: async () => { if (await signOut({ confirm: (q) => confirmDialog(q) })) location.reload(); },
+    onLogout: async () => { if (await signOut({ confirm: (q) => confirmDialog(q), before: push.signOut })) location.reload(); },
     diag: {
       build: diag.build || 'dev', device: diag.device || '', standalone: !!diag.standalone, userEmail: user.email,
       backend: 'PocketBase (домашний сервер)', cacheLine: 'своя копия на телефоне (IndexedDB)',
@@ -88,6 +104,13 @@ async function enter(app, diag, message = '') {
   });
   sender.start();
   reader.start();
+  const showUrgent = () => { if (!store.demo.on) store.nav.ui.go('todos'); };
+  onNotificationTap(showUrgent);
+  if (openUrgent) showUrgent();
+  // a subscription lost with the service worker comes back here; without a network — as soon as there is one
+  push.repair();
+  onSignIn((ev) => { if (ev.sameUser) push.repair(); });
+  window.addEventListener('online', () => push.repair());
   const notice = switched ? otherAccountNotice(switched.count) : null;
   if (notice) openModal('👤', h('div', {}, notice));
   if (message) toast(message);

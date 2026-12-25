@@ -1,5 +1,6 @@
 // Checks the rules of urgent to-dos (src/domain/urgent.js, spec 12 § 2.2): Israel's clock against Node's time zone data, the color, the words in three languages,
-// the order, refused deadlines, the days of a reminder, the number for the icon, the day of the morning window; and the syntax PocketBase's engine runs (rule 15).
+// the order, refused deadlines, the days of a reminder, the number for the icon, the day of the morning window; what a reminder holds and says;
+// the syntax PocketBase's engine runs and the hooks' copy (rule 15).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,6 +9,9 @@ import * as walk from 'acorn-walk';
 import {
   israelOffset, israelNow, israelTime, addDays, daysBetween, openUrgent, isUrgent, dueAt, dueProblem, dueColor, byDeadline, dueText, remindDays, dueCount, morningDay, clockTime,
 } from '../src/domain/urgent.js';
+import * as U from '../src/domain/urgent.js';
+import { isFresh, MODULES } from '../scripts/pb-hooks-build.mjs';
+import { hookModule } from './push-helper.js';
 
 const HOUR = 3600000;
 const END = '14:00';
@@ -109,4 +113,57 @@ test('rule 15: the module keeps to the syntax of PocketBase’s engine', () => {
   const bad = [];
   walk.full(ast, (n) => { if (['ImportDeclaration', 'ImportExpression', 'ExportAllDeclaration', 'ExportDefaultDeclaration'].includes(n.type) || (n.type === 'SpreadElement')) bad.push(n.type); });
   assert.deepEqual(bad, []);
+});
+
+// ---------- the reminders (ticket 12.3) ----------
+
+const ME = 'u1';
+const LINK = 'https://pm.test/?open=urgent';
+
+test('the generated hook module is fresh (rule 15) and works as the source', () => {
+  assert.ok(isFresh(MODULES[1]), `${MODULES[1].out} is stale: run npm run pb:hooks`);
+  const hook = hookModule('urgent.js');
+  assert.deepEqual(Object.keys(hook).sort(), Object.keys(U).sort());
+  assert.equal(hook.dueText({ due: '2027-01-03' }, at('2026-12-30', '09:00'), END, 'he'), dueText({ due: '2027-01-03' }, at('2026-12-30', '09:00'), END, 'he'));
+});
+
+test('«🔔 Напомнить» names the days that are still to come', () => {
+  const ahead = (due, dueTime, now, hour = '07:30') => U.remindersAhead(due, dueTime, hour, END, now);
+  assert.deepEqual(ahead('2027-01-03', null, at('2026-12-30', '09:00')), ['2026-12-31', '2027-01-03']);
+  assert.deepEqual(ahead('2027-01-03', null, at('2026-12-31', '07:30')), ['2027-01-03'], 'the hour of the first day has come');
+  assert.deepEqual(ahead('2027-01-03', '07:00', at('2026-12-30', '09:00')), ['2026-12-31'], 'the deadline is before the hour');
+  assert.deepEqual(ahead('2027-01-03', '07:30', at('2026-12-31', '09:00')), []);
+  assert.deepEqual(ahead('2026-12-30', null, at('2026-12-30', '09:00')), []);
+  assert.deepEqual(ahead('2026-12-30', null, at('2026-12-30', '09:00'), '10:00'), ['2026-12-30']);
+  assert.deepEqual(['ru', 'en', 'he'].map((l) => U.remindDaysText(['2026-12-31', '2027-01-03'], l)), ['чт 31 декабря и вс 3 января', 'Thu December 31 and Sun January 3', 'יום ה׳ 31 בדצמבר ויום א׳ 3 בינואר']);
+  assert.equal(U.remindDaysText(['2027-01-03'], 'ru'), 'вс 3 января');
+});
+
+test('the turn of a phone: before the hour, at it, six hours later, already done; the hour is the wall clock in summer too', () => {
+  const m = (sent, hour, now) => U.remindMoment(sent, hour, now);
+  assert.equal(m('', '07:30', at('2026-12-27', '07:29')), 'wait'); assert.equal(m('', '07:30', at('2026-12-27', '07:30')), 'now');
+  assert.equal(m('2026-12-26', undefined, at('2026-12-27', '13:30')), 'now'); assert.equal(m('2026-12-26', undefined, at('2026-12-27', '13:31')), 'late');
+  assert.equal(m('2026-12-27', '07:30', at('2026-12-27', '07:30')), 'sent'); assert.equal(m('', '20:00', at('2026-12-28', '00:30')), 'wait');
+  assert.equal(m('', '07:30', Date.UTC(2026, 6, 1, 4, 30)), 'now'); assert.equal(m('', '07:30', Date.UTC(2026, 6, 1, 4, 29)), 'wait');
+});
+
+test('what a reminder holds: asked for by this person, open, today is one of its days, the deadline ahead', () => {
+  const remind = { [ME]: true }; const now = at('2026-12-31', '07:30');   // a Thursday
+  const todos = [{ id: 'sunday', due: '2027-01-03', remind }, { id: 'today', due: '2026-12-31', dueTime: '12:00', remind }, { id: 'other', due: '2026-12-31', remind: { u2: true } }, { id: 'off', due: '2026-12-31', remind: { [ME]: false } },
+    { id: 'plain', due: '2026-12-31' }, { id: 'done', due: '2026-12-31', remind, done: true }, { id: 'gone', due: '2026-12-31', remind, deleted: true }, { id: 'passed', due: '2026-12-31', dueTime: '07:00', remind },
+    { id: 'overdue', due: '2026-12-30', remind }, { id: 'monday', due: '2027-01-04', remind }, { id: 'nodate', remind }];
+  assert.deepEqual(U.remindTodos(todos, ME, now, END).map((t) => t.id), ['today', 'sunday']);
+  assert.deepEqual(U.remindTodos(todos, 'u3', now, END), []);
+});
+
+test('the message: one to-do, several, a long text, the languages; the test message', () => {
+  const now = at('2026-12-31', '07:30'); const one = { text: 'Спросить про\nдвери', due: '2026-12-31', dueTime: '12:00' };
+  const say = (list, lang) => U.reminderMessage(list, { now, dayEnd: END, lang, link: LINK, badge: 2 });
+  assert.deepEqual(say([one], 'ru'), { web_push: 8030, notification: { title: 'Срочное дело', body: 'Спросить про двери — сегодня до 12:00', lang: 'ru', dir: 'ltr', tag: 'urgent', navigate: LINK, app_badge: '2' } });
+  assert.equal(say([one, one, one], 'ru').notification.title, 'Срочных дел: 3'); assert.equal(say([one, one], 'en').notification.title, 'Urgent tasks: 2');
+  const he = say([one], 'he').notification; assert.deepEqual([he.title, he.lang, he.dir], ['משימה דחופה', 'he', 'rtl']);
+  assert.equal(say([one], 'uz').notification.lang, 'ru');
+  const long = say([{ ...one, text: '😀'.repeat(200) }], 'ru').notification.body.split(' — ')[0];
+  assert.equal([...long].length, 120); assert.equal(long, `${'😀'.repeat(119)}…`);
+  assert.deepEqual(U.testMessage({ lang: 'he', link: LINK }).notification.body, 'תזכורות על משימות דחופות מגיעות בשעה 07:30');
 });

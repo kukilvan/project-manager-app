@@ -37,6 +37,13 @@ test('the hook calls require() only inside handlers (top-level names are not vis
   assert.ok(n >= 3, 'the routes load their modules');
 });
 
+test('the later migrations give their collections no rule at all: only the hooks reach the reminders (rule 14, ADR 0028)', () => {
+  const dir = new URL('../pb/pb_migrations/', import.meta.url);
+  const later = fs.readdirSync(dir).filter((f) => !f.endsWith('_pm_schema_1.js'));
+  assert.ok(later.length >= 1 && later.every((f) => /^\d+_pm_schema_\d+\.js$/.test(f)));
+  for (const f of later) assert.deepEqual([...fs.readFileSync(new URL(f, dir), 'utf8').matchAll(/(\w+Rule)\s*[:=]\s*([^,;\n]+)/g)].filter((m) => m[2].trim() !== 'null').map((m) => m[0]), [], f);
+});
+
 test('migration 1 gives no app collection a create, update or delete rule (rule 14)', () => {
   const assigned = [...MIGRATION.matchAll(/(create|update|delete)Rule\s*[:=]\s*([^,;\n]+)/g)].map((m) => `${m[1]}=${m[2].trim()}`);
   const notNull = assigned.filter((a) => !a.endsWith('=null'));

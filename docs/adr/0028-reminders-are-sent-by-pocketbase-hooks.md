@@ -1,6 +1,6 @@
 # Reminders are sent by PocketBase's own hooks; subscriptions and keys never leave the NAS
 
-Status: accepted (planned, stage 12)
+Status: accepted
 
 Decided in «Спека 12» (2026-12-25). Urgent to-dos need a notification on a phone whose app is closed (idea 022), that is Web Push: a server signs a message with its key pair, encrypts it for the phone and hands it to Apple, Google or Mozilla. Decision: a cron in `pb/pb_hooks` looks every minute whose hour has come and sends; the signature and the encryption are plain JavaScript in a hook module, because PocketBase's engine offers neither. The key pair and the phones' subscriptions are two PocketBase collections with every API rule `null`: a phone talks to them only through its own routes, and the export to GitHub and Drive does not read them.
 

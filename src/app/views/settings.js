@@ -311,9 +311,40 @@ export function refView() {
     h('div', { class: 'card', style: { padding: 0, marginTop: '12px' } }, rows.length ? rows : h('div', { class: 'empty' }, 'Список пуст.')));
 }
 
+// A phone subscribed to the reminders keeps its service worker: the subscription would die with it (spec 12, D5). A new version is waited for until it has filled its cache;
+// without one the files of the cache are loaded again in place, because this worker would not fill an emptied cache, and the app would not open offline.
+const WORKER_MS = 30000;
+async function refreshInPlace(reg) {
+  await reg.update().catch(() => {});   // offline: everything stays as it is
+  const fresh = reg.installing || reg.waiting;
+  if (fresh) {
+    await Promise.race([new Promise((r) => setTimeout(r, WORKER_MS)), new Promise((r) => {
+      const look = () => { if (fresh.state === 'activated' || fresh.state === 'redundant') r(); };
+      fresh.addEventListener('statechange', look); look();
+    })]);
+    return;
+  }
+  for (const name of (await caches.keys()).filter((k) => /precache/.test(k))) {
+    const cache = await caches.open(name);
+    await Promise.all((await cache.keys()).map(async (req) => {
+      try {
+        // the extra parameter: the service worker itself would answer the known address from this very cache
+        const res = await fetch(`${req.url}${req.url.includes('?') ? '&' : '?'}fresh=${Date.now()}`, { cache: 'reload' });
+        // a redirected answer (/index.html → /) is not accepted for opening a page: its plain copy is
+        if (res.ok) await cache.put(req, res.redirected ? new Response(await res.blob(), { status: res.status, headers: res.headers }) : res);
+      } catch { /* the old file stays */ }
+    }));
+  }
+}
+
 // Refresh the app: reset the service worker and the cache (except mupdf) and reload
 export async function refreshApp() {
   toast('Обновляю…');
+  const reg = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
+  if (await reg?.pushManager?.getSubscription?.().catch(() => null)) {
+    try { await refreshInPlace(reg); } catch { /* the reload helps all the same */ }
+    location.reload(); return;
+  }
   try { const regs = await navigator.serviceWorker?.getRegistrations?.() || []; await Promise.all(regs.map((r) => r.update().catch(() => {}))); await Promise.all(regs.map((r) => r.unregister())); } catch { /* ok */ }
   try { const keys = await caches.keys(); await Promise.all(keys.filter((k) => !/mupdf/.test(k)).map((k) => caches.delete(k))); } catch { /* ok */ }
   location.reload();
