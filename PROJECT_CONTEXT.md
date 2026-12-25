@@ -40,7 +40,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 9 | Field improvements 4 | done | 6 | 010 |
 | 10 | Checks and labels | done | 12 | 014, 015 |
 | 11 | Plan, search and rollback | done | 11 | 017, 018, 019, 020 |
-| 12 | Report, to-dos and contacts | not started | 8 | 021, 022, 023 |
+| 12 | Report, to-dos and contacts | not started | 9 | 021, 022, 023, 030 (into the spec) |
 | 13 | Problems: PDF and photos | not started | 11 | 024, 025 |
 | 14 | Live page for management (after stage 13) | not started | 10 | 026 |
 | 15 | Statement of devices and cable (its description begins with the check of the estimate) | not started | 9 | 027, 028 |
