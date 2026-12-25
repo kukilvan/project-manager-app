@@ -2,6 +2,10 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — Quick fix: «Время напоминаний» is the button «🔧» in the heading
+
+- At the owner's word the button left the place under the list of urgent to-dos and stands between «⏰ Срочные дела» and «➕ Добавить», as a wrench only; the hour is seen in its window. On the Firebase and on-device copies the same button opens «Конец рабочего дня». Differs from spec 12 § 2.3.
+
 ## 2026-12-25 — Ticket 12.3 accepted (reminders, the number on the icon, schema 3), checked by the owner on the NAS copy
 
 - The first migration since the move, `1764000002_pm_schema_3.js`: `push` and `push_keys`, every rule `null`, outside the export. Before the push it ran on a restored copy of the export of 2026-12-25: every record and rule of the other collections equal, a second start changed nothing. The owner let it go out without a backup of their own; rollback branch `rollback-2026-12-25` (`0e0642b`).

@@ -21,16 +21,15 @@ function row(t, { tick = false, project = false } = {}) {
 }
 const card = (rows) => h('div', { class: 'card', style: { padding: 0 } }, rows);
 
-/** The block of the tab: the open project's urgent to-dos, how many the other projects have, the hours */
+/** The block of the tab: the open project's urgent to-dos, how many the other projects have; «🔧» — the hours */
 export function urgentBlock() {
   const pid = currentProject().id;
   const all = urgentTodos(); const mine = all.filter((t) => t.projectId === pid); const others = all.length - mine.length;
   return h('div', { class: 'urgent' },
-    h('div', { class: 'urgent-head' }, h('b', { class: 'grow' }, '⏰ Срочные дела'), h('button', { type: 'button', onclick: () => urgentForm(null) }, '➕ Добавить')),
+    h('div', { class: 'urgent-head' }, h('b', { class: 'grow' }, '⏰ Срочные дела'),
+      h('button', { type: 'button', class: 'sec', onclick: hoursForm, 'aria-label': hoursTitle() }, '🔧'), h('button', { type: 'button', onclick: () => urgentForm(null) }, '➕ Добавить')),
     mine.length ? card(mine.map((t) => row(t, { tick: true }))) : h('div', { class: 'mut', style: { margin: '0 2px 10px' } }, 'Срочных дел нет.'),
-    h('div', { class: 'urgent-more' },
-      others ? h('button', { type: 'button', class: 'sec', onclick: () => urgentWindow() }, `В других проектах: ${others} — показать`) : null,
-      h('button', { type: 'button', class: 'sec', onclick: hoursForm }, reminders() ? `🔔 Время напоминаний: ${remindAt()}` : `Конец рабочего дня: ${dayEnd()}`)));
+    others ? h('div', { class: 'urgent-more' }, h('button', { type: 'button', class: 'sec', onclick: () => urgentWindow() }, `В других проектах: ${others} — показать`)) : null);
 }
 
 /** «Срочные дела» of every project: the morning window and «В других проектах: N — показать»; live while open */
@@ -163,11 +162,12 @@ function phoneField() {
 }
 
 // «Время напоминаний»; without reminders (the Firebase and on-device copies) only the end of the working day
+const hoursTitle = () => (reminders() ? 'Время напоминаний' : 'Конец рабочего дня');
 function hoursForm() {
   const end = { key: 'dayEnd', label: 'До этого часа нужно сделать срочное дело, у которого указан только день', type: 'time' };
   const was = { dayEnd: dayEnd(), remindAt: remindAt() };
   formModal({
-    title: reminders() ? 'Время напоминаний' : 'Конец рабочего дня',
+    title: hoursTitle(),
     fields: reminders() ? [
       { key: 'remindAt', label: 'Присылать в', type: 'time', hint: 'Одно на все срочные дела с 🔔. Уведомление приходит, даже если приложение закрыто.' },
       { key: 'phone', type: 'custom', build: phoneField },

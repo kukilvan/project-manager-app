@@ -1,8 +1,4 @@
 {
-"🔔 Время напоминаний: {}": [
-"🔔 Reminder time: {}",
-"🔔 שעת התזכורות: {}"
-],
 "Время напоминаний": [
 "Reminder time",
 "שעת התזכורות"
@@ -87,20 +83,20 @@
 "“🔔 Remind” in a task: the phone gets a notification on the last working day before the deadline and on the day itself, even if the app is closed. The reminder comes only to you. The first time, the phone asks for permission.",
 "„🔔 להזכיר” במשימה: הטלפון יקבל התראה ביום העבודה האחרון לפני המועד וביום עצמו, גם אם האפליקציה סגורה. התזכורת מגיעה רק אליכם. בפעם הראשונה הטלפון יבקש אישור."
 ],
-"«🔔 Время напоминаний: 07:30» — час для всех напоминаний и конец рабочего дня. Там же «Проверить уведомление»: оно придёт через несколько секунд. На каждом новом телефоне уведомления включают один раз.": [
-"“🔔 Reminder time: 07:30” sets the time of all reminders and the end of the working day. “Test a notification” is there too: it comes in a few seconds. On every new phone, notifications are turned on once.",
-"„🔔 שעת התזכורות: 07:30” — השעה של כל התזכורות וסוף יום העבודה. שם נמצאת גם „בדיקת התראה”: היא מגיעה תוך כמה שניות. בכל טלפון חדש מפעילים את ההתראות פעם אחת."
-],
 "Число на значке приложения — срочные дела на сегодня и просроченные, по всем проектам. Оно меняется, когда приходит напоминание и когда вы открываете приложение. На iPhone оно видно после разрешения уведомлений.": [
 "The number on the app's icon counts urgent tasks for today and overdue ones, over all projects. It changes when a reminder comes and when you open the app. On an iPhone it shows after notifications are allowed.",
 "המספר על סמל האפליקציה — משימות דחופות להיום ומשימות באיחור, מכל הפרויקטים. הוא משתנה כשמגיעה תזכורת וכשפותחים את האפליקציה. באייפון הוא מוצג אחרי שמאשרים התראות."
 ],
-"Напоминания работают на домашнем сервере. В базе Firebase и в режиме «на устройстве» их нет, там кнопка называется «Конец рабочего дня: 14:00».": [
-"Reminders work on the home server. The Firebase database and the “on the device” mode have none; the button there is called “End of the working day: 14:00”.",
-"התזכורות פועלות בשרת הביתי. במסד Firebase ובמצב „במכשיר” אין תזכורות, ושם הכפתור נקרא „סוף יום העבודה: 14:00”."
+"«⏰ Срочные дела» — дела со сроком: «➕ Добавить», день и, если нужно, час. Без часа срок — конец рабочего дня; его меняет кнопка «🔧».": [
+"“⏰ Urgent tasks” are tasks with a deadline: “➕ Add”, the day and, if needed, the time. Without a time the deadline is the end of the working day; the “🔧” button changes it.",
+"„⏰ משימות דחופות” הן משימות עם מועד: „➕ הוספה”, יום, ואם צריך גם שעה. בלי שעה המועד הוא סוף יום העבודה; הכפתור „🔧” משנה אותו."
 ],
-"«⏰ Срочные дела» — дела со сроком: «➕ Добавить», день и, если нужно, час. Без часа срок — конец рабочего дня; его меняет кнопка под списком.": [
-"“⏰ Urgent tasks” are tasks with a deadline: “➕ Add”, the day and, if needed, the time. Without a time the deadline is the end of the working day; the button under the list changes it.",
-"„⏰ משימות דחופות” הן משימות עם מועד: „➕ הוספה”, יום, ואם צריך גם שעה. בלי שעה המועד הוא סוף יום העבודה; הכפתור שמתחת לרשימה משנה אותו."
+"«🔧» рядом с «➕ Добавить» — час для всех напоминаний и конец рабочего дня. Там же «Проверить уведомление»: оно придёт через несколько секунд. На каждом новом телефоне уведомления включают один раз.": [
+"“🔧” next to “➕ Add” sets the time of all reminders and the end of the working day. “Test a notification” is there too: it comes in a few seconds. On every new phone, notifications are turned on once.",
+"„🔧” ליד „➕ הוספה” — השעה של כל התזכורות וסוף יום העבודה. שם נמצאת גם „בדיקת התראה”: היא מגיעה תוך כמה שניות. בכל טלפון חדש מפעילים את ההתראות פעם אחת."
+],
+"Напоминания работают на домашнем сервере. В базе Firebase и в режиме «на устройстве» их нет, там «🔧» меняет только конец рабочего дня.": [
+"Reminders work on the home server. The Firebase database and the “on the device” mode have none; there “🔧” changes only the end of the working day.",
+"התזכורות פועלות בשרת הביתי. במסד Firebase ובמצב „במכשיר” אין תזכורות, ושם „🔧” משנה רק את סוף יום העבודה."
 ]
 }
