@@ -5,6 +5,7 @@ Dated details of every accepted step, newest first. Read only when a session nee
 ## 2026-12-25 — Quick fix: «Время напоминаний» is the button «🔧» in the heading
 
 - At the owner's word the button left the place under the list of urgent to-dos and stands between «⏰ Срочные дела» and «➕ Добавить», as a wrench only; the hour is seen in its window. On the Firebase and on-device copies the same button opens «Конец рабочего дня». Differs from spec 12 § 2.3.
+- The owner saw the window «Время напоминаний» scroll sideways on the iPhone: Safari there adds the paddings of date and time fields to their width (30 px). Fixed for all such fields in `src/style.css`, inside `@supports (-webkit-touch-callout: none)`, so other browsers keep their look.
 
 ## 2026-12-25 — Ticket 12.3 accepted (reminders, the number on the icon, schema 3), checked by the owner on the NAS copy
 

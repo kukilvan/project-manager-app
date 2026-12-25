@@ -339,6 +339,13 @@ body.tour-on .sheet { max-height: 100%; }
 .urgent-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .urgent-head button { padding: 8px 12px; }
 .urgent-more { display: flex; flex-wrap: wrap; gap: 8px; } .urgent-more button { padding: 7px 12px; font-size: 14px; font-weight: 500; }
 input[type=time] { min-height: 50px; }   /* an iPhone draws an empty one flat */
+/* an iPhone adds the paddings of a date or time field in the system look to its width: the field was 30px wider than its window, which then scrolled sideways.
+   Its own look counts the width right; without side paddings (the value stands in the middle) and with the clip nothing sticks out in any case */
+@supports (-webkit-touch-callout: none) {
+  input[type=date], input[type=time] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; min-height: 50px; padding-inline: 0; }
+  input::-webkit-date-and-time-value { text-align: center; }
+  .field:has(input[type=date], input[type=time]) { overflow-x: clip; }
+}
 .daychips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; } .daychips button { padding: 8px 12px; font-size: 14px; }
 .daychips button.on { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 22%, transparent); }
 .remind { width: 100%; text-align: start; font-weight: 500; white-space: normal; } .remind.on { border-color: var(--acc); }
