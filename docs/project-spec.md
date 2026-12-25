@@ -190,9 +190,12 @@ Description approved: `.scratch/11-plan-search-rollback/description.md`, with mo
 
 ### Stage 12. Report, to-dos and contacts
 
+Description: `.scratch/12-report-todos-contacts/description.md`, with mockups of the three screens (once approved it overrides this section).
+
 - Goal: what the owner sends, must not forget and whom they call.
 - The owner sees at the end: the daily report sent through the phone's own share window without the «Doh» command, with a check for missing data before it (idea 021); urgent to-dos with a deadline, a color by urgency, a morning window, a circle on the tab and phone reminders at a set hour (idea 022); «Контакты» with calls, WhatsApp and the way to the site (idea 023).
-- Data: optional fields of to-dos, push subscriptions of a person, a project subcollection for contacts, the address of the site.
+- Pulled in: KI-39.
+- Data: optional fields of to-dos, push subscriptions of a person, a project subcollection for contacts, the address of the site, a shared list of roles (stage 13 uses it for «Кому решать»).
 - For the NAS project: a schedule for reminders in the job runner (a message from this stage's spec).
 - Sessions (est.): ≈ 8.
 
@@ -200,7 +203,7 @@ Description approved: `.scratch/11-plan-search-rollback/description.md`, with mo
 
 - Goal: a problem that explains itself to whoever must solve it.
 - The owner sees at the end: a Hebrew PDF of problems — all, by person or picked on the plan — with a piece of the plan per problem and the full plan with links inside, the newest problems on top with the date added, sent from the phone and kept fresh in the management folder; «Кому решать» on every problem (idea 024); photos of problems with arrows, and one place to delete them (idea 025, ADR 0027).
-- Data: a field of problem marks, a shared list, a file store on the NAS with a migration (the first since the move).
+- Data: a field of problem marks (its values come from the list of roles of stage 12), a file store on the NAS with a migration (the first since the move).
 - For the NAS project: the space for files and backups, the Drive archive of photos.
 - To be tried on the owner's drawings and points (owner, 2026-12-24). A sample of the PDF: `.scratch/13-problems-pdf-photos/mockups/`; its links work on the owner's iPhone, in WhatsApp's reader too.
 - Sessions (est.): ≈ 11.

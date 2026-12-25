@@ -44,7 +44,7 @@ Problems on points (idea 003) reach management as a column of a table and as red
 
 ## Data and external services
 
-- `problemMarks` get the field; the list is a shared one in the pool (ADR 0016). No migration for the field. The owner's list «Виновники простоя» has much the same names: the description looks whether one list serves both.
+- `problemMarks` get the field; the list is a shared one in the pool (ADR 0016). No migration for the field. Since 2026-12-25 it is the list of roles that stage 12 makes for the contacts (owner; `.scratch/12-report-todos-contacts/description.md`, decision 11): the description of this stage takes it as it is and decides how a role leads to a contact.
 - The PDF is made on the phone, offline, by the same MuPDF as «PDF с номерами», with the Hebrew font already in the app; the night job uses the same code.
 - WhatsApp receives a file through the phone's share window.
 

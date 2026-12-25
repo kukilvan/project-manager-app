@@ -1,6 +1,6 @@
 # Idea 021: Sending the daily report without the «Doh» command, with a check before it
 
-Status: planned — stage 12, taken in by its description
+Status: taken in — `.scratch/12-report-todos-contacts/description.md`, which changes it in places
 Added: 2026-12-24
 
 ## Why

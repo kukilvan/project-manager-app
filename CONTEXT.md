@@ -61,7 +61,7 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 
 **Problem mark** (code: `problemMarks`, `src/domain/problems.js`) — a problem on one point: a ready description or own Hebrew text, who and when marked, who and when solved; an open mark makes the point red on the plan, in «PDF с номерами» and in the management sheet; «Решено» closes it and keeps it in history (ADR 0017).
 
-**Solver** (planned, idea 024; UI: «Кому решать») — who has to solve an open problem: electrician, aluminum, main contractor… chosen from a list on the problem mark. _Avoid_: culprit (who caused the downtime of a day entry).
+**Solver** (planned, idea 024; UI: «Кому решать») — who has to solve an open problem: electrician, aluminum, main contractor… a role from the list of roles, chosen on the problem mark. _Avoid_: culprit (who caused the downtime of a day entry).
 
 **Problem list** (planned, idea 024; UI: «Список проблем», Hebrew «תקלות פתוחות») — a Hebrew PDF of open problems with a piece of the plan each and the full plan with links; all of them, by solver, or picked by hand; the newest on top, each with the date it was added. _Avoid_: the list «Проблемы» (the shared reference list).
 
@@ -86,7 +86,11 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 **Daily report** «дох» (Hebrew דו"ח; code: `src/domain/doh.js`; UI: «Отчёты»)
 The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. Its lines show no check result and count checks by cable, a cable once a day (`reportLine`, `checkCount`); the line in the app and in `entry.snap` keeps «(не работает)» (`entryLine`). _Avoid_: log, journal.
 
-**Urgent to-do** (planned, idea 022; UI: «Срочное дело») — a to-do with a deadline in its own list; its color goes from green to red as the deadline comes nearer. A **reminder** is the phone's notification for one of them at the hour set for all.
+**Report check** (planned, idea 021; UI: «Проверьте отчёт») — the window before sending a daily report that lists its gaps: a missing length or time, a day without entries. _Avoid_: check (that is a cable check).
+
+**Urgent to-do** (planned, idea 022; UI: «Срочное дело») — a to-do with a deadline in its own list; its color goes from green to red as the deadline comes nearer; without an hour the deadline is the **end of the working day** (a setting, 14:00). A **reminder** is the phone's notification for one of them at the hour set for all, on the last working day before the deadline and on the day itself. The **morning window** shows all of them once a day.
+
+**Contact** (planned, idea 023; UI: «Контакты») — a person of a project with a role, a phone and a note. **Role** (UI: «Роли») — who a person is on a site (electrician, project manager…), an entry of the owner's own shared list. _Avoid_: member (that is a user of the app).
 
 **Month report** (code: `src/domain/month.js`) — sum of a month's daily reports; the employer bills by it.
 

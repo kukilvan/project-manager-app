@@ -51,6 +51,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-36 | the point card shows the word «null» above «➕ Добавить работу на эту точку» when the point has no cable faults | `pointCard` in `src/app/views/points.js` | fixed | ticket 11.5 |
 | KI-37 | an entry deleted before a point merge comes back on the removed points, not on the kept one | `returnEntry` in `src/domain/deletedlist.js`, `mergeOps` in `src/domain/merge.js` | open | — |
 | KI-38 | the day's time of «Шилют» that went into another day with a return is not seen by «Время за день» there | `dayTimeId` in `src/domain/checkrecord.js`, `returnDay` in `src/domain/deletedlist.js` | open | — |
+| KI-39 | a report line of a work deleted from the list reads «undefined 2 undefined» | `workLine` in `src/domain/doh.js`, `buildContext` in `src/domain/context.js` | open | stage 12 |
 
 ## Entries
 
@@ -431,3 +432,13 @@ Entry format:
 - Fix idea: find the time entry by its work and the empty list of points, not by the id.
 - Status: open (deferred by «Ревью 11»: rare)
 - Found: 2026-12-25, ticket 11.7.
+
+## KI-39. A report line of a work deleted from the list reads «undefined 2 undefined»
+
+- Where: `workLine` in `src/domain/doh.js` takes the name and the unit from `ctx.catalog`; `buildContext` in `src/domain/context.js` leaves deleted works out.
+- What's wrong: when a work is deleted from the project's «Работы», every older entry with it loses its name in the report, in all three languages.
+- How to reproduce: record a work on a day, delete the work from the list, open the day: «undefined 2 undefined». The deleted record is still in the data for a year.
+- Likelihood / impact: one entry of the owner's 408 (2026-11-08); an old report sent again would carry it.
+- Fix idea: keep deleted works for lookups, as the shared lists do, out of the pickers; the day still warns that something changed (owner, 2026-12-25).
+- Status: open
+- Found: 2026-12-25, «Описание 12», on the owner's backup.
