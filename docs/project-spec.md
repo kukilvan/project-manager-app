@@ -192,9 +192,10 @@ Description approved: `.scratch/11-plan-search-rollback/description.md`, with mo
 
 - Goal: what the owner sends, must not forget and whom they call.
 - The owner sees at the end: the daily report sent through the phone's own share window without the «Doh» command, with a check for missing data before it (idea 021); urgent to-dos with a deadline, a color by urgency, a morning window, a circle on the tab and phone reminders at a set hour (idea 022); «Контакты» with calls, WhatsApp and the way to the site (idea 023).
+- Also in this stage: the search and the funnel «▽» on every screen with point filters — «Что осталось», the point pickers, «Протяжки», the checks window, points into a panel (idea 030, filed 2026-12-25, `docs/ideas/030-funnel-everywhere.md`); by its description, or by its spec if the description closes without it.
 - Data: optional fields of to-dos, push subscriptions of a person, a project subcollection for contacts, the address of the site.
 - For the NAS project: a schedule for reminders in the job runner (a message from this stage's spec).
-- Sessions (est.): ≈ 8.
+- Sessions (est.): ≈ 10.
 
 ### Stage 13. Problems: PDF and photos
 
