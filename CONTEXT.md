@@ -51,7 +51,7 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 
 **Time window** (idea 015, code: `src/domain/timepad.js`; UI: «Время», «Задержка: время», «Время за день») — the app's own keypad with the boxes «часы» and «минуты» for the time of a work or a delay; the value is stored in minutes (`entry.minutes`, `entry.delayMinutes`). _Avoid_: extra hours (they have their own field and keypad).
 
-**Shared list** (code: `pool_delayReasons`, `pool_culprits`, `pool_problems`, `src/app/shared.js`) — a reference list kept once per database in the shared pool and read directly by every project: any member adds and edits, only the administrator deletes (a `deleted` mark). Old per-project lists are merged in once and kept read-only (ADR 0016).
+**Shared list** (code: `pool_delayReasons`, `pool_culprits`, `pool_problems`, `pool_roles`, `src/app/shared.js`) — a reference list kept once per database in the shared pool and read directly by every project: any member adds and edits, only the administrator deletes (a `deleted` mark). Old per-project lists are merged in once and kept read-only (ADR 0016).
 
 **Delay reason** (code: `pool_delayReasons`, `point.delayReasonId`; UI: «Причина задержки») — why a point is not done, in general (also the delay of a day entry, `entry.delayReason`); does not make a point red. A shared list (ADR 0016).
 
@@ -92,7 +92,7 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **Push subscription** (ADR 0028; code: the PocketBase collection `push`, `src/app/pb/push.js`, `pz.push`) — the address of one installed copy of the app to which the NAS copy sends reminders; made when a person first asks for one, and never in a backup outside the NAS. _Avoid_: phone number, prefs.
 
-**Contact** (planned, idea 023; UI: «Контакты») — a person of a project with a role, a phone and a note. **Role** (UI: «Роли») — who a person is on a site (electrician, project manager…), an entry of the owner's own shared list. _Avoid_: member (that is a user of the app).
+**Contact** (idea 023; code: the project subcollection `contacts`, `src/domain/contacts.js`, `src/app/views/contacts.js`; UI: «Контакты») — a person of a project with a role, a phone and a note, called by «📞» and written to in WhatsApp by «💬». **Role** (code: `pool_roles`, `ctx.roles`, `src/app/views/roles.js`; UI: «Роли») — who a person is on a site (electrician, project manager…), an entry of the owner's own shared list, never in the starter pool; a contact keeps a copy of the role's name, so the role may be deleted. _Avoid_: member (that is a user of the app).
 
 **Month report** (code: `src/domain/month.js`) — sum of a month's daily reports; the employer bills by it.
 

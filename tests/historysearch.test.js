@@ -33,6 +33,9 @@ test('what changed: flags have their own words; stamps, equal values and the ord
   assert.deepEqual(changed('todos', { text: 'a' }, { text: 'a', due: '2026-12-27', dueTime: null }), ['срок: — → 27.12.2026']);
   assert.deepEqual(changed('todos', { due: '2026-12-27', dueTime: null }, { due: '2026-12-28', dueTime: '12:00' }), ['срок: 27.12.2026 → 28.12.2026'], 'the day and the hour are one deadline');
   assert.deepEqual(changed('todos', { due: '2026-12-27', dueTime: '12:00' }, { due: '2026-12-27', dueTime: '15:30' }), ['срок: 12:00 → 15:30']);
+  assert.deepEqual(changed('contacts', { name: 'Моше', phone: '100', roleId: 'a', roleName: '', order: 1 }, { name: 'Моше К.', phone: '101', roleId: 'b', roleName: 'Охрана', order: 2 }),
+    ['имя: Моше → Моше К.', 'роль: — → Охрана', 'телефон: 100 → 101']);
+  assert.deepEqual(changed('contacts', { order: 1 }, { order: 2 }), [], 'the place in the list is not shown');
   assert.deepEqual(changed('types', { deleted: true, name: 'x' }, { deleted: false, name: 'x' }), ['возвращение']);
   assert.deepEqual(changed('points', { pos: { x: 1, y: 2 }, note: null, updatedAt: 1, panel: [] }, { pos: { y: 2, x: 1 }, note: '', updatedAt: 2 }), []);
   assert.deepEqual(changed('catalog', {}, { planColour: false }), ['учёт в готовности точки'], '«no» is not the same as never set');

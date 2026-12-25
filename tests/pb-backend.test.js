@@ -118,6 +118,23 @@ describe('the rest of the backend against PocketBase', { skip: missing ? missing
     assert.deepEqual(await b.repo.readPool('delayReasons').then((l) => l.map((x) => [x.id, x.deleted])), [['r1', true]], 'readPool reads the server');
   });
 
+  test('roles and contacts: B adds a role and a contact with it, A sees both; a member cannot delete a role, the administrator can (ticket 12.4)', async () => {
+    const contact = { name: 'Моше', roleId: 'role_x', roleName: 'Охрана', roleHe: 'שומר', phone: '050-123-4567', note: '', order: 1 };
+    b.repo.savePool([{ coll: 'roles', id: 'role_x', data: { name: 'Охрана', nameHe: 'שומר', deleted: false } }]);
+    b.repo.save(pid, [{ coll: 'contacts', id: 'k1', data: contact }]);
+    assert.ok(await b.sent());
+    let onA = []; a.repo.listenPool('roles', (l) => { onA = l; }, { withDeleted: true });
+    assert.ok(await until(() => onA.some((x) => x.id === 'role_x' && x.nameHe === 'שומר')));
+    assert.ok(await until(async () => (await a.coll('contacts')).length === 1));
+    const { name, roleName, phone } = (await a.coll('contacts'))[0]; assert.deepEqual({ name, roleName, phone }, { name: 'Моше', roleName: 'Охрана', phone: '050-123-4567' });
+    b.repo.savePool([{ coll: 'roles', id: 'role_x', data: { deleted: true } }]);
+    assert.ok(await b.sent());
+    const rej = rejectedList().find((x) => x.kind === 'pool'); assert.equal(rej?.code, 'forbidden'); dropRejected(rej.id);
+    a.repo.savePool([{ coll: 'roles', id: 'role_x', data: { deleted: true } }]);
+    assert.ok(await a.sent());
+    assert.deepEqual((await b.repo.readPool('roles')).map((x) => [x.id, x.name, x.deleted]), [['role_x', 'Охрана', true]]);
+  });
+
   test('a new device: the pool listener is empty before the first read, but the server says the pool is not empty, so no starter set (ticket 4.14)', async () => {
     a.repo.savePool([{ coll: 'types', id: 'own', data: { name: 'Своё' } }]);
     assert.ok(await a.sent());

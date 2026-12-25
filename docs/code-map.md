@@ -98,7 +98,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/scan.js` — Barcode and QR scanner for a serial number / MAC: the live camera or a photo from the gallery.
 - `src/app/setup.js` — The «своя база Firebase» wizard: one step at a time, with «Открыть страницу» and «Проверить» buttons; the draft is kept on the device.
 - `src/app/share.js` — Sending a text out of the app: the phone's own share window, or the clipboard on a computer (spec 12 § 1.1).
-- `src/app/shared.js` — The shared lists inside the app (ADR 0016): listens to pool_delayReasons, pool_culprits and pool_problems, merges the projects' old lists into the pool once and seeds empty lists with their defaults.
+- `src/app/shared.js` — The shared lists inside the app (ADR 0016): listens to delay reasons, culprits, problems and roles in the pool, merges the projects' old lists into it once and seeds empty lists with their defaults.
 - `src/app/sharedfilters.js` — Shared filters of «Точки» and «План»: the rack, type, door-configuration, stage and problem sets kept in memory per project while the app is open (spec 7 § 3, spec 11 § 5.2).
 - `src/app/shell.js` — The shell: top bar, bottom bar of 5 tabs, the menu, screen switching, and the status badges (waiting to send, waiting to read, rejected by the server).
 - `src/app/start.js` — First launch of a clean app: welcome → home-screen icon (on a phone) → «Как будете работать»: on this device (no setup) or one's own Firebase database (the wizard), or joining by an invitation link.
@@ -117,6 +117,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/catalogview.js` — «🧩 Каталог подписей» screen: the caption rules the drawing parser uses to recognise points, with an editor for the user's own rules.
 - `src/app/views/checkdaylist.js` — The list behind a row of the checks window in the day: its records by rack, each with ✕, and the time of the day for «Шилют» (spec 10 § 6.4).
 - `src/app/views/checkswindow.js` — «Проверки/Шилют», the checks window: the drawing with only the points ready for checking, and «ОК», «Ошибка», «Шилют», «Дальше» that lead from point to point (spec 10 § 3).
+- `src/app/views/contacts.js` — «Контакты» (spec 12 § 4.3): the people of the open project with «📞» and «💬», and the form of one contact with its role and its place in the list.
 - `src/app/views/deletedview.js` — «Удалённое» of «Откат записей»: the deleted records of the project with the filters «Что» and «Кто удалил», the search and «↩ Вернуть» (spec 11 § 7.5, § 7.6).
 - `src/app/views/doh.js` — «Отчёты» tab: working days, the entries of a day, the daily report text in Russian and Hebrew, copying and sending it.
 - `src/app/views/doorcfgview.js` — Doors: the door configuration chooser (pinned / build / shared pool), a form field and the «Конфигурации дверей» tab.
@@ -159,6 +160,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/racks.js` — Racks and shilut screen «🗄 Шкафы и шилют»: the rack plan — which cat7 points sit in which panels (U) and ports (1–24).
 - `src/app/views/racktable.js` — Rack table «📊 Таблица для шилюта»: card, dialog and generator of one Google Sheets file «תכנון ארונות ושילוט» per project — a plan sheet per rack plus a common shilut (port labels) sheet.
 - `src/app/views/reportcheck.js` — «Проверьте отчёт»: the gaps of a daily report shown before it is sent, each line filled on the spot (spec 12 § 1.3, § 1.4).
+- `src/app/views/roles.js` — The shared list «Роли» (spec 12 § 4.1): the list itself for «Выпадающие списки» and for the window opened from the contact form, and the form of one role.
 - `src/app/views/searchfield.js` — The search field of points: one field and one index of the current context for every screen that looks for points.
 - `src/app/views/settings.js` — «Настройки» tab: the project's reference lists (dropdown lists) with their item forms, and the entries to the management, rack and sheets screens.
 - `src/app/views/sheetslist.js` — «Таблицы»: the user's own Google Sheets from Drive under their own names — a list in the app, tapping opens the sheet.
@@ -176,6 +178,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/checkrecord.js` — What one tap of the checks window writes and how it is taken back: a check of one cable, the port labels of a point, a cable fault (spec 10 § 2.6, § 3.5, ADR 0025).
 - `src/domain/checkround.js` — The round of the checks window: which points it shows, the colour of each one, which point comes next and what is left (spec 10 § 3).
 - `src/domain/compose.js` — Composition of points from devices (the composite model): tasks, stages and statuses of a point computed from cables, devices and its type.
+- `src/domain/contacts.js` — Contacts of a project: what a typed phone number calls and writes to, the order of the people, and a contact's role with its name (spec 12 § 4).
 - `src/domain/context.js` — Builds the calculation context: lookup indexes over a project's data.
 - `src/domain/dayoff.js` — Day off: the ready reasons, the text of a day off in Russian, Hebrew and English, and the check against a day of another project on the same date.
 - `src/domain/deletedlist.js` — The deleted list: what was deleted in a project within the year, and what a return of one record writes, asks or refuses (spec 11 § 7.5, § 7.6).
@@ -221,7 +224,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/reportcheck.js` — The check of a day before its report is sent: the lengths, meters and times that are missing, and a day without entries (spec 12 § 1.2).
 - `src/domain/rowlinks.js` — Row links of the management drawings: for every point the address of its row in the main management sheet, put on the points of a drawing, and the fingerprint of such a copy.
 - `src/domain/seed.js` — Starting reference lists for a new project: work catalog, point types, cables, devices, units, culprits and delay reasons (section 4 of the functional description).
-- `src/domain/shared.js` — Shared lists (delay reasons, culprits, problems — one list per database in the pool): the lookup view over the pool and a project's old list, what pickers offer, and the one-time merge plan.
+- `src/domain/shared.js` — Shared lists (delay reasons, culprits, problems, roles — one list per database in the pool): the lookup view over the pool and a project's old list, what pickers offer, and the one-time merge plan.
 - `src/domain/sheetfit.js` — New drawing version («тохнит»): moving points from the old sheet to the new one when the new sheet has another size, a different crop or another scale.
 - `src/domain/shilutsheet.js` — Rack table for Google Drive: a «rack plan» sheet for each rack (section) and a common sheet of port labels.
 - `src/domain/status.js` — Point statuses, installation and completeness (sections 3.1–3.3, Appendix A): pointInfo and the cable helpers around it.

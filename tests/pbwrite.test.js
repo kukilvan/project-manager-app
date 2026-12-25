@@ -268,7 +268,7 @@ test('rules: pool — administrator kinds, manuals, shared lists with deleted', 
   }
   assert.equal(ruleOf(ann, item('manuals', { name: 'm' }), null).ok, true);
   assert.equal(ruleOf(dan, item('manuals', { name: 'm' }), null).code, 'forbidden');
-  for (const kind of ['doorcfg', 'delayReasons', 'culprits', 'problems']) {
+  for (const kind of ['doorcfg', 'delayReasons', 'culprits', 'problems', 'roles']) {
     assert.equal(ruleOf(ann, item(kind, { name: 'x', deleted: false }), null).ok, true, `allowed user adds to ${kind}`);
     assert.equal(ruleOf(ann, item(kind, { name: 'x' }), { name: 'y' }).ok, true, `allowed user edits ${kind}`);
     assert.equal(ruleOf(ann, { t: 'pool', kind, key: 'k', remove: true }, { name: 'x' }).code, 'forbidden', `allowed user deletes from ${kind}`);

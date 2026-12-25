@@ -44,10 +44,13 @@ export function buildContext(data) {
     delayReasons: sharedView(data.delayReasons, data.shared?.delayReasons),
     // problems of the shared pool, deleted ones too (marks keep their label)
     problems: new Map((data.shared?.problems || []).filter((x) => x?.id != null).map((x) => [x.id, x])),
+    // roles of the shared pool, deleted ones too (roleOf of contacts.js tells them apart)
+    roles: new Map((data.shared?.roles || []).filter((x) => x?.id != null).map((x) => [x.id, x])),
     marksByPoint: null,
     faultsByPoint: null,
     todos: byId(data.todos),
     notes: byId(data.notes),
+    contacts: byId(data.contacts),
     pulls: byId(data.pulls),
     cabinetSettings: live(data.cabinetSettings),
     journalByPoint: new Map(),

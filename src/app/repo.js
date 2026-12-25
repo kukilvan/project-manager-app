@@ -26,7 +26,7 @@ import {
 
 // Project subcollections the app reads in full (the change history is read separately); `problemMarks` — problems on points (ADR 0017), `cableFaults` — faults of cat7 cables (ADR 0025)
 export const COLLECTIONS = ['points', 'days', 'entries', 'journal', 'catalog', 'types', 'cables', 'devices', 'configs',
-  'units', 'culprits', 'delayReasons', 'cabinetSettings', 'todos', 'notes', 'pulls', 'problemMarks', 'cableFaults'];
+  'units', 'culprits', 'delayReasons', 'cabinetSettings', 'todos', 'notes', 'contacts', 'pulls', 'problemMarks', 'cableFaults'];
 
 // A Firestore document id cannot contain '/', and in catalogs id = name («Поставка / склад»)
 export const docKey = (id) => String(id).replace(/\//g, '_');
@@ -206,13 +206,14 @@ const addReads = (n) => {
 };
 
 // A collection listener that saves reads: after the first full load — the cache + only changed documents.
-// onError(e) — a server listener ended with an error that is not retried.
-function deltaListen(col, key, shape, label, cb, { retryDenied = false, onError = null } = {}) {
+// onError(e) — a server listener ended with an error that is not retried. optional — a refusal is no failure of reading for «⬇»: the app does without this list.
+function deltaListen(col, key, shape, label, cb, { retryDenied = false, onError = null, optional = false } = {}) {
   let unsub = () => {}; let stopped = false; let tries = 0; let timer = null;
   const tr = readTrack(label);
   const onErr = (restart) => (e) => {
     if (stopped) return;
-    if (!(retryDenied && e.code === 'permission-denied' && tries < 15)) tr.fail(e);
+    if (optional && e.code === 'permission-denied') tr.stop();
+    else if (!(retryDenied && e.code === 'permission-denied' && tries < 15)) tr.fail(e);
     if (retryDenied && e.code === 'permission-denied' && tries < 15) { tries++; timer = setTimeout(() => { if (!stopped) restart(); }, 1500); return; }
     error(label, `${e.code || ''} ${e.message || e}`);
     onError?.(e);
@@ -323,10 +324,10 @@ export function createFirestoreBackend(db, uid) {
       return Promise.all(chunks.map((b) => b.commit())); // the order of sending is kept
     },
     // The shared pool: collections pool_types, pool_devices, pool_cables, pool_catalog (everyone reads, only the pool administrator writes),
-    // and the shared lists pool_delayReasons, pool_culprits, pool_problems (any member writes, only the administrator deletes)
-    listenPool(kind, cb, { withDeleted = false, onError = null } = {}) {
+    // and the shared lists pool_delayReasons, pool_culprits, pool_problems, pool_roles (any member writes, only the administrator deletes)
+    listenPool(kind, cb, { withDeleted = false, onError = null, optional = false } = {}) {
       // a deletion in the pool is marked deleted:true (not erased), so the delta read sees it; withDeleted passes those documents on too
-      return deltaListen(collection(db, `pool_${kind}`), `pz.sync.${uid}.pool.${kind}`, (d) => d.data(), `Чтение общего пула (${kind})`, (list) => cb(withDeleted ? list : list.filter((x) => !x.deleted)), { onError });
+      return deltaListen(collection(db, `pool_${kind}`), `pz.sync.${uid}.pool.${kind}`, (d) => d.data(), `Чтение общего пула (${kind})`, (list) => cb(withDeleted ? list : list.filter((x) => !x.deleted)), { onError, optional });
     },
     // One-off reads straight from the server (not the cache), counted in `pz.reads`: the shared-list merge must see what is really there. Offline they reject.
     async readColl(pid, coll) { const s = await getDocsFromServer(collection(db, 'projects', pid, coll)); addReads(s.size); return s.docs.map((d) => d.data()); },

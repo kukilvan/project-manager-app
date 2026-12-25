@@ -365,6 +365,10 @@ input[type=time] { min-height: 50px; }   /* an iPhone draws an empty one flat */
 /* while a field has the focus, «✓» stands in place of «🗑» */
 .noteed-ok, .noteed.editing .noteed-del { display: none; }
 .noteed.editing .noteed-ok { display: block; }
+/* contacts (src/app/views/contacts.js): only the name opens the form, «📞» and «💬» are links */
+.item.contact { cursor: default; } .item.contact:active { background: none; } .item.contact:last-child { border-bottom: 0; }
+.contact .name { cursor: pointer; overflow-wrap: anywhere; } .contact-num { cursor: copy; text-decoration: underline dotted; }
+.contact-act { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--line); border-radius: 50%; font-size: 20px; text-decoration: none; }
 /* problems on points: open marks red-bordered, solved ones grey; the red line under a point label; the «Проект» link line */
 .prob { border: 2px solid var(--err); background: rgba(239,68,68,.10); border-radius: 8px; padding: 8px 10px; margin: 4px 0; display: flex; align-items: center; gap: 8px; }
 .prob.solved { border: 1px solid var(--line); background: transparent; color: var(--mut); }

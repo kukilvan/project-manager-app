@@ -114,12 +114,12 @@ async function startedShared(t, tag, makeBackend) {
   const repo = createRepo(watched, { uid: 'u', displayName: 'U', email: 'u@x.y' });
   store.start(repo);
   t.after(() => store.stop());
-  const { startShared } = await import(`../src/app/shared.js?case=${tag}`);
-  startShared();
+  const shared = await import(`../src/app/shared.js?case=${tag}`);
+  shared.startShared();
   const settle = async () => { for (let i = 0; i < 10; i++) { t.mock.timers.tick(1); await new Promise((r) => setImmediate(r)); } };
   await settle();
   const mark = () => base.dump().projects.find((p) => p.id === 'old').sharedLists;
-  return { toasts, writes, repo, settle, mark };
+  return { toasts, writes, repo, settle, mark, shared };
 }
 const NOT_READ = /^Общие списки не читаются: правила базы устарели/;
 const refusal = (code) => Object.assign(new Error('refused'), { code });
@@ -131,13 +131,13 @@ const failingPool = (code, { answers = false } = {}) => (createMemoryBackend) =>
 
 test('startShared, memory backend with a denied pool (?memPoolDenied=1): one long toast, no merge, no seeding (KI-8)', async (t) => {
   const s = await startedShared(t, 'memory', (createMemoryBackend) => { const base = createMemoryBackend({ poolDenied: true }); return { base, backend: base }; });
-  assert.equal(s.toasts.length, 1, 'three lists refused, one toast');
+  assert.equal(s.toasts.length, 1, 'every list refused, one toast');
   assert.match(s.toasts[0].kids[0], NOT_READ);
   // a new project: empty shared lists, still nothing written
   const pid = s.repo.createProject({ name: 'Новый' });
   await s.settle();
   assert.deepEqual(await s.repo.readColl(pid, 'delayReasons'), []);
-  assert.deepEqual(s.writes.filter((w) => ['delayReasons', 'culprits', 'problems'].includes(w.coll)), []);
+  assert.deepEqual(s.writes.filter((w) => ['delayReasons', 'culprits', 'problems', 'roles'].includes(w.coll)), []);
   assert.equal(s.mark(), undefined, 'the old project is not marked merged');
   assert.equal(s.toasts.length, 1);
   t.mock.timers.tick(3000);
@@ -166,6 +166,43 @@ test('startShared: without an error the old project is merged and the empty list
   assert.equal(s.mark(), 1);
   assert.ok(s.writes.some((w) => w.coll === 'delayReasons' && w.id === 'Старая'));
   assert.ok(s.writes.some((w) => w.coll === 'problems'));
+  assert.deepEqual(s.writes.filter((w) => w.coll === 'roles').map((w) => [w.id, w.data.name, w.data.deleted]), [['role_pm', 'Менеджер проекта', false], ['role_electrician', 'Электрик', false]]);
+  assert.equal(s.shared.rolesRefused(), false);
+});
+
+test('startShared: the example roles are written once; a deleted example does not come back', async (t) => {
+  const s = await startedShared(t, 'roles-once', (createMemoryBackend) => {
+    const base = createMemoryBackend();
+    base.commitPool([{ coll: 'roles', id: 'role_electrician', data: { id: 'role_electrician', name: 'Электрик', deleted: true } }]);
+    return { base, backend: base };
+  });
+  assert.equal(s.mark(), 1);
+  assert.deepEqual(s.writes.filter((w) => w.coll === 'roles'), [], 'a list with only a deleted role is not empty');
+});
+
+test('startShared: a database with rules older than the roles loses only the roles (D15)', async (t) => {
+  const s = await startedShared(t, 'roles-refused', (createMemoryBackend) => {
+    const base = createMemoryBackend();
+    return { base, backend: { ...base, listenPool(kind, cb, opts = {}) {
+      if (kind !== 'roles') return base.listenPool(kind, cb, opts);
+      assert.equal(opts.optional, true, 'a refusal is no failure of reading for «⬇»');
+      opts.onError?.(refusal('permission-denied')); return () => {};
+    } } };
+  });
+  assert.equal(s.shared.rolesRefused(), true);
+  assert.equal(s.toasts.length, 0, 'the contact form says it, no toast');
+  assert.equal(s.mark(), 1, 'the old lists are merged');
+  assert.ok(s.writes.some((w) => w.coll === 'delayReasons' && w.id === 'Старая')); assert.ok(s.writes.some((w) => w.coll === 'problems'), 'and the empty ones seeded');
+  assert.deepEqual(s.writes.filter((w) => w.coll === 'roles'), []);
+});
+
+test('startShared: a failed seeding of the roles does not stop the other lists', async (t) => {
+  const s = await startedShared(t, 'roles-offline', (createMemoryBackend) => {
+    const base = createMemoryBackend();
+    return { base, backend: { ...base, readPool: async (kind) => { if (kind === 'roles') throw refusal('unavailable'); return base.readPool(kind); } } };
+  });
+  assert.equal(s.mark(), 1); assert.ok(s.writes.some((w) => w.coll === 'problems'));
+  assert.deepEqual(s.writes.filter((w) => w.coll === 'roles'), []); assert.equal(s.toasts.length, 0);
 });
 
 test('startShared with the PocketBase backend\'s onError: the reader\'s refusal of the pool shows the toast once', async (t) => {
@@ -195,11 +232,12 @@ test('savePool strict: a rejected write rejects the promise; without strict it d
 
 test('buildBackup: the shared lists come from the pool (live items), not from the project', () => {
   const data = { points: [], delayReasons: [{ id: 'Старая', he: 'ישנה' }], culprits: [{ id: 'Старый' }], units: [{ id: 'шт' }] };
-  const shared = { delayReasons: [{ id: 'Общая', he: 'משותפת' }, { id: 'Удалена', deleted: true }], culprits: [{ id: 'Заказчик' }], problems: [{ id: 'pr_lock', name: 'Замок' }] };
+  const shared = { delayReasons: [{ id: 'Общая', he: 'משותפת' }, { id: 'Удалена', deleted: true }], culprits: [{ id: 'Заказчик' }], problems: [{ id: 'pr_lock', name: 'Замок' }], roles: [{ id: 'role_pm', name: 'Менеджер проекта' }, { id: 'r', deleted: true }] };
   const b = buildBackup({ id: 'P', name: 'X' }, data, new Date(), shared);
   assert.deepEqual(ids(b.reference.delayReasons), ['Общая']);
   assert.deepEqual(ids(b.reference.culprits), ['Заказчик']);
   assert.deepEqual(ids(b.reference.problems), ['pr_lock']);
+  assert.deepEqual(ids(b.reference.roles), ['role_pm']);
   assert.deepEqual(ids(b.reference.units), ['шт']);
   assert.deepEqual(buildBackup({ id: 'P', name: 'X' }, data).reference.delayReasons, []);
 });
@@ -221,11 +259,15 @@ test('sharedImportOps and runImport: missing shared items go to the pool only, d
   runImport(repo, 'P', file, { replace: false }, { data: { units: [] }, shared: pools });
   assert.deepEqual(saved.map((o) => [o.coll, o.id]), [['units', 'шт']], 'no shared item goes into the project');
   assert.deepEqual(pooled.map((o) => [o.coll, o.id]), [['delayReasons', 'Новая'], ['culprits', 'Заказчик']]);
+  // a database with older rules refuses a write with roles whole: they go in their own
+  const calls = [];
+  runImport({ ...repo, savePool: (ops) => calls.push(ops.map((o) => o.coll)) }, 'P', { ...file, reference: { ...reference, roles: [{ id: 'role_x', name: 'Охрана' }] } }, { replace: false }, { data: {}, shared: pools });
+  assert.deepEqual(calls, [['delayReasons', 'culprits'], ['roles']]);
 });
 
-test('firestore.rules: the three shared-list blocks with the door-configuration condition', () => {
+test('firestore.rules: the shared-list blocks with the door-configuration condition', () => {
   const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
-  for (const kind of ['delayReasons', 'culprits', 'problems']) {
+  for (const kind of ['delayReasons', 'culprits', 'problems', 'roles']) {
     const line = rules.split('\n').find((l) => l.includes(`match /pool_${kind}/{id}`));
     assert.ok(line, `pool_${kind} has no rule`);
     assert.match(line, /allow read: if signedIn\(\);/);

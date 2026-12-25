@@ -51,6 +51,16 @@ test('the plan: counts per collection and per project', () => {
   assert.equal(plan.projects[0].records[1].data.note, 'גשם, עבודה הופסקה');
 });
 
+test('contacts and roles are restored like any other record and list', () => {
+  const b = clone(backup());
+  b.projects[0].data.contacts = [{ id: 'k1', name: 'Моше', roleId: 'role_x', roleName: 'Охрана', phone: '100', order: 1 }];
+  b.common.collections.pool_roles = [{ id: 'role_x', name: 'Охрана', nameHe: 'שומר' }];
+  const plan = planRestore(b);
+  assert.deepEqual(plan.warnings.filter((w) => w.code === 'unknown-kind'), []);
+  assert.deepEqual(plan.projects[0].records.filter((r) => r.coll === 'contacts').map((r) => [r.key, r.data.phone]), [['k1', '100']]);
+  assert.deepEqual(plan.pool.filter((x) => x.kind === 'roles').map((x) => [x.key, x.data.nameHe]), [['role_x', 'שומר']]);
+});
+
 test('the users: e-mail ↔ old uid from member pairs and removed members; names from memberNames, the creator, then history', () => {
   const plan = planRestore(backup());
   assert.deepEqual(plan.users, [

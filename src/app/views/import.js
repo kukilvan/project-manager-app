@@ -1,11 +1,11 @@
 // One-off import of a project's data from a polevoy-import-1 file (prepared from the AppSheet table) and its screen (opened by shell.js).
 // Writes through repo.save and repo.saveProject; replaced records go to «deleted», so they can be restored from the history.
-// Shared lists of the file (delay reasons, culprits, problems) go to the pool through repo.savePool, only what the pool lacks (sharedImportOps of src/domain).
+// Shared lists of the file (delay reasons, culprits, problems, roles) go to the pool through repo.savePool, only what the pool lacks (sharedImportOps of src/domain).
 import { h, confirmDialog, toast } from '../ui.js';
 import { state, getRepo, currentProject } from '../store.js';
 import { sharedImportOps } from '../../domain/index.js';
 
-const COLLS = ['points', 'journal', 'days', 'entries', 'cabinetSettings', 'todos', 'notes', 'pulls', 'problemMarks', 'cableFaults'];
+const COLLS = ['points', 'journal', 'days', 'entries', 'cabinetSettings', 'todos', 'notes', 'contacts', 'pulls', 'problemMarks', 'cableFaults'];
 const REFS = ['catalog', 'types', 'cables', 'devices', 'configs', 'units'];
 
 export function parseImport(text) {
@@ -35,7 +35,8 @@ export function runImport(repo, pid, data, { replace }, cur = { data: state.data
   repo.save(pid, ops);
   // shared lists: into the pool, only the items it does not have (deleted ones are not revived)
   const poolOps = sharedImportOps(data.reference, cur.shared);
-  if (poolOps.length) repo.savePool(poolOps);
+  // roles go in a write of their own: a database with older rules refuses them and must still take the rest (spec 12, D15)
+  [poolOps.filter((o) => o.coll !== 'roles'), poolOps.filter((o) => o.coll === 'roles')].forEach((part) => { if (part.length) repo.savePool(part); });
   if (data.project || data.projectData) {
     const pd = { ...(data.projectData || {}) };
     // links to Drive files are restored only into the same project the backup was made from

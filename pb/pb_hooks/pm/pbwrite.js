@@ -15,12 +15,13 @@
 // ---------- constants ----------
 
 // The server's schema version (CONTEXT.md «Schema version»); equals PM_SCHEMA of pb/pb_hooks/pm.pb.js and `schema` of nas-site.json
-// 2: an invitation (`invites.data`) carries the project's key, so the invited user can accept it (ticket 4.7); 3: the collections and routes of the reminders (ticket 12.3)
-const PB_SCHEMA = 3;
+// 2: an invitation (`invites.data`) carries the project's key, so the invited user can accept it (ticket 4.7); 3: the collections and routes of the reminders (ticket 12.3);
+// 4: the pool kind `roles` (ticket 12.4), no migration
+const PB_SCHEMA = 4;
 // The oldest app schema the server still serves; an older app gets 426 `app_old`
 const MIN_CLIENT_SCHEMA = 1;
 // Kinds of the `pool` collection (spec § 2.1); a new kind needs a rule below and a schema step
-const POOL_KINDS = ['types', 'devices', 'cables', 'catalog', 'manuals', 'doorcfg', 'delayReasons', 'culprits', 'problems'];
+const POOL_KINDS = ['types', 'devices', 'cables', 'catalog', 'manuals', 'doorcfg', 'delayReasons', 'culprits', 'problems', 'roles'];
 const MAX_OPS = 500;
 const MAX_PROJECT_KEY = 64;
 const MAX_KEY = 400;
@@ -28,7 +29,7 @@ const COLL_RE = /^[A-Za-z]{1,40}$/;
 
 // Pool kinds only the administrator writes; kinds any allowed user writes but only the administrator marks deleted
 const ADMIN_KINDS = ['types', 'devices', 'cables', 'catalog'];
-const SHARED_KINDS = ['doorcfg', 'delayReasons', 'culprits', 'problems'];
+const SHARED_KINDS = ['doorcfg', 'delayReasons', 'culprits', 'problems', 'roles'];
 // Project keys only the creator changes; the only keys an invitee changes (Firestore's `updatedAtServer` is not stored here)
 const CREATOR_KEYS = ['memberUids', 'memberEmails', 'invitedEmails', 'removedMembers', 'createdBy', 'archived', 'deleted'];
 const INVITEE_KEYS = ['memberUids', 'memberEmails', 'invitedEmails', 'updatedAt', 'updatedBy', 'updatedByName'];

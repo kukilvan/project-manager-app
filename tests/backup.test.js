@@ -43,6 +43,18 @@ test('cable faults: a copy holds the live ones and the import brings them back; 
   assert.deepEqual(r, { removed: 0, added: 1 }); assert.deepEqual(saved.map((o) => o.coll), ['points']);
 });
 
+test('contacts: a copy holds the live ones with their place and the names of the role, the import brings them back', async () => {
+  const { parseImport, runImport } = await import('../src/app/views/import.js');
+  const contact = { id: 'k1', name: 'Моше', roleId: 'role_x', roleName: 'Охрана', roleHe: 'שומר', phone: '050-123-4567', note: 'ворота', order: 2 };
+  const data = { points: [], contacts: [contact, { id: 'k2', name: 'x', deleted: true }] };
+  const b = buildBackup({ id: 'P', name: 'X' }, data);
+  assert.deepEqual(b.contacts, [contact]); assert.equal(backupCount(data), 1);
+  const saved = []; const repo = { by: { uid: 'u', name: 'U' }, save: (pid, ops) => saved.push(...ops), savePool: () => {}, saveProject: () => {} };
+  runImport(repo, 'Q', parseImport(JSON.stringify(b)), { replace: true }, { data: { contacts: [{ id: 'old', name: 'y' }] }, shared: {} });
+  assert.deepEqual(saved.find((o) => o.id === 'k1'), { coll: 'contacts', id: 'k1', action: 'import', data: { ...contact, deleted: false } });
+  assert.equal(saved.find((o) => o.id === 'old').action, 'delete');
+});
+
 test('an urgent to-do keeps its deadline through a copy and its import; an ordinary one stays ordinary', async () => {
   const { parseImport, runImport } = await import('../src/app/views/import.js');
   const todos = [{ id: 't1', text: 'a', done: false, addedAt: 1, due: '2026-12-27', dueTime: '12:00' }, { id: 't2', text: 'b', done: false, addedAt: 2, due: '2026-12-28', dueTime: null }, { id: 't3', text: 'c', done: false, addedAt: 3 }];

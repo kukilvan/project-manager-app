@@ -45,6 +45,13 @@ test('searchDeleted: a name finds the records of the point, a word the text of t
   assert.deepEqual(find('лестница, C99'), [['t'], ['C99']]);
 });
 
+test('a deleted contact is listed and comes back whole, with its place and the names of its role', () => {
+  const contact = { id: 'k', name: 'Моше', roleId: 'r', roleName: 'Охрана', roleHe: 'שומר', phone: '100', note: '', order: 3 };
+  const data = { points: [], contacts: [{ ...contact, ...gone() }] };
+  assert.deepEqual(deletedList(data, NOW).map((r) => r.id), ['contacts/k']);
+  assert.deepEqual(plan('contacts', 'k', data).ops, [{ coll: 'contacts', id: 'k', action: 'restore', data: { ...contact, ...LIVE } }]);
+});
+
 // ---------- points ----------
 test('a point: nothing in the way — whole, without its marks and without a question; its works are back', () => {
   const data = { points: [cam('p1', 'FC/C-13', { length: 41, _pending: true, ...gone() })], days: [{ id: 'd', date: '2026-12-01' }],

@@ -42,6 +42,7 @@ const FIELDS = {
   journal: { editDate: ['дата', 'date'], editWorkId: ['вид работы', 'ref:catalog'] },
   todos: { done: ['', 'flag', 'сделано', 'снова не сделано'], text: ['текст'], due: ['срок', 'date'], dueTime: ['срок', 'text'] },
   notes: { title: ['заголовок', 'text'], text: ['текст'] },
+  contacts: { name: ['имя', 'text'], roleName: ['роль', 'text'], phone: ['телефон', 'text'], note: ['заметка'] },
   pulls: {
     pointIds: POINTS_COUNT, finished: ['протянуто точек', 'count'], finishedAt: ['', 'flag', 'завершена', 'снова не завершена'], name: ['название', 'text'], base: ['метры до шкафа', 'text'],
     meters: ['метраж'], kept: ['метраж'], drawingId: ['чертёж'], checked: ['отмечено точек', 'count'],

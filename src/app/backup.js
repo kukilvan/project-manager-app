@@ -2,16 +2,16 @@
 // Builds the file from the project, its collections and the shared lists of the pool, and writes it through the Drive api object (drivefolders.js folders).
 export const BACKUP_FOLDER = 'Полевой журнал — резервные копии';
 const LIVE = (arr) => (arr || []).filter((d) => !d.deleted);
-const IMPORTABLE = ['points', 'journal', 'days', 'entries', 'cabinetSettings', 'todos', 'notes', 'pulls', 'problemMarks', 'cableFaults'];
+const IMPORTABLE = ['points', 'journal', 'days', 'entries', 'cabinetSettings', 'todos', 'notes', 'contacts', 'pulls', 'problemMarks', 'cableFaults'];
 // Settings of the project itself (not collections): racks, labels, door pins, icons, the list of drawings
 const PROJECT_KEYS = ['racks', 'shilut', 'doorPins', 'typeIcons', 'drawings', 'sheetLinks', 'tables', 'managers', 'rackTable'];
 const REFERENCE = ['catalog', 'types', 'cables', 'devices', 'configs', 'units'];
 // Shared lists (ADR 0016): the live pool items go into `reference`; the project's old copies are no longer written
-const SHARED = ['delayReasons', 'culprits', 'problems'];
+const SHARED = ['delayReasons', 'culprits', 'problems', 'roles'];
 
 export const backupCount = (data) => IMPORTABLE.reduce((n, c) => n + LIVE(data[c]).length, 0);
 
-// shared: { delayReasons, culprits, problems } — pool documents (deleted ones are left out)
+// shared: { delayReasons, culprits, problems, roles } — pool documents (deleted ones are left out)
 export function buildBackup(project, data, now = new Date(), shared = {}) {
   const out = {
     format: 'polevoy-import-1', backupOf: project.id, createdAt: now.toISOString(),

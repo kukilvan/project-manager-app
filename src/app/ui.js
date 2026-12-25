@@ -82,7 +82,7 @@ export function openModal(title, content, { onClose, mayClose, sticky = false, w
 }
 
 // ---- a form built from a description of fields ----
-// fields: [{key,label,type: text|number|textarea|select|checkbox|date|time, options:[{value,label}], required, hint, placeholder, visible(values)}]; a select with noEmpty has no empty option
+// fields: [{key,label,type: text|tel|number|textarea|select|checkbox|date|time, options:[{value,label}], required, hint, placeholder, visible(values)}]; a select with noEmpty has no empty option
 export function formModal({ title, fields, values = {}, submitLabel = 'Сохранить', extra = [], preview, onSubmit }) {
   const inputs = {};
   const rows = {};
@@ -133,6 +133,7 @@ export function formModal({ title, fields, values = {}, submitLabel = 'Сохр�
         (f.options || []).map((o) => h('option', { value: o.value, selected: String(val ?? '') === String(o.value) }, o.label)));
     } else if (f.type === 'textarea') input = h('textarea', { rows: 3, value: val ?? '', placeholder: f.placeholder });
     else if (f.type === 'checkbox') input = h('input', { type: 'checkbox', checked: !!val });
+    else if (f.type === 'tel') input = h('input', { type: 'tel', dir: 'ltr', value: val ?? '', placeholder: f.placeholder, autocomplete: 'off' });
     else if (f.type === 'date' || f.type === 'time') input = h('input', { type: f.type, value: val ?? '' });
     else { input = h('input', { type: 'text', inputMode: f.type === 'number' ? 'decimal' : undefined, value: val ?? '', placeholder: f.placeholder, autocomplete: 'off', autocapitalize: 'off' }); if (f.latin) attachShortcuts(input); }
     input.addEventListener('input', refresh); input.addEventListener('change', refresh);

@@ -1,8 +1,8 @@
-// Shared lists (delay reasons, culprits, problems — one list per database in the pool): the lookup view over the pool and a project's old list, what pickers offer, and the one-time merge plan.
+// Shared lists (delay reasons, culprits, problems, roles — one list per database in the pool): the lookup view over the pool and a project's old list, what pickers offer, and the one-time merge plan.
 // Pure (ADR 0016); reached through src/domain/index.js. Used by buildContext (context.js), src/app/shared.js, the reference-list screens and the nightly job.
 
 // The pool collections of the shared lists (`pool_<kind>`), and the kinds a project still holds old copies of
-export const SHARED_KINDS = ['delayReasons', 'culprits', 'problems'];
+export const SHARED_KINDS = ['delayReasons', 'culprits', 'problems', 'roles'];
 export const LEGACY_KINDS = ['delayReasons', 'culprits'];
 
 const toList = (x) => (x instanceof Map ? [...x.values()] : x || []);
@@ -57,12 +57,12 @@ export function applyMerge(pool, ops) {
   return m;
 }
 
-// The shared lists for buildContext from raw pool documents → { delayReasons, culprits, problems } (lists; a missing kind is empty)
+// The shared lists for buildContext from raw pool documents → { delayReasons, culprits, problems, roles } (lists; a missing kind is empty)
 export function sharedFrom(pools = {}) {
   return Object.fromEntries(SHARED_KINDS.map((k) => [k, toList(pools[k])]));
 }
 
-// Shared-list items of an imported file (`reference.delayReasons`, `culprits`, `problems`) → pool writes [{ coll, id, data }]:
+// Shared-list items of an imported file (`reference.delayReasons`, `culprits`, `problems`, `roles`) → pool writes [{ coll, id, data }]:
 // only ids absent from the pool; a deleted pool item counts as present, so it is not revived. Nothing goes into project collections.
 const SERVICE = ['legacy', 'projectId', 'updatedAtServer', 'createdBy', 'createdByName', 'createdAt'];
 export function sharedImportOps(reference, pools = {}) {

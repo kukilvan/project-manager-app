@@ -43,6 +43,7 @@ import { importView } from './views/import.js';
 import { historyView } from './views/history.js';
 import { monthView } from './views/month.js';
 import { tablesView } from './views/tables.js';
+import { contactsView } from './views/contacts.js';
 import { maybeOfferTour, withCreatorGuide, startTour } from './tour/index.js';
 import { guideView, guideTitle, openGuide, maybeWelcome } from './views/guide.js';
 import { exportExcel } from './excel.js';
@@ -51,7 +52,7 @@ import { mainTable } from '../domain/index.js';
 const TABS = [
   ['project', 'Проект', '🏗'], ['meter', 'Точки', '📏'], ['todos', 'Дела и заметки', '✅'], ['doh', 'Отчёты', '📝'], ['settings', 'Ещё', '⚙️'],
 ];
-const SCREEN_TITLES = { projects: 'Все проекты', month: 'Отчёт за месяц', journal: 'История', history: 'Откат записей', import: 'Импорт', ref: 'Справочник', members: 'Участники', tables: 'Для руководства', racks: 'Шкафы и шилют', sheets: 'Таблицы', guide: 'Как пользоваться', log: 'Журнал событий' };
+const SCREEN_TITLES = { projects: 'Все проекты', month: 'Отчёт за месяц', journal: 'История', history: 'Откат записей', import: 'Импорт', ref: 'Справочник', members: 'Участники', tables: 'Для руководства', contacts: 'Контакты', racks: 'Шкафы и шилют', sheets: 'Таблицы', guide: 'Как пользоваться', log: 'Журнал событий' };
 
 // server (the NAS copy only, src/app/pb/screens.js): { banner — an element shown under the top bar on every screen, openConnection(),
 // readStatus(), onReadChange(fn) }; without it the Firestore texts, counters and read state are used
@@ -131,6 +132,7 @@ export function createShell({ user, onLogout, diag, server = null }) {
     if (ui.screen === 'ref') return refView();
     if (ui.screen === 'members') return membersView(ui);
     if (ui.screen === 'tables') return tablesView(ui);
+    if (ui.screen === 'contacts') return contactsView();
     if (ui.screen === 'racks') return racksView(ui);
     if (ui.screen === 'month') return monthView(ui);
     if (ui.screen === 'history') return historyView(ui);
@@ -281,6 +283,7 @@ export function createShell({ user, onLogout, diag, server = null }) {
     [c.units, c.culprits, c.delayReasons].forEach((l) => l?.forEach((x) => { if (x.he) m[x.id] = x.he; }));
     // problems of the shared list: names and ready descriptions
     c.problems?.forEach((x) => { if (x.name && x.nameHe) m[x.name] = x.nameHe; (x.descs || []).forEach((d) => { if (d.ru && d.he) m[d.ru] = d.he; }); });
+    c.roles?.forEach((x) => { if (x.name && x.nameHe) m[x.name] = x.nameHe; });
     addTranslations(m);
   };
   const unsub = subscribe(() => { ctxNames(); render(); if (ready() && !demo.on) { maybeWelcome(ui, user); maybeOfferTour(ui); if (currentProject()?.serverEmail) import('./views/managersfolder.js').then((m) => m.ensureServerAccess()).catch(() => {}); } });

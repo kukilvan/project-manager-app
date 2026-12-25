@@ -66,7 +66,7 @@ export const isDeleted = (project) => project?.deleted === true;
 export const stamp = (now) => now.toISOString().slice(0, 16).replace('T', '_').replace(':', '');
 
 // Writes two copies of a project: «для импорта» (like the «Резервная копия» button) and a full one (everything, including history and members)
-// shared: the pool's shared lists for the «для импорта» copy ({ delayReasons, culprits, problems }, see sharedOf);
+// shared: the pool's shared lists for the «для импорта» copy ({ delayReasons, culprits, problems, roles }, see sharedOf);
 // mark: extra keys of the full copy (the PocketBase source adds {source: 'pocketbase'}), none for Firestore
 export function writeProjectBackup(dir, { project, data, fullAt }, now, shared = {}, mark = null) {
   const base = safe(project.name);
@@ -87,8 +87,8 @@ export function pruneOld(root, keep) {
 }
 
 // ---------- common data (not projects): the shared pool, the allowed e-mails, users' personal settings ----------
-// The shared lists of the pool from the common data (ADR 0016) → { delayReasons, culprits, problems }
-export const sharedOf = (common) => Object.fromEntries(['delayReasons', 'culprits', 'problems'].map((k) => [k, common?.collections?.[`pool_${k}`] || []]));
+// The shared lists of the pool from the common data (ADR 0016) → { delayReasons, culprits, problems, roles }
+export const sharedOf = (common) => Object.fromEntries(['delayReasons', 'culprits', 'problems', 'roles'].map((k) => [k, common?.collections?.[`pool_${k}`] || []]));
 
 // Reads every root collection except projects, and the documents users/{uid}/prefs/{id}
 export async function readCommon(db) {
@@ -118,7 +118,7 @@ export async function runServerBackup(source, root, { now = new Date(), full = f
   if (!ids.length) { const e = new Error('В базе нет проектов: копия не создана'); e.code = 'no-projects'; throw e; }
   const done = []; let reads = 0;
   // the shared pool, the allowed e-mails and personal settings (the dictionary, what was learned from drawings): a new database cannot be restored without them.
-  // Read first: the «для импорта» copies take the shared lists (delay reasons, culprits, problems) from it
+  // Read first: the «для импорта» copies take the shared lists (delay reasons, culprits, problems, roles) from it
   const common = await source.readCommon();
   const shared = sharedOf(common);
   const prevs = source.delta ? previousBackups(root) : new Map();

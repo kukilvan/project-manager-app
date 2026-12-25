@@ -1,17 +1,17 @@
 // «Настройки» tab: the project's reference lists (dropdown lists) with their item forms, and the entries to the management, rack and sheets screens.
 // Reads the lists from store.js and writes through repo (save with a preview of the result); the shared pool admin opens the same forms for the pool through setFormTarget. Types, devices, cables and works come from src/domain; door configurations are drawn by doorcfgview.js.
 // Delay reasons and culprits are shared lists of the database (ADR 0016): their forms write the pool (`savePool`), and only the pool administrator deletes.
-// Problems are a shared list too; their screen and form live in problems.js.
+// Problems and roles are shared lists too; their screens and forms live in problems.js and roles.js.
 //
 // Contents:
 // - checkList(), custom(), qtyField() — form fields: ticks from a list with «create new» on the fly, and «item × quantity»
-// - REFS — the description of every reference list (types, devices, cables, works, door configurations, units, culprits, delay reasons, problems; `shared` — a list of the pool)
+// - REFS — the description of every reference list (types, devices, cables, works, door configurations, units, culprits, delay reasons, problems, roles; `shared` — a list of the pool)
 // - itemForm(key, existing, { onSaved }) — add and edit one item of a list; setFormTarget() points the forms at the shared pool
 // - auditModal() — the check of the lists for links to things that do not exist
 // - groupModal() — a shared group for several point types at once (for example all doors)
 // - refView() — the screen of one reference list; refreshApp() — reset the service worker and cache and reload
 // - settingsView() — the tab itself
-import { POOL_KINDS, usesOf, usesText, DOOR_PARTS, doorPartOf, DOOR_PART_NAMES, doorColorOf, choiceList, liveProblems, nameEnPatch, planColourPatch } from '../../domain/index.js';
+import { POOL_KINDS, usesOf, usesText, DOOR_PARTS, doorPartOf, DOOR_PART_NAMES, doorColorOf, choiceList, liveProblems, liveRoles, contactList, nameEnPatch, planColourPatch } from '../../domain/index.js';
 import { poolButton } from './poolview.js';
 import { isPoolAdmin } from '../pool.js';
 import { allGroups } from '../typegroups.js';
@@ -26,6 +26,7 @@ import { exportExcel } from '../excel.js';
 import { catalogModal } from './catalogview.js';
 import { doorConfigsView } from './doorcfgview.js';
 import { problemsRefView } from './problems.js';
+import { rolesList } from './roles.js';
 import { colorField } from './doorchips.js';
 
 export const WORK_TYPES = ['Протяжка', 'Перетяжка', 'Перенос', 'Хивут', 'Установка', 'Проверка', 'Шилют', 'Доп. работа', 'Время'];
@@ -188,6 +189,8 @@ export const REFS = {
     items: () => choiceList(ctx().delayReasons), usage: (x) => [...ctx().points.values()].filter((p) => p.delayReasonId === x.id).length },
   // entry to the «Проблемы» screen (drawn in problems.js)
   problems: { title: 'Проблемы', coll: 'problems', shared: true, items: () => liveProblems(ctx()) },
+  // entry to the «Роли» screen (drawn in roles.js)
+  roles: { title: 'Роли', coll: 'roles', shared: true, items: () => liveRoles(ctx()) },
 };
 ['culprits', 'delayReasons'].forEach((k) => { REFS[k].line = (x) => [x.id, `${x.he || '—'} · в этом проекте: ${REFS[k].usage(x)}`]; });
 // simplified «Russian + Hebrew» reference lists
@@ -291,6 +294,7 @@ export function refView() {
   const key = state.settingsRef; const def = REFS[key];
   if (key === 'configs') return doorConfigsView();
   if (key === 'problems') return problemsRefView();
+  if (key === 'roles') return rolesList();
   const items = def.items();
   const rows = []; let last;
   const sorted = [...items].sort((a, b) => {
@@ -358,11 +362,12 @@ export function settingsView(ui) {
   return h('div', {},
     h('div', { class: 'card', style: { padding: 0 } },
       h('div', { class: 'group', style: { padding: '10px 14px 4px' } }, `Проект «${p.name}»`),
+      row('👤', 'Контакты', `Людей: ${contactList(state.ctx.contacts).length}`, () => ui.open('contacts')),
       row('👔', 'Для руководства', `Папка со ссылкой · таблиц: ${tablesOf(p).length} · основная: ${mainTable(p).name}`, () => ui.open('tables')),
       row('🗄', 'Шкафы и шилют', `План шкафа: точки cat7 по панелям и портам${Object.keys(p.racks || {}).length ? ` · планов: ${Object.keys(p.racks).length}` : ''}`, () => ui.open('racks')),
       row('📊', 'Таблицы', `Google Таблицы проекта «${p.name}»${(p.sheetLinks || []).length ? ` · добавлено: ${p.sheetLinks.length}` : ''}`, () => ui.open('sheets'))),
     h('div', { class: 'card', style: { padding: 0 } },
       h('div', { class: 'group', style: { padding: '10px 14px 4px', cursor: 'pointer', userSelect: 'none' }, onclick: () => { refsOpen = !refsOpen; ui.render(); } }, `${refsOpen ? '▾' : '▸'} Выпадающие списки (справочники)`),
-      ...(refsOpen ? [['types', 'devices', 'cables', 'catalog', 'configs', 'units', 'culprits', 'delayReasons', 'problems'].map(ref),
+      ...(refsOpen ? [['types', 'devices', 'cables', 'catalog', 'configs', 'units', 'culprits', 'delayReasons', 'problems', 'roles'].map(ref),
         row('⌨', 'Быстрый ввод латиницей', 'Слова вроде «тв», «кам» сами становятся TV, CAM при вводе названий', () => import('./latinfix.js').then((m) => m.shortcutsModal()))] : [])));
 }

@@ -18,7 +18,7 @@ import { todayIso, syncJournal, releaseChecks } from './doh.js';
 const COLL_NAMES = {
   points: 'Точка', days: 'День', entries: 'Запись дня', journal: 'Журнал', catalog: 'Каталог', types: 'Тип точек', cables: 'Кабель',
   configs: 'Конфигурация', units: 'Единица', culprits: 'Виновник', delayReasons: 'Причина задержки', cabinetSettings: 'Настройка шкафа',
-  todos: 'Дело', notes: 'Заметка', devices: 'Устройство', pulls: 'Протяжка', problemMarks: 'Проблема на точке', cableFaults: 'Ошибка кабеля',
+  todos: 'Дело', notes: 'Заметка', contacts: 'Контакт', devices: 'Устройство', pulls: 'Протяжка', problemMarks: 'Проблема на точке', cableFaults: 'Ошибка кабеля',
 };
 const ACTIONS = { create: 'создал', update: 'изменил', delete: 'удалил', restore: 'вернул', rollback: 'откатил', import: 'импортировал' };
 
@@ -39,6 +39,7 @@ export function describe(coll, data) {
       case 'journal': return `${pointName(data.pointId)} · ${workOf(ctx, data.editWorkId)?.name ?? (data.entryId ? 'отметка из дня' : '')}`;
       case 'todos': return data.text;
       case 'notes': return data.title;
+      case 'contacts': return data.name;
       case 'cabinetSettings': return `шкаф ${data.cabinet} · ${data.typeId}`;
       case 'problemMarks': return `${pointName(data.pointId)} · ${problemLabel(data, ctx, uiLang() === 'he' ? 'he' : 'ru')}`;
       case 'cableFaults': return [data.name || pointName(data.pointId), data.note].filter(Boolean).join(' · ');

@@ -19,7 +19,7 @@ import { pointInfo } from './status.js';
 import { BAD_RESULT, isOpenFault } from './cablefaults.js';
 
 /** The kinds of the list, in the order of the filter «Что». Not here: journal rows (they follow their entry or «✔ Работы») and the project's old lists of delay reasons and culprits (ADR 0016) */
-export const DELETED_COLLS = ['points', 'days', 'entries', 'todos', 'notes', 'pulls', 'problemMarks', 'cableFaults', 'catalog', 'types', 'devices', 'cables', 'configs', 'units', 'cabinetSettings'];
+export const DELETED_COLLS = ['points', 'days', 'entries', 'todos', 'notes', 'contacts', 'pulls', 'problemMarks', 'cableFaults', 'catalog', 'types', 'devices', 'cables', 'configs', 'units', 'cabinetSettings'];
 const SOON = 30 * 24 * 3600 * 1000;   // how long before the end the row says when it is erased
 
 const liveOf = (list) => (list || []).filter((x) => !x.deleted);
