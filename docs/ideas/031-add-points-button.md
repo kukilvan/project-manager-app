@@ -1,4 +1,4 @@
-# Idea 030: One button «➕ Добавить точки» on «Точки»
+# Idea 031: One button «➕ Добавить точки» on «Точки»
 
 Status: planned — stage 12, taken in by its spec (the description of stage 12 was already being written when the idea came)
 Added: 2026-12-25
@@ -95,4 +95,4 @@ On the NAS copy, on the phone:
 ## Open questions for the stage
 
 - English and Hebrew texts (the spec writes them).
-- Another idea about the filters of the points was being discussed on the same day; if it is filed for the same screen, the spec lays out both together.
+- Idea 030 (the search and the funnel on every screen) is in the same stage; it leaves «Точки» as it is, so the two do not meet on this screen.
