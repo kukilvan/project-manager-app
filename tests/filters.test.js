@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   toggleValue, tickAll, clearAll, isOff, normalize, prune, buttonText, anyOf, groupState,
-  rackMatch, typeSetMatch, problemMatch, problemOptions, floorMatch, floorOptions, worksMatch, rackOptions,
+  rackMatch, typeSetMatch, problemMatch, problemOptions, floorMatch, floorOptions, worksMatch, rackOptions, funnelState, resetBoxes,
 } from '../src/domain/filters.js';
 import { nearestPoint } from '../src/domain/pull.js';
 
@@ -178,4 +178,32 @@ test('problems: «⚠ С проблемами» with every problem as a member, 
   assert.deepEqual(opts.map((o) => [o.value, o.text, o.label, o.count]), [['__any', '⚠ С проблемами', undefined, 2], ['lock', 'Проблема: Замок', 'Замок', 2], ['pow', 'Проблема: pow', 'pow', 1]]);
   assert.deepEqual([opts[0].kind, arr(opts[0].members)], ['any', ['lock', 'pow']]);
   assert.deepEqual(problemOptions({ points: 0, marks: 0, byProblem: new Map() }), []);
+});
+
+// the funnel «▽» (spec 12 § 7): filters are { on(), any() }, boxes { on(), set(v), start }
+const filter = (on, any = true) => ({ on: () => on, any: () => any });
+const box = (start) => { let v = start; return { start, on: () => v, set: (x) => { v = x; } }; };
+
+test('funnel: the number counts the filters that are on, never a box', () => {
+  const ticked = box(true); const unticked = box(false); unticked.set(true);
+  assert.equal(funnelState([filter(true), filter(false), filter(true)], [ticked, unticked]).n, 2);
+  assert.equal(funnelState([filter(false)], [ticked]).n, 0);
+});
+
+test('funnel: a change of a box alone shows the reset, and the reset brings the box back', () => {
+  const b = box(true); const filters = [filter(false)];
+  assert.equal(funnelState(filters, [b]).reset, false);
+  b.set(false);
+  assert.deepEqual([funnelState(filters, [b]).reset, funnelState(filters, [b]).n], [true, 0]);
+  resetBoxes([b]);
+  assert.deepEqual([b.on(), funnelState(filters, [b]).reset], [true, false]);
+  assert.equal(funnelState([filter(true)], [b]).reset, true, 'a filter alone shows it too');
+});
+
+test('funnel: without options and without a box there is no button', () => {
+  assert.equal(funnelState([filter(false, false), filter(false, false)]).shown, false);
+  assert.equal(funnelState([]).shown, false);
+  assert.equal(funnelState([filter(false, false)], [box(true)]).shown, true);
+  assert.equal(funnelState([filter(true, false)]).shown, true, 'a filter that is on keeps the button: it is the way to switch it off');
+  assert.equal(funnelState([filter(false, true)]).shown, true);
 });

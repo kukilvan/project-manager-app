@@ -1,6 +1,6 @@
 // Pulls «🧵 Протяжки»: pick points on the plan → «До шкафа» → meters per point (own numeric keypad) → checklist → «Завершить» (the report form).
 // Every action is saved at once on the phone (localStorage, key pz.pull.<pid>.<id>) and on the server (the pulls collection), so reopening continues from the same place.
-// The point filters of steps 1 and 3 are several-value buttons (multifilter.js, rules in src/domain/filters.js), points are found by searchfield.js. Pull logic comes from src/domain/pull.js; the plan is shown with planview.js and plandraw.js helpers, the work is recorded through doh.js.
+// Step 1 has the search field with the funnel «▽» (funnel.js) beside it, the type filter of step 3 is a several-value button (multifilter.js, rules in src/domain/filters.js); points are found by searchfield.js. Pull logic comes from src/domain/pull.js; the plan is shown with planview.js and plandraw.js helpers, the work is recorded through doh.js.
 //
 // Contents:
 // - localAll(), allPulls(), savePull() — storage: phone + server, the fresher copy wins
@@ -22,6 +22,7 @@ import { typeOptions as typeFilterItems } from '../typegroups.js';
 import { cfgSetMatch, cfgOptions } from '../cfgfilter.js';
 import { rackMatch, typeSetMatch, rackOptions, prune, normalize } from '../../domain/filters.js';
 import { multiFilter, resetButton } from './multifilter.js';
+import { funnel } from './funnel.js';
 import { searchField, findPoints, listLine, notrList, missedLine } from './searchfield.js';
 
 // ---------- storage: phone + server ----------
@@ -191,7 +192,13 @@ export async function openPull(id) {
       if (f?.pos && (f.pos.page || 0) === api.page && drawingFor(f)?.id === d.id) outline(g, api, f.pos, '#e0007a', { width: 3, pad: 1.5 + 4 / api.view.s });
     } });
 
-  const unsub = subscribe(() => { if (!body.isConnected) { unsub?.(); return; } viewer.draw(); });
+  const unsub = subscribe(() => {
+    if (!body.isConnected) { unsub?.(); return; }
+    const step1 = body.firstChild === selectNodes[0] && !!state.ctx;   // only the counters are repainted there, the screen stays
+    if (step1) pruneFilters();
+    viewer.draw();
+    if (step1) paintSelect();
+  });
 
   // «Найти точку и добавить»: one point found by its name is added and shown; several, or only similar names, are asked about first (spec 11 § 3.5)
   async function addFound(text) {
@@ -213,38 +220,50 @@ export async function openPull(id) {
   }
 
   // ---- step 1: choose points ----
-  function selectScreen() {
-    const pts = sheetPts();
-    // options of this drawing's points with counts; values that vanished are dropped, a full covering set of racks or types counts as off (spec 7 § 1.5, D1)
-    const cabOpts = rackOptions(pts);
-    const typeN = new Map(); pts.forEach((p) => typeN.set(p.typeId, (typeN.get(p.typeId) || 0) + 1));
-    const typeOpts = typeFilterItems([...typeN.keys()], (t) => typeN.get(t));
-    const cfgOpts = cfgOptions(pts);
-    fCab = normalize(prune(fCab, cabOpts), cabOpts, { covering: true });
-    fType = normalize(prune(fType, typeOpts), typeOpts, { covering: true });
-    fCfg = prune(fCfg, cfgOpts);
-    const mf = (title, allText, prefix, options, get, set, covering) => multiFilter({ title, allText, prefix, options: () => options, covering, get, set, onChange: screen });
-    const typeF = mf('Типы', 'Все типы', 'Типы', typeOpts, () => fType, (s) => { fType = s; }, true);
-    const cfgF = cfgOpts.length ? mf('Конфигурации дверей', 'Все конфигурации дверей', 'Двери', cfgOpts, () => fCfg, (s) => { fCfg = s; }, false) : null;
-    const cabF = cabOpts.some((o) => o.value !== '__none') ? mf('Шкафы', 'Все шкафы', 'Шкафы', cabOpts, () => fCab, (s) => { fCab = s; }, true) : null;
-    const reset = resetButton({ active: () => !!(fType.size || fCfg.size || fCab.size || !onlyOpen), onReset: () => { fType = new Set(); fCfg = new Set(); fCab = new Set(); onlyOpen = true; screen(); } });
-    const field = searchField({ placeholder: 'Найти точку и добавить', onEnter: addFound });
+  // the search field, the filters, the funnel and the screen itself are made once per open pull: the screen is not rebuilt on step 1, only the drawing
+  // and the counters, so the typed text, the cursor and the open window «Фильтры» stay (spec 12 § 7)
+  const cabOptions = () => { const o = rackOptions(sheetPts()); return o.some((x) => x.value !== '__none') ? o : []; };
+  const sheetTypeOptions = () => { const n = new Map(); sheetPts().forEach((p) => n.set(p.typeId, (n.get(p.typeId) || 0) + 1)); return typeFilterItems([...n.keys()], (t) => n.get(t)); };
+  const sheetCfgOptions = () => cfgOptions(sheetPts());
+  // values that vanished are dropped, a full covering set of racks or types counts as off (spec 7 § 1.5, D1)
+  const pruneFilters = () => {
+    const cab = cabOptions(); const type = sheetTypeOptions();
+    fCab = normalize(prune(fCab, cab), cab, { covering: true }); fType = normalize(prune(fType, type), type, { covering: true }); fCfg = prune(fCfg, sheetCfgOptions());
+  };
+  const filtersChanged = () => { viewer.draw(); paintSelect(); };
+  const mf = (title, allText, prefix, options, get, set, covering) => multiFilter({ title, allText, prefix, options, covering, get, set, lazy: true, onChange: filtersChanged });
+  const fun = funnel({ onReset: () => { fType = new Set(); fCfg = new Set(); fCab = new Set(); filtersChanged(); },
+    boxes: [{ text: 'Только не протянутые', start: true, on: () => onlyOpen, set: (v) => { onlyOpen = v; filtersChanged(); } }],
+    filters: [
+      mf('Типы', 'Все типы', 'Типы', sheetTypeOptions, () => fType, (s) => { fType = s; }, true),
+      mf('Конфигурации дверей', 'Все конфигурации дверей', 'Двери', sheetCfgOptions, () => fCfg, (s) => { fCfg = s; }, false),
+      mf('Шкафы', 'Все шкафы', 'Шкафы', cabOptions, () => fCab, (s) => { fCab = s; }, true),
+    ] });
+  const field = searchField({ placeholder: 'Найти точку и добавить', onEnter: addFound });
+  const rectBtn = h('button', { onclick: () => { rectSel = !rectSel; paintSelect(); } });
+  const allBtn = h('button', { class: 'sec', onclick: () => { toggle(visible(), true); screen(); } });
+  const chosenText = h('b', {});
+  const clearBtn = h('button', { class: 'sec', onclick: async () => { if (await confirmDialog('Снять все выбранные точки?', { yes: 'Снять' })) { set({ pointIds: [] }); screen(); } } }, 'Снять все');
+  const nextBtn = h('button', { style: { marginInlineStart: 'auto' }, onclick: () => { set({ screen: 'base' }); screen(); } }, 'Далее →');
+  const viewerSlot = h('div', {});
+  const selectNodes = [
+    h('div', { class: 'mut', style: { fontSize: '13px' } }, h('b', {}, 'Шаг 1. Выберите точки'), ' — нажатием, рамкой, поиском или «Все видимые» после фильтров. Серые — уже протянуты.'),
+    h('div', { class: 'plan-row', style: { margin: '6px 0' } }, field.el, fun.el),
+    h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', margin: '4px 0' } }, rectBtn, allBtn),
+    viewerSlot,
+    h('div', { class: 'card', style: { position: 'sticky', bottom: 0, display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', margin: '6px 0', padding: '8px' } }, chosenText, clearBtn, nextBtn),
+  ];
+  function paintSelect() {
+    rectBtn.className = rectSel ? '' : 'sec'; rectBtn.textContent = rectSel ? '▭ Рамкой (вкл.)' : '▭ Рамкой';
+    allBtn.textContent = `☑ Все видимые (${visible().length})`;
     const n = (P.pointIds || []).length;
-    return [
-      h('div', { class: 'mut', style: { fontSize: '13px' } }, h('b', {}, 'Шаг 1. Выберите точки'), ' — нажатием, рамкой, поиском или «Все видимые» после фильтров. Серые — уже протянуты.'),
-      h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', margin: '6px 0' } }, field.el,
-        typeF.el, cfgF?.el, cabF?.el,
-        h('label', { class: 'pickrow', style: { margin: 0 } }, h('input', { type: 'checkbox', checked: onlyOpen, onchange: (e) => { onlyOpen = e.target.checked; screen(); } }), h('span', {}, 'Только не протянутые'))),
-      reset.el,
-      h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', margin: '4px 0' } },
-        h('button', { class: rectSel ? '' : 'sec', onclick: () => { rectSel = !rectSel; screen(); } }, rectSel ? '▭ Рамкой (вкл.)' : '▭ Рамкой'),
-        h('button', { class: 'sec', onclick: () => { toggle(visible(), true); screen(); } }, `☑ Все видимые (${visible().length})`)),
-      viewer.el,
-      h('div', { class: 'card', style: { position: 'sticky', bottom: 0, display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', margin: '6px 0', padding: '8px' } },
-        h('b', {}, `Выбрано: ${n}`),
-        n ? h('button', { class: 'sec', onclick: async () => { if (await confirmDialog('Снять все выбранные точки?', { yes: 'Снять' })) { set({ pointIds: [] }); screen(); } } }, 'Снять все') : null,
-        h('button', { style: { marginInlineStart: 'auto' }, disabled: !n, onclick: () => { set({ screen: 'base' }); screen(); } }, 'Далее →')),
-    ];
+    chosenText.textContent = `Выбрано: ${n}`; clearBtn.style.display = n ? '' : 'none'; nextBtn.disabled = !n;
+    fun.refresh();
+  }
+  function selectScreen() {
+    pruneFilters(); paintSelect();
+    if (viewer.el.parentNode !== viewerSlot) viewerSlot.append(viewer.el);   // step 3 shows the same drawing and takes it over
+    return selectNodes;
   }
 
   // ---- step 2: «Выбрано N» + «До шкафа» ----
@@ -440,7 +459,8 @@ export async function openPull(id) {
     if (!body.isConnected) return;
     const s = P.screen || 'select';
     const parts = s === 'select' ? selectScreen() : s === 'base' ? baseScreen() : s === 'measure' ? measureScreen() : checkScreen();
-    body.replaceChildren(...parts.filter(Boolean));
+    // step 1 keeps its nodes: putting them back anew would take the focus out of the search field
+    if (s !== 'select' || body.firstChild !== parts[0]) body.replaceChildren(...parts.filter(Boolean));
     if (s === 'select' || s === 'measure') { if (!started) startViewer(); else viewer.draw(); }
   }
   // the drawing starts when it is first on screen (it has no size before that)

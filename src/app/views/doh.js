@@ -7,7 +7,7 @@
 // Contents:
 // - dayForm() — create and edit a day (one day per date, «🌴 Выходной» with a reason, extra hours, a warning for a suspicious date)
 // - showConflict(), todayBlocked() — the message about a day of another project; the check of the recording paths: today is a day off (here or in another project) — a message and nothing is written
-// - pointsPicker() — choose points with the point search (searchfield.js) and several-value filters by rack, type and door configuration
+// - pointsPicker() — choose points with the point search (searchfield.js) and several-value filters by rack, type and door configuration behind the funnel «▽» (funnel.js)
 // - entryForm() — one entry (one work): works that fit the chosen points, devices, quantities, delay, saving as several entries; a pull limited to some cables
 // - askFaults() — the question of both forms before «Работает» of the cable check over open cable faults (spec 10 § 7)
 // - addWorkForPoints(), addWorksForPoints() — work on chosen points in today's day: one work («Добавить работу») or several («Несколько работ»)
@@ -23,14 +23,15 @@ import { rackPortsOf, stuckPortsOf } from '../../domain/rack.js';
 import { copyText } from '../share.js';
 import { sendReport } from './reportcheck.js';
 import { cfgSetMatch, cfgOptions } from '../cfgfilter.js';
-import { rackMatch, typeSetMatch, rackOptions } from '../../domain/filters.js';
-import { multiFilter, resetButton } from './multifilter.js';
+import { rackMatch, typeSetMatch, rackOptions, prune, normalize } from '../../domain/filters.js';
+import { multiFilter } from './multifilter.js';
+import { funnel } from './funnel.js';
 import { searchField, findPoints, listLine } from './searchfield.js';
 import { hoursField } from './hourspad.js';
 import { timeField } from './timepad.js';
 import { h, formModal, openModal, confirmDialog, messageDialog, toast } from '../ui.js';
 import { hint } from './guide.js';
-import { state, getRepo, currentProject, pointsSorted, infoOf, allDays, liveProjects } from '../store.js';
+import { state, getRepo, currentProject, pointsSorted, infoOf, allDays, liveProjects, subscribe } from '../store.js';
 import { newId } from '../repo.js';
 import { DAY_OFF_REASONS, isDayOff, dayOffText, dayConflict, doh, entryLine, dateText, dayEntries, workFits, workUsesPoints, openTasksFor, pullGroups, devicesForWork, compositionOf, workApplicable, batchGroups, groupState, toggleGroup, batchEntries, validHours, extraHoursOf, dayRows, windowRow, changedSince } from '../../domain/index.js';
 import { freePorts, reopenFaults, newlyWorking, faultsAsked, closeOps, editedCheckTime } from '../../domain/checkrecord.js';
@@ -163,13 +164,24 @@ export function pointsPicker({ typesOf, fits, onPick }) {
   function openPicker() {
     const vals = valuesFn();
     const allowed = typesOf ? typesOf(vals) : null;
-    const pts = pointsSorted().filter((pt) => (fits ? fits(pt, vals) : (!allowed || allowed.includes(pt.typeId))));
     const chosen = new Set(ids);
     let text = ''; let fCab = new Set(); let fType = new Set(); let fCfg = new Set();
     const list = h('div', { class: 'picklist' }); const foundBox = h('div', {});
-    const known = new Set(pts.map((pt) => pt.id));
     const count = h('b', {});
+    // the points that can be chosen and the values of their filters; they follow the data while the window is open
+    let pts = []; let known = new Set(); let cabOpts = []; let typeOpts = []; let cfgOpts = [];
+    const load = () => {
+      pts = pointsSorted().filter((pt) => (fits ? fits(pt, vals) : (!allowed || allowed.includes(pt.typeId))));
+      known = new Set(pts.map((pt) => pt.id));
+      cabOpts = rackOptions(pts);
+      const typeN = new Map(); pts.forEach((pt) => typeN.set(pt.typeId, (typeN.get(pt.typeId) || 0) + 1));
+      typeOpts = typeFilterItems([...typeN.keys()], (t) => typeN.get(t));
+      cfgOpts = cfgOptions(pts);
+      // values that vanished are dropped, every rack or type ticked counts as off (spec 7 § 1.5, D1)
+      fCab = normalize(prune(fCab, cabOpts), cabOpts, { covering: true }); fType = normalize(prune(fType, typeOpts), typeOpts, { covering: true }); fCfg = prune(fCfg, cfgOpts);
+    };
     const fill = () => {
+      fun.refresh();
       list.replaceChildren(); let last = null;
       const passes = (pt) => rackMatch(fCab, pt) && typeSetMatch(fType, pt) && cfgSetMatch(fCfg, pt);
       const found = findPoints(text); const hit = found && new Set(found.points.map((pt) => pt.id));
@@ -187,26 +199,25 @@ export function pointsPicker({ typesOf, fits, onPick }) {
       list._shown = shown;
     };
     const field = searchField({ pause: 0, onSearch: (t) => { text = t; fill(); } });
-    // filters as on the «Точки» tab: several values of rack, type (with group lines — «▸ Все: Дверь») and door configuration; own sets, empty when the picker opens
-    const cabOpts = rackOptions(pts);
-    const typeN = new Map(); pts.forEach((pt) => typeN.set(pt.typeId, (typeN.get(pt.typeId) || 0) + 1));
-    const typeOpts = typeFilterItems([...typeN.keys()], (t) => typeN.get(t));
-    const cfgOpts = cfgOptions(pts);
-    const mf = (title, allText, prefix, options, get, set, covering) => multiFilter({ title, allText, prefix, options: () => options, covering, get, set, onChange: () => { fill(); reset.refresh(); } });
-    const cabF = cabOpts.length > 1 ? mf('Шкафы', 'Все шкафы', 'Шкафы', cabOpts, () => fCab, (s) => { fCab = s; }, true) : null;
-    const typeF = mf('Типы', 'Все типы', 'Типы', typeOpts, () => fType, (s) => { fType = s; }, true);
-    const cfgF = cfgOpts.length ? mf('Конфигурации дверей', 'Все конфигурации дверей', 'Двери', cfgOpts, () => fCfg, (s) => { fCfg = s; }, false) : null;
-    const dropFilters = () => { fCab = new Set(); fType = new Set(); fCfg = new Set(); [cabF, typeF, cfgF, reset].forEach((f) => f?.refresh()); fill(); };
-    const reset = resetButton({ active: () => fCab.size + fType.size + fCfg.size > 0, onReset: dropFilters });
+    // filters as on the «Точки» tab, behind the funnel: several values of rack, type (with group lines — «▸ Все: Дверь») and door configuration; own sets, empty when the picker opens
+    const mf = (title, allText, prefix, options, get, set, covering) => multiFilter({ title, allText, prefix, options, covering, get, set, lazy: true, onChange: () => fill() });
+    const dropFilters = () => { fCab = new Set(); fType = new Set(); fCfg = new Set(); fill(); };
+    load();
+    const fun = funnel({ onReset: dropFilters, filters: [
+      mf('Шкафы', 'Все шкафы', 'Шкафы', () => (cabOpts.length > 1 ? cabOpts : []), () => fCab, (s) => { fCab = s; }, true),
+      mf('Типы', 'Все типы', 'Типы', () => typeOpts, () => fType, (s) => { fType = s; }, true),
+      mf('Конфигурации дверей', 'Все конфигурации дверей', 'Двери', () => cfgOpts, () => fCfg, (s) => { fCfg = s; }, false),
+    ] });
+    const unsub = subscribe(() => { if (!list.isConnected || !state.ctx) return; const at = list.scrollTop; load(); fill(); list.scrollTop = at; });
     const close = openModal('Точки', h('div', {},
-      field.el, foundBox, h('div', { style: { display: 'flex', gap: '8px', marginTop: '8px', flexWrap: 'wrap' } }, cabF?.el, typeF.el, cfgF?.el), reset.el, h('div', { class: 'row', style: { margin: '8px 0' } }, count,
+      h('div', { class: 'plan-row' }, field.el, fun.el), foundBox, h('div', { class: 'row', style: { margin: '8px 0' } }, count,
         h('button', { type: 'button', class: 'sec', onclick: () => { (list._shown || []).forEach((pt) => chosen.add(pt.id)); fill(); } }, 'Все показанные'),
         h('button', { type: 'button', class: 'sec', onclick: () => { chosen.clear(); fill(); } }, 'Снять все')),
       list,
       h('div', { class: 'row' }, h('button', { class: 'grow', onclick: () => {
         ids = pts.map((pt) => pt.id).filter((id) => chosen.has(id)); // the order as in the list
         label(); close(); onPick?.(ids); changedFn?.();
-      } }, 'Готово'))));
+      } }, 'Готово'))), { onClose: () => unsub() });
     fill();
   }
   return {

@@ -95,7 +95,7 @@ export function buildTopics(ui) {
     ] },
     { id: 'rest', icon: '🧾', title: 'Что осталось', steps: [
       rest({ title: 'Что осталось', sel: btn('Что осталось'), click: true, text: 'Здесь видно, что ещё не сделано. Нажмите.', go: tabGo('project') }),
-      rest({ title: 'Список', sel: sheet, keepModals: true, text: 'Выберите работу, шкаф или тип — покажутся точки, которым работа нужна. Отметьте галочками и запишите разом.' }),
+      rest({ title: 'Список', sel: sheet, keepModals: true, text: 'Выберите работу под поиском — покажутся точки, которым она нужна; шкафы и типы — в «▽». Отметьте галочками и запишите разом.' }),
     ] },
     { id: 'ident', icon: '🔢', title: 'Серийники и MAC', steps: [
       ident({ title: 'Зачем', center: true, text: 'У камер и вайфая записывают серийный номер и MAC: их просит заказчик для настройки. Потом список передают ему.', go: tabGo('meter') }),

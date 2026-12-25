@@ -6,6 +6,11 @@ import { workUsesPoints } from './compose.js';
 
 export const REMAIN_STAGES = ['Дотянуть', 'Хивут', 'Установка', 'Проверка'];
 
+// The filters of «Что осталось»: «Работы» stands on the screen, the others are behind the funnel «▽» (spec 12 § 7)
+export const noRemainingFilters = () => ({ work: new Set(), cab: new Set(), type: new Set(), cfg: new Set(), pull: '' });
+/** The reset of the funnel keeps the works — they say what the record button records; `works` — the reset of the search line, which clears them too */
+export const resetRemaining = (sel, { works = false } = {}) => ({ ...noRemainingFilters(), work: works ? new Set() : sel.work });
+
 // Which stages a point still lacks («Дотянуть» — only some of its cables are pulled)
 export function missingStages(point, ctx) {
   const type = ctx.types.get(point.typeId);

@@ -168,3 +168,14 @@ export function missingValues(set, options) {
   const known = new Set(options.filter((o) => !['head', 'group'].includes(kindOf(o))).map((o) => o.value));
   return [...(set || [])].filter((v) => !known.has(v));
 }
+
+/**
+ * The funnel «▽» (spec 12 § 7). filters — { on(), any() }; boxes — { on(), start }.
+ * → { n: filters that are on (a box never counts), reset: there is something to reset, shown: there is a button at all }
+ */
+export function funnelState(filters, boxes = []) {
+  const n = filters.filter((f) => f.on()).length;
+  return { n, reset: n > 0 || boxes.some((b) => b.on() !== b.start), shown: boxes.length > 0 || filters.some((f) => f.on() || f.any()) };
+}
+/** Puts every changed box back to how it was when the screen opened */
+export const resetBoxes = (boxes) => boxes.forEach((b) => { if (b.on() !== b.start) b.set(b.start); });

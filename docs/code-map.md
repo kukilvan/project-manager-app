@@ -125,7 +125,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/doorchips.js` — Door configuration name as chips (locking filled, other parts in a colored outline, count «×2» on top, cables in grey at the end) and the device color picker.
 - `src/app/views/faultlist.js` — «Проверки с ошибками»: the list of cable faults and failed checks of the whole project, live while open, and the rows of one point's faults for its card (spec 10 § 5).
 - `src/app/views/faultwindow.js` — The fault window «Ошибка»: what is wrong with one cat7 cable — the side, the standard, the wires cut, swapped or shorted on a drawn RJ45 connector, a note (spec 10 § 4).
-- `src/app/views/funnel.js` — The funnel «▽»: one button beside the search that holds every filter of «План» or «Точки» and shows how many are on (spec 11 § 5.1).
+- `src/app/views/funnel.js` — The funnel «▽»: one button beside a search that holds every filter of its screen and shows how many are on (spec 11 § 5.1, spec 12 § 7).
 - `src/app/views/guide.js` — The in-app guide «Как пользоваться приложением»: sections from the design and the project to serial numbers and MAC, plus the separate «Шпаргалка» and «Словарик» parts.
 - `src/app/views/history.js` — Change history screen «Откат записей»: who changed what and when, with undo of one record and undo of all a member's edits in a period, and the search by point or word.
 - `src/app/views/hourspad.js` — The «Дополнительные часы» field of the day form (idea 012): «−», the number, «+» and its own keypad, so the system keyboard does not pop up.
@@ -150,7 +150,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/planpick.js` — «🔎 Значки без номеров»: a modal where icons on the drawing plan are found, numbered and turned into points.
 - `src/app/views/planversion.js` — «🔄 Новая версия чертежа»: moves the points of a drawing onto its updated version, with recalculated coordinates.
 - `src/app/views/planview.js` — Viewer of one drawing sheet on a canvas: one finger drags, two fingers zoom or scroll the page around it, the wheel zooms; a sharp tile is re-rendered when zoomed in.
-- `src/app/views/pointchooser.js` — Dialog to choose a point of the project: the point search, several-value type and rack filters, «only without a place on the drawing» and a reset button; on choice it calls onPick(point, { rename }).
+- `src/app/views/pointchooser.js` — Dialog to choose a point of the project: the point search and the funnel «▽» with the type and rack filters and «only without a place on the drawing»; on choice it calls onPick(point, { rename }).
 - `src/app/views/pointmerge.js` — Dialogs «🔀 Одинаковые точки» (point merge) and «🔌 Кабели не по номеру»: merge a point recorded two ways, and fix cable counts that do not follow the label.
 - `src/app/views/points.js` — Points screens: the point form, the batch generator, the length input, the point card with history, the «Что осталось» list, mass actions and the «Точки» tab.
 - `src/app/views/pointsfile.js` — Preview and adding of points from drawing parsing (JSON format polevoy-points-1).

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CATALOG, POINT_TYPES, CABLES, DEVICES, UNITS, EXAMPLE_PROBLEMS, composedTypes,
-  buildContext, pointInfo, entryLine, pullGroups, remainingPreset, pullWorkOf, leftTasks,
+  buildContext, pointInfo, entryLine, pullGroups, remainingPreset, pullWorkOf, leftTasks, noRemainingFilters, resetRemaining,
 } from '../src/domain/index.js';
 import { testPlanData } from '../src/domain/testplan.js';
 
@@ -120,4 +120,12 @@ test('a row of the card: a stage of an old point has no one work — «Неск�
   const old = P('O-01');
   const stage = leftTasks(old, ctx).find((t) => t.key.startsWith('s:'));
   assert.equal(rowTap(old, stage.key).mode, 'none');
+});
+
+test('«Что осталось»: the reset of the funnel leaves the works, the one of the search line clears them (spec 12 § 7)', () => {
+  const sel = { work: new Set(['w:HIV_KEY']), cab: new Set(['FA']), type: new Set(['C']), cfg: new Set(['__none']), pull: 'yes' };
+  const funnel = resetRemaining(sel);
+  assert.deepEqual([...funnel.work], ['w:HIV_KEY']);
+  assert.deepEqual([funnel.cab.size, funnel.type.size, funnel.cfg.size, funnel.pull], [0, 0, 0, '']);
+  assert.deepEqual(resetRemaining(sel, { works: true }), noRemainingFilters());
 });

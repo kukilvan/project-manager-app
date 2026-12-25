@@ -100,11 +100,11 @@ One rule per item: the rule, why, how it is checked. Reviews check against this 
 
 ## 13. Point filters use `multiFilter`
 
-**Rule.** A filter of points by rack, type, door configuration, work, stage, problem or floor is a `multiFilter` button (`src/app/views/multifilter.js`) with its rules in `src/domain/filters.js`. On «План» and «Точки» all filters stand in the funnel (`src/app/views/funnel.js`), and a new filter of theirs goes there; another screen with filters gets `resetButton` under its filter row. A reset leaves the text of the search. No new single-value drop-down with an «all» text («Все шкафы», «Все типы», «Все конфигурации дверей», «Все работы», «Все этапы», «Все этажи», «Проблемы: все») for point filters. Two-value choices such as «План: все» stay drop-downs, in the funnel too.
+**Rule.** A filter of points by rack, type, door configuration, work, stage, problem or floor is a `multiFilter` button (`src/app/views/multifilter.js`) with its rules in `src/domain/filters.js`. The filters of a screen stand in the funnel «▽» (`src/app/views/funnel.js`) beside its search, and a new filter goes there; a tick that is set from the start («Только не протянутые») is a box of the funnel and never counts in its number. The reset is in the funnel's window: no screen has its own row of filter buttons or `resetButton`. The one filter that stays on a screen is «Работы» of «Что осталось»: it decides what the record button records, and the funnel's reset leaves it. A reset leaves the text of the search. The «✖» reset of the line under the search switches off everything that hides found points, «Работы» and the boxes too. No new single-value drop-down with an «all» text («Все шкафы», «Все типы», «Все конфигурации дверей», «Все работы», «Все этапы», «Все этажи», «Проблемы: все») for point filters. Two-value choices such as «План: все» stay drop-downs, in the funnel too.
 
-**Why.** Stage 7 (idea 007): the owner picks several racks or types at once; one control for every screen keeps the behaviour the same and the rules tested.
+**Why.** Stage 7 (idea 007): the owner picks several racks or types at once; one control for every screen keeps the behaviour the same and the rules tested. Stage 12 (idea 030): rows of filter buttons took the upper part of the phone screen.
 
-**Checked.** `tests/filter-control.test.js` (rule 13): no file of `src/app/views/` outside `multifilter.js` builds such a drop-down, apart from `wizard.js`, whose «Все типы» filters catalog types, not points.
+**Checked.** `tests/filter-control.test.js` (rule 13): no file of `src/app/views/` outside `multifilter.js` builds such a drop-down, apart from `wizard.js`, whose «Все типы» filters catalog types, not points; `resetButton` and a `multiFilter` without a funnel are allowed only in the files of ticket 12.8 (the list in the test empties with it).
 
 ## 14. Users write to PocketBase only through the write route
 

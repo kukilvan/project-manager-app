@@ -16,7 +16,7 @@
 //   showProblemPoints() opens it filtered to points with open problems
 import { h, formModal, openModal, closeAllModals, confirmDialog, toast, qtyList, attachShortcuts } from '../ui.js';
 import { nav, state, getRepo, pointsSorted, infoOf, currentProject, subscribe } from '../store.js';
-import { generateLabels, generatedTotal, MAX_GENERATED, parseSuffixes, comparePoints, renameLabel, renameIssue, sameLabelClash, labelKey, inheritedFromCables, usesConfig, leftTasks, remainingPreset, hasDeviceId, normalizeMac, findDuplicate , findSameGroups, cablesMismatch } from '../../domain/index.js';
+import { generateLabels, generatedTotal, MAX_GENERATED, parseSuffixes, comparePoints, renameLabel, renameIssue, sameLabelClash, labelKey, inheritedFromCables, usesConfig, leftTasks, remainingPreset, noRemainingFilters, resetRemaining, hasDeviceId, normalizeMac, findDuplicate , findSameGroups, cablesMismatch } from '../../domain/index.js';
 import { scanDevice } from '../scan.js';
 import { statusClass } from './project.js';
 import { hint } from './guide.js';
@@ -39,7 +39,7 @@ import { cfgOptions, cfgSetMatch } from '../cfgfilter.js';
 import { rackMatch, typeSetMatch, problemMatch, problemOptions, floorMatch, floorOptions, prune, normalize, rackOptions, worksMatch } from '../../domain/filters.js';
 import { stageOptions, stageMatch } from '../../domain/planfilters.js';
 import { sharedFilters, setShared, clearShared, onSharedChange } from '../sharedfilters.js';
-import { multiFilter, resetButton } from './multifilter.js';
+import { multiFilter } from './multifilter.js';
 import { funnel } from './funnel.js';
 import { searchField, findPoints, listLine } from './searchfield.js';
 import { planModal } from './planmodal.js';
@@ -437,50 +437,57 @@ export function pointCard(startPoint, { fromPlan = false } = {}) {
 
 // the works still waiting on a point (src/domain/remaining.js), with the cached status
 const leftTasksOf = (point) => leftTasks(point, state.ctx, infoOf(point));
-// «Что осталось»: all works still waiting for the project's points (by each point's composition), with several-value filters by work, rack, type and door configuration, and a pull drop-down.
+// «Что осталось»: all works still waiting for the project's points (by each point's composition), with the point search, several-value filters — «Работы» on the screen,
+// rack, type, door configuration and a pull drop-down behind the funnel. The list and the filter values follow the data while the window is open.
 // Tick points → record: one ticked work opens the report entry form, several open «Несколько работ» with those points and works (spec 7 § 4.1).
 export function remainingModal() {
-  const ctx = state.ctx;
   // own filter sets, empty when the window opens (spec 7 § 2.2); the pull choice stays a two-value drop-down
-  let fWork = new Set(); let fCab = new Set(); let fType = new Set(); let fCfg = new Set(); let fPull = ''; const chosen = new Set();
-  const all = pointsSorted().map((point) => ({ point, left: leftTasksOf(point), info: infoOf(point) })).filter((r) => r.left.length);
+  let sel = noRemainingFilters(); const chosen = new Set();
   const body = h('div', {});
   let close = () => {};
-  // work options — with the number of points
-  const counts = new Map(); all.forEach((r) => r.left.forEach((t) => { const c = counts.get(t.key) || { ...t, n: 0 }; c.n++; counts.set(t.key, c); }));
+  let all = []; let rowOf = new Map(); let counts = new Map(); let workOpts = []; let cabOpts = []; let typeOpts = []; let cfgOpts = [];
   const order = (k) => (k.startsWith('p:') || k === 's:Протяжка' || k === 's:Дотянуть' ? 0 : 1);
-  const workOpts = [...counts.values()].sort((a, b) => order(a.key) - order(b.key) || a.label.localeCompare(b.label, 'ru'))
-    .map((w) => ({ value: w.key, text: w.label, count: w.n }));
-  const pts = all.map((r) => r.point);
-  const cabOpts = rackOptions(pts);
-  const typeN = new Map(); pts.forEach((p) => typeN.set(p.typeId, (typeN.get(p.typeId) || 0) + 1));
-  const typeOpts = typeFilterItems([...typeN.keys()], (t) => typeN.get(t));
-  const cfgOpts = cfgOptions(pts);
-  const passes = (r) => worksMatch(fWork, r.left) && rackMatch(fCab, r.point) && typeSetMatch(fType, r.point) && cfgSetMatch(fCfg, r.point)
-    && (!fPull || (fPull === 'yes' ? r.info.pulled : !r.info.pulled));
-  const rowOf = new Map(all.map((r) => [r.point.id, r]));
+  function load() {
+    all = pointsSorted().map((point) => ({ point, left: leftTasksOf(point), info: infoOf(point) })).filter((r) => r.left.length);
+    rowOf = new Map(all.map((r) => [r.point.id, r]));
+    // work options — with the number of points
+    counts = new Map(); all.forEach((r) => r.left.forEach((t) => { const c = counts.get(t.key) || { ...t, n: 0 }; c.n++; counts.set(t.key, c); }));
+    workOpts = [...counts.values()].sort((a, b) => order(a.key) - order(b.key) || a.label.localeCompare(b.label, 'ru'))
+      .map((w) => ({ value: w.key, text: w.label, count: w.n }));
+    const pts = all.map((r) => r.point);
+    cabOpts = rackOptions(pts);
+    const typeN = new Map(); pts.forEach((p) => typeN.set(p.typeId, (typeN.get(p.typeId) || 0) + 1));
+    typeOpts = typeFilterItems([...typeN.keys()], (t) => typeN.get(t));
+    cfgOpts = cfgOptions(pts);
+    // values that vanished with the data are dropped, every rack or type ticked counts as off (spec 7 § 1.5, D1)
+    sel.work = prune(sel.work, workOpts); sel.cfg = prune(sel.cfg, cfgOpts);
+    sel.cab = normalize(prune(sel.cab, cabOpts), cabOpts, { covering: true });
+    sel.type = normalize(prune(sel.type, typeOpts), typeOpts, { covering: true });
+  }
+  const passes = (r) => worksMatch(sel.work, r.left) && rackMatch(sel.cab, r.point) && typeSetMatch(sel.type, r.point) && cfgSetMatch(sel.cfg, r.point)
+    && (!sel.pull || (sel.pull === 'yes' ? r.info.pulled : !r.info.pulled));
+  load();
   let text = ''; const field = searchField({ pause: 0, onSearch: (t) => { text = t; fill(); } }); const foundBox = h('div', {});
-  const changed = () => { reset.refresh(); fill(); };
-  const mf = (title, allText, prefix, options, get, set, covering) => multiFilter({ title, allText, prefix, options: () => options, covering, get, set, onChange: changed });
-  const workF = mf('Работы', 'Все работы', 'Работы', workOpts, () => fWork, (s) => { fWork = s; }, false);
-  const cabF = cabOpts.length > 1 ? mf('Шкафы', 'Все шкафы', 'Шкафы', cabOpts, () => fCab, (s) => { fCab = s; }, true) : null;
-  const typeF = mf('Типы', 'Все типы', 'Типы', typeOpts, () => fType, (s) => { fType = s; }, true);
-  const cfgF = cfgOpts.length ? mf('Конфигурации дверей', 'Все конфигурации дверей', 'Двери', cfgOpts, () => fCfg, (s) => { fCfg = s; }, false) : null;
-  const pullSel = h('select', { class: 'mf-select', onchange: (e) => { fPull = e.target.value; changed(); } },
-    ...[['', 'Протяжка: все'], ['yes', 'Только протянутые'], ['no', 'Ещё не протянутые']].map(([v, t]) => h('option', { value: v, selected: v === fPull }, t)));
-  const buttons = [workF, cabF, typeF, cfgF].filter(Boolean);
-  const dropFilters = () => {
-    fWork = new Set(); fCab = new Set(); fType = new Set(); fCfg = new Set(); fPull = ''; pullSel.value = '';
-    buttons.forEach((b) => b.refresh()); reset.refresh(); fill();
-  };
-  const reset = resetButton({ active: () => !!(fWork.size || fCab.size || fType.size || fCfg.size || fPull), onReset: dropFilters });
-  const filters = h('div', { class: 'mf-bar' }, ...buttons.map((b) => b.el), pullSel);
+  const mf = (title, allText, prefix, options, key, covering, lazy = true) => multiFilter({ title, allText, prefix, options, covering, lazy,
+    get: () => sel[key], set: (s) => { sel[key] = s; }, onChange: () => fill() });
+  const workF = mf('Работы', 'Все работы', 'Работы', () => workOpts, 'work', false, false);
+  const pullSel = h('select', { onchange: (e) => { sel.pull = e.target.value; fill(); } },
+    ...[['', 'Протяжка: все'], ['yes', 'Только протянутые'], ['no', 'Ещё не протянутые']].map(([v, t]) => h('option', { value: v }, t)));
+  const fun = funnel({ onReset: () => { sel = resetRemaining(sel); fill(); }, filters: [
+    mf('Шкафы', 'Все шкафы', 'Шкафы', () => (cabOpts.length > 1 ? cabOpts : []), 'cab', true),
+    mf('Типы', 'Все типы', 'Типы', () => typeOpts, 'type', true),
+    mf('Конфигурации дверей', 'Все конфигурации дверей', 'Двери', () => cfgOpts, 'cfg', false),
+    { title: 'Протяжка', el: pullSel, refresh: () => { pullSel.value = sel.pull; }, on: () => !!sel.pull, any: () => true },
+  ] });
+  // «Сбросить фильтры» of the search line: everything that hides found points, the works too
+  const dropFilters = () => { sel = resetRemaining(sel, { works: true }); fill(); };
   const bar = h('div', { class: 'btns', style: { marginTop: '6px' } });
   const listBox = h('div', {});
   function fill() {
     // the list is rebuilt on every tick — remember the scroll position so it does not jump to the top
     const oldList = listBox.querySelector('.rem-list'); const sb = body.closest('.sheet-body');
     const keep = { list: oldList ? oldList.scrollTop : 0, sheet: sb ? sb.scrollTop : 0 };
+    workF.refresh(); fun.refresh();
     // a tick goes with its row when a filter hides it, but not when the search does: points are ticked one search after another
     const passed = all.filter(passes); const ids = new Set(passed.map((r) => r.point.id));
     [...chosen].forEach((id) => { if (!ids.has(id)) chosen.delete(id); });
@@ -490,7 +497,7 @@ export function remainingModal() {
     // the record button follows the works filter (spec 7 § 4.1): one recordable key — the one-work form, two or more — «Несколько работ»;
     // `s:` keys of old points cannot be recorded from here (a toast names them when the form opens)
     const ids2 = passed.map((r) => r.point.id).filter((id) => chosen.has(id));   // the ticked points in list order
-    const pre = remainingPreset(fWork, ids2, ctx);
+    const pre = remainingPreset(sel.work, ids2, state.ctx);
     const one = pre.mode === 'one' ? counts.get(pre.key) : null;
     bar.replaceChildren(h('b', { style: { alignSelf: 'center' } }, `Выбрано: ${chosen.size}`),
       h('button', { class: 'sec', onclick: () => { rows.forEach((r) => chosen.add(r.point.id)); fill(); } }, 'Все показанные'),
@@ -501,14 +508,14 @@ export function remainingModal() {
         close();
         setTimeout(() => (pre.mode === 'one' ? addWorkForPoints(ids2, pre.one) : addWorksForPoints(ids2, { workIds: pre.workIds, pullCables: pre.pullCables })), 60);
       } }, pre.mode === 'one' ? `✅ Записать «${one?.label ?? pre.key.slice(2)}» (${chosen.size})` : pre.mode === 'many' ? `✅ Записать выбранные работы (${chosen.size})` : '✅ Записать работу'));
-    listBox.replaceChildren(h('div', { class: 'rem-total' }, rows.length ? h('span', {}, 'Точек: ', h('b', {}, rows.length), fWork.size ? ' — фильтр по работе' : '') : !all.length ? 'Всё сделано 🎉' : found ? '' : 'Ничего не найдено'),
+    listBox.replaceChildren(h('div', { class: 'rem-total' }, rows.length ? h('span', {}, 'Точек: ', h('b', {}, rows.length), sel.work.size ? ' — фильтр по работе' : '') : !all.length ? 'Всё сделано 🎉' : found ? '' : 'Ничего не найдено'),
       rows.length ? h('div', { class: 'rem-list' }, ...[...groups.entries()].flatMap(([cab, items]) => [
         h('div', { class: 'rem-group' }, h('span', {}, cab ? `Шкаф ${cab}` : 'Без шкафа'), h('span', { class: 'rem-count' }, items.length)),
         ...items.map(({ point, left }) => {
           const cb = h('input', { type: 'checkbox', checked: chosen.has(point.id), style: { width: '22px', height: '22px', flex: 'none' }, onclick: (e) => e.stopPropagation(), onchange: () => { cb.checked ? chosen.add(point.id) : chosen.delete(point.id); fill(); } });
           return h('div', { class: 'rem-row', onclick: () => { cb.checked = !cb.checked; cb.checked ? chosen.add(point.id) : chosen.delete(point.id); fill(); } }, cb,
             h('div', { class: 'rem-name' }, h('b', { onclick: (e) => { e.stopPropagation(); close(); setTimeout(() => pointCard(point), 60); }, style: { textDecoration: 'underline dotted' } }, point.label), h('span', {}, `${point.typeId}${point.planName ? ` · ${point.planName}` : ''}`)),
-            h('div', { class: 'rem-chips' }, left.map((t) => h('span', { class: `chip ${t.chip}`, style: fWork.has(t.key) ? { outline: '2px solid var(--txt)' } : {} }, `${t.label}${t.qty > 1 ? ` ×${t.qty}` : ''}`))));
+            h('div', { class: 'rem-chips' }, left.map((t) => h('span', { class: `chip ${t.chip}`, style: sel.work.has(t.key) ? { outline: '2px solid var(--txt)' } : {} }, `${t.label}${t.qty > 1 ? ` ×${t.qty}` : ''}`))));
         }),
       ])) : '');
     const nl = listBox.querySelector('.rem-list'); if (nl) nl.scrollTop = keep.list; if (sb) sb.scrollTop = keep.sheet;
@@ -516,9 +523,10 @@ export function remainingModal() {
   // the faults are counted over the whole project, whatever the filters show, and follow the data while the window is open
   const faultsBtn = h('button', { type: 'button', class: 'sec fl-open', onclick: () => faultListModal() });
   const paintFaults = () => { const n = faultRowsNow().length; faultsBtn.style.display = n ? '' : 'none'; faultsBtn.textContent = `✖ Проверки с ошибками: ${n}`; };
-  body.replaceChildren(h('div', { class: 'mut', style: { marginBottom: '6px' } }, 'Выберите работу, шкаф или тип — галочками отметьте точки и запишите работу сразу на все. Нажатие на название — карточка точки.'), faultsBtn, field.el, foundBox, filters, reset.el, bar, listBox);
+  body.replaceChildren(h('div', { class: 'mut', style: { marginBottom: '6px' } }, 'Выберите работу под поиском, шкафы и типы — в «▽». Отметьте точки и запишите работу сразу на все. Нажатие на название — карточка точки.'),
+    faultsBtn, h('div', { class: 'plan-row' }, field.el, fun.el), foundBox, h('div', { class: 'mf-bar' }, workF.el), bar, listBox);
   fill(); paintFaults();
-  const unsub = subscribe(() => { if (body.isConnected && state.ctx) paintFaults(); });
+  const unsub = subscribe(() => { if (!body.isConnected || !state.ctx) return; load(); fill(); paintFaults(); });
   close = openModal('Что осталось', body, { wide: true, onClose: () => unsub() });
 }
 

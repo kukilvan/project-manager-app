@@ -30,11 +30,11 @@ Per-point works on top of type, devices and cables: `[{ workId, qty, per? }]`, `
 
 **Door configuration** (code: `doorcfg`) — the kind of door (locking, accessories) giving composition and cables to a «Дверь» point.
 
-**Point filter** (UI: «Все шкафы», «Все типы», «Все конфигурации дверей», «Все работы», «Все этажи»…) — narrows a list of points or the plan. From stage 7 (idea 007) a button opens a window with checkboxes: ticked values of one filter add up (rack FA or FC), different filters narrow each other; nothing ticked — the filter is off, and for racks and types also everything ticked. «✖ Сбросить фильтры» clears a screen's filters and leaves the text of its search. Code: `src/domain/filters.js` (rules), `src/app/views/multifilter.js` (button and window). _Avoid_: selection (that is the points ticked for an action).
+**Point filter** (UI: «Все шкафы», «Все типы», «Все конфигурации дверей», «Все работы», «Все этажи»…) — narrows a list of points or the plan. From stage 7 (idea 007) a button opens a window with checkboxes: ticked values of one filter add up (rack FA or FC), different filters narrow each other; nothing ticked — the filter is off, and for racks and types also everything ticked. «✖ Сбросить фильтры» (in the window of the funnel) clears a screen's filters and leaves the text of its search. Code: `src/domain/filters.js` (rules), `src/app/views/multifilter.js` (button and window). _Avoid_: selection (that is the points ticked for an action).
 
 **Shared filters** (idea 007; code: `src/app/sharedfilters.js`) — the rack, type, door-configuration, stage («Этапы») and problem («Проблемы») filters that «Точки» and «План» share while the app is open, per project; kept in memory only, another project clears them.
 
-**Funnel** (idea 018; code: `src/app/views/funnel.js`; UI: «▽», window «Фильтры») — the one button beside the search of «План» and «Точки» that holds every filter of the screen and shows how many are on. Planned (idea 030): on every screen with point filters. _Avoid_: filter (that is one of them).
+**Funnel** (idea 018; code: `src/app/views/funnel.js`; UI: «▽», window «Фильтры») — the one button beside a search that holds every filter of its screen and shows how many are on; a box ticked from the start («Только не протянутые») stands under the filters and is not counted. On «План», «Точки», «Что осталось», the points of a work in the report, the point for a mark on the plan and step 1 of a pull (the other screens: idea 030, ticket 12.8). _Avoid_: filter (that is one of them).
 
 ## Work and reports
 
