@@ -2,6 +2,11 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — Idea 030 accepted (the search and the funnel on every screen with point filters)
+
+- `docs/ideas/030-funnel-everywhere.md`: the search on the left and «▽» on the right in «Что осталось», the point pickers, «Протяжки», the checks window and points into a panel; the last three searches are new. «Работы» of «Что осталось» stays on the screen; the two boxes ticked from the start go into the funnel and do not count in its number. It overturns the out-of-scope line of stage 11 on these screens.
+- The owner chose stage 12 over a quick fix (≈ 10 sessions instead of 8). «Описание 12» was already on its way: the idea is taken in by it, or by the spec. The Next step stays.
+
 ## 2026-12-25 — «Ревью 11» accepted, stage 11 closed
 
 - `.scratch/11-plan-search-rollback/review.md`: 5 findings, no fix round. Fixed: «U38» finds the points of a whole panel again (`byPanel` in `pointsearch.js`); a deleted cable fault is not returned next to a newer open one (`returnPlan` in `deletedlist.js`); a replacing import clears `mergedInto` (`runImport` in `views/import.js`). Deferred as rare: KI-37, KI-38 (KI-38 confirmed by running). Spec §§ 3.2 and 7.6 have the rules.
