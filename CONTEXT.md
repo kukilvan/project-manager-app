@@ -94,6 +94,8 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **Contact** (idea 023; code: the project subcollection `contacts`, `src/domain/contacts.js`, `src/app/views/contacts.js`; UI: «Контакты») — a person of a project with a role, a phone and a note, called by «📞» and written to in WhatsApp by «💬». **Role** (code: `pool_roles`, `ctx.roles`, `src/app/views/roles.js`; UI: «Роли») — who a person is on a site (electrician, project manager…), an entry of the owner's own shared list, never in the starter pool; a contact keeps a copy of the role's name, so the role may be deleted. _Avoid_: member (that is a user of the app).
 
+**Site address** (code: the project fields `address` and `place`, `src/app/views/siteaddress.js`; UI: «Адрес объекта») — where the site of a project is: a typed address and, when the address leads to the wrong gate, the remembered place (coordinates taken by «📍 Я сейчас здесь»); «🚗 Waze» leads to the place, else to the address.
+
 **Month report** (code: `src/domain/month.js`) — sum of a month's daily reports; the employer bills by it.
 
 **Pull** «протяжка» (code: `pulls`, `src/domain/pull.js`) — laying cable from points to the rack, with meters per point.

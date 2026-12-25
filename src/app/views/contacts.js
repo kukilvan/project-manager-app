@@ -1,11 +1,14 @@
 // «Контакты» (spec 12 § 4.3): the people of the open project with «📞» and «💬», and the form of one contact with its role and its place in the list.
-// Reads `ctx.contacts` and `ctx.roles`, writes the subcollection `contacts` through repo.save. Numbers, order and role names come from src/domain/contacts.js, the list of roles from roles.js.
+// Reads `ctx.contacts` and `ctx.roles`, writes the subcollection `contacts` through repo.save. Numbers, order and role names come from src/domain/contacts.js, the list of roles from roles.js;
+// the address on top is siteaddress.js, «Взять из другого проекта» is contactcopy.js.
 // Everything a person typed is `data-notr`: the translation does not touch it.
 import { h, formModal, confirmDialog, toast, mousePc } from '../ui.js';
 import { state, getRepo, currentProject, subscribe } from '../store.js';
 import { copyText } from '../share.js';
 import { contactList, liveRoles, moveUp, nextOrder, phoneOf, roleCopy, roleOf } from '../../domain/index.js';
 import { roleName, rolesNotice, rolesWindow } from './roles.js';
+import { addressCard } from './siteaddress.js';
+import { copyButton } from './contactcopy.js';
 
 const typed = (text) => h('bdi', { 'data-notr': '' }, text);
 const people = () => contactList(state.ctx.contacts);
@@ -34,8 +37,9 @@ function row(c) {
 export function contactsView() {
   const list = people();
   return h('div', {},
+    addressCard(),
     h('div', { class: 'card', style: { padding: 0 } }, list.length ? list.map(row) : h('div', { class: 'empty' }, 'Контактов пока нет. Добавьте тех, кому звоните с объекта.')),
-    h('div', { class: 'btns' }, h('button', { type: 'button', onclick: () => contactForm(null) }, '➕ Добавить')));
+    h('div', { class: 'btns' }, h('button', { type: 'button', onclick: () => contactForm(null) }, '➕ Добавить'), copyButton()));
 }
 
 // A field that draws itself again when the data changes, for as long as its form is open

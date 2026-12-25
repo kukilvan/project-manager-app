@@ -362,7 +362,7 @@ export function settingsView(ui) {
   return h('div', {},
     h('div', { class: 'card', style: { padding: 0 } },
       h('div', { class: 'group', style: { padding: '10px 14px 4px' } }, `Проект «${p.name}»`),
-      row('👤', 'Контакты', `Людей: ${contactList(state.ctx.contacts).length}`, () => ui.open('contacts')),
+      row('👤', 'Контакты', `Людей: ${contactList(state.ctx.contacts).length} · адрес и Waze`, () => ui.open('contacts')),
       row('👔', 'Для руководства', `Папка со ссылкой · таблиц: ${tablesOf(p).length} · основная: ${mainTable(p).name}`, () => ui.open('tables')),
       row('🗄', 'Шкафы и шилют', `План шкафа: точки cat7 по панелям и портам${Object.keys(p.racks || {}).length ? ` · планов: ${Object.keys(p.racks).length}` : ''}`, () => ui.open('racks')),
       row('📊', 'Таблицы', `Google Таблицы проекта «${p.name}»${(p.sheetLinks || []).length ? ` · добавлено: ${p.sheetLinks.length}` : ''}`, () => ui.open('sheets'))),

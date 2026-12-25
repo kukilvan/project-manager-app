@@ -1,7 +1,7 @@
-// Checks contacts and roles (src/domain/contacts.js, spec 12 § 4): the numbers for «📞» and «💬», the order of the people and «⬆», a role's name on a contact.
+// Checks contacts and roles (src/domain/contacts.js, spec 12 § 4, § 5): the numbers for «📞» and «💬», the order of the people and «⬆», a role's name on a contact, the Waze link and copying people from another project.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildContext, contactList, EXAMPLE_ROLES, liveRoles, moveUp, nextOrder, phoneOf, roleByName, roleCopy, roleOf, roleText, roleUses } from '../src/domain/index.js';
+import { buildContext, contactList, contactsToCopy, copySources, EXAMPLE_ROLES, isHere, isRough, liveRoles, moveUp, nextOrder, phoneOf, placeOf, roleByName, roleCopy, roleOf, roleText, roleUses, wazeLink } from '../src/domain/index.js';
 
 const ids = (list) => list.map((x) => x.id);
 
@@ -75,4 +75,49 @@ test('a role in the interface language; the list to choose from; names and uses'
   assert.equal(roleByName(c, 'склад').deleted, true, 'a deleted name is known, so it can come back as itself');
   assert.equal(roleByName(c, 'Электрик', 'role_electrician'), null, 'a role does not clash with itself'); assert.equal(roleByName(c, 'Прораб'), null);
   assert.equal(roleUses(c, 'new'), 1);
+});
+
+test('the Waze link: to the remembered place, else to the address, both encoded; none without either', () => {
+  const address = 'אזור תעשייה, רחוב הדוגמה 12';
+  assert.equal(wazeLink({ address }), `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`);
+  assert.equal(new URL(wazeLink({ address: ' פארק & שער #3 ' })).searchParams.get('q'), 'פארק & שער #3', 'signs of an address do not break the link');
+  assert.equal(wazeLink({ address, place: { lat: 32.0853, lng: 34.7818 } }), 'https://waze.com/ul?ll=32.0853%2C34.7818&navigate=yes', 'the place wins');
+  assert.equal(wazeLink({ address, place: null }), wazeLink({ address }), 'a forgotten place');
+  for (const p of [{}, { address: '   ' }, { place: {} }, null]) assert.equal(wazeLink(p), '', JSON.stringify(p));
+});
+
+test('the place of a site: what is kept of a position, and when the person is asked', () => {
+  const at = (accuracy) => placeOf({ coords: { latitude: 32.085299912345, longitude: 34.7818, accuracy } }, 5);
+  assert.deepEqual(at(12.4), { lat: 32.0853, lng: 34.7818, acc: 12, at: 5 });
+  assert.equal(isRough(at(100)), false); assert.equal(isRough(at(101)), true); assert.equal(isRough(at(NaN)), true, 'unknown accuracy');
+});
+
+test('the projects to take people from: the others, archived ones last, deleted ones never', () => {
+  const projects = [{ id: 'open', createdAt: 9 }, { id: 'old', createdAt: 1 }, { id: 'arch', archived: true, createdAt: 8 }, { id: 'worked', createdAt: 2, lastWorkDate: 7 }, { id: 'del', deleted: true }];
+  assert.deepEqual(ids(copySources(projects, 'open')), ['worked', 'old', 'arch']);
+  assert.deepEqual(copySources([{ id: 'open' }], 'open'), []);
+});
+
+test('«уже есть»: the same number to call, or without a number the same name', () => {
+  const here = [{ id: '1', name: 'Моше', phone: '050-123-4567' }, { id: '2', name: 'Склад', phone: '' }, { id: '3', name: 'Дани', phone: '054-000-0000', deleted: true }];
+  assert.equal(isHere({ name: 'Моти', phone: '+972 50 123 4567' }, here), true, 'the same number typed another way');
+  assert.equal(isHere({ name: 'Моше', phone: '052-999-9999' }, here), false, 'the same name, another number');
+  assert.equal(isHere({ name: ' склад ' }, here), true);
+  assert.equal(isHere({ name: 'Моше', phone: 'спросить' }, here), true, 'a number that cannot be called: by the name');
+  assert.equal(isHere({ name: 'Охрана' }, here), false);
+  assert.equal(isHere({ name: 'Дани', phone: '054-000-0000' }, here), false, 'a deleted contact is not here');
+});
+
+test('copying: name, role, phone and note to the end of the list, those already here left out', () => {
+  const ctx = ctxOf([{ id: 'r', name: 'Электрик', nameHe: 'חשמלאי' }]);
+  const here = [{ id: '1', name: 'Моше', phone: '050-123-4567', order: 4 }];
+  const picked = [
+    { id: 'a', name: 'Авнер', roleId: 'r', roleName: 'старое имя', phone: '052-111-1111', note: 'щитовая', order: 1, createdAt: 3, projectId: 'other' },
+    { id: 'b', name: 'Другой Моше', phone: '0501234567' },
+    { id: 'c', name: 'Пост охраны', roleId: 'gone', roleName: 'Охрана', roleHe: 'שומר' },
+  ];
+  assert.deepEqual(contactsToCopy(picked, here, ctx), [
+    { name: 'Авнер', phone: '052-111-1111', note: 'щитовая', roleId: 'r', roleName: 'Электрик', roleHe: 'חשמלאי', order: 5 },
+    { name: 'Пост охраны', phone: '', note: '', roleId: 'gone', roleName: 'Охрана', roleHe: 'שומר', order: 6 },
+  ]);
 });

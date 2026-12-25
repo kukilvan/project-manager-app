@@ -1,12 +1,14 @@
-// Contacts of a project: what a typed phone number calls and writes to, the order of the people, and a contact's role with its name (spec 12 § 4).
-// Pure; reached through src/domain/index.js. Contacts are the project subcollection `contacts` (`ctx.contacts`), roles the shared list `pool_roles` (`ctx.roles`, deleted ones too).
-// Used by src/app/views/contacts.js, src/app/views/roles.js and the seeding of src/app/shared.js.
+// Contacts of a project: what a typed phone number calls and writes to, the order of the people, roles, the site's Waze link and copying people between projects (spec 12 § 4, § 5).
+// Pure; reached through src/domain/index.js. Contacts are the project subcollection `contacts` (`ctx.contacts`), roles the shared list `pool_roles` (`ctx.roles`, deleted ones too); `address` and `place` are on the project.
+// Used by src/app/views/contacts.js, contactcopy.js, siteaddress.js, roles.js and the seeding of src/app/shared.js.
 //
 // Contents:
 // - EXAMPLE_ROLES — written into an empty list of roles
 // - phoneOf(text) — a typed number → what «📞» calls and what «💬» opens
 // - contactList(), nextOrder(), moveUp() — the order of the people
 // - liveRoles(), roleOf(), roleText(), roleCopy(), roleByName(), roleUses() — roles and their names
+// - placeOf(), isRough(), wazeLink() — the remembered place of the site and the road to it
+// - copySources(), isHere(), contactsToCopy() — «Взять из другого проекта»
 
 // Fixed ids, so two devices seeding at once make one set
 export const EXAMPLE_ROLES = [
@@ -75,3 +77,34 @@ export function roleByName(ctx, name, exceptId) {
 }
 /** How many contacts of the project have the role */
 export const roleUses = (ctx, id) => contactList(ctx.contacts).filter((c) => c.roleId === id).length;
+
+// ---------- the site ----------
+const coord = (n) => Math.round(n * 1e6) / 1e6;
+/** What `place` of a project holds, from the answer of getCurrentPosition: { lat, lng, acc (meters), at } */
+export const placeOf = ({ coords }, at) => ({ lat: coord(coords.latitude), lng: coord(coords.longitude), acc: Math.round(coords.accuracy), at });
+/** Worse than 100 m: the person is asked before it is remembered */
+export const isRough = (place) => !(place.acc <= 100);
+/** The road to the site in Waze: to the remembered place, else to the typed address; '' — there is neither */
+export function wazeLink(project) {
+  const { lat, lng } = project?.place || {};
+  if (Number.isFinite(lat) && Number.isFinite(lng)) return `https://waze.com/ul?ll=${encodeURIComponent(`${lat},${lng}`)}&navigate=yes`;
+  const address = String(project?.address || '').trim();
+  return address ? `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes` : '';
+}
+
+// ---------- from another project ----------
+const recent = (p) => p.lastWorkDate || p.createdAt || 0;
+/** The projects people can be taken from: every other one that is not deleted, the archived ones last (D16), each part by the latest work */
+export const copySources = (projects, currentId) => (projects || []).filter((p) => !p.deleted && p.id !== currentId)
+  .sort((a, b) => !!a.archived - !!b.archived || recent(b) - recent(a));
+/** Is the person among these contacts: the same number to call, or — without a number — the same name */
+export function isHere(person, here) {
+  const { call } = phoneOf(person.phone);
+  return contactList(here).some((c) => (call ? phoneOf(c.phone).call === call : same(c.name, person.name)));
+}
+/** The new contacts for the ticked people, at the end of the list; those already here are left out. ctx — for the names of the roles */
+export function contactsToCopy(picked, here, ctx) {
+  const first = nextOrder(here);
+  return picked.filter((c) => !isHere(c, here))
+    .map((c, i) => ({ name: c.name || '', phone: c.phone || '', note: c.note || '', ...roleCopy(roleOf(c, ctx)), order: first + i }));
+}

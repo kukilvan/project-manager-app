@@ -117,6 +117,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/catalogview.js` — «🧩 Каталог подписей» screen: the caption rules the drawing parser uses to recognise points, with an editor for the user's own rules.
 - `src/app/views/checkdaylist.js` — The list behind a row of the checks window in the day: its records by rack, each with ✕, and the time of the day for «Шилют» (spec 10 § 6.4).
 - `src/app/views/checkswindow.js` — «Проверки/Шилют», the checks window: the drawing with only the points ready for checking, and «ОК», «Ошибка», «Шилют», «Дальше» that lead from point to point (spec 10 § 3).
+- `src/app/views/contactcopy.js` — «Взять из другого проекта» (spec 12 § 5.2): the other project, its people with ticks and «Добавить отмеченных» into the open one.
 - `src/app/views/contacts.js` — «Контакты» (spec 12 § 4.3): the people of the open project with «📞» and «💬», and the form of one contact with its role and its place in the list.
 - `src/app/views/deletedview.js` — «Удалённое» of «Откат записей»: the deleted records of the project with the filters «Что» and «Кто удалил», the search and «↩ Вернуть» (spec 11 § 7.5, § 7.6).
 - `src/app/views/doh.js` — «Отчёты» tab: working days, the entries of a day, the daily report text in Russian and Hebrew, copying and sending it.
@@ -165,6 +166,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/settings.js` — «Настройки» tab: the project's reference lists (dropdown lists) with their item forms, and the entries to the management, rack and sheets screens.
 - `src/app/views/sheetslist.js` — «Таблицы»: the user's own Google Sheets from Drive under their own names — a list in the app, tapping opens the sheet.
 - `src/app/views/shilutsettings.js` — Shilut settings: patch-panel models (shared by all the user's projects), colors per point type, rack names and label templates.
+- `src/app/views/siteaddress.js` — The address of the site (spec 12 § 5.1): the card on top of «Контакты» with «🚗 Waze» and the window «Адрес объекта» with «📍 Я сейчас здесь».
 - `src/app/views/tables.js` — «Таблицы для руководства» screen: the profiles of management sheets (which racks, types, statuses and columns go into a Google Sheet) and their edit form.
 - `src/app/views/timepad.js` — The time field (idea 015): a button with the time and its own window with the boxes «часы» and «минуты», so the system keyboard does not pop up.
 - `src/app/views/todos.js` — «Дела» tab: the urgent to-dos, the project's to-do checklist and reference notes with a full-screen note editor.
@@ -178,7 +180,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/checkrecord.js` — What one tap of the checks window writes and how it is taken back: a check of one cable, the port labels of a point, a cable fault (spec 10 § 2.6, § 3.5, ADR 0025).
 - `src/domain/checkround.js` — The round of the checks window: which points it shows, the colour of each one, which point comes next and what is left (spec 10 § 3).
 - `src/domain/compose.js` — Composition of points from devices (the composite model): tasks, stages and statuses of a point computed from cables, devices and its type.
-- `src/domain/contacts.js` — Contacts of a project: what a typed phone number calls and writes to, the order of the people, and a contact's role with its name (spec 12 § 4).
+- `src/domain/contacts.js` — Contacts of a project: what a typed phone number calls and writes to, the order of the people, roles, the site's Waze link and copying people between projects (spec 12 § 4, § 5).
 - `src/domain/context.js` — Builds the calculation context: lookup indexes over a project's data.
 - `src/domain/dayoff.js` — Day off: the ready reasons, the text of a day off in Russian, Hebrew and English, and the check against a day of another project on the same date.
 - `src/domain/deletedlist.js` — The deleted list: what was deleted in a project within the year, and what a return of one record writes, asks or refuses (spec 11 § 7.5, § 7.6).
