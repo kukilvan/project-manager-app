@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 11.5 accepted (works from «Точки» and from the point card, KI-36)
+
+- `views/points.js`: every «осталось» row of a point card is a button (`recordLeft`: `remainingPreset` decides «Добавить работу» or «Несколько работ»), the card stays open under the form, «➕ Добавить работу на эту точку» too. The panel of the choice on «Точки» has «➕ Работа на выбранные» and «✔ Работы: сделано / не сделано»; the choice stays after both. Guide, tour, translations.
+- KI-36: empty blocks are left out before `replaceChildren` — the card, the rack size window (`racks.js`), the device color field (`doorchips.js`); `tests/dom-children.test.js` guards it (coding standards 9).
+- Also: the card translates a work name on its own, so a done pull has no Russian «по точкам» on the English and Hebrew screens.
+- Checked by the owner on the NAS copy (build 2026-12-25 06:24): «Работает».
+
 ## 2026-12-25 — Ticket 11.4 accepted (the funnel, shared stages and problems, floors, the search on every list)
 
 - `views/funnel.js` (new): the button «▽» and the window «Фильтры» of «План» and «Точки». `sharedfilters.js` holds five sets (stages and problems too); «Этапы» lost its section «Проблемы» (`waitingWorks` in `plan.js`, `stageOptions` and `stageOptionsHere` in `planfilters.js`, `problemOptions` in `filters.js`); a ticked value the drawing has no point of is shown greyed. «Этаж» on «Точки» (`floorOptions`, `floorMatch`).
