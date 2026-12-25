@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 11.6 accepted («Откат записей»: the search, what changed, «Показать ещё 300»)
+
+- `src/domain/historysearch.js` (new): `changedFields` (up to three fields with their values), the events of a point (`inPoints`; pulls by D10), old names (`historyIndex`), the words. `src/app/historyfind.js` (new): the three questions of a search, the answers kept while the screen is open, the fallback to the phone. `repo.findHistory` → `pb/backend.js`, `pb/reader.js` (ten ids a request, 6 s each; no migration, no hook). `pointsearch.js`: `readNames`, `isPast`. `views/history.js`: the field, what changed in every row, «Показать ещё 300», the second sentence of the undo question. Guide, translations (`24-history.json`).
+- On a local PocketBase with the data of 2026-12-25: 126 names of points, no event of the backup missing; a sample of the renamed points found by both names.
+- Decided here, beyond the spec: in the ticket, «Decided while building». `changedFields` of `pool.js` has the same name, so `historysearch.js` is not in `src/domain/index.js`.
+- Checked by the owner on the NAS copy (build 2026-12-25 06:56): «Работает»; the time of a search on the NAS was not told.
+
 ## 2026-12-25 — Ticket 11.5 accepted (works from «Точки» and from the point card, KI-36)
 
 - `views/points.js`: every «осталось» row of a point card is a button (`recordLeft`: `remainingPreset` decides «Добавить работу» or «Несколько работ»), the card stays open under the form, «➕ Добавить работу на эту точку» too. The panel of the choice on «Точки» has «➕ Работа на выбранные» and «✔ Работы: сделано / не сделано»; the choice stays after both. Guide, tour, translations.

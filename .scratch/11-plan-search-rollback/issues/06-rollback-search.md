@@ -1,4 +1,4 @@
-Status: in review
+Status: accepted
 Complexity: complex
 Blocked by: 03
 
@@ -41,3 +41,13 @@ On the NAS copy, ☰ → Проект → «Откат записей»:
 5. Say how long the search took.
 
 Wrong: a change you know about is missing, or other points' records appear for one point.
+
+## Decided while building
+
+- A name of the past (a deleted point, an old name) hides no living point: «B06» finds the deleted single and the living double `B05-06` (`isPast` in `pointsearch.js`). Deleted points with the same name are found too.
+- Racks and ports in the text find points, as everywhere; a whole rack usually ends in the message about more than 40 points.
+- Beside a name, a word that is in none of its events does not narrow and goes to «Не нашлись», as in the search of points.
+- When one request fails, the whole answer is made again from the phone (`src/app/historyfind.js`).
+- The open screen survives a data change: the text, the caret, the answer and the rows opened by «Показать ещё» stay.
+- «Показаны последние 2000 событий» is shown without a search too. Firestore: a hint that the search starts on Enter.
+- Not measured: ten points on the NAS itself. On the PC with the data of 2026-12-25: 10 points 0.3 and 0.5 s, 40 points 1.3 and 2.1 s. Each search writes its time to «Журнал событий» («Поиск в истории (PocketBase): …»).
