@@ -326,9 +326,9 @@ body.tour-on .sheet { max-height: 100%; }
 .tour-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; flex-wrap: wrap; }
 
 /* To-dos and notes */
-.count-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 2px; }
+.count-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; }
 .count-row .mut { margin-inline-end: auto; }
-.count-row button { flex: none; padding: 6px 12px; white-space: nowrap; }
+.count-row button { flex: none; padding: 8px 9px; font-size: 14px; white-space: nowrap; }
 .quick-add { display: flex; gap: 8px; align-items: center; }
 .quick-add button { flex: none; }
 .todo-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-bottom: 1px solid var(--line); }
