@@ -2,6 +2,11 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — «Тикеты 12» accepted (eight tickets)
+
+- `.scratch/12-report-todos-contacts/issues/01` … `08`, as the spec proposed in § 12. No code changed.
+- Simple: 06. Medium: 01, 05, 07, 08. Complex: 02, 03, 04. Order: 03 after 02, 05 after 04, 08 after 07; 03 is the largest one and carries the first migration since the move.
+
 ## 2026-12-25 — «Спека 12» accepted (report, to-dos and contacts, with ideas 030 and 031)
 
 - `.scratch/12-report-todos-contacts/spec.md`, ADR 0028; ideas 030 and 031 taken in, `docs/project-spec.md` (stages 12 and 13) and `CONTEXT.md` («Push subscription») updated. No code changed.
