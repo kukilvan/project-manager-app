@@ -72,7 +72,7 @@ One rule per item: the rule, why, how it is checked. Reviews check against this 
 
 **Why.** Both bugs happened and are easy to repeat.
 
-**Checked.** Review of new views.
+**Checked.** `tests/dom-children.test.js`: no `replaceChildren`, `append` or `prepend` in `src/` is given `x ? block : null` or `x && block` unfiltered; the rest by review of new views.
 
 ## 10. Comments are in English
 

@@ -42,7 +42,7 @@ export function colorField(key, label, { hint, fallback } = {}) {
     const paint = () => {
       let def = '#8e8e93'; try { def = fallback?.(api.values()) || def; } catch { /* the form is still being built */ }
       const pal = h('input', { type: 'color', value: val || def, style: { width: '56px', height: '36px', padding: '2px', flex: 'none', borderRadius: '8px' }, oninput: (e) => { val = e.target.value; api.changed(); paint(); } });
-      el.replaceChildren(
+      el.replaceChildren(...[
         h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' } },
           h('span', { style: { display: 'inline-block', width: '22px', height: '22px', borderRadius: '6px', background: val || def, border: '1px solid var(--line)' } }),
           h('span', {}, val ? `свой: ${val}` : 'по умолчанию (по части двери)'),
@@ -51,7 +51,7 @@ export function colorField(key, label, { hint, fallback } = {}) {
         base !== null ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px', alignItems: 'center' } },
           h('small', { class: 'mut' }, `${BASES[base][0]}, оттенки:`),
           ...LIGHT.map((l) => { const c = hsl2hex(BASES[base][1], BASES[base][2], l); return sw(c, val === c, () => { val = c; api.changed(); paint(); }, c); })) : null,
-        h('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' } }, h('small', { class: 'mut' }, '🎨 Палитра:'), pal));
+        h('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' } }, h('small', { class: 'mut' }, '🎨 Палитра:'), pal)].filter(Boolean));
     };
     paint();
     return { el, get: () => val || undefined };

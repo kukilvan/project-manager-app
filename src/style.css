@@ -294,6 +294,10 @@ html, body { overflow-x: hidden; }
 /* point card: works — what is left (stage color) and what is done (green) */
 .wk { border-inline-start: 4px solid var(--warn); background: rgba(245,158,11,.12); border-radius: 8px; padding: 8px 10px; margin: 4px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; }
 .wk b { font-size: 15px; } .wk-st { font-size: 12px; font-weight: 700; color: var(--mut); } .wk-sub { width: 100%; font-size: 13px; color: var(--mut); }
+/* an «осталось» row of the point card is a button: only the start border of a row, its colors from the stage */
+button.wk { width: 100%; min-height: 44px; border-block-width: 0; border-inline-end-width: 0; color: var(--txt); text-align: start; }
+/* the panel of the choice on «Точки» stays at the top of the list: small buttons */
+.selbar { padding: 10px; } .selbar button { padding: 8px; font-size: 14px; } .selbar .btns { margin-top: 8px; }
 .wk.todo.pul { border-color: var(--err); background: rgba(239,68,68,.12); }
 .wk.todo.hiv { border-color: var(--hiv-b); background: var(--hiv-bg); }
 .wk.todo.ins { border-color: var(--ins-b); background: var(--ins-bg); }

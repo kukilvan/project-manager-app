@@ -8,10 +8,10 @@
 // - pointForm() — add and edit one point
 // - generatorForm() — create points in a batch by a label pattern
 // - meterForm() — enter lengths point after point
-// - pointCard() — one point: details, problems, work history and actions (bindToPoint turns a plan mark into an existing point)
+// - pointCard() — one point: details, problems, work history and actions (bindToPoint turns a plan mark into an existing point); an «осталось» row records its work over the card (recordLeft)
 // - remainingModal() — «Что осталось»: works still waiting for points, the point search and several-value filters; pick points and record one or several works
 // - renameForm(), bulkEditForm() — mass rename and mass change of the selected points
-// - meterView() — the «Точки» tab: the list with the point search (searchfield.js), the filters behind the funnel (funnel.js; racks, types, door configurations, stages and problems shared with the plan, floors and «План» its own) and selection;
+// - meterView() — the «Точки» tab: the list with the point search (searchfield.js), the filters behind the funnel (funnel.js; racks, types, door configurations, stages and problems shared with the plan, floors and «План» its own) and the selection with works and mass actions;
 //   showProblemPoints() opens it filtered to points with open problems
 import { h, formModal, openModal, closeAllModals, confirmDialog, toast, qtyList, attachShortcuts } from '../ui.js';
 import { nav, state, getRepo, pointsSorted, infoOf, currentProject, subscribe } from '../store.js';
@@ -22,7 +22,7 @@ import { hint } from './guide.js';
 import { doorCfgOf, doorCfgShort, isDoorCfg } from '../../domain/index.js';
 import { dateText, cablesText, missingDetails, isComposedType, isSystemType, UNSORTED_TYPE, cableOverrideFor } from '../../domain/index.js';
 import { addWorkForPoints, addWorksForPoints, todayBlocked } from './doh.js';
-import { whoIs } from './journal.js';
+import { whoIs, editForm } from './journal.js';
 import { unsortedModal } from './tohnitview.js';
 import { cablesField, cablesPicker } from './cablespick.js';
 import { doorField } from './doorcfgview.js';
@@ -32,7 +32,7 @@ import { drawingFor, drawingsOf } from '../drawings.js';
 import { typeOptions as typeFilterItems } from '../typegroups.js';
 import { choiceList, openProblemsOf, problemCounts, markName, waitingWorks, listAnswer } from '../../domain/index.js';
 import { problemsBlock, problemButtons } from './problems.js';
-import { lang } from '../../i18n/index.js';
+import { lang, tr } from '../../i18n/index.js';
 import { cfgOptions, cfgSetMatch } from '../cfgfilter.js';
 import { rackMatch, typeSetMatch, problemMatch, problemOptions, floorMatch, floorOptions, prune, normalize, rackOptions, worksMatch } from '../../domain/filters.js';
 import { stageOptions, stageMatch } from '../../domain/planfilters.js';
@@ -352,6 +352,13 @@ function bindToPoint(src, closeCard) {
   } });
 }
 
+// An «осталось» row of the card (spec 11 § 6.2): the one-work form with this work (a pull — with this cable only); a stage of an old point,
+// which is no one work, opens «Несколько работ». Both check for a day off themselves. The form opens over the card, which follows the data.
+function recordLeft(pointId, key) {
+  const pre = remainingPreset(new Set([key]), [pointId], state.ctx);
+  if (pre.mode === 'one') addWorkForPoints([pointId], pre.one); else addWorksForPoints([pointId]);
+}
+
 // Point card: details, work history (what, when, who) and actions
 export function pointCard(startPoint, { fromPlan = false } = {}) {
   const proj = currentProject();
@@ -375,16 +382,18 @@ export function pointCard(startPoint, { fromPlan = false } = {}) {
     // a record of some of the point's cables names them: «Проверка кабеля Fluke · B19»
     const n7 = info.cables7.states.length;
     const cablesOf = (r) => (n7 > 1 && r.idx && r.idx.length < n7 ? r.idx.map((i) => cableShortName(p, i, n7)).join(', ') : '');
-    const rows = (ctx.journalByPoint.get(p.id) || []).map((r) => ({ ...r, work: `${ctx.catalog.get(r.workId)?.name || r.action || '?'}${r.action === 'Протяжка' && r.cableId ? ` (${r.cableId})` : ''}` }))
+    // the name is translated on its own, otherwise the pattern «Протяжка {}» takes «Протяжка по точкам (6005)» and leaves «по точкам» Russian
+    const rows = (ctx.journalByPoint.get(p.id) || []).map((r) => ({ ...r, work: `${tr(ctx.catalog.get(r.workId)?.name || r.action || '?')}${r.action === 'Протяжка' && r.cableId ? ` (${r.cableId})` : ''}` }))
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.order - a.order));
-    body.replaceChildren(
+    // the empty blocks are left out: replaceChildren writes null as a word (coding standards 9)
+    body.replaceChildren(...[
       h('div', { style: { margin: '2px 0 10px' } }, h('span', { class: statusClass(info.status) }, info.status)),
       h('div', { style: { display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px', fontSize: '14px' } },
         facts.flatMap(([k, v]) => [h('span', { class: 'mut' }, k), h('span', { style: { fontWeight: 600 } }, v instanceof Node ? v : String(v))])),
       problemsBlock(p),
       faults.length ? h('div', {}, h('div', { class: 'group', style: { padding: '12px 0 2px' } }, 'Ошибки кабелей'), faults.map((r) => faultRowEl(r, { fromCard: true }))) : null,
       h('div', { class: 'btns' },
-        h('button', { onclick: () => { close(); setTimeout(() => addWorksForPoints([p.id]), 60); } }, '➕ Добавить работу на эту точку')),
+        h('button', { onclick: () => addWorksForPoints([p.id]) }, '➕ Добавить работу на эту точку')),
       h('div', { class: 'btns' },
         h('button', { class: 'sec', onclick: () => { close(); setTimeout(() => meterForm(p), 60); } }, '📏 Длина'),
         p.cabinet && rackPortsOf(p, ctx) ? h('button', { class: 'sec', // the rack is a screen, not a window: everything over it goes away (the card may stand on a fault window, a list, the plan)
@@ -402,12 +411,13 @@ export function pointCard(startPoint, { fromPlan = false } = {}) {
         } }, p.pos.icon ? '🖼 Убрать значок типа' : '🖼 Нарисовать значок типа') : null),
       // works of the point: on top what is not done yet (colored by stage), below what is done, in green (date, who, edit)
       h('div', { class: 'group', style: { padding: '12px 0 6px' } }, `Работы: осталось ${left.length} · сделано ${rows.length}`),
-      left.length ? h('div', {}, left.map((t) => h('div', { class: `wk todo ${t.chip || ''}` }, h('b', {}, `${t.label}${t.qty > 1 ? ` ×${t.qty}` : ''}`), h('span', { class: 'wk-st' }, 'осталось')))) : h('div', { class: 'wk done' }, h('b', {}, '✅ Всё сделано')),
+      left.length ? h('div', {}, left.map((t) => h('button', { type: 'button', class: `wk todo ${t.chip || ''}`, onclick: () => recordLeft(p.id, t.key) },
+        h('b', {}, `${t.label}${t.qty > 1 ? ` ×${t.qty}` : ''}`), h('span', { class: 'wk-st' }, 'осталось ›')))) : h('div', { class: 'wk done' }, h('b', {}, '✅ Всё сделано')),
       ...rows.map((r) => {
         const who = whoIs(proj, r.by); const bad = r.result === 'Не работает';
         return h('div', { class: `wk ${bad ? 'bad' : 'done'}` }, h('b', {}, `${bad ? '✖' : '✔'} ${r.work}`, cablesOf(r) ? h('span', {}, ` · ${cablesOf(r)}`) : null),
           h('div', { class: 'wk-sub' }, [dateText(r.date), bad ? 'не работает' : '', r.fromEdit ? 'правка' : '', who].filter(Boolean).join(' · ')));
-      }));
+      })].filter(Boolean));
   };
   render();
   // the card follows the data (a problem marked or solved from the card shows at once)
@@ -678,11 +688,15 @@ export function meterView(ui) {
     for (const id of [...selected]) if (!state.ctx.points.has(id)) selected.delete(id);
     bar.style.display = selMode ? '' : 'none';
     const ids = [...selected];
-    bar.replaceChildren(h('b', {}, `Выбрано: ${ids.length}`),
-      h('div', { class: 'btns', style: { marginTop: '8px' } },
+    bar.replaceChildren(
+      h('div', { class: 'row' }, h('b', { class: 'grow' }, `Выбрано: ${ids.length}`),
         h('button', { class: 'sec', onclick: () => { shown().forEach((p) => selected.add(p.id)); fill(); } }, 'Все в списке'),
-        h('button', { class: 'sec', onclick: () => { selected.clear(); fill(); } }, 'Снять')),
+        h('button', { class: 'sec', onclick: () => { selected.clear(); fill(); } }, 'Снять'),
+        h('button', { class: 'sec', onclick: () => { selMode = false; selected.clear(); ui.render(); } }, 'Готово')),
       h('div', { class: 'btns' },
+        // the works leave the choice as it is: one set of points often gets one thing after another
+        h('button', { disabled: !ids.length, onclick: () => addWorksForPoints(ids) }, `➕ Работа на выбранные (${ids.length})`),
+        h('button', { disabled: !ids.length, onclick: () => editForm(ids) }, `✔ Работы: сделано / не сделано (${ids.length})`),
         h('button', { disabled: !ids.length, onclick: () => bulkEditForm(ids, () => { selected.clear(); selMode = false; ui.render(); }) }, '✏️ Изменить'),
         h('button', { disabled: !ids.length, onclick: () => renameForm(ids, () => { selected.clear(); selMode = false; ui.render(); }) }, '🏷 Переименовать'),
         ...problemButtons(ids, () => ui.render()),
@@ -691,8 +705,7 @@ export function meterView(ui) {
           if (!(await confirmDialog(`Удалить точек: ${ids.length}? Их можно будет вернуть из истории.${u.rec ? ` ⚠ У них записей работ: ${u.rec} — из дохов, отчётов и таблиц они пропадут.` : ''}${pullsText(u)}`, { yes: 'Удалить', danger: true }))) return;
           const repo = getRepo(); const pid = currentProject().id;
           ids.forEach((id) => repo.remove(pid, 'points', id)); toast(`Удалено точек: ${ids.length}`); selected.clear(); selMode = false; ui.render();
-        } }, '🗑 Удалить')),
-      h('div', { class: 'btns' }, h('button', { class: 'sec', onclick: () => { selMode = false; selected.clear(); ui.render(); } }, 'Готово')));
+        } }, '🗑 Удалить')));
   }
   function fill() {
     updateBar();

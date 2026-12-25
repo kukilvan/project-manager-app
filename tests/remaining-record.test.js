@@ -93,3 +93,31 @@ test('entries alike: a pull of «Несколько работ» for one cable a
   assert.equal(!!pointInfo(a.points.get(k1.id), a).pulled, true);
   assert.deepEqual(leftTasks(a.points.get(k2.id), a).filter((t) => t.key.startsWith('p:')).map((t) => t.key), ['p:6005']);
 });
+
+// spec 11 § 6.2: a tap on an «осталось» row of a point card records that row's key alone
+const rowTap = (point, key) => {
+  assert.ok(leftTasks(point, ctx).some((t) => t.key === key), `the card of ${point.label} has the row ${key}`);
+  return remainingPreset(S(key), [point.id], ctx);
+};
+
+test('a row of the card: a work opens the one-work form with it', () => {
+  const reader = P('FB/K-02');
+  const key = leftTasks(reader, ctx).find((t) => t.key.startsWith('w:')).key;
+  const pre = rowTap(reader, key);
+  assert.equal(pre.mode, 'one');
+  assert.deepEqual(pre.one, { workId: key.slice(2), workType: CATALOG.find((w) => w.id === key.slice(2)).workType });
+  assert.deepEqual(pre.pointIds, [reader.id]);
+});
+
+test('a row of the card: a pull opens the one-work form limited to that cable', () => {
+  const reader = P('FB/K-02');   // both cables left: the other one must not come with it
+  const pre = rowTap(reader, 'p:cat7');
+  assert.equal(pre.mode, 'one');
+  assert.deepEqual(pre.one, { workType: 'Протяжка', workId: 'PR_PTS', cableId: 'cat7', onlyCables: ['cat7'] });
+});
+
+test('a row of the card: a stage of an old point has no one work — «Несколько работ»', () => {
+  const old = P('O-01');
+  const stage = leftTasks(old, ctx).find((t) => t.key.startsWith('s:'));
+  assert.equal(rowTap(old, stage.key).mode, 'none');
+});

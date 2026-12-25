@@ -123,8 +123,8 @@ function rackForm(cab, done) {
     if (!many) subs.splice(1);
     draw();
   } });
-  const draw = () => box.replaceChildren(...subs.map(row),
-    many ? h('div', { class: 'btns' }, h('button', { class: 'sec', onclick: () => { subs.push({ id: `s${Date.now().toString(36)}`, name: `${cab}-${String.fromCharCode(65 + subs.length)}`, height: subs[0].height, bottomUp: subs[0].bottomUp }); draw(); } }, '➕ Ещё шкаф')) : null);
+  const draw = () => box.replaceChildren(...[...subs.map(row),
+    many ? h('div', { class: 'btns' }, h('button', { class: 'sec', onclick: () => { subs.push({ id: `s${Date.now().toString(36)}`, name: `${cab}-${String.fromCharCode(65 + subs.length)}`, height: subs[0].height, bottomUp: subs[0].bottomUp }); draw(); } }, '➕ Ещё шкаф')) : null].filter(Boolean));
   draw();
   const save = h('button', { onclick: async () => {
     for (const x of subs) {

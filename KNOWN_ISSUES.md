@@ -48,7 +48,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-33 | singles merged into an existing double that has fewer cables than its label says: the check of the missing cable is not seen until the count is fixed | `cableMover` in `src/domain/merge.js` | open | — |
 | KI-34 | the English and Hebrew screens may change the owner's own text: «обрыв на 27 м» in a note showed with a Hebrew unit | `src/i18n/index.js`, text nodes without `data-notr` | open | — |
 | KI-35 | in the Hebrew pages of a PDF two numbers with no Hebrew word between them come out in a wrong order | `visualOrder` in `src/tohnit/legendhe.js` | open | stage 13 (idea 024 uses the same function) |
-| KI-36 | the point card shows the word «null» above «➕ Добавить работу на эту точку» when the point has no cable faults | `pointCard` in `src/app/views/points.js` | open | stage 11 (with idea 019) |
+| KI-36 | the point card shows the word «null» above «➕ Добавить работу на эту точку» when the point has no cable faults | `pointCard` in `src/app/views/points.js` | fixed | ticket 11.5 |
 
 ## Entries
 
@@ -407,5 +407,5 @@ Entry format:
 - How to reproduce: `?mem=1&memPlan=1` → «Точки» → `FA/B-03-04`: «null» stands under «⚠ Проблема».
 - Likelihood / impact: every card of a point without cable faults; cosmetic.
 - Fix idea: leave the empty blocks out before the call; look for other calls of `replaceChildren` with a block that may be `null`.
-- Status: open
+- Status: fixed in ticket 11.5 (also the same word under the racks of «Шкаф» settings and in the color field of a door configuration); `tests/dom-children.test.js` guards it.
 - Found: 2026-12-24, «Описание 11», in the test mode.
