@@ -1,5 +1,5 @@
-// Contacts of a project: what a typed phone number calls and writes to, the order of the people, roles, the site's Waze link and copying people between projects (spec 12 § 4, § 5).
-// Pure; reached through src/domain/index.js. Contacts are the project subcollection `contacts` (`ctx.contacts`), roles the shared list `pool_roles` (`ctx.roles`, deleted ones too); `address` and `place` are on the project.
+// Contacts of a project: what a typed phone number calls and writes to, the order of the people, roles, the road to the site and copying people between projects (spec 12 § 4, § 5).
+// Pure; reached through src/domain/index.js. Contacts are the project subcollection `contacts` (`ctx.contacts`), roles the shared list `pool_roles` (`ctx.roles`, deleted ones too); `address`, `place` and `mapLink` are on the project.
 // Used by src/app/views/contacts.js, contactcopy.js, siteaddress.js, roles.js and the seeding of src/app/shared.js.
 //
 // Contents:
@@ -7,7 +7,8 @@
 // - phoneOf(text) — a typed number → what «📞» calls and what «💬» opens
 // - contactList(), nextOrder(), moveUp() — the order of the people
 // - liveRoles(), roleOf(), roleText(), roleCopy(), roleByName(), roleUses() — roles and their names
-// - placeOf(), isRough(), wazeLink() — the remembered place of the site and the road to it
+// - placeOf(), isRough() — the remembered place of the site
+// - coordsIn(), pointOf(), siteRoad() — a pasted map link and the road to the site
 // - copySources(), isHere(), contactsToCopy() — «Взять из другого проекта»
 
 // Fixed ids, so two devices seeding at once make one set
@@ -84,12 +85,41 @@ const coord = (n) => Math.round(n * 1e6) / 1e6;
 export const placeOf = ({ coords }, at) => ({ lat: coord(coords.latitude), lng: coord(coords.longitude), acc: Math.round(coords.accuracy), at });
 /** Worse than 100 m: the person is asked before it is remembered */
 export const isRough = (place) => !(place.acc <= 100);
-/** The road to the site in Waze: to the remembered place, else to the typed address; '' — there is neither */
-export function wazeLink(project) {
-  const { lat, lng } = project?.place || {};
-  if (Number.isFinite(lat) && Number.isFinite(lng)) return `https://waze.com/ul?ll=${encodeURIComponent(`${lat},${lng}`)}&navigate=yes`;
+// A pair of coordinates as maps write it: «32.0853, 34.7818»
+const PAIR = String.raw`(-?\d{1,3}\.\d+)\s*,\s*\+?(-?\d{1,3}\.\d+)`;
+// Where a link keeps them, the surest first: the pin of a Google Maps place, a parameter of the address, the path or the middle of the view
+const IN_LINK = [/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, new RegExp(String.raw`[?&](?:ll|q|query|daddr|destination|to)=(?:ll\.|loc:)?${PAIR}`), new RegExp(String.raw`(?:/@|/search/|/place/)${PAIR}`)];
+const BARE = new RegExp(`^${PAIR}$`);
+const isLink = (text) => /^https?:\/\//i.test(text);
+const decoded = (text) => { try { return decodeURIComponent(text); } catch { return text; } };
+/** Coordinates written in a map link, or typed by themselves → { lat, lng }, null — none */
+export function coordsIn(value) {
+  const text = String(value || '').trim();
+  const m = isLink(text) ? IN_LINK.map((re) => re.exec(decoded(text))).find(Boolean) : BARE.exec(text);
+  if (!m) return null;
+  const lat = Number(m[1]); const lng = Number(m[2]);
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+}
+/** What `mapLink` of a project keeps of a pasted text: the link inside it (apps share it with words around), or bare coordinates; '' — neither */
+export function pointOf(value) {
+  const link = /https?:\/\/[^\s<>"«»]+/i.exec(String(value || ''))?.[0];
+  if (link) return link.replace(/[.,;:)\]]+$/, '');
+  const bare = String(value || '').trim();
+  return coordsIn(bare) ? bare : '';
+}
+const waze = (query) => ({ href: `https://waze.com/ul?${query}&navigate=yes`, waze: true });
+/**
+ * The road to the site → { href, waze }, null — nothing to go by. The point first (the remembered place, else the pasted link), then the typed address.
+ * A link without coordinates (a short one of Google Maps) is opened as it is: waze is false unless it is Waze's own
+ */
+export function siteRoad(project) {
+  const link = pointOf(project?.mapLink);
+  const place = project?.place;
+  const at = Number.isFinite(place?.lat) && Number.isFinite(place?.lng) ? place : coordsIn(link);
+  if (at) return waze(`ll=${encodeURIComponent(`${at.lat},${at.lng}`)}`);
+  if (link) return { href: link, waze: /^https?:\/\/([\w-]+\.)*waze\.com([/?#]|$)/i.test(link) };
   const address = String(project?.address || '').trim();
-  return address ? `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes` : '';
+  return address ? waze(`q=${encodeURIComponent(address)}`) : null;
 }
 
 // ---------- from another project ----------

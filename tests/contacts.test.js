@@ -1,7 +1,7 @@
-// Checks contacts and roles (src/domain/contacts.js, spec 12 § 4, § 5): the numbers for «📞» and «💬», the order of the people and «⬆», a role's name on a contact, the Waze link and copying people from another project.
+// Checks contacts and roles (src/domain/contacts.js, spec 12 § 4, § 5): the numbers for «📞» and «💬», the order of the people and «⬆», a role's name on a contact, the road to the site and copying people from another project.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildContext, contactList, contactsToCopy, copySources, EXAMPLE_ROLES, isHere, isRough, liveRoles, moveUp, nextOrder, phoneOf, placeOf, roleByName, roleCopy, roleOf, roleText, roleUses, wazeLink } from '../src/domain/index.js';
+import { buildContext, contactList, contactsToCopy, coordsIn, copySources, EXAMPLE_ROLES, isHere, isRough, liveRoles, moveUp, nextOrder, phoneOf, placeOf, pointOf, roleByName, roleCopy, roleOf, roleText, roleUses, siteRoad } from '../src/domain/index.js';
 
 const ids = (list) => list.map((x) => x.id);
 
@@ -77,13 +77,36 @@ test('a role in the interface language; the list to choose from; names and uses'
   assert.equal(roleUses(c, 'new'), 1);
 });
 
-test('the Waze link: to the remembered place, else to the address, both encoded; none without either', () => {
+test('the road to the site: to the point, else to the address, both encoded; none without either', () => {
   const address = 'אזור תעשייה, רחוב הדוגמה 12';
-  assert.equal(wazeLink({ address }), `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`);
-  assert.equal(new URL(wazeLink({ address: ' פארק & שער #3 ' })).searchParams.get('q'), 'פארק & שער #3', 'signs of an address do not break the link');
-  assert.equal(wazeLink({ address, place: { lat: 32.0853, lng: 34.7818 } }), 'https://waze.com/ul?ll=32.0853%2C34.7818&navigate=yes', 'the place wins');
-  assert.equal(wazeLink({ address, place: null }), wazeLink({ address }), 'a forgotten place');
-  for (const p of [{}, { address: '   ' }, { place: {} }, null]) assert.equal(wazeLink(p), '', JSON.stringify(p));
+  const href = (p) => siteRoad(p)?.href;
+  assert.deepEqual(siteRoad({ address }), { href: `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`, waze: true });
+  assert.equal(new URL(href({ address: ' פארק & שער #3 ' })).searchParams.get('q'), 'פארק & שער #3', 'signs of an address do not break the link');
+  assert.equal(href({ address, place: { lat: 32.0853, lng: 34.7818 } }), 'https://waze.com/ul?ll=32.0853%2C34.7818&navigate=yes', 'the place wins');
+  assert.equal(href({ address, place: null, mapLink: '' }), href({ address }), 'a forgotten point');
+  assert.equal(href({ address, mapLink: 'https://maps.google.com/?q=32.5,34.9' }), 'https://waze.com/ul?ll=32.5%2C34.9&navigate=yes', 'a link with coordinates goes to Waze');
+  assert.equal(href({ mapLink: '32.5, 34.9' }), 'https://waze.com/ul?ll=32.5%2C34.9&navigate=yes', 'bare coordinates');
+  assert.deepEqual(siteRoad({ address, mapLink: 'https://maps.app.goo.gl/AbC123' }), { href: 'https://maps.app.goo.gl/AbC123', waze: false }, 'a short link is opened as it is');
+  assert.deepEqual(siteRoad({ mapLink: 'https://waze.com/ul/hsv8y1abc' }), { href: 'https://waze.com/ul/hsv8y1abc', waze: true });
+  assert.equal(siteRoad({ mapLink: 'https://notwaze.com/ul' }).waze, false);
+  for (const p of [{}, { address: '   ' }, { place: {} }, { mapLink: 'javascript:alert(1)' }, null]) assert.equal(siteRoad(p), null, JSON.stringify(p));
+});
+
+test('a pasted point: the link among words, or coordinates; where a map link keeps them', () => {
+  assert.equal(pointOf('Поезжайте с Waze: https://waze.com/ul/hsv8y1abc.'), 'https://waze.com/ul/hsv8y1abc');
+  assert.equal(pointOf(' 32.0853,34.7818 '), '32.0853,34.7818');
+  for (const t of ['', null, 'у ворот', 'ул. Примерная 12', '12, 14', '95.5, 34.1']) assert.equal(pointOf(t), '', String(t));
+  const at = { lat: 32.0853, lng: 34.7818 };
+  for (const t of [
+    'https://waze.com/ul?ll=32.0853%2C34.7818&navigate=yes',
+    'https://www.waze.com/live-map/directions?to=ll.32.0853%2C34.7818',
+    'https://maps.google.com/?q=32.0853,34.7818',
+    'https://maps.apple.com/?ll=32.0853,34.7818&q=Pin',
+    'https://www.google.com/maps/search/32.0853,+34.7818',
+    'https://www.google.com/maps/@32.0853,34.7818,17z',
+    'https://www.google.com/maps/place/X/@31.0,35.0,17z/data=!3d32.0853!4d34.7818',
+  ]) assert.deepEqual(coordsIn(t), at, t);
+  assert.equal(coordsIn('https://maps.app.goo.gl/AbC123'), null);
 });
 
 test('the place of a site: what is kept of a position, and when the person is asked', () => {

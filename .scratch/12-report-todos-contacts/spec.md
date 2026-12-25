@@ -289,6 +289,7 @@ On the project: `address` (text), `place` (`{ lat, lng, acc, at }` or `null`). A
 - Waze: with a place `https://waze.com/ul?ll=<lat>%2C<lng>&navigate=yes`, otherwise `https://waze.com/ul?q=<address>&navigate=yes`, both encoded, opened by a link.
 - The window «Адрес объекта»: «Адрес», «📍 Я сейчас здесь» with «если адрес ведёт не к тем воротам», «Убрать запомненное место» (writes `null`).
 - «📍»: `getCurrentPosition` with high accuracy, 15 s, never an old one. Worse than 100 m: «Место определено с точностью 350 м. Запомнить?» Refused: «Телефон не разрешил узнать место. Разрешите в настройках: «Конфиденциальность» → «Службы геолокации».» No answer: «Не удалось определить место. Выйдите под открытое небо и повторите.»
+- **«Ссылка на точку»** (added 2026-12-25 at the owner's check of ticket 05: a site may have no address). `mapLink` on the project: the link inside the pasted text, or bare coordinates; anything else is refused. The point of a site is one — a new link writes `place: null`, «📍» writes `mapLink: ''`. «🚗 Waze» goes to the coordinates of the place or the link; a link without coordinates (a short Google Maps one) is opened as it is, by «🗺 Карта» unless it is Waze's own; then the address.
 
 ### 5.2 «Взять из другого проекта»
 
