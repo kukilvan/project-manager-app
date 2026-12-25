@@ -225,3 +225,11 @@ test('by cable: singles without their own cable count become a double with a cab
   assert.deepEqual(m.ctx.points.get('a').cableOverride, [{ cable: 'cat7', count: 2 }]);
   assert.deepEqual(m.at('a').cables7.states, ['ok', 'bad'], 'the failed cable is not hidden by the later good one');
 });
+
+test('mergedInto: a removed point is marked with the points kept; its journal rows are not', () => {
+  const data = project(); const ctx = buildContext(data); const g = findSameGroups(data.points)[0];
+  const removed = (mode) => mergeOps(g, mode, previewMerge(g, mode, data, ctx), data, ctx).remove;
+  assert.deepEqual(removed('double').filter((x) => x.coll === 'points'), ['a', 'b'].map((id) => ({ coll: 'points', id, data: { mergedInto: ['d'] } })));
+  assert.deepEqual(removed('singles'), [{ coll: 'points', id: 'd', data: { mergedInto: ['a', 'b'] } }]);
+  assert.ok(removed('double').filter((x) => x.coll === 'journal').every((x) => !x.data));
+});

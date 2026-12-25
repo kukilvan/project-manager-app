@@ -174,7 +174,7 @@ export function previewMerge(group, mode, data, ctx) {
  * is solved by the merge in the name of `by` ({ uid, name }) at `now`.
  * data.cableFaults (optional): the faults of the removed points, closed ones too, move to their cable of the kept point; of two open faults on one cable
  * the newer stays open, the merge closes the other.
- * → { ops: [{ coll, id, data }], remove: [{ coll, id }] }
+ * → { ops: [{ coll, id, data }], remove: [{ coll, id, data }] }; data of a removed point — its mark `mergedInto`: the ids of the kept points, read by the deleted list (deletedlist.js)
  */
 export function mergeOps(group, mode, pv, data, ctx, { by = {}, now = Date.now() } = {}) {
   const { kept, removed } = pv; const rem = new Set(removed);
@@ -289,7 +289,7 @@ export function mergeOps(group, mode, pv, data, ctx, { by = {}, now = Date.now()
       .forEach((f) => moved.set(f.id, { ...moved.get(f.id), solvedAt: now, solvedBy: by.uid || '', solvedByName: by.name || '', solvedEntry: null }));
   });
   moved.forEach((data1, id) => ops.push({ coll: 'cableFaults', id, data: data1 }));
-  removed.forEach((id) => remove.push({ coll: 'points', id }));
+  removed.forEach((id) => remove.push({ coll: 'points', id, data: { mergedInto: [...kept] } }));
   return { ops, remove };
 }
 

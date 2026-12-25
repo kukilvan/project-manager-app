@@ -49,10 +49,6 @@
 "Reports → the day → tap the entry → “Delete”. Point statuses are recalculated automatically.",
 "דוחות ← היום הרצוי ← לחיצה על הרשומה ← „מחיקה”. סטטוסי הנקודות יחושבו מחדש אוטומטית."
 ],
-"Если запись уже удалили по ошибке: ☰ → Проект → «Откат записей», найдите удаление и нажмите «Вернуть».": [
-"If an entry was deleted by mistake: ☰ → Project → “Undo changes”, find the deletion and press “Restore”.",
-"אם רשומה נמחקה בטעות: ☰ ← פרויקט ← „ביטול שינויים”, מצאו את המחיקה ולחצו „שחזור”."
-],
 "Список строк «точка × работа» с датой и автором. «✏️ Правка истории» — отметить или убрать работу на точках без записи в отчёте (например, давно сделанную).": [
 "A list of “point × work” lines with date and author. “✏️ History edit” — mark or remove a work on points without a report entry (e.g. done long ago).",
 "רשימת שורות „נקודה × עבודה” עם תאריך ומחבר. „✏️ עריכת היסטוריה” — סימון או הסרה של עבודה בנקודות בלי רשומה בדוח (למשל שבוצעה מזמן)."

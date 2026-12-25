@@ -100,7 +100,7 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **History** (code: `history` subcollection; UI: «Откат записей») — who changed what and when, one **event** per changed record; rollback source. Its search (`src/domain/historysearch.js`, `src/app/historyfind.js`) finds the events of a point by any name it ever had, or by a word of a record.
 
-**Deleted list** (planned, idea 020; UI: «Удалённое» in «Откат записей») — the project's records with a deletion mark, kept for a year, each with «↩ Вернуть». Built from the records, not from the history. _Avoid_: trash, archive (that is for projects).
+**Deleted list** (idea 020; code: `src/domain/deletedlist.js`, `src/app/views/deletedview.js`; UI: «Удалённое» in «Откат записей») — the project's records with a deletion mark, kept for a year, each with «↩ Вернуть». Built from the records, not from the history. A **return** (`returnPlan`) puts a record back with what belongs to it and asks when something is in the way. _Avoid_: trash, archive (that is for projects).
 
 ## Drawings
 
@@ -116,7 +116,7 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **New drawing version** (code: `src/domain/sheetfit.js`) — moving points to an updated drawing by shift + scale + rotation.
 
-**Point merge** (code: `src/domain/merge.js`) — a double point and its singles recorded separately become one.
+**Point merge** (code: `src/domain/merge.js`) — a double point and its singles recorded separately become one. A removed point keeps `mergedInto`, the ids of the kept points.
 
 ## Data, access, sync
 

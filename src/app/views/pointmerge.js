@@ -1,6 +1,6 @@
 // Dialogs «🔀 Одинаковые точки» (point merge) and «🔌 Кабели не по номеру»: merge a point recorded two ways, and fix cable counts that do not follow the label.
 // The same point can be recorded as a double «FC/B05-06» and as singles «FC/B05» + «FC/B06». The user picks which form to keep; works (daily report entries, journal rows, pulls, meters), open problem marks and cable faults move to the kept point (checks, labels and faults by cable),
-// and the extra points are removed (they can be restored through the history). What does not match is shown before merging:
+// and the extra points are removed (they can be returned from «Удалённое» of «Откат записей», without the works). What does not match is shown before merging:
 // the quantity in the report (kept as it was by default), a work the kept point does not have, different meters.
 // Logic comes from src/domain/merge.js (findSameGroups, previewMerge, mergeOps, cablesMismatch); everything is written through repo.save.
 import { h, openModal, toast, confirmDialog } from '../ui.js';
@@ -59,13 +59,13 @@ export function mergeModal({ onDone } = {}) {
   go.onclick = async () => {
     const chosen = rows.filter((r) => r.on); if (!chosen.length) return;
     const removeN = chosen.reduce((n, r) => n + r.pv.removed.length, 0);
-    if (!(await confirmDialog(`Объединить ${chosen.length} точек? Работы перейдут на оставляемые точки, лишние точки (${removeN}) будут убраны — вернуть можно через «История и откат».`, { yes: 'Объединить' }))) return;
+    if (!(await confirmDialog(`Объединить ${chosen.length} точек? Работы перейдут на оставляемые точки, лишние точки (${removeN}) будут убраны — вернуть их (без работ) можно в «Откат записей» → «Удалённое».`, { yes: 'Объединить' }))) return;
     const repo = getRepo(); const pid = currentProject().id; const now = Date.now(); const all = [];
     let moved = 0;
     for (const r of chosen) {
       const { ops, remove } = mergeOps(r.g, mode, r.pv, data, ctx, { by: repo.by, now });
       moved += r.pv.entries.filter((x) => x.transfer).length;
-      all.push(...ops, ...remove.map((x) => ({ coll: x.coll, id: x.id, action: 'delete', data: { deleted: true, deletedAt: now, deletedBy: repo.by.uid, deletedByName: repo.by.name } })));
+      all.push(...ops, ...remove.map((x) => ({ coll: x.coll, id: x.id, action: 'delete', data: { ...x.data, deleted: true, deletedAt: now, deletedBy: repo.by.uid, deletedByName: repo.by.name } })));
     }
     repo.save(pid, all);
     info(`Объединение одинаковых точек: ${chosen.length} (${mode === 'double' ? 'оставлены двойные' : 'оставлены одинарные'}), работ перенесено ${moved}, записей ${all.length}`);

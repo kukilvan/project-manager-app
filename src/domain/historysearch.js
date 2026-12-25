@@ -148,18 +148,19 @@ const newestFirst = (a, b) => (Number(b.at) || 0) - (Number(a.at) || 0) || (Stri
 /**
  * The events of a text → { rows, missed }: the parts add up, newest first. textOf(event) — the text of its row and its author.
  * Beside a name the words narrow its events; a word that is in none of them is talk around the name and goes to `missed`, as in the search of points.
+ * rules — which events belong to points and which ones words alone look at; the deleted list (deletedlist.js) has its own.
  */
-export function searchEvents(events, parts, textOf) {
+export function searchEvents(events, parts, textOf, rules = { belongs: inPoints, inWords }) {
   const found = new Set(); const missed = []; const texts = new Map();
   const has = (e, word) => { if (!texts.has(e)) texts.set(e, plain(textOf(e))); return texts.get(e).includes(plain(word)); };
   parts.forEach((part) => {
     missed.push(...part.missed);
     let list;
     if (part.ids) {
-      list = part.ids.size ? events.filter((e) => inPoints(e, part.ids)) : [];
+      list = part.ids.size ? events.filter((e) => rules.belongs(e, part.ids)) : [];
       part.words.forEach((w) => { const s = list.filter((e) => has(e, w)); if (s.length) list = s; else missed.push(w); });
     } else {
-      list = events.filter((e) => inWords(e) && part.words.every((w) => has(e, w)));
+      list = events.filter((e) => rules.inWords(e) && part.words.every((w) => has(e, w)));
       if (!list.length) missed.push(part.words.join(' '));
     }
     list.forEach((e) => found.add(e));

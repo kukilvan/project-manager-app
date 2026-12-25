@@ -1,4 +1,4 @@
-Status: accepted
+Status: in review
 Complexity: complex
 Blocked by: 06
 
@@ -41,3 +41,15 @@ On the NAS copy. Before the check, make a backup: ☰ → Данные → «Р�
 5. Delete the test points after.
 
 Wrong: something comes back without what belonged to it, or a return changes other records.
+
+## Decided while building
+
+- `mergedInto` is a list of ids: the merge into singles keeps several points. A later ordinary deletion of the point drops the mark (`repo.remove`). A deleted day whose entries went into another day gets `mergedInto` too: this takes it out of the list.
+- An older merge is told from an import by the other records deleted at the same millisecond: a merge deletes only points and journal rows.
+- «Удалённое» knows no old names of points: they are in the history only, and the list is built without it. A row of an entry names its points, up to three.
+- After the question the plan is made again; if the data has changed meanwhile, the new question is asked.
+- Two more refusals: the day of an entry, or the point of a problem or a fault, is already erased for good.
+- The undo of all changes of a member works as before, without the questions.
+- `repo.save` leaves `snap` alone for every `restore`, not only for a whole record: the entries that go into another day are saved by one field.
+- Found and not fixed: KI-37, KI-38.
+- Checked on a local PocketBase with the data of 2026-12-25: 159 and 713 rows, each has a plan (86 older merges found, 546 taken names); after returns online and offline only the returned records differ, and the port of a returned label. The list opens in about 16 ms.

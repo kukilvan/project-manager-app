@@ -49,6 +49,8 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-34 | the English and Hebrew screens may change the owner's own text: «обрыв на 27 м» in a note showed with a Hebrew unit | `src/i18n/index.js`, text nodes without `data-notr` | open | — |
 | KI-35 | in the Hebrew pages of a PDF two numbers with no Hebrew word between them come out in a wrong order | `visualOrder` in `src/tohnit/legendhe.js` | open | stage 13 (idea 024 uses the same function) |
 | KI-36 | the point card shows the word «null» above «➕ Добавить работу на эту точку» when the point has no cable faults | `pointCard` in `src/app/views/points.js` | fixed | ticket 11.5 |
+| KI-37 | an entry deleted before a point merge comes back on the removed points, not on the kept one | `returnEntry` in `src/domain/deletedlist.js`, `mergeOps` in `src/domain/merge.js` | open | — |
+| KI-38 | the day's time of «Шилют» that went into another day with a return is not seen by «Время за день» there | `dayTimeId` in `src/domain/checkrecord.js`, `returnDay` in `src/domain/deletedlist.js` | open | — |
 
 ## Entries
 
@@ -409,3 +411,23 @@ Entry format:
 - Fix idea: leave the empty blocks out before the call; look for other calls of `replaceChildren` with a block that may be `null`.
 - Status: fixed in ticket 11.5 (also the same word under the racks of «Шкаф» settings and in the color field of a door configuration); `tests/dom-children.test.js` guards it.
 - Found: 2026-12-24, «Описание 11», in the test mode.
+
+## KI-37. An entry deleted before a point merge comes back on the removed points
+
+- Where: `returnEntry` in `src/domain/deletedlist.js`; the merge (`mergeOps` in `src/domain/merge.js`) moves only living entries.
+- What's wrong: the returned entry still names the singles that the merge removed, so its work is not counted at the kept double point.
+- How to reproduce: delete an entry of FC/B05, merge FC/B05 and FC/B06 into FC/B05-06, return the entry: the day has it, the card of FC/B05-06 does not. Reasoned from the code, not run.
+- Likelihood / impact: rare: a deletion, a merge and a return in this order. The work is easily added by hand.
+- Fix idea: on the return, put the points of `mergedInto` in place of the removed ones, by cable as in `mergeOps`.
+- Status: open
+- Found: 2026-12-25, ticket 11.7.
+
+## KI-38. The day's time of «Шилют» is lost to «Время за день» after a return into another day
+
+- Where: `dayTimeId` in `src/domain/checkrecord.js`: the time entry of the checks window is found by an id made of its day; `returnEntry` and `returnDay` in `src/domain/deletedlist.js` keep the ids.
+- What's wrong: when a deleted day's entries go into another day of the same date, the report adds that time up rightly, but the field «Время за день» of the new day is empty, and a time typed there is added to the old one.
+- How to reproduce: a day with «Шилют» from the checks window and its time; delete the day, make a new day of the same date, return the deleted one into it. Reasoned from the code, not run.
+- Likelihood / impact: very rare; a wrong time in one day's report.
+- Fix idea: find the time entry by its work and the empty list of points, not by the id.
+- Status: open
+- Found: 2026-12-25, ticket 11.7.

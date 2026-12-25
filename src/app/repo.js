@@ -412,8 +412,8 @@ export function createRepo(backend, user) {
       // names of points and racks are in Latin letters wherever they come from (typed by hand, a file, a drawing, an import): «С108» in Cyrillic → «C108» in Latin
       let cabs = null;
       ops = ops.map((op) => {
-        // a daily report entry: remember the row's text at the moment of saving — later it shows whether the data changed (length, number of cables, points…)
-        if (op.coll === 'entries' && op.data && snapFn && op.action !== 'rollback' && !op.data.deleted) { try { return { ...op, data: { ...op.data, snap: snapFn(op.id, op.data) } }; } catch { return op; } }
+        // a daily report entry: remember the row's text at the moment of saving — later it shows whether the data changed (length, number of cables, points…); an undo and a return keep the text the entry had
+        if (op.coll === 'entries' && op.data && snapFn && !['rollback', 'restore'].includes(op.action) && !op.data.deleted) { try { return { ...op, data: { ...op.data, snap: snapFn(op.id, op.data) } }; } catch { return op; } }
         if (op.coll !== 'points' || !op.data) return op;
         const d = { ...op.data };
         if (typeof d.label === 'string') d.label = fixLatin(d.label);
@@ -439,7 +439,9 @@ export function createRepo(backend, user) {
     // Soft deletion: the record stays and is marked deleted (rollback — restore)
     remove(pid, coll, id) {
       const now = Date.now();
-      return api.save(pid, [{ coll, id, action: 'delete', data: { deleted: true, deletedAt: now, deletedBy: by.uid, deletedByName: by.name } }]);
+      // a mark left by an earlier point merge is not about this deletion
+      const old = cache.get(keyOf(pid, coll, id))?.mergedInto ? { mergedInto: null } : {};
+      return api.save(pid, [{ coll, id, action: 'delete', data: { deleted: true, deletedAt: now, deletedBy: by.uid, deletedByName: by.name, ...old } }]);
     },
     restore(pid, coll, id) {
       return api.save(pid, [{ coll, id, action: 'restore', data: { deleted: false, deletedAt: null, deletedBy: null, deletedByName: null } }]);

@@ -6,7 +6,7 @@
 // Contents:
 // - copyText(), shortcutUrl() — copy to the clipboard and the link to the iPhone Shortcuts command «Doh»
 // - dayForm() — create and edit a day (one day per date, «🌴 Выходной» with a reason, extra hours, a warning for a suspicious date)
-// - todayBlocked() — the check of the recording paths: today is a day off (here or in another project) — a message and nothing is written
+// - showConflict(), todayBlocked() — the message about a day of another project; the check of the recording paths: today is a day off (here or in another project) — a message and nothing is written
 // - pointsPicker() — choose points with the point search (searchfield.js) and several-value filters by rack, type and door configuration
 // - entryForm() — one entry (one work): works that fit the chosen points, devices, quantities, delay, saving as several entries; a pull limited to some cables
 // - askFaults() — the question of both forms before «Работает» of the cable check over open cable faults (spec 10 § 7)
@@ -68,7 +68,7 @@ export function bumpLastWork(date) {
 }
 
 // the message window of a clash with a day of another project (checks 4 and 5 of the day form, and the recording paths)
-const showConflict = (c, date) => (c.kind === 'work'
+export const showConflict = (c, date) => (c.kind === 'work'
   ? messageDialog('Нельзя сделать выходным', `${dateText(date)} уже есть рабочий день в проекте «${c.project.name}». Сначала удалите тот день или выберите другую дату.`)
   : messageDialog('Эта дата — выходной', `${dateText(date)} — выходной в проекте «${c.project.name}». Сначала снимите там «🌴 Выходной» или выберите другую дату.`));
 const dayConflictFor = (date, projectId, dayId, off) => dayConflict(allDays(), liveProjects(), { date, projectId, dayId, off });
