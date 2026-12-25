@@ -4,9 +4,9 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-«Ревью 11» — the whole stage 11 (tickets 11.1–11.7) against `.scratch/11-plan-search-rollback/spec.md` and `docs/coding-standards.md`, output `.scratch/11-plan-search-rollback/review.md`; KI-37 and KI-38 (found in 11.7, open) get a decision there. Model: Opus 5.6, effort xhigh.
+«Описание 12» — the description of stage 12 «Report, to-dos and contacts» (`docs/project-spec.md`, ideas 021, 022, 023), output `.scratch/12-<slug>/description.md` with mockups. Model: Opus 5.6, effort high.
 
-Then stages 12 … 16 one after another, each from its own description to its review (the plan of 2026-12-24, ideas 016–029). Descriptions run on Opus 5.6 with effort high (the owner's choice).
+Then stages 13 … 16 one after another, each from its own description to its review (the plan of 2026-12-24, ideas 016–029). Descriptions run on Opus 5.6 with effort high (the owner's choice).
 
 The NAS project's report 8 is taken in (`.scratch/05-nas-move/nas-report-8.md`): the first Drive rename is in its log, memo § 3.11 corrected as it asked; nothing more is owed to it — the next message to it may say the § 3.11 wording was taken. Its Telegram watcher of «Проверка копий» comes in its own stage 5 (🟡 for any red run and for no run in 8 days; the owner gives its token «Actions: read-only» on `polevoy-backups` there); when it reports the watcher built, add that 🟡 to memo § 3.4. The weekly «Проверка копий» runs on its schedule, hours late (2026-12-13 and 2026-12-20 green; KI-28 closed). Waiting with the owner, not with a session: the account steps (memo § 5; not written into the repo). The helper step of the phone check (spec 5 § 6.5) is run by the first session after a helper joins.
 
@@ -17,12 +17,12 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 ## State
 
 - Version 1.2.0 live on the NAS copy and at https://kukilvan.github.io/project-manager-app/. Rollback points: `rollback-2026-11-09b` (checked by the owner on the phone), `rollback-2026-11-10` (before stage 1, the same code); `docs/rollback.md`.
-- Stages 1–10 are done, each closed by its review with no fix round. What each one made, with the files: `docs/history.md` (the entries of the stage; a summary of stages 1–9 and of the quick fixes of ideas 011–013 in its entry of 2026-12-24 «State lines moved»).
+- Stages 1–11 are done, each closed by its review with no fix round. What each one made, with the files: `docs/history.md` (the entries of the stage; a summary of stages 1–9 and of the quick fixes of ideas 011–013 in its entry of 2026-12-24 «State lines moved»).
 - What new work leans on: users write to PocketBase only through `POST /api/pm/save` (stage 4, ADR 0019–0021, rules 14–15); after a push `node tools/nas-live.mjs` waits until the NAS serves the build (stage 5, ADR 0022, the address in `.nas-host`); filters are `multiFilter` buttons (stage 7, rule 13); problems on points are `problemMarks` (stage 6, ADR 0017); the management drawings and sheets are linked by row (stage 9, ADR 0024).
-- Not checked by the owner: the fixes of «Ревью 9» on the real Drive, the fixes of «Ревью 10» on the phone.
+- Not checked by the owner: the fixes of «Ревью 9» on the real Drive, the fixes of «Ревью 10» and «Ревью 11» on the phone.
 - Stage 10 done 2026-12-23: «Ревью 10» accepted (5 findings, all fixed now; no fix round; the fixes not checked on the phone). Checks and labels, ideas 014 and 015 in eight tickets, each checked by the owner on the NAS copy 2026-12-22…23 (ADR 0025): the state and the faults of every cat7 cable (`cablefaults.js`, `cableFaults`), the checks window (`checkround.js`, `checkrecord.js`, `views/checkswindow.js`), the fault window and the list «Проверки с ошибками», reports that count checks by cable without results, the time keypad (`timepad.js`), the fault lines of the management sheet, the guide. Details: `docs/history.md`.
-- Stage 11: ticket 11.1 checked by the owner on the iPhone 2026-12-24 — two fingers on a drawing zoom it or scroll the page (`src/domain/gesture.js`, `views/planview.js`). Ticket 11.2 checked on the NAS copy 2026-12-24 — the plan screen in rows with «🔧», «⚙️ Инструменты», «☁️ PDF и Диск», the drawing as high as the screen allows (`views/planmodal.js`, `src/domain/planlayout.js`). Ticket 11.3 checked on the NAS copy 2026-12-25 — the search rule (`src/domain/pointsearch.js`), its field (`views/searchfield.js`: `searchField`, `findPoints`) and the answer on the plan (`views/plananswer.js`). Ticket 11.4 checked on the NAS copy 2026-12-25 — the funnel (`views/funnel.js`), stages and problems shared by «План» and «Точки», floors on «Точки», and the same search on every list (`listLine` in `searchfield.js`; coding standards 13 and 17). Ticket 11.5 checked by the owner on the NAS copy 2026-12-25 — works recorded from the «осталось» rows of a point card and from the choice on «Точки» (`views/points.js`), KI-36 fixed. Ticket 11.6 checked on the NAS copy 2026-12-25 — «Откат записей» finds the events of a point by any of its names or by a word (`src/domain/historysearch.js`, `src/app/historyfind.js`, `repo.findHistory`), every row says what changed; the time of a search on the NAS is not known yet. Ticket 11.7 checked on the NAS copy 2026-12-25 — «Удалённое» with «↩ Вернуть» (`src/domain/deletedlist.js`: `returnPlan`; `views/deletedview.js`), the undo of a deletion asks the same questions, a merged point keeps `mergedInto`.
-- Tests: 860 (63 of them against a real PocketBase), all pass on the owner's Windows PC and on the Linux deploy.
+- Stage 11 done 2026-12-25: «Ревью 11» accepted (5 findings: three fixed, KI-37 and KI-38 deferred; no fix round). Plan, search and rollback, ideas 017–020 in seven tickets, each checked by the owner 2026-12-24…25: two fingers on a drawing (`src/domain/gesture.js`), the plan screen in rows (`views/planmodal.js`, `planlayout.js`), one point search for every field (`pointsearch.js`, `views/searchfield.js`; coding standard 17), the funnel with the filters shared by «План» and «Точки» (`views/funnel.js`, `sharedfilters.js`; standard 13), works from «Точки» and the point card, «Откат записей» with the search (`historysearch.js`, `src/app/historyfind.js`) and «Удалённое» with «↩ Вернуть» (`deletedlist.js`, `mergedInto`). The time of a history search on the NAS is not known yet («Журнал событий»: «Поиск в истории (PocketBase): …»). Details: `docs/history.md`.
+- Tests: 862 (63 of them against a real PocketBase), all pass on the owner's Windows PC and on the Linux deploy.
 - The owner's NAS is set up by the NAS project, which builds from `docs/nas-requirements.md` (the owner gives it the file and says when the version line changes) and reports back after the move (R-MOVE-3).
 
 ## Stages
@@ -39,7 +39,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 8 | Field improvements 3 (now, before stage 4) | done | 6 | 008, 009 |
 | 9 | Field improvements 4 | done | 6 | 010 |
 | 10 | Checks and labels | done | 12 | 014, 015 |
-| 11 | Plan, search and rollback | review | 11 | 017, 018, 019, 020 |
+| 11 | Plan, search and rollback | done | 11 | 017, 018, 019, 020 |
 | 12 | Report, to-dos and contacts | not started | 8 | 021, 022, 023 |
 | 13 | Problems: PDF and photos | not started | 11 | 024, 025 |
 | 14 | Live page for management (after stage 13) | not started | 10 | 026 |

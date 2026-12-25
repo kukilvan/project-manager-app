@@ -2,6 +2,11 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — «Ревью 11» accepted, stage 11 closed
+
+- `.scratch/11-plan-search-rollback/review.md`: 5 findings, no fix round. Fixed: «U38» finds the points of a whole panel again (`byPanel` in `pointsearch.js`); a deleted cable fault is not returned next to a newer open one (`returnPlan` in `deletedlist.js`); a replacing import clears `mergedInto` (`runImport` in `views/import.js`). Deferred as rare: KI-37, KI-38 (KI-38 confirmed by running). Spec §§ 3.2 and 7.6 have the rules.
+- Checked on the backup of 2026-12-25 with the domain code and on a local PocketBase; in the app in test mode. The fixes are not checked on the phone.
+
 ## 2026-12-25 — Ticket 11.7 accepted («Удалённое» and «↩ Вернуть», `mergedInto`)
 
 - `src/domain/deletedlist.js` (new): `deletedList` (kinds, order, the last 30 days), `searchDeleted`, `mergedNames` (by the mark, older merges by their traces), `returnPlan` (ops, questions, refusals, the stuck ports, the cables with an open fault). `src/app/views/deletedview.js` (new): the view with «Что», «Кто удалил», the search, and `returnRecord`, used by the undo of a deletion in `views/history.js` too. `merge.js` and `pointmerge.js` write `mergedInto`; `repo.js`: `restore` leaves `snap` alone, a new deletion drops an old `mergedInto`. Guide, tour, translations. No migration, no hook.
