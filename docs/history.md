@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 12.4 accepted (roles and contacts, schema 4), checked by the owner on the NAS copy
+
+- «Ещё» → «👤 Контакты»: rules in `src/domain/contacts.js` (numbers, order, a role's name), the screen and the form in `src/app/views/contacts.js`. The project subcollection `contacts` is in the backups, the import, the history and «Удалённое».
+- The shared list «Роли» (`pool_roles`, `src/app/views/roles.js`): `PB_SCHEMA` 4 without a migration. In `src/app/shared.js` roles are read and seeded apart from the other lists; `listenPool` got `optional`, so a database with older rules shows no red «⬇» for them; an import writes them in a call of their own.
+- Decided in the ticket, where the spec left a gap: the field is «Номер телефона» («Телефон» is a cable in the Hebrew dictionary); 1-700 and 1-800 numbers can be called, without WhatsApp; «Место в списке: 2 из 5» under «⬆»; equal places left by two phones are numbered anew by «⬆»; adding the name of a deleted role brings that role back; the row says «Людей: 4» until ticket 12.5 adds the address. KI-41 is new.
+- `formModal` got the field type `tel`.
+- Build on the NAS: 2026-12-25 20:03, commit `a2e239c`. Tests: 938.
+
 ## 2026-12-25 — Quick fix: «Время напоминаний» is the button «🔧» in the heading
 
 - At the owner's word the button left the place under the list of urgent to-dos and stands between «⏰ Срочные дела» and «➕ Добавить», as a wrench only; the hour is seen in its window. On the Firebase and on-device copies the same button opens «Конец рабочего дня». Differs from spec 12 § 2.3.
