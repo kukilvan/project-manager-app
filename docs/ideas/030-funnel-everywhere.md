@@ -1,6 +1,6 @@
 # Idea 030: The search and the funnel «▽» on every screen with point filters
 
-Status: planned — stage 12, taken in by its description (already on its way when this was filed: if it closes without the idea, by its spec)
+Status: taken in — `.scratch/12-report-todos-contacts/spec.md` § 7, which answers its open questions
 Added: 2026-12-25
 
 ## Why

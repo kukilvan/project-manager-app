@@ -1,6 +1,6 @@
 # Idea 031: One button «➕ Добавить точки» on «Точки»
 
-Status: planned — stage 12, taken in by its spec (the description of stage 12 was already being written when the idea came)
+Status: taken in — `.scratch/12-report-todos-contacts/spec.md` § 6, which answers its open questions
 Added: 2026-12-25
 
 ## Why

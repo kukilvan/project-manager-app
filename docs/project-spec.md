@@ -190,22 +190,22 @@ Description approved: `.scratch/11-plan-search-rollback/description.md`, with mo
 
 ### Stage 12. Report, to-dos and contacts
 
-Description approved: `.scratch/12-report-todos-contacts/description.md`, with mockups of the three screens (it overrides this section).
+Description approved: `.scratch/12-report-todos-contacts/description.md`, with mockups of the three screens; the spec is `spec.md` next to it (they override this section).
 
 - Goal: what the owner sends, must not forget and whom they call.
 - The owner sees at the end: the daily report sent through the phone's own share window without the «Doh» command, with a check for missing data before it (idea 021); urgent to-dos with a deadline, a color by urgency, a morning window, a circle on the tab and phone reminders at a set hour (idea 022); «Контакты» with calls, WhatsApp and the way to the site (idea 023).
 - Also in this stage: the search and the funnel «▽» on every screen with point filters — «Что осталось», the point pickers, «Протяжки», the checks window, points into a panel (idea 030, filed 2026-12-25, `docs/ideas/030-funnel-everywhere.md`); taken in by the spec of the stage: the description closed without it.
 - Also here, apart from the goal (owner, 2026-12-25): one button «➕ Добавить точки» on «Точки» with a group, one point and «Из чертежа»; the number of points with a length moves to «Проект» (idea 031, `docs/ideas/031-add-points-button.md`, taken in by the spec of the stage).
 - Pulled in: KI-39.
-- Data: optional fields of to-dos, push subscriptions of a person, a project subcollection for contacts, the address of the site, a shared list of roles (stage 13 uses it for «Кому решать»).
-- For the NAS project: a schedule for reminders in the job runner (a message from this stage's spec).
-- Sessions (est.): ≈ 11.
+- Data: optional fields of to-dos, a project subcollection for contacts, the address of the site, a shared list of roles (stage 13 uses it for «Кому решать»); on the NAS copy two PocketBase collections for reminders, with the first migration since the move (ADR 0028).
+- For the NAS project: no schedule is needed, PocketBase sends the reminders itself; a message with the ticket says what is new.
+- Sessions (est.): ≈ 12.
 
 ### Stage 13. Problems: PDF and photos
 
 - Goal: a problem that explains itself to whoever must solve it.
 - The owner sees at the end: a Hebrew PDF of problems — all, by person or picked on the plan — with a piece of the plan per problem and the full plan with links inside, the newest problems on top with the date added, sent from the phone and kept fresh in the management folder; «Кому решать» on every problem (idea 024); photos of problems with arrows, and one place to delete them (idea 025, ADR 0027).
-- Data: a field of problem marks (its values come from the list of roles of stage 12), a file store on the NAS with a migration (the first since the move).
+- Data: a field of problem marks (its values come from the list of roles of stage 12), a file store on the NAS with a migration.
 - For the NAS project: the space for files and backups, the Drive archive of photos.
 - To be tried on the owner's drawings and points (owner, 2026-12-24). A sample of the PDF: `.scratch/13-problems-pdf-photos/mockups/`; its links work on the owner's iPhone, in WhatsApp's reader too.
 - Sessions (est.): ≈ 11.

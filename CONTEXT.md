@@ -90,6 +90,8 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **Urgent to-do** (planned, idea 022; UI: «Срочное дело») — a to-do with a deadline in its own list; its color goes from green to red as the deadline comes nearer; without an hour the deadline is the **end of the working day** (a setting, 14:00). A **reminder** is the phone's notification for one of them at the hour set for all, on the last working day before the deadline and on the day itself. The **morning window** shows all of them once a day.
 
+**Push subscription** (planned, ADR 0028; code: the PocketBase collection `push`) — the address of one installed copy of the app to which the NAS copy sends reminders; made when a person first asks for one, and never in a backup outside the NAS. _Avoid_: phone number, prefs.
+
 **Contact** (planned, idea 023; UI: «Контакты») — a person of a project with a role, a phone and a note. **Role** (UI: «Роли») — who a person is on a site (electrician, project manager…), an entry of the owner's own shared list. _Avoid_: member (that is a user of the app).
 
 **Month report** (code: `src/domain/month.js`) — sum of a month's daily reports; the employer bills by it.
