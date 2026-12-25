@@ -1,17 +1,20 @@
-// «Дела» tab: the project's to-do checklist and reference notes with a full-screen note editor.
-// Reads todos and notes from store.js and writes through repo.save; keeps the collapsed-notes state in the `pm.notesCollapsed` and `pm.todosDoneOpen` localStorage keys.
+// «Дела» tab: the urgent to-dos, the project's to-do checklist and reference notes with a full-screen note editor.
+// Reads todos and notes from store.js and writes through repo.save; the urgent block and its form are views/urgenttodos.js; keeps the collapsed-notes state in the `pm.notesCollapsed` and `pm.todosDoneOpen` localStorage keys.
 import { h, formModal, confirmDialog, toast } from '../ui.js';
-import { state, getRepo, currentProject } from '../store.js';
+import { state, getRepo, currentProject, ready } from '../store.js';
 import { newId } from '../repo.js';
+import { isUrgent } from '../../domain/index.js';
+import { urgentBlock, urgentForm } from './urgenttodos.js';
 
 const todoOrder = (t) => (t.done ? 1 : 0) * 1e15 + (t.done ? (t.doneAt || 0) : (t.addedAt || t.createdAt || 0));
 
 function todoForm(todo) {
   const repo = getRepo(); const pid = currentProject().id;
+  if (todo && isUrgent(todo)) { urgentForm({ ...todo, projectId: pid }); return; }
   formModal({
     title: todo ? 'Дело' : 'Новое дело', fields: [{ key: 'text', label: 'Задача', type: 'textarea', required: true }],
     values: { text: todo?.text },
-    extra: todo ? [{ label: 'Удалить', kind: 'danger', onClick: async () => {
+    extra: todo ? [...(todo.done ? [] : [{ label: '⏰ Сделать срочным', onClick: (v) => { urgentForm({ id: todo.id, projectId: pid, text: v.text || todo.text }); } }]), { label: 'Удалить', kind: 'danger', onClick: async () => {
       if (!(await confirmDialog('Удалить дело?', { yes: 'Удалить', danger: true }))) return false;
       repo.remove(pid, 'todos', todo.id); return true;
     } }] : [],
@@ -25,7 +28,7 @@ const COLL_KEY = 'pm.notesCollapsed';
 const loadCollapsed = () => { try { return new Set(JSON.parse(localStorage.getItem(COLL_KEY) || '[]')); } catch { return new Set(); } };
 const saveCollapsed = (set) => { try { localStorage.setItem(COLL_KEY, JSON.stringify([...set])); } catch { /* no access */ } };
 const DONE_KEY = 'pm.todosDoneOpen';
-let quickDraft = ''; let quickRefocus = false;
+let quickDraft = '';
 let doneOpen = false; try { doneOpen = localStorage.getItem(DONE_KEY) === '1'; } catch { /* ok */ }
 
 // A note on the full screen. The header row (back, title, delete) stays visible while you type; while the title or the text has the focus, «✓» stands
@@ -71,19 +74,43 @@ function noteEditor(note) {
   if (!note) title.focus();
 }
 
+// The tab on the screen: { el, pid, quick, paint }
+let mounted = null;
+/** Repaints the lists around the field «Новое дело…» while it has the focus, so the focus and the keyboard stay; false — nothing is typed there, the whole screen can be drawn anew */
+export function repaintTodos() {
+  if (!mounted?.el.isConnected || document.activeElement !== mounted.quick || mounted.pid !== currentProject()?.id || !ready()) return false;
+  mounted.paint(); return true;
+}
+
 export function todosView() {
   const repo = getRepo(); const pid = currentProject().id;
+  // quick add of a to-do: type and press Enter or «＋»; the unfinished text is kept when the tab is left
+  const quick = h('input', { type: 'text', placeholder: 'Новое дело…', enterkeyhint: 'done', value: quickDraft, style: { flex: 1, minWidth: 0 } });
+  quick.addEventListener('input', () => { quickDraft = quick.value; });
+  const addQuick = () => {
+    const v = quick.value.trim(); if (!v) return;
+    quickDraft = ''; quick.value = '';
+    quick.focus();   // inside the tap, so the keyboard stays for the next one
+    repo.save(pid, [{ coll: 'todos', data: { text: v, done: false, addedAt: Date.now() } }]);
+  };
+  quick.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addQuick(); } });
+  const top = h('div', {}); const lists = h('div', {});
+  const paint = () => { top.replaceChildren(urgentBlock()); lists.replaceChildren(...listsOf(repo, pid)); };
+  paint();
+  const el = h('div', {}, top,
+    h('div', { class: 'quick-add' }, quick, h('button', { type: 'button', onclick: addQuick, 'aria-label': 'Добавить дело' }, '＋'), h('button', { class: 'sec', type: 'button', onclick: () => noteEditor(null) }, '📌 Заметка')),
+    lists);
+  mounted = { el, pid, quick, paint };
+  return el;
+}
+
+// Under the quick field: the ordinary to-dos, «Выполнено» (the urgent ones too) and the notes
+function listsOf(repo, pid) {
   const todos = [...state.ctx.todos.values()].sort((a, b) => todoOrder(a) - todoOrder(b));
   const notes = [...state.ctx.notes.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   const toggle = (t) => repo.save(pid, [{ coll: 'todos', id: t.id, data: { done: !t.done, doneAt: t.done ? null : Date.now() } }]);
-  const active = todos.filter((t) => !t.done); const done = todos.filter((t) => t.done);
-  // quick add of a to-do: type and press Enter or «＋»
-  // the tab is redrawn on every data change, so the unfinished text and the focus are preserved
-  const quick = h('input', { type: 'text', placeholder: 'Новое дело…', enterkeyhint: 'done', value: quickDraft, style: { flex: 1, minWidth: 0 } });
-  quick.addEventListener('input', () => { quickDraft = quick.value; });
-  if (quickRefocus) { quickRefocus = false; setTimeout(() => quick.isConnected && quick.focus(), 0); }
-  const addQuick = () => { const v = quick.value.trim(); if (!v) return; quickDraft = ''; quickRefocus = true; quick.value = ''; repo.save(pid, [{ coll: 'todos', data: { text: v, done: false, addedAt: Date.now() } }]); setTimeout(() => quick.isConnected && quick.focus(), 0); };
-  quick.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addQuick(); } });
+  const ordinary = todos.filter((t) => !isUrgent(t));
+  const active = ordinary.filter((t) => !t.done); const done = todos.filter((t) => t.done);
   const row = (t) => h('div', { class: 'todo-row' },
     h('input', { type: 'checkbox', class: 'todo-cb', checked: !!t.done, onchange: () => toggle(t), 'aria-label': 'Выполнено' }),
     h('div', { class: 'todo-text', style: { opacity: t.done ? 0.55 : 1, textDecoration: t.done ? 'line-through' : 'none' }, onclick: () => todoForm(t) }, t.text));
@@ -110,10 +137,9 @@ export function todosView() {
       })));
   };
   fillNotes();
-  return h('div', {},
-    h('div', { class: 'quick-add' }, quick, h('button', { type: 'button', onclick: addQuick, 'aria-label': 'Добавить дело' }, '＋'), h('button', { class: 'sec', type: 'button', onclick: () => noteEditor(null) }, '📌 Заметка')),
-    h('div', { class: 'mut', style: { margin: '10px 2px' } }, todos.length ? `Не выполнено: ${active.length} из ${todos.length}` : 'Дел пока нет. Напишите дело выше и нажмите Enter.'),
+  return [
+    h('div', { class: 'mut', style: { margin: '10px 2px' } }, ordinary.length ? `Не выполнено: ${active.length} из ${ordinary.length}` : 'Дел пока нет. Напишите дело выше и нажмите Enter.'),
     active.length ? h('div', { class: 'card', style: { padding: 0 } }, active.map(row)) : null,
     done.length ? doneBox : null,
-    notesBox);
+    notesBox].filter(Boolean);
 }

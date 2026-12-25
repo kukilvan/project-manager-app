@@ -111,6 +111,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/tour/topics.js` — Tour topics: the step lists (title, text, target element) for each topic, built for the current UI by `buildTopics`.
 - `src/app/typegroups.js` — Shared groups of point types (e.g. «Дверь» holds every door type with its own devices and cables) for type filters.
 - `src/app/ui.js` — Small interface helpers: element creation (`h`), popup windows and forms, confirmation and message windows, toast notifications.
+- `src/app/urgent.js` — Urgent to-dos over the projects: the list every screen shows, the circle on the tab «Дела и заметки» and when the morning window opens (spec 12 § 2.5).
 - `src/app/views/cablespick.js` — Cables picker for a point, shown next to the type chooser: the type's default cables appear at once and their kind and count can be changed.
 - `src/app/views/catalogview.js` — «🧩 Каталог подписей» screen: the caption rules the drawing parser uses to recognise points, with an editor for the user's own rules.
 - `src/app/views/checkdaylist.js` — The list behind a row of the checks window in the day: its records by rack, each with ✕, and the time of the day for «Шилют» (spec 10 § 6.4).
@@ -163,8 +164,9 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/shilutsettings.js` — Shilut settings: patch-panel models (shared by all the user's projects), colors per point type, rack names and label templates.
 - `src/app/views/tables.js` — «Таблицы для руководства» screen: the profiles of management sheets (which racks, types, statuses and columns go into a Google Sheet) and their edit form.
 - `src/app/views/timepad.js` — The time field (idea 015): a button with the time and its own window with the boxes «часы» and «минуты», so the system keyboard does not pop up.
-- `src/app/views/todos.js` — «Дела» tab: the project's to-do checklist and reference notes with a full-screen note editor.
+- `src/app/views/todos.js` — «Дела» tab: the urgent to-dos, the project's to-do checklist and reference notes with a full-screen note editor.
 - `src/app/views/tohnitview.js` — «📐 Из чертежа»: parses a drawing (PDF) right in the app, without AI, by the caption catalog, and turns the captions into points.
+- `src/app/views/urgenttodos.js` — Urgent to-dos on the screen: the block on top of «Дела и заметки», the form with the deadline, the window «Срочные дела» of all projects and «Конец рабочего дня» (spec 12 § 2.3–2.5, § 3.5).
 - `src/app/views/wizard.js` — New project wizard: the required steps from the project data to the «Создать проект» summary, then optional steps after the project is created.
 - `src/domain/backupcheck.js` — Rules of the copy check: the six weekly checks of the off-site copies in `polevoy-backups` and their Russian summary (stage 5 spec § 2.2, § 2.3).
 - `src/domain/batchworks.js` — Several works at once: the works the chosen points wait for, grouped by work type, the «all» box of a group and the entries to write.
@@ -226,6 +228,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/testplan.js` — The test drawings: two generated one-page PDFs and the points, journal rows, problem marks, a cable fault and door configuration that show every progress look of the plan.
 - `src/domain/timepad.js` — Time typed in hours and minutes (idea 015): the stored minutes split into the two boxes, one key applied to them and the boxes back to minutes.
 - `src/domain/typelib.js` — Shared pool of point types: the standard types + «my pool» (types saved from any project; kept in the personal settings).
+- `src/domain/urgent.js` — Urgent to-dos: Israel's clock, the deadline of a to-do, its color, order and words, the days of a reminder and the day of the morning window (spec 12 § 2.2).
 - `src/edition.js` — Connection to the database, the work mode (Firebase or on this device) and the pool administrator.
 - `src/firebase.js` — Firebase connection: Google sign-in and a Firestore database with a persistent offline cache.
 - `src/i18n/index.js` — Interface languages: Russian (the source), English, Hebrew (right to left), and the translation layer over the screen.

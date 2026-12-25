@@ -330,6 +330,17 @@ body.tour-on .sheet { max-height: 100%; }
 .quick-add button { flex: none; }
 .todo-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-bottom: 1px solid var(--line); }
 .todo-row:last-child, .note-row:last-child { border-bottom: 0; }
+/* urgent to-dos (src/app/views/urgenttodos.js): the circle from green to red, on a row and on the tab, and the deadline in words */
+.due-dot { display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 50%; }
+.tab-ic { position: relative; display: inline-block; }
+.tab-ic .due-dot { position: absolute; top: -3px; inset-inline-end: -12px; width: 12px; height: 12px; border: 2px solid var(--inset); box-sizing: content-box; }
+.due { color: var(--mut); font-size: 13px; font-weight: 400; } .due.late { color: var(--err); }
+.urgent { margin-bottom: 18px; }
+.urgent-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .urgent-head button { padding: 8px 12px; }
+.urgent-more { display: flex; flex-wrap: wrap; gap: 8px; } .urgent-more button { padding: 7px 12px; font-size: 14px; font-weight: 500; }
+input[type=time] { min-height: 50px; }   /* an iPhone draws an empty one flat */
+.daychips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; } .daychips button { padding: 8px 12px; font-size: 14px; }
+.daychips button.on { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 22%, transparent); }
 .todo-cb { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--acc); }
 .todo-text { flex: 1; min-width: 0; font-weight: 600; line-height: 1.35; padding: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; }
 .note-row { display: flex; align-items: flex-start; gap: 4px; padding: 6px 10px 6px 4px; border-bottom: 1px solid var(--line); }

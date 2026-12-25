@@ -1,5 +1,6 @@
 // Application state: the user's projects, the data of the current project and the calculation context.
 // Subscribes to the repo (repo.js listeners, cache-first) and rebuilds `state.ctx` with `buildContext` from src/domain; every screen reads from here.
+// Also listens to `days` and `todos` of every living project: «Месяц» and the urgent to-dos (urgent.js) cover them all.
 // The shared lists of the pool (delay reasons, culprits, problems) come in from shared.js through `setShared` and go into every context.
 // The current project id is remembered in localStorage `pz.currentProject.<uid>`.
 import { COLLECTIONS, ownPendingCount } from './repo.js';
@@ -16,6 +17,8 @@ let unsubInvites = null;
 let unsubPrefs = null;
 let unsubAllDays = new Map(); // days of all projects (for the «Месяц» tab)
 const allDaysByProject = new Map();
+let unsubAllTodos = new Map(); // to-dos of all projects (the urgent ones, urgent.js)
+const allTodosByProject = new Map();
 
 export const state = {
   projects: [], currentProjectId: null, projectsLoaded: false,
@@ -70,15 +73,28 @@ export function setCurrentProject(pid, { pending = false } = {}) {
   openProjectData(pid); rebuild();
 }
 
-function syncAllDays(live) {
+// One listener of a collection per living project; a project that went away takes its documents along
+function syncAll(live, coll, unsubs, byProject, changed) {
   const ids = new Set(live.map((p) => p.id));
-  unsubAllDays.forEach((u, id) => { if (!ids.has(id)) { u(); unsubAllDays.delete(id); allDaysByProject.delete(id); } });
+  unsubs.forEach((u, id) => { if (!ids.has(id)) { u(); unsubs.delete(id); byProject.delete(id); } });
   ids.forEach((id) => {
-    if (unsubAllDays.has(id)) return;
-    unsubAllDays.set(id, repo.listenColl(id, 'days', (docs) => { allDaysByProject.set(id, docs); emit(); }));
+    if (unsubs.has(id)) return;
+    unsubs.set(id, repo.listenColl(id, coll, (docs) => { byProject.set(id, docs); changed(id); }));
   });
 }
 export const allDays = () => [...allDaysByProject.entries()].flatMap(([pid, docs]) => docs.map((d) => ({ ...d, projectId: d.projectId || pid })));
+
+// Firestore counts every read, so there only the open project's to-dos are known (coding-standards rule 6)
+const onlyOpenProject = () => repo?.backend.kind === 'firestore';
+let emitTimer = null;
+const emitSoon = () => { clearTimeout(emitTimer); emitTimer = setTimeout(emit, 0); };
+/** To-dos of every living project, deleted ones too: [{ …to-do, projectId }] */
+export function allTodos() {
+  const lists = onlyOpenProject() ? (currentProject() ? [[state.currentProjectId, state.data.todos]] : []) : [...allTodosByProject.entries()];
+  return lists.flatMap(([pid, docs]) => docs.map((d) => ({ ...d, projectId: pid })));
+}
+/** The to-dos of every project allTodos() covers have been given at least once */
+export const allTodosLoaded = () => state.projectsLoaded && (onlyOpenProject() ? !currentProject() || state.loaded.has('todos') : liveProjects().every((p) => allTodosByProject.has(p.id)));
 
 export function start(r) {
   repo = r;
@@ -88,7 +104,9 @@ export function start(r) {
     state.projects = docs; state.projectsLoaded = true;
     const live = liveProjects();
     try { repo.allowEmails(live.flatMap((p) => [...(p.memberEmails || []), ...(p.invitedEmails || [])])); } catch { /* not critical */ }
-    syncAllDays(live);
+    syncAll(live, 'days', unsubAllDays, allDaysByProject, emit);
+    // a change of the open project repaints the screen by itself (rebuild)
+    if (!onlyOpenProject()) syncAll(live, 'todos', unsubAllTodos, allTodosByProject, (id) => { if (id !== state.currentProjectId) emitSoon(); });
     // a project just created may not be in the list yet — do not leave it
     if (state.pendingProjectId && state.pendingProjectId === state.currentProjectId) {
       if (!live.some((p) => p.id === state.pendingProjectId)) { rebuild(); return; }
@@ -105,6 +123,7 @@ export function stop() {
   unsubInvites?.(); unsubPrefs?.(); state.invitations = [];
   unsubProjects?.(); unsubColls.forEach((u) => u()); unsubColls = [];
   unsubAllDays.forEach((u) => u()); unsubAllDays = new Map(); allDaysByProject.clear();
+  unsubAllTodos.forEach((u) => u()); unsubAllTodos = new Map(); allTodosByProject.clear();
   repo = null; state.projects = []; state.currentProjectId = null; state.projectsLoaded = false; state.ctx = null;
   state.data = Object.fromEntries(COLLECTIONS.map((c) => [c, []])); state.loaded = new Set();
 }

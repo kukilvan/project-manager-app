@@ -82,7 +82,7 @@ export function openModal(title, content, { onClose, mayClose, sticky = false, w
 }
 
 // ---- a form built from a description of fields ----
-// fields: [{key,label,type: text|number|textarea|select|checkbox|date, options:[{value,label}], required, hint, placeholder, visible(values)}]; a select with noEmpty has no empty option
+// fields: [{key,label,type: text|number|textarea|select|checkbox|date|time, options:[{value,label}], required, hint, placeholder, visible(values)}]; a select with noEmpty has no empty option
 export function formModal({ title, fields, values = {}, submitLabel = 'Сохранить', extra = [], preview, onSubmit }) {
   const inputs = {};
   const rows = {};
@@ -133,7 +133,7 @@ export function formModal({ title, fields, values = {}, submitLabel = 'Сохр�
         (f.options || []).map((o) => h('option', { value: o.value, selected: String(val ?? '') === String(o.value) }, o.label)));
     } else if (f.type === 'textarea') input = h('textarea', { rows: 3, value: val ?? '', placeholder: f.placeholder });
     else if (f.type === 'checkbox') input = h('input', { type: 'checkbox', checked: !!val });
-    else if (f.type === 'date') input = h('input', { type: 'date', value: val ?? '' });
+    else if (f.type === 'date' || f.type === 'time') input = h('input', { type: f.type, value: val ?? '' });
     else { input = h('input', { type: 'text', inputMode: f.type === 'number' ? 'decimal' : undefined, value: val ?? '', placeholder: f.placeholder, autocomplete: 'off', autocapitalize: 'off' }); if (f.latin) attachShortcuts(input); }
     input.addEventListener('input', refresh); input.addEventListener('change', refresh);
     inputs[f.key] = input;
@@ -151,7 +151,8 @@ export function formModal({ title, fields, values = {}, submitLabel = 'Сохр�
     const emptyVal = (x) => x === undefined || x === '' || (Array.isArray(x) && !x.length);
     const missing = fields.filter((f) => f.required && (!f.visible || f.visible(v)) && emptyVal(v[f.key]));
     if (missing.length) { errBox.textContent = `Заполните: ${missing.map((f) => f.label).join(', ')}`; return; }
-    const res = await onSubmit(v, { close });
+    // fail(message) shows why the form is not accepted under its fields and keeps the window
+    const res = await onSubmit(v, { close, fail: (message) => { errBox.textContent = message; return false; } });
     if (res !== false) close();
   };
   const form = h('form', { onsubmit: submit },

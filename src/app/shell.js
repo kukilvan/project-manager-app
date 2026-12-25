@@ -1,5 +1,5 @@
 // The shell: top bar, bottom bar of 5 tabs, the menu, screen switching, and the status badges (waiting to send, waiting to read, rejected by the server).
-// Subscribes to store.js and repo.js status callbacks, starts the shared pool, the shared lists, door pool, manuals and the starter set, and resumes the Drive/Sheets action after an iPhone return from Google.
+// Subscribes to store.js and repo.js status callbacks, starts the shared pool, the shared lists, door pool, manuals, the starter set and the urgent to-dos (the circle on their tab), and resumes the Drive/Sheets action after an iPhone return from Google.
 // Created by main.js once the user is known; every screen of src/app/views is opened from here.
 import { racksView } from './views/racks.js';
 import { sheetsView } from './views/sheetslist.js';
@@ -35,7 +35,9 @@ import { projectView, updateManagerTable, updateTable, backupNow, organizeDrive 
 import { meterView } from './views/points.js';
 import { logView } from './views/log.js';
 import { dohView } from './views/doh.js';
-import { todosView } from './views/todos.js';
+import { todosView, repaintTodos } from './views/todos.js';
+import { urgentWindow } from './views/urgenttodos.js';
+import { startUrgent, urgentCircle, onTick } from './urgent.js';
 import { journalView } from './views/journal.js';
 import { importView } from './views/import.js';
 import { historyView } from './views/history.js';
@@ -224,7 +226,27 @@ export function createShell({ user, onLogout, diag, server = null }) {
   setInterval(() => { paintBadge(); paintRead(); }, 5000);
   onPendingChange(paintBadge); if (server) server.onReadChange(paintRead); else onReadChange(paintRead);
 
+  // «онлайн» / «офлайн»
+  let opill = null;
+  const paintOnline = () => { if (!opill) return; opill.className = `pill ${state.online ? 'ok' : 'warn'}`; opill.textContent = state.online ? 'онлайн' : 'офлайн'; };
+  // the circle on «Дела и заметки»: the color of the nearest urgent to-do of all projects
+  let todosTab = null; let circle = null;
+  const paintCircle = () => {
+    if (!todosTab) return;
+    const c = urgentCircle();
+    circle.style.display = c ? '' : 'none'; if (c) circle.style.background = c.color;
+    if (c) todosTab.setAttribute('aria-label', `Дела и заметки. Срочных: ${c.count}`); else todosTab.removeAttribute('aria-label');
+  };
+  const tabButton = ([id, label, icon]) => {
+    const dot = id === 'todos' ? h('span', { class: 'due-dot' }) : null;
+    const b = h('button', { class: !ui.screen && ui.tab === id ? 'on' : '', onclick: () => go(id) }, h('span', { class: 'tab-ic' }, icon, dot), h('br'), h('small', {}, label));
+    if (dot) { todosTab = b; circle = dot; }
+    return b;
+  };
+
   function render() {
+    // the field of «Дела и заметки» is being typed in: only what is around it changes
+    if (ui.tab === 'todos' && !ui.screen && repaintTodos()) { paintBadge(); paintRead(); paintRej(); paintOnline(); paintCircle(); return; }
     const p = currentProject();
     const title = ui.screen === 'ref' ? REFS[state.settingsRef]?.title : ui.screen === 'guide' ? guideTitle() : ui.screen ? SCREEN_TITLES[ui.screen] : (p?.name || APP_NAME);
     root.replaceChildren(
@@ -234,10 +256,11 @@ export function createShell({ user, onLogout, diag, server = null }) {
         rejectedBadge(),
         readBadge(),
         pendingBadge(),
-        h('span', { class: `pill ${state.online ? 'ok' : 'warn'}` }, state.online ? 'онлайн' : 'офлайн'),
+        opill = h('span', {}),
         ui.screen ? null : h('button', { class: 'sec', onclick: menu }, '⋯')),
       h('div', { class: ui.screen === 'racks' ? 'wrap wide' : 'wrap' }, server?.banner, invitesBanner(), content()),
-      h('nav', {}, TABS.map(([id, label, icon]) => h('button', { class: !ui.screen && ui.tab === id ? 'on' : '', onclick: () => go(id) }, icon, h('br'), h('small', {}, label)))));
+      h('nav', {}, TABS.map(tabButton)));
+    paintOnline(); paintCircle();
   }
 
   window.addEventListener('online', () => { state.online = true; render(); });
@@ -262,6 +285,8 @@ export function createShell({ user, onLogout, diag, server = null }) {
   const unsub = subscribe(() => { ctxNames(); render(); if (ready() && !demo.on) { maybeWelcome(ui, user); maybeOfferTour(ui); if (currentProject()?.serverEmail) import('./views/managersfolder.js').then((m) => m.ensureServerAccess()).catch(() => {}); } });
   startPool(); startShared(); startDoorPool(); startManuals(); seedStarterPool();  // shared pool: listen, the administrator's inbox, sending what is new from the project
   render();
+  const offTick = onTick(() => { if (ui.tab === 'todos' && !ui.screen) render(); else paintCircle(); });
+  const stopUrgent = startUrgent({ show: urgentWindow, serverReading: server ? () => server.readStatus().waiting > 0 : undefined });
 
   // Return from Google after access was granted (iPhone): wait for the project to load and run the pending action (by default the management sheet update)
   try {
@@ -275,5 +300,5 @@ export function createShell({ user, onLogout, diag, server = null }) {
       }, 500);
     }
   } catch { /* no storage */ }
-  return { destroy: () => { unsub(); } };
+  return { destroy: () => { unsub(); offTick(); stopUrgent(); } };
 }

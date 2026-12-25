@@ -3,7 +3,8 @@
 // and the focused field is scrolled to the centre. Called once from main.js.
 const vv = window.visualViewport;
 const root = document.documentElement;
-const isField = (el) => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') && el.type !== 'checkbox' && el.type !== 'radio' && el.type !== 'button';
+/** An element with typing in it: a field, not a button or a box */
+export const isField = (el) => !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') && el.type !== 'checkbox' && el.type !== 'radio' && el.type !== 'button';
 
 function update() {
   if (!vv) return;

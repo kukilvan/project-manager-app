@@ -1,4 +1,4 @@
-// Checks the backup file (src/app/backup.js): what a copy holds and the counts; cable faults go through a copy and its import (src/app/views/import.js).
+// Checks the backup file (src/app/backup.js): what a copy holds and the counts; cable faults and urgent to-dos go through a copy and its import (src/app/views/import.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildBackup, backupCount } from '../src/app/backup.js';
@@ -41,4 +41,12 @@ test('cable faults: a copy holds the live ones and the import brings them back; 
   delete b.cableFaults; saved.length = 0;
   const r = runImport(repo, 'Q', parseImport(JSON.stringify(b)), { replace: true }, { data: {}, shared: {} });
   assert.deepEqual(r, { removed: 0, added: 1 }); assert.deepEqual(saved.map((o) => o.coll), ['points']);
+});
+
+test('an urgent to-do keeps its deadline through a copy and its import; an ordinary one stays ordinary', async () => {
+  const { parseImport, runImport } = await import('../src/app/views/import.js');
+  const todos = [{ id: 't1', text: 'a', done: false, addedAt: 1, due: '2026-12-27', dueTime: '12:00' }, { id: 't2', text: 'b', done: false, addedAt: 2, due: '2026-12-28', dueTime: null }, { id: 't3', text: 'c', done: false, addedAt: 3 }];
+  const saved = []; const repo = { by: { uid: 'u', name: 'U' }, save: (pid, ops) => saved.push(...ops), savePool: () => {}, saveProject: () => {} };
+  runImport(repo, 'Q', parseImport(JSON.stringify(buildBackup({ id: 'P', name: 'X' }, { points: [], todos }))), { replace: true }, { data: {}, shared: {} });
+  assert.deepEqual(saved.map((o) => o.data), todos.map((t) => ({ ...t, deleted: false })));
 });

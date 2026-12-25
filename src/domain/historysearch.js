@@ -40,7 +40,7 @@ const FIELDS = {
     delayMinutes: ['время задержки', 'time'], delayNote: ['комментарий к задержке'], culprit: ['виновник', 'ref:culprits'], deviceIds: ['список устройств'], note: ['приписка'], dayId: ['день записи'],
   },
   journal: { editDate: ['дата', 'date'], editWorkId: ['вид работы', 'ref:catalog'] },
-  todos: { done: ['', 'flag', 'сделано', 'снова не сделано'], text: ['текст'] },
+  todos: { done: ['', 'flag', 'сделано', 'снова не сделано'], text: ['текст'], due: ['срок', 'date'], dueTime: ['срок', 'text'] },
   notes: { title: ['заголовок', 'text'], text: ['текст'] },
   pulls: {
     pointIds: POINTS_COUNT, finished: ['протянуто точек', 'count'], finishedAt: ['', 'flag', 'завершена', 'снова не завершена'], name: ['название', 'text'], base: ['метры до шкафа', 'text'],
