@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 12.6: «➕ Добавить точки»
+
+- On «Точки» the two add buttons became one «➕ Добавить точки» in the line of the count; it opens a window with a group, one point and «📐 Из чертежа». The upper buttons stand in two rows of two. `menuWindow` moved from `views/planmodal.js` to `views/menuwindow.js`.
+- The number of points with a length moved from «Точки» to the line under the table of «Проект».
+- The tour topic «Добавить точки» goes through the new button and window; the guide and the empty lists name it.
+- The owner's phone wrapped «☑ Выбрать» to a second line: the buttons of the line got 14px text and less padding (checked at 375 px). Accepted on build 2026-12-25 21:13.
+
 ## 2026-12-25 — Ticket 12.5 accepted (the address of a site, copying contacts), checked by the owner on the NAS copy
 
 - «Контакты» starts with the card of the address (`src/app/views/siteaddress.js`): project fields `address` and `place`, «📍 Я сейчас здесь», «🚗 Waze». «Взять из другого проекта» is `src/app/views/contactcopy.js`; who is already there and what is copied are rules of `src/domain/contacts.js`. Address and point are in the backup file.
