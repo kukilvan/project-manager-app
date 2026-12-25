@@ -2,7 +2,7 @@
 // Rows and records come from src/domain/checkday.js, what is written from checkrecord.js; opened by the day screen of doh.js instead of the entry form.
 import { h, openModal, confirmDialog, toast } from '../ui.js';
 import { state, currentProject, getRepo, subscribe } from '../store.js';
-import { dayEntries, dayRows, windowRow, windowRecords, dateText, isOpenFault } from '../../domain/index.js';
+import { dayEntries, dayRows, windowRow, windowRecords, dateText, isOpenFault, workOf } from '../../domain/index.js';
 import { removeEntryOps, dayTimeOps, dayTimeId } from '../../domain/checkrecord.js';
 import { timeField } from './timepad.js';
 import { tapEnv } from './doh.js';
@@ -32,7 +32,7 @@ export function checkDayList(dayId, key) {
   // the time of the whole day: an entry of its own, so it is not lost when a label is taken back
   const timed = windowRow(start, state.ctx).timed;
   const time = timed ? timeField(state.ctx.entries.get(dayTimeId(dayId, workId))?.minutes, 'Время за день') : null;
-  const work = state.ctx.catalog.get(workId)?.name || start.entries[0].workType;
+  const work = workOf(state.ctx, workId)?.name || start.entries[0].workType;
   const unsub = subscribe(paint);
   const close = openModal(`${work} · ${dateText(state.ctx.days.get(dayId).date)}`, h('div', {},
     time ? h('div', { class: 'field' }, h('span', {}, 'Время за день'), time.el,

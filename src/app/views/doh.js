@@ -1,10 +1,10 @@
-// «Отчёты» tab: working days, the entries of a day, the daily report text in Russian and Hebrew, copying, and the link to the iPhone Shortcuts command «Doh».
+// «Отчёты» tab: working days, the entries of a day, the daily report text in Russian and Hebrew, copying and sending it.
 // Reads days, entries and the context from store.js and writes through repo.save; the report text, statuses and applicability of works come from src/domain; other views reuse its point picker and the «add work» helpers.
+// Copying and the phone's share window are src/app/share.js; a report with a gap is shown first by views/reportcheck.js.
 // The «Дополнительные часы» field of the day form is views/hourspad.js, the time fields of the entry form are views/timepad.js,
 // the list behind a row of the checks window is views/checkdaylist.js.
 //
 // Contents:
-// - copyText(), shortcutUrl() — copy to the clipboard and the link to the iPhone Shortcuts command «Doh»
 // - dayForm() — create and edit a day (one day per date, «🌴 Выходной» with a reason, extra hours, a warning for a suspicious date)
 // - showConflict(), todayBlocked() — the message about a day of another project; the check of the recording paths: today is a day off (here or in another project) — a message and nothing is written
 // - pointsPicker() — choose points with the point search (searchfield.js) and several-value filters by rack, type and door configuration
@@ -20,6 +20,8 @@ import { lang as uiLang, tr } from '../../i18n/index.js';
 import { typeOptions as typeFilterItems } from '../typegroups.js';
 import { choiceList, listAnswer } from '../../domain/index.js';
 import { rackPortsOf, stuckPortsOf } from '../../domain/rack.js';
+import { copyText } from '../share.js';
+import { sendReport } from './reportcheck.js';
 import { cfgSetMatch, cfgOptions } from '../cfgfilter.js';
 import { rackMatch, typeSetMatch, rackOptions } from '../../domain/filters.js';
 import { multiFilter, resetButton } from './multifilter.js';
@@ -30,7 +32,7 @@ import { h, formModal, openModal, confirmDialog, messageDialog, toast } from '..
 import { hint } from './guide.js';
 import { state, getRepo, currentProject, pointsSorted, infoOf, allDays, liveProjects } from '../store.js';
 import { newId } from '../repo.js';
-import { DAY_OFF_REASONS, isDayOff, dayOffText, dayConflict, doh, entryLine, dateText, dayEntries, workFits, workUsesPoints, openTasksFor, pullGroups, devicesForWork, compositionOf, workApplicable, batchGroups, groupState, toggleGroup, batchEntries, validHours, extraHoursOf, dayRows, windowRow } from '../../domain/index.js';
+import { DAY_OFF_REASONS, isDayOff, dayOffText, dayConflict, doh, entryLine, dateText, dayEntries, workFits, workUsesPoints, openTasksFor, pullGroups, devicesForWork, compositionOf, workApplicable, batchGroups, groupState, toggleGroup, batchEntries, validHours, extraHoursOf, dayRows, windowRow, changedSince } from '../../domain/index.js';
 import { freePorts, reopenFaults, newlyWorking, faultsAsked, closeOps, editedCheckTime } from '../../domain/checkrecord.js';
 
 let openDayId = null;
@@ -41,16 +43,6 @@ export const todayIso = () => new Date().toLocaleDateString('sv'); // YYYY-MM-DD
 
 const daysSorted = () => [...state.ctx.days.values()].sort((a, b) =>
   (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.createdAt ?? 0) - (a.createdAt ?? 0)));
-
-// ---------- copy and the link to the iPhone Shortcuts command «Doh» ----------
-export async function copyText(text) {
-  try { await navigator.clipboard.writeText(text); return true; } catch { /* the fallback is below */ }
-  const t = h('textarea', { value: text, style: { position: 'fixed', opacity: '0', top: '0' } });
-  document.body.appendChild(t); t.select(); t.setSelectionRange(0, text.length);
-  let ok = false; try { ok = document.execCommand('copy'); } catch { ok = false; }
-  t.remove(); return ok;
-}
-export const shortcutUrl = (text) => `shortcuts://run-shortcut?name=Doh&input=text&text=${encodeURIComponent(text)}`;
 
 // ---------- «Сегодня» ----------
 export function openToday(ui) {
@@ -241,7 +233,7 @@ const fixedOps = (asked, entryId) => closeOps({ now: Date.now(), by: getRepo().b
 function entryForm(day, entry, preset) {
   const repo = getRepo(); const pid = currentProject().id; const ctx = state.ctx;
   const catalog = [...ctx.catalog.values()].filter((w) => w.active !== false);
-  const workOf = (v) => ctx.catalog.get(v.workId);
+  const chosenWork = (v) => ctx.catalog.get(v.workId);
   const lock = !entry && !!preset?.lockPull;   // «Завершить протяжку»: the type and the work are not chosen — only pulling
   // a pull from «Что осталось» records only the ticked cables (spec 7 § 4.2); changing the work type away from «Протяжка» drops the limit for good
   let onlyCables = !entry && preset?.onlyCables?.length ? [...preset.onlyCables] : null;
@@ -254,7 +246,7 @@ function entryForm(day, entry, preset) {
   const okFor = (pt, w) => appl(pt, w) || (!!entry && entry.workId === w.id && ownPts.has(pt.id));
   // the work on a point is already done (taking the chosen devices into account); a check work that is «Не работает» on the point is not «done»
   const isDoneFor = (p, v) => {
-    const w = workOf(v); if (!w) return false;
+    const w = chosenWork(v); if (!w) return false;
     if (infoOf(p).badWorks.has(w.id)) return false;
     if (v.deviceIds?.length && infoOf(p).composed && ['Хивут', 'Установка', 'Проверка', 'Шилют'].includes(w.workType)) return !(openTasksFor(p, ctx, w, v.deviceIds) || []).length;
     return !appl(p, w);
@@ -262,20 +254,20 @@ function entryForm(day, entry, preset) {
   const chosenPts = (v) => (v.pointIds || []).map((id) => ctx.points.get(id)).filter(Boolean);
   // a work is available if it is not tied to points or at least one chosen point needs it
   const workOk = (w, v) => { const pts = chosenPts(v); return !pts.length || !workUsesPoints(w, ctx) || (entry?.workId === w.id) || pts.some((pt) => okFor(pt, w)); };
-  const isTime = (v) => v.workType === 'Время' || workOf(v)?.unit === 'мин';
+  const isTime = (v) => v.workType === 'Время' || chosenWork(v)?.unit === 'мин';
   const isText = (v) => v.workType === 'Текст';
   const usesCache = new Map();
-  const hasPointsWork = (v) => { const w = workOf(v); if (!w) return false; if (!usesCache.has(w.id)) usesCache.set(w.id, workUsesPoints(w, ctx)); return usesCache.get(w.id); };
+  const hasPointsWork = (v) => { const w = chosenWork(v); if (!w) return false; if (!usesCache.has(w.id)) usesCache.set(w.id, workUsesPoints(w, ctx)); return usesCache.get(w.id); };
   const effPts = (v) => (hasPointsWork(v) ? (v.pointIds || []) : []);
   const ptsOf = (v) => effPts(v).map((id) => ctx.points.get(id)).filter(Boolean);
   const anyLegacy = (v) => ptsOf(v).some((p) => !compositionOf(p, ctx));
-  const devOpts = (v) => (workOf(v) && ptsOf(v).length ? devicesForWork(ptsOf(v), ctx, v.workId, v.workType, { onlyOpen: !entry }) : []);
+  const devOpts = (v) => (chosenWork(v) && ptsOf(v).length ? devicesForWork(ptsOf(v), ctx, v.workId, v.workType, { onlyOpen: !entry }) : []);
   // ticks «which devices it applies to» (for points made of devices)
   const devBox = (() => {
     const el = h('div', { class: 'picklist', style: { maxHeight: '200px' } }); let sig = ''; let total = 0; const boxes = new Map();
     const draw = (v) => {
       const opts = devOpts(v); const s = opts.map((o) => o.deviceId).join(',');
-      total = workOf(v) && ptsOf(v).length ? devicesForWork(ptsOf(v), ctx, v.workId, v.workType).length : 0;   // how many devices there are in all (some are already done and hidden)
+      total = chosenWork(v) && ptsOf(v).length ? devicesForWork(ptsOf(v), ctx, v.workId, v.workType).length : 0;   // how many devices there are in all (some are already done and hidden)
       if (s === sig) return; sig = s;
       const keep = new Map([...boxes].map(([k, cb]) => [k, cb.checked])); boxes.clear();
       el.replaceChildren(...opts.map((o) => {
@@ -289,7 +281,7 @@ function entryForm(day, entry, preset) {
   let modal = null;
   let asking = false;   // the question about open faults is on the screen: a second «Сохранить» does nothing
   const picker = pointsPicker({
-    fits: (pt, v) => lock || !workOf(v) || okFor(pt, workOf(v)),
+    fits: (pt, v) => lock || !chosenWork(v) || okFor(pt, chosenWork(v)),
     onPick: (ids) => { // for pulling, put in the cable of the first point if none is chosen yet
       const first = ctx.points.get(ids[0]);
       if (first && modal) modal.set?.('cableId', infoOf(first).cable);
@@ -300,7 +292,7 @@ function entryForm(day, entry, preset) {
   let lastWork = `${entry?.workType ?? preset?.workType ?? ''}|${entry?.workId ?? preset?.workId ?? ''}`;
   picker.update = (v) => {
     const key = `${v.workType || ''}|${v.workId || ''}`; if (key === lastWork) return; lastWork = key;
-    const work = workOf(v); const ids = picker.get(); if (!work || !ids.length) return;
+    const work = chosenWork(v); const ids = picker.get(); if (!work || !ids.length) return;
     const keep = ids.filter((id) => { const pt = ctx.points.get(id); return !pt || okFor(pt, work); });
     if (keep.length !== ids.length) { picker.set(keep); toast(`Убрано точек, которым «${work.name}» не подходит или уже сделана: ${ids.length - keep.length}`); }
   };
@@ -385,7 +377,7 @@ function entryForm(day, entry, preset) {
           .find(([k, , on]) => on && v[k] !== undefined && !(v[k] > 0));
         if (bad) { toast(`${bad[1]}: нужно число больше нуля`); return false; }
         // points the chosen work does not fit are not recorded
-        const work = workOf(v);
+        const work = chosenWork(v);
         if (work && pointIds.length && !lock) {
           const misfit = pointIds.filter((id) => { const pt = ctx.points.get(id); return pt && !workFits(pt, ctx, work) && !(entry?.pointIds || []).includes(id) && !(entry && entry.workId === v.workId); });
           if (misfit.length) { toast(`Работа «${work.name}» не подходит точкам: ${misfit.slice(0, 4).map((id) => ctx.points.get(id).label).join(', ')}${misfit.length > 4 ? '…' : ''}`); return false; }
@@ -468,6 +460,12 @@ function entryForm(day, entry, preset) {
       releaseChecks(entry); repo.remove(pid, 'entries', entry.id); close();
     } }] : [],
   });
+}
+
+/** The form of one saved entry, for the window «Проверьте отчёт» */
+export function openEntry(dayId, entryId) {
+  const day = state.ctx?.days.get(dayId); const entry = state.ctx?.entries.get(entryId);
+  if (day && entry) entryForm(day, entry);
 }
 
 // «Добавить работу» on chosen points, in today's day (the day is created on saving): one work («Что осталось» with one ticked work, finishing a pull)
@@ -650,9 +648,10 @@ function batchForm(day, preset = null) {
   });
 }
 
-// The data of an entry changed since it was saved (a point's length, the number of cables, a deleted point…) — the report now shows other figures
+// An entry that no longer reads as it was saved (changedSince): 'data' — a point's length, the number of cables, a deleted point…; 'gone' — its work was deleted
 const RED = '#ff453a';
-const changedSince = (e, ctx) => !!e.snap && e.snap !== entryLine(e, ctx, 'ru');
+const GONE_TEXT = '⚠ работа удалена из каталога';
+const redSub = (text) => h('div', { class: 'sub', style: { color: RED, fontWeight: 600 } }, text);
 
 // ---------- day screen ----------
 // A day off: the reason, the comment and a hint — no entries, no report cards
@@ -670,7 +669,8 @@ function dayOffScreen(day, ui) {
 
 const entryItem = (day, e, ctx) => h('div', { class: 'item', onclick: () => entryForm(day, e) },
   h('div', { class: 'name' }, entryLine(e, ctx, uiLang()) || '—',
-    changedSince(e, ctx) ? h('div', { class: 'sub', style: { color: RED, fontWeight: 600 } }, `⚠ данные изменились после записи (было: ${e.snap.replace(/\n/g, ' / ')})`) : null,
+    changedSince(e, ctx) === 'data' ? redSub(`⚠ данные изменились после записи (было: ${e.snap.replace(/\n/g, ' / ')})`) : null,
+    changedSince(e, ctx) === 'gone' ? redSub(GONE_TEXT) : null,
     e.updatedByName ? h('div', { class: 'sub' }, e.updatedByName) : null));
 // One row for the checks window's entries of one work and result; a tap opens the list of its records
 function windowItem(day, row, ctx) {
@@ -678,7 +678,8 @@ function windowItem(day, row, ctx) {
   return h('div', { class: 'item', onclick: () => import('./checkdaylist.js').then((m) => m.checkDayList(day.id, row.key)) },
     h('div', { class: 'name' }, text,
       timed && !minutes ? h('div', { class: 'sub', style: { color: 'var(--warn)' } }, 'Время не указано — нажмите, чтобы вписать') : null,
-      row.entries.some((e) => changedSince(e, ctx)) ? h('div', { class: 'sub', style: { color: RED, fontWeight: 600 } }, '⚠ данные изменились после записи') : null,
+      row.entries.some((e) => changedSince(e, ctx) === 'data') ? redSub('⚠ данные изменились после записи') : null,
+      row.entries.some((e) => changedSince(e, ctx) === 'gone') ? redSub(GONE_TEXT) : null,
       h('div', { class: 'sub' }, h('span', {}, 'из окна «Проверки/Шилют»'), who.length ? ` · ${who.join(', ')}` : null)));
 }
 
@@ -689,26 +690,35 @@ function dayScreen(day, ui) {
   const enText = uiLang() === 'en' ? doh(day, ctx, 'en') : null;   // the English report — when the interface is in English
   const textBlock = (text, rtl) => h('pre', { class: 'dohtext', dir: rtl ? 'rtl' : 'ltr' }, text);
   const act = (label, text, cls = 'sec') => h('button', { class: cls, onclick: async () => { toast((await copyText(text)) ? 'Скопировано' : 'Не удалось скопировать'); } }, label);
-  const link = (label, text) => h('a', { class: 'btnlink', href: shortcutUrl(text) }, label);
+  const send = (lang) => h('button', { class: 'sec', onclick: () => sendReport(day.id, lang, { openEntry, tapEnv }) }, '➡️ Отправить');
+  const marks = new Set(entries.map((e) => changedSince(e, ctx)).filter(Boolean));
+  // «Принять» takes the figures of now; a deleted work is noted as seen, its red line goes too
+  const accept = () => {
+    const ops = entries.map((e) => [e, changedSince(e, state.ctx)]).filter(([, mark]) => mark)
+      .map(([e, mark]) => ({ coll: 'entries', id: e.id, data: mark === 'gone' ? { goneSeen: e.workId } : {} }));
+    getRepo().save(currentProject().id, ops); toast('Принято: пометки сняты');
+  };
   return h('div', {},
     h('div', { class: 'btns', style: { marginTop: 0 } },
       h('button', { class: 'sec', onclick: () => { openDayId = null; ui.render(); } }, '← Все дни'),
       h('button', { class: 'sec', onclick: () => dayForm(day, ui) }, '✏️ Изменить день')),
     h('div', { class: 'card' },
       h('div', { style: { fontSize: '18px', fontWeight: 700 } }, dateText(day.date)),
-      entries.some((e) => changedSince(e, ctx)) ? h('div', { style: { color: RED, fontWeight: 600, margin: '6px 0' } }, '⚠ В этом отчёте изменились данные с момента записи (красные строки). Если отчёт уже отправлен — он отличается от того, что видно сейчас.',
-        h('div', { class: 'btns' }, h('button', { class: 'sec', onclick: () => { getRepo().save(currentProject().id, entries.filter((e) => changedSince(e, ctx)).map((e) => ({ coll: 'entries', id: e.id, data: {} }))); toast('Принято: пометки сняты'); } }, '✔ Принять новые данные'))) : null,
+      marks.size ? h('div', { style: { color: RED, fontWeight: 600, margin: '6px 0' } },
+        marks.has('data') ? h('div', {}, '⚠ В этом отчёте изменились данные с момента записи (красные строки). Если отчёт уже отправлен — он отличается от того, что видно сейчас.') : null,
+        marks.has('gone') ? h('div', {}, GONE_TEXT) : null,
+        h('div', { class: 'btns' }, h('button', { class: 'sec', onclick: accept }, '✔ Принять новые данные'))) : null,
       entries.length ? h('div', { style: { marginTop: '8px' } }, dayRows(entries).map((row) => (row.window ? windowItem(day, row, ctx) : entryItem(day, row.entries[0], ctx))))
         : hint(ui, 'Записей пока нет. «Добавить работу» — одна работа (можно сразу на много точек). «Несколько работ» — выбрать точки один раз и отметить сразу несколько работ.', 'doh', '📖 Что такое отчёт и как его заполнять'),
       h('div', { class: 'btns' },
         h('button', { onclick: () => entryForm(day, null) }, '➕ Добавить работу'),
         h('button', { class: 'sec', onclick: () => batchForm(day) }, 'Несколько работ'))),
     h('div', { class: 'card' }, h('b', {}, 'Отчёт (русский)'), textBlock(ru, false),
-      h('div', { class: 'btns' }, act('📋 Копировать RU', ru, ''), link('➡️ Отправить', ru))),
+      h('div', { class: 'btns' }, act('📋 Копировать RU', ru, ''), send('ru'))),
     h('div', { class: 'card' }, h('b', {}, 'Отчёт (иврит)'), textBlock(he, true),
-      h('div', { class: 'btns' }, act('📋 Копировать HE', he, ''), link('➡️ Отправить', he))),
+      h('div', { class: 'btns' }, act('📋 Копировать HE', he, ''), send('he'))),
     enText ? h('div', { class: 'card' }, h('b', {}, 'Отчёт (английский)'), textBlock(enText, false),
-      h('div', { class: 'btns' }, act('📋 Копировать EN', enText, ''), link('➡️ Отправить', enText))) : null);
+      h('div', { class: 'btns' }, act('📋 Копировать EN', enText, ''), send('en'))) : null);
 }
 
 // ---------- the tab ----------
@@ -726,7 +736,8 @@ export function dohView(ui) {
     days.length ? h('div', { class: 'card', style: { padding: 0, marginTop: '10px' } }, days.map((d) => {
       const n = dayRows(dayEntries(d, ctx)).length; const extra = extraHoursOf(d);
       return h('div', { class: 'item', onclick: () => { openDayId = d.id; ui.render(); } },
-        h('div', { class: 'name' }, dateText(d.date), dayEntries(d, ctx).some((e) => changedSince(e, ctx)) ? h('span', { style: { color: RED, fontWeight: 700 } }, '  ⚠ данные изменились') : null,
+        h('div', { class: 'name' }, dateText(d.date), dayEntries(d, ctx).some((e) => changedSince(e, ctx) === 'data') ? h('span', { style: { color: RED, fontWeight: 700 } }, '  ⚠ данные изменились') : null,
+          dayEntries(d, ctx).some((e) => changedSince(e, ctx) === 'gone') ? redSub(GONE_TEXT) : null,
           h('div', { class: 'sub' }, isDayOff(d) ? `🌴 Выходной: ${dayOffText(d, 'ru')}` : n ? `записей: ${n}` : 'пока без записей',
             extra ? [' · ', `доп. часы: +${extra}`] : null, d.createdByName ? ` · ${d.createdByName}` : null)));
     })) : hint(ui, 'Дней пока нет. Нажмите «Сегодня» и внесите сделанные работы: из них соберётся отчёт за день.', 'doh', '📖 Что такое отчёт и как его заполнять'));

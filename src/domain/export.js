@@ -2,7 +2,8 @@
 // Built on the management-sheet columns of report.js, the pull figures of doh.js, the cable names of rack.js, dayoff.js (a day off is one row) and the extra hours of extrahours.js.
 // The entries of the checks window (`src: 'checks'`) take one row per work and result of a day (spec 10 § 6.5).
 import { COLUMNS, buildReport } from './report.js';
-import { pullFigures, itogShtuk } from './doh.js';
+import { pullFigures, itogShtuk, workName } from './doh.js';
+import { workOf } from './context.js';
 import { dayRows } from './checkday.js';
 import { pointInfo } from './status.js';
 import { cableShortName } from './rack.js';
@@ -34,7 +35,7 @@ export function exportSheets(project, ctx, { nameOf = (u) => s(u) } = {}) {
   jr.sort((a, b) => byDate(a, b) || a.r.order - b.r.order);
   // a record of some cables of a point with several cables names them: «Проверка кабеля Fluke · B19»
   const workText = (p, r) => {
-    const name = s(ctx.catalog.get(r.workId)?.name || r.workId);
+    const name = s(workOf(ctx, r.workId)?.name || r.action || r.workId);
     const n = r.idx?.length ? pointInfo(p, ctx).cables7.states.length : 0;
     return n > 1 ? `${name} · ${r.idx.map((i) => cableShortName(p, i, n)).join(', ')}` : name;
   };
@@ -58,15 +59,15 @@ export function exportSheets(project, ctx, { nameOf = (u) => s(u) } = {}) {
       if (window) {
         const pts = [...new Set(list.flatMap((x) => x.pointIds || []))].map((id) => ctx.points.get(id)?.label).filter(Boolean);
         const timed = list.filter((x) => !blank(x.minutes));
-        er.push([d.date, s(d.object), s(d.helper), s(e.workType), s(ctx.catalog.get(e.workId)?.name), pts.join(', '), pts.length || '', '',
+        er.push([d.date, s(d.object), s(d.helper), s(e.workType), s(workName(workOf(ctx, e.workId), e.workType)), pts.join(', '), pts.length || '', '',
           timed.length ? round2(timed.reduce((n, x) => n + Number(x.minutes), 0)) : '', round2(list.reduce((n, x) => n + itogShtuk(x, ctx), 0)),
           '', s(e.result), '', s(d.comment), '', '', '', '']);
         return;
       }
-      const w = ctx.catalog.get(e.workId);
+      const w = workOf(ctx, e.workId);
       const pts = (e.pointIds || []).map((id) => ctx.points.get(id)?.label).filter(Boolean);
       const f = e.workType === 'Протяжка' ? pullFigures(e, ctx) : null;
-      er.push([d.date, s(d.object), s(d.helper), s(e.workType), s(w?.name), pts.join(', '), pts.length || (blank(e.quantity) ? '' : Number(e.quantity)),
+      er.push([d.date, s(d.object), s(d.helper), s(e.workType), e.workId ? s(workName(w, e.workType)) : '', pts.join(', '), pts.length || (blank(e.quantity) ? '' : Number(e.quantity)),
         f ? f.meters : s(e.meters), blank(e.minutes) ? '' : Number(e.minutes), e.workType === 'Текст' ? '' : itogShtuk(e, ctx), s(e.culprit), s(e.result), s(e.note), s(d.comment),
         s(e.delayReason), s(e.delayCulprit), s(e.delayNote), blank(e.delayMinutes) ? '' : Number(e.delayMinutes)]);
     });

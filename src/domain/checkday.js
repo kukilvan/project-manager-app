@@ -1,6 +1,7 @@
 // The entries of the checks window in a day: one row per work and result, the records behind a row by rack, and what the row says about its time (spec 10 § 6.4).
 // Pure. Built on doh.js, rack.js and points.js; the day screen (src/app/views/doh.js, checkdaylist.js) and the Excel export show the rows, checkrecord.js writes and removes the records.
 import { groupLine, isTime } from './doh.js';
+import { workOf } from './context.js';
 import { cableShortName } from './rack.js';
 import { pointInfo } from './status.js';
 import { BAD_RESULT } from './cablefaults.js';
@@ -23,7 +24,7 @@ export function dayRows(entries) {
 
 /** A window row as the day shows it → { text, timed, minutes }: «Проверка кабеля Fluke 2 шт (не работает)»; timed — a label work measured in minutes, minutes — its time of the day */
 export function windowRow(row, ctx, lang = 'ru') {
-  const [e] = row.entries; const timed = isTime(e, ctx.catalog.get(e.workId));
+  const [e] = row.entries; const timed = isTime(e, workOf(ctx, e.workId));
   return { text: groupLine(row.entries, ctx, lang), timed, minutes: timed ? round2(row.entries.reduce((n, x) => n + (Number(x.minutes) || 0), 0)) : 0 };
 }
 

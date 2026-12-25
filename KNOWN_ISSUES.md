@@ -51,7 +51,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-36 | the point card shows the word «null» above «➕ Добавить работу на эту точку» when the point has no cable faults | `pointCard` in `src/app/views/points.js` | fixed | ticket 11.5 |
 | KI-37 | an entry deleted before a point merge comes back on the removed points, not on the kept one | `returnEntry` in `src/domain/deletedlist.js`, `mergeOps` in `src/domain/merge.js` | open | — |
 | KI-38 | the day's time of «Шилют» that went into another day with a return is not seen by «Время за день» there | `dayTimeId` in `src/domain/checkrecord.js`, `returnDay` in `src/domain/deletedlist.js` | open | — |
-| KI-39 | a report line of a work deleted from the list reads «undefined 2 undefined» | `workLine` in `src/domain/doh.js`, `buildContext` in `src/domain/context.js` | open | stage 12 |
+| KI-39 | a report line of a work deleted from the list reads «undefined 2 undefined» | `workLine` in `src/domain/doh.js`, `buildContext` in `src/domain/context.js` | fixed | ticket 12.1 |
 
 ## Entries
 
@@ -440,5 +440,5 @@ Entry format:
 - How to reproduce: record a work on a day, delete the work from the list, open the day: «undefined 2 undefined». The deleted record is still in the data for a year.
 - Likelihood / impact: one entry of the owner's 408 (2026-11-08); an old report sent again would carry it.
 - Fix idea: keep deleted works for lookups, as the shared lists do, out of the pickers; the day still warns that something changed (owner, 2026-12-25).
-- Status: open
+- Status: fixed (ticket 12.1, 2026-12-25): `workOf` in `src/domain/context.js` reads deleted works for every text about the past; a work erased for good reads as its type of work; the day says «работа удалена из каталога» until accepted.
 - Found: 2026-12-25, «Описание 12», on the owner's backup.

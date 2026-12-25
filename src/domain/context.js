@@ -18,6 +18,10 @@ function byPoint(arr, points, sort) {
   out.forEach((list, id) => out.set(id, sort(list)));
   return out;
 }
+// The work of a record about the past: the living one, else the deleted one; undefined — erased for good, or never there
+export const workOf = (ctx, id) => ctx.catalog.get(id) ?? ctx.goneWorks?.get(id);
+// The context in which a deleted work is in the catalog again: what a report line counts on a point is in the tasks of its work
+export const ctxWith = (ctx, id) => (!ctx.catalog.has(id) && ctx.goneWorks?.has(id) ? { ...ctx, catalog: new Map(ctx.catalog).set(id, ctx.goneWorks.get(id)) } : ctx);
 // The cables of the point a report entry names (`portIdx`); undefined — the whole point
 const portIdxOf = (entry, pointId) => { const q = Array.isArray(entry.portIdx) ? entry.portIdx.find((x) => x && x.id === pointId) : null; return Array.isArray(q?.i) ? q.i : undefined; };
 
@@ -28,6 +32,8 @@ export function buildContext(data) {
     days: byId(data.days),
     entries: byId(data.entries),
     catalog: byId(data.catalog),
+    // works deleted from the list: only texts about the past read them (workOf), pickers and statuses do not
+    goneWorks: new Map((data.catalog || []).filter((x) => x.deleted).map((x) => [x.id, x])),
     types: byId(data.types),
     cables: byId(data.cables),
     devices: byId(data.devices),

@@ -13,6 +13,7 @@ export function ownNameMap(ctx) {
   const m = {};
   const add = (key, en) => { const k = String(key ?? '').trim(); const v = String(en ?? '').trim(); if (k && v) m[k] = v; };
   const live = (list) => [...(list instanceof Map ? list.values() : list || [])].filter((x) => x && !x.deleted);
+  [...(ctx?.goneWorks?.values() || [])].forEach((x) => add(x.name, x.nameEn));   // old records keep the names of deleted works
   live(ctx?.catalog).forEach((x) => add(x.name, x.nameEn));
   live(ctx?.devices).forEach((x) => add(x.name, x.nameEn));
   live(ctx?.problems).forEach((x) => add(x.name, x.nameEn));

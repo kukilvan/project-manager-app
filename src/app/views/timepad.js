@@ -17,7 +17,8 @@ export function timeField(value, title, onChange) {
   return { el, get: () => minutes };
 }
 
-function timeWindow(title, current, onEnter) {
+/** The window «часы» and «минуты» on its own; onEnter(minutes or undefined) after «✓ Ввод» */
+export function timeWindow(title, current, onEnter) {
   let pad = openTimePad(current);
   const box = (id, caption) => {
     const shown = h('span', { class: 'padnum' });

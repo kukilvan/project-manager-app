@@ -86,7 +86,7 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 **Daily report** «дох» (Hebrew דו"ח; code: `src/domain/doh.js`; UI: «Отчёты»)
 The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. Its lines show no check result and count checks by cable, a cable once a day (`reportLine`, `checkCount`); the line in the app and in `entry.snap` keeps «(не работает)» (`entryLine`). _Avoid_: log, journal.
 
-**Report check** (planned, idea 021; UI: «Проверьте отчёт») — the window before sending a daily report that lists its gaps: a missing length or time, a day without entries. _Avoid_: check (that is a cable check).
+**Report check** (idea 021; code: `src/domain/reportcheck.js`, `src/app/views/reportcheck.js`; UI: «Проверьте отчёт») — the window before sending a daily report that lists its gaps: a missing length, meters or time, a day without entries; each is filled on the spot. _Avoid_: check (that is a cable check).
 
 **Urgent to-do** (planned, idea 022; UI: «Срочное дело») — a to-do with a deadline in its own list; its color goes from green to red as the deadline comes nearer; without an hour the deadline is the **end of the working day** (a setting, 14:00). A **reminder** is the phone's notification for one of them at the hour set for all, on the last working day before the deadline and on the day itself. The **morning window** shows all of them once a day.
 

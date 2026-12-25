@@ -1,9 +1,10 @@
 // «Месяц» screen: workdays of one month across all projects (date and place as in the daily report), with copy and send.
-// Reads days and projects from store.js; texts come from src/domain (workdaysReport, downtimeByCulprit); copy and the Shortcuts link come from doh.js.
+// Reads days and projects from store.js; texts come from src/domain (workdaysReport, downtimeByCulprit); copying and the share window come from src/app/share.js.
 import { h, toast } from '../ui.js';
 import { allDays, liveProjects, state, currentProject } from '../store.js';
 import { workdaysReport, monthTitle, downtimeByCulprit, hm, dateText } from '../../domain/index.js';
-import { copyText, shortcutUrl, todayIso } from './doh.js';
+import { todayIso } from './doh.js';
+import { copyText, shareText } from '../share.js';
 
 let ym = null;
 const shift = (v, d) => { const [y, m] = v.split('-').map(Number); const t = new Date(y, m - 1 + d, 1); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; };
@@ -38,6 +39,6 @@ export function monthView(ui) {
       h('pre', { class: 'dohtext' }, rep.text),
       h('div', { class: 'btns' },
         h('button', { onclick: async () => toast((await copyText(rep.text)) ? 'Скопировано' : 'Не удалось скопировать') }, '📋 Копировать'),
-        h('a', { class: 'btnlink', href: shortcutUrl(rep.text) }, '➡️ Отправить')))
+        h('button', { class: 'sec', onclick: () => shareText(workdaysReport(allDays(), liveProjects(), ym).text) }, '➡️ Отправить')))
       : h('div', { class: 'empty' }, 'В этом месяце дней с отчётами нет.'));
 }

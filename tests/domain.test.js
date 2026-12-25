@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CATALOG, POINT_TYPES, CABLES, UNITS, CULPRITS, DELAY_REASONS,
-  generateLabels, parseSuffixes, buildContext, pointInfo, pointKey, sortNumber, comparePoints, entryLine, itogShtuk, dohHeader, doh,
+  generateLabels, parseSuffixes, buildContext, pointInfo, pointKey, sortNumber, comparePoints, entryLine, itogShtuk, dohHeader, doh, changedSince,
 } from '../src/domain/index.js';
 
 const project = { id: 'P1', name: 'Mega Or', contractor: 'Megason', object: 'Mega Or', helper: 'Марина', helperHe: 'מרינה',
@@ -1332,4 +1332,44 @@ test('report header: the place without contractor and object is the project name
   assert.equal(header({ oneOff: true }, { object: 'Haifa' }), '05.10.2026 Haifa сам');
   assert.equal(header({ oneOff: true }), '05.10.2026 P сам');
   assert.equal(header({ oneOff: true, nameHe: 'מגה' }, {}, 'he'), '05.10.2026 מגה לבד');
+});
+
+// KI-39, spec 12 § 1.5: a work deleted from the list keeps its name, one erased for good reads as its type of work
+test('удалённая работа: имя в отчёте на трёх языках, стёртая — тип работы без единицы', () => {
+  const e = entry('e1', 'D1', 'Установка', 'INS_CAM', ['c1', 'c2']);
+  const points = [cam, { ...cam, id: 'c2', label: '1A-02' }];
+  const catalog = CATALOG.map((w) => (w.id === 'INS_CAM' ? { ...w, deleted: true } : w));
+  const gone = make({ points, days: [day('D1', '2026-10-05')], entries: [e], catalog });
+  assert.equal(entryLine(e, gone), 'Установка камеры 2 шт');
+  assert.equal(entryLine(e, gone, 'he'), "התקנת מצלמה 2 יח'");
+  assert.equal(entryLine(e, gone, 'en'), 'Установка камеры 2 шт');   // the tests have no dictionary
+  assert.match(doh(day('D1', '2026-10-05'), gone, 'ru'), /Установка камеры 2 шт/);
+  const erased = make({ points, days: [day('D1', '2026-10-05')], entries: [e], catalog: CATALOG.filter((w) => w.id !== 'INS_CAM') });
+  assert.equal(entryLine(e, erased), 'Установка 2');
+  assert.equal(entryLine(e, erased, 'he'), 'התקנה 2');
+  assert.equal(entryLine(e, erased, 'en'), 'Установка 2');
+});
+
+test('удалённая работа: пометка «gone», пока её не приняли; возвращённая работа — без пометки', () => {
+  const base = entry('e1', 'D1', 'Установка', 'INS_CAM', ['c1']);
+  const catalog = CATALOG.map((w) => (w.id === 'INS_CAM' ? { ...w, deleted: true } : w));
+  const ctxOf = (e, list) => make({ points: [cam], days: [day('D1', '2026-10-05')], entries: [e], catalog: list });
+  const saved = { ...base, snap: entryLine(base, ctxOf(base, CATALOG)) };
+  assert.equal(changedSince(saved, ctxOf(saved, CATALOG)), '');
+  assert.equal(changedSince(saved, ctxOf(saved, catalog)), 'gone');
+  const accepted = { ...saved, goneSeen: 'INS_CAM' };
+  assert.equal(changedSince(accepted, ctxOf(accepted, catalog)), '');
+  assert.equal(changedSince({ ...accepted, snap: 'было иначе' }, ctxOf(accepted, catalog)), 'data');
+  assert.equal(changedSince(saved, ctxOf(saved, CATALOG)), '');   // brought back with «↩ Вернуть»
+  assert.equal(changedSince({ id: 'e2', dayId: 'D1', workType: 'Текст', note: 'x' }, ctxOf(saved, catalog)), '');
+});
+
+test('удалённая работа: количество на точке из устройств не меняется', () => {
+  const types = [...POINT_TYPES, { id: 'Пост', devices: [{ deviceId: 'rd', count: 2 }], cables: [] }];
+  const devices = [{ id: 'rd', name: 'Считыватель', workIds: ['INS_CAM'], cables: [] }];
+  const post = { ...cam, typeId: 'Пост' };
+  const e = entry('e1', 'D1', 'Установка', 'INS_CAM', ['c1']);
+  const at = (catalog) => entryLine(e, make({ points: [post], days: [day('D1', '2026-10-05')], entries: [e], types, devices, catalog }));
+  assert.equal(at(CATALOG), 'Установка камеры 2 шт');
+  assert.equal(at(CATALOG.map((w) => (w.id === 'INS_CAM' ? { ...w, deleted: true } : w))), 'Установка камеры 2 шт');
 });

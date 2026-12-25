@@ -7,7 +7,7 @@
 import { lang as uiLang, tr } from '../../i18n/index.js';
 import { h, confirmDialog, toast } from '../ui.js';
 import { state, getRepo, currentProject } from '../store.js';
-import { dateText, entryLine, problemLabel } from '../../domain/index.js';
+import { dateText, entryLine, problemLabel, workOf } from '../../domain/index.js';
 import { changedFields, HISTORY_MAX, MAX_POINTS } from '../../domain/historysearch.js';
 import { entriesUndone } from '../../domain/checkrecord.js';
 import { findInHistory, newKept, dropKept } from '../historyfind.js';
@@ -36,7 +36,7 @@ export function describe(coll, data) {
       case 'points': return data.label;
       case 'days': return dateText(data.date);
       case 'entries': return entryLine(data, ctx, uiLang()) || data.workType;
-      case 'journal': return `${pointName(data.pointId)} · ${ctx.catalog.get(data.editWorkId)?.name ?? (data.entryId ? 'отметка из дня' : '')}`;
+      case 'journal': return `${pointName(data.pointId)} · ${workOf(ctx, data.editWorkId)?.name ?? (data.entryId ? 'отметка из дня' : '')}`;
       case 'todos': return data.text;
       case 'notes': return data.title;
       case 'cabinetSettings': return `шкаф ${data.cabinet} · ${data.typeId}`;

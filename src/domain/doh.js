@@ -1,8 +1,10 @@
 // Text of the daily report («дох») in Russian, Hebrew and English (section 3.5, Appendix A).
 // English names of works, cables, units etc. come from the interface dictionary (setNameTranslator).
 // The text in the app (`entryLine`) shows the check result, the report sent to the employer (`reportLine`, `doh`) does not; checks are counted by cable (ADR 0025).
-// Built on points.js, compose.js, status.js, dayoff.js and extrahours.js; month.js, merge.js, export.js and the report views reuse its figures.
+// A work deleted from the list keeps its name in every line (context.js `workOf`); `changedSince` says whether a saved entry still reads as it did (spec 12 § 1.5).
+// Built on context.js, points.js, compose.js, status.js, dayoff.js and extrahours.js; month.js, merge.js, export.js, reportcheck.js and the report views reuse its figures.
 import { round2, cableCountFor } from './points.js';
+import { workOf, ctxWith } from './context.js';
 import { taskQty, tasksOf, compositionOf, reachedCables } from './compose.js';
 import { pointInfo } from './status.js';
 import { isDayOff, dayOffLine } from './dayoff.js';
@@ -31,10 +33,20 @@ const timesOf = (work) => (blank(work?.multiplier) ? 1 : Number(work.multiplier)
 // how many of the point's cables (or ports) the entry has, when it says so (`portQty`)
 const portsOf = (entry, pointId) => (Array.isArray(entry.portQty) ? entry.portQty.find((q) => q && q.id === pointId)?.v : undefined);
 
+// the name of a work type in the Hebrew report: it stands for a work erased for good
+const TYPE_HE = { 'Протяжка': 'השחלה', 'Хивут': 'חיווט', 'Установка': 'התקנה', 'Проверка': 'בדיקה', 'Шилют': 'שילוט', 'Перетяжка': 'השחלה חוזרת', 'Перенос': 'העתקה', 'Доп. работа': 'עבודה נוספת', 'Время': 'זמן' };
+/** The name of the work of a record in a language; a work erased for good — its type of work (`work` — workOf(ctx, id)) */
+export function workName(work, type, lang = 'ru') {
+  if (lang === 'he') return work ? work.nameHe : (TYPE_HE[type] ?? type);
+  const name = work ? work.name : type;
+  return lang === 'en' ? en(name) : name;
+}
+
 // «Итог шт» (total pieces): how many units of work (0 for time)
-export function itogShtuk(entry, ctx) {
-  const work = ctx.catalog.get(entry.workId);
+export function itogShtuk(entry, ctxNow) {
+  const work = workOf(ctxNow, entry.workId);
   if (isTime(entry, work)) return 0;
+  const ctx = ctxWith(ctxNow, entry.workId);
   const pts = entryPoints(entry, ctx);
   // a point made of devices: as many units as this work has tasks (two doors with two readers — 4); otherwise 1 per point
   // portsOf: port labels on some of the point's ports
@@ -43,13 +55,14 @@ export function itogShtuk(entry, ctx) {
 }
 
 // ---------- counting checks (spec 10 § 6.2) ----------
-export const isCheckEntry = (e, ctx) => e.workType === 'Проверка' && !!e.workId && !isTime(e, ctx.catalog.get(e.workId));
+export const isCheckEntry = (e, ctx) => e.workType === 'Проверка' && !!e.workId && !isTime(e, workOf(ctx, e.workId));
 
 /**
  * The units a check entry counts on its points → Map key → weight. For the check of the cables a unit is a point and a cable
  * (`portIdx`, else the first `portQty` cables, else all of them or those of the named devices); for another check — a point, a task and a number.
  */
-export function checkUnits(entry, ctx) {
+export function checkUnits(entry, ctxNow) {
+  const ctx = ctxWith(ctxNow, entry.workId);
   const units = new Map();
   const count = (key, n) => { for (let k = 0; k < n; k++) units.set(`${key}#${k}`, Math.min(1, n - k)); };
   entryPoints(entry, ctx).forEach((p) => {
@@ -83,13 +96,15 @@ export function checkCount(entries, ctx, without = []) {
   all.forEach((w, k) => { if (!taken.has(k)) { n += w; left += 1; } });
   const loose = entries.filter((e) => !entryPoints(e, ctx).length).reduce((s, e) => s + num(e.quantity), 0);
   if (all.size && !left && !loose) return null;
-  return round2((n + loose) * timesOf(ctx.catalog.get(entries[0]?.workId)));
+  return round2((n + loose) * timesOf(workOf(ctx, entries[0]?.workId)));
 }
+
+// How many cables of a point a pull entry has. `portQty` says so when it is not all of them (for example after merging singles into a double)
+export const cablesInEntry = (entry, ctx, p) => portsOf(entry, p.id) ?? taskQty(p, ctx, entry) ?? cableCountFor(p, ctx, entry.cableId);
 
 export function pullFigures(entry, ctx) {
   const pts = entryPoints(entry, ctx);
-  // portQty — how many of the point's cables are in this entry, if not all (for example after merging singles into a double)
-  const cablesIn = (p) => portsOf(entry, p.id) ?? taskQty(p, ctx, entry) ?? cableCountFor(p, ctx, entry.cableId);
+  const cablesIn = (p) => cablesInEntry(entry, ctx, p);
   if (pts.length) {
     return {
       // only cables of this entry's kind (a point may have several kinds)
@@ -146,10 +161,16 @@ export const entryLine = (entry, ctx, lang = 'ru') => withDelay(entry, ctx, lang
 /** The same for the report sent to the employer: no check result (spec 10 § 6.1) */
 export const reportLine = (entry, ctx, lang = 'ru') => withDelay(entry, ctx, lang, { result: false });
 
+/** How a saved entry differs from what it said when saved: '' — not at all, 'gone' — its work was deleted from the list and nobody has accepted that, 'data' — other figures now */
+export function changedSince(entry, ctx) {
+  if (entry.workId && !ctx.catalog.has(entry.workId) && entry.goneSeen !== entry.workId) return 'gone';
+  return entry.snap && entry.snap !== entryLine(entry, ctx, 'ru') ? 'data' : '';
+}
+
 function workLine(entry, ctx, lang = 'ru', { sum = null, result = true } = {}) {
   const he = lang === 'he'; const eng = lang === 'en';
-  const work = ctx.catalog.get(entry.workId);
-  const name = he ? work?.nameHe : eng ? en(work?.name) : work?.name;
+  const work = workOf(ctx, entry.workId);
+  const name = workName(work, entry.workType, lang);
   const t = tail(sum?.minutes !== undefined ? { ...entry, minutes: sum.minutes } : entry, ctx, he, eng);
   const unit = ctx.units.get(work?.unit);
 
@@ -171,7 +192,9 @@ function workLine(entry, ctx, lang = 'ru', { sum = null, result = true } = {}) {
     return `Протяжка ${entry.cableId ?? ''}: ${count}${meterMode ? ` каб., ${meters} м` : ' точек'}${t.minutes}${t.culprit}${t.note}`;
   }
   const bad = result && entry.result === 'Не работает' ? (he ? ' (לא תקין)' : eng ? ' (not working)' : ' (не работает)') : '';
-  return `${name} ${sum?.shtuk ?? itogShtuk(entry, ctx)} ${he ? (unit?.he ?? work?.unit) : eng ? en(work?.unit) : work?.unit}${bad}${t.minutes}${t.culprit}${t.note}`;
+  // a work erased for good has no unit: «Установка 2»
+  const unitText = !work ? '' : ` ${he ? (unit?.he ?? work.unit) : eng ? en(work.unit) : work.unit}`;
+  return `${name} ${sum?.shtuk ?? itogShtuk(entry, ctx)}${unitText}${bad}${t.minutes}${t.culprit}${t.note}`;
 }
 
 const helperIsSelf = (h) => blank(h) || h === 'сам';
@@ -213,13 +236,13 @@ const ownCheckLine = (e) => delayed(e) || [e.note, e.minutes, e.culprit].some((v
 const mergeKey = (e, ctx) => {
   if (e.workType === 'Текст' || !e.workId && e.workType !== 'Протяжка' || delayed(e)) return null;
   if (isCheckEntry(e, ctx)) return ownCheckLine(e) ? null : JSON.stringify([e.workType, e.workId]);
-  const work = ctx.catalog.get(e.workId); const time = isTime(e, work);
+  const work = workOf(ctx, e.workId); const time = isTime(e, work);
   return JSON.stringify([e.workType, e.workId, e.cableId ?? '', e.culprit ?? '', e.note ?? '', time ? '' : (e.minutes ?? '')]);
 };
 // The figures of one line made of several entries of the same work (checks are counted by units, see checkCount)
 function sumOf(list, ctx) {
   const e = list[0];
-  if (isTime(e, ctx.catalog.get(e.workId))) return { minutes: round2(list.reduce((n, x) => n + num(x.minutes), 0)) };
+  if (isTime(e, workOf(ctx, e.workId))) return { minutes: round2(list.reduce((n, x) => n + num(x.minutes), 0)) };
   if (e.workType === 'Протяжка') { const f = list.map((x) => pullFigures(x, ctx)); return { pull: { count: round2(f.reduce((n, x) => n + x.count, 0)), meters: round2(f.reduce((n, x) => n + x.meters, 0)) } }; }
   return { shtuk: round2(list.reduce((n, x) => n + itogShtuk(x, ctx), 0)) };
 }

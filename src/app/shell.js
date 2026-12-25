@@ -249,7 +249,8 @@ export function createShell({ user, onLogout, diag, server = null }) {
     const c = state.ctx; if (!c || c === lastCtx || lang() === 'ru') return; lastCtx = c;
     if (lang() === 'en') { addOwnNames(ownNameMap(c)); return; }
     const m = {};
-    c.catalog?.forEach((x) => { if (x.name && x.nameHe) m[x.name] = x.nameHe; });
+    // deleted works too: old records keep their names
+    [c.goneWorks, c.catalog].forEach((l) => l?.forEach((x) => { if (x.name && x.nameHe) m[x.name] = x.nameHe; }));
     c.types?.forEach((x) => { if (x.nameHe) m[x.id] = x.nameHe; });
     c.devices?.forEach((x) => { if (x.name && x.nameHe) m[x.name] = x.nameHe; });
     c.cables?.forEach((x) => { if (x.nameHe) m[x.id] = x.nameHe; });

@@ -3,7 +3,8 @@
 import { round2 } from './points.js';
 import { isDayOff } from './dayoff.js';
 import { extraHoursOf, overtimeText } from './extrahours.js';
-import { doh, dohTop, dohHeader, dayEntries, itogShtuk, pullFigures, isCheckEntry, checkCount } from './doh.js';
+import { doh, dohTop, dohHeader, dayEntries, itogShtuk, pullFigures, isCheckEntry, checkCount, workName } from './doh.js';
+import { workOf } from './context.js';
 
 export const MONTHS_RU = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 export const MONTHS_HE = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
@@ -36,7 +37,7 @@ export function monthSummary(ctx, ym) {
     dayEntries(d, ctx).forEach((e) => {
       if (!blank(e.minutes)) minutes += Number(e.minutes);
       if (e.workType === 'Текст') return;
-      const w = ctx.catalog.get(e.workId);
+      const w = workOf(ctx, e.workId);
       if (e.workType === 'Протяжка') {
         const f = pullFigures(e, ctx); const key = e.cableId || '—';
         const r = pulls.get(key) || { cableId: key, nameHe: ctx.cables.get(key)?.nameHe ?? key, accounting: ctx.cables.get(key)?.accounting, count: 0, meters: 0 };
@@ -44,7 +45,7 @@ export function monthSummary(ctx, ym) {
         return;
       }
       if (e.workType === 'Время' || w?.unit === 'мин') return;
-      const r = works.get(e.workId) || { id: e.workId, name: w?.name ?? e.workId, nameHe: w?.nameHe ?? e.workId, unit: w?.unit, unitHe: ctx.units.get(w?.unit)?.he ?? w?.unit, qty: 0 };
+      const r = works.get(e.workId) || { id: e.workId, name: workName(w, e.workType), nameHe: workName(w, e.workType, 'he') ?? e.workId, unit: w?.unit, unitHe: ctx.units.get(w?.unit)?.he ?? w?.unit, qty: 0 };
       works.set(e.workId, r);
       if (!isCheckEntry(e, ctx)) r.qty = round2(r.qty + itogShtuk(e, ctx));
       else if (checks.has(e.workId)) checks.get(e.workId).push(e);
@@ -94,7 +95,7 @@ export function downtimeByCulprit(ctx, ym) {
     const add = (culprit, mins, note) => {
       const g = groups.get(culprit) || { culprit, he: ctx.culprits.get(culprit)?.he ?? '', minutes: 0, count: 0, items: [] };
       g.minutes += mins; g.count += 1;
-      g.items.push({ date: d.date, work: ctx.catalog.get(e.workId)?.name ?? e.workType, minutes: mins, note });
+      g.items.push({ date: d.date, work: workName(workOf(ctx, e.workId), e.workType), minutes: mins, note });
       groups.set(culprit, g);
     };
     // older entries: culprit and time on the work itself

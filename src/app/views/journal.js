@@ -2,7 +2,7 @@
 // Reads the journal from store.js and writes through repo (save, remove); the point picker comes from doh.js, the search of points from searchfield.js, member names from members.js.
 import { h, formModal, toast } from '../ui.js';
 import { state, getRepo, currentProject, infoOf } from '../store.js';
-import { dateText, workApplicable } from '../../domain/index.js';
+import { dateText, workApplicable, workOf } from '../../domain/index.js';
 import { hint } from './guide.js';
 import { memberName } from './members.js';
 import { pointsPicker, todayIso } from './doh.js';
@@ -22,7 +22,7 @@ function rows() {
   const ctx = state.ctx; const out = [];
   ctx.journalByPoint.forEach((list, pointId) => {
     const pt = ctx.points.get(pointId);
-    list.forEach((r) => out.push({ ...r, label: pt?.label || '?', work: ctx.catalog.get(r.workId)?.name || r.workId, point: pt }));
+    list.forEach((r) => out.push({ ...r, label: pt?.label || '?', work: workOf(ctx, r.workId)?.name || r.workId, point: pt }));
   });
   return out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.label.localeCompare(b.label, 'ru', { numeric: true })));
 }

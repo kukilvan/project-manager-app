@@ -30,7 +30,7 @@ import { doorChips, doorShortChip } from './doorchips.js';
 import { ensureDoorCfg, pinsOf as doorPins, allDoorCfgs } from '../doorpool.js';
 import { drawingFor, drawingsOf } from '../drawings.js';
 import { typeOptions as typeFilterItems } from '../typegroups.js';
-import { choiceList, openProblemsOf, problemCounts, markName, waitingWorks, listAnswer } from '../../domain/index.js';
+import { choiceList, openProblemsOf, problemCounts, markName, waitingWorks, listAnswer, workOf } from '../../domain/index.js';
 import { problemsBlock, problemButtons } from './problems.js';
 import { lang, tr } from '../../i18n/index.js';
 import { cfgOptions, cfgSetMatch } from '../cfgfilter.js';
@@ -383,7 +383,7 @@ export function pointCard(startPoint, { fromPlan = false } = {}) {
     const n7 = info.cables7.states.length;
     const cablesOf = (r) => (n7 > 1 && r.idx && r.idx.length < n7 ? r.idx.map((i) => cableShortName(p, i, n7)).join(', ') : '');
     // the name is translated on its own, otherwise the pattern «Протяжка {}» takes «Протяжка по точкам (6005)» and leaves «по точкам» Russian
-    const rows = (ctx.journalByPoint.get(p.id) || []).map((r) => ({ ...r, work: `${tr(ctx.catalog.get(r.workId)?.name || r.action || '?')}${r.action === 'Протяжка' && r.cableId ? ` (${r.cableId})` : ''}` }))
+    const rows = (ctx.journalByPoint.get(p.id) || []).map((r) => ({ ...r, work: `${tr(workOf(ctx, r.workId)?.name || r.action || '?')}${r.action === 'Протяжка' && r.cableId ? ` (${r.cableId})` : ''}` }))
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.order - a.order));
     // the empty blocks are left out: replaceChildren writes null as a word (coding standards 9)
     body.replaceChildren(...[
