@@ -1,4 +1,4 @@
-Status: in review
+Status: accepted
 Complexity: complex
 Blocked by: 03
 
@@ -43,3 +43,13 @@ On the NAS copy:
 5. In a day, add an entry and search a point in the list of points: found the same way.
 
 Wrong: a filter on one screen is not on the other, or a search finds on one screen and not on the other.
+
+## Decided while building
+
+- The line of § 4.4 has one more part, «Нет в этом списке: …»: found points the list never holds (a finished point in «Что осталось», a point the work does not fit in the picker, a point of no pull). Without it «Найдено» would not add up.
+- «✖ Сбросить фильтры» leaves the text of the search on every screen, not only on «План» and «Точки».
+- In «Какая это точка?» the button of the line also unticks «Только точки без места на чертеже», else it could not show the found points; «✖ Сбросить фильтры» there ticks it again, as when the window opens.
+- «Что осталось»: a tick stays when only the search hides its row; a filter still drops it, as before.
+- «История» searches by the rule of names too (a word narrows by the work: «C-05 хивут»), so that no screen compares names by itself.
+- The two fields of «Протяжки» keep their own placeholders: they say what the field does.
+- «Этаж» is on «Точки» only (§ 5.1), so «Done when» of a floor on the plan does not apply.

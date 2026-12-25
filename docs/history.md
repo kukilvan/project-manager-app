@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 11.4 accepted (the funnel, shared stages and problems, floors, the search on every list)
+
+- `views/funnel.js` (new): the button «▽» and the window «Фильтры» of «План» and «Точки». `sharedfilters.js` holds five sets (stages and problems too); «Этапы» lost its section «Проблемы» (`waitingWorks` in `plan.js`, `stageOptions` and `stageOptionsHere` in `planfilters.js`, `problemOptions` in `filters.js`); a ticked value the drawing has no point of is shown greyed. «Этаж» on «Точки» (`floorOptions`, `floorMatch`).
+- `views/searchfield.js`: `listLine` and `missedLine`; «Точки», «Что осталось», the pickers, both fields of «Протяжки» and «История» find points by `pointsearch.js` (`listAnswer`). «Найти точку и добавить» asks before it adds several or similar points. Coding standards 13 (funnel) and 17 (new). Guide, tour and translations.
+- Decided here, beyond the spec: in the ticket, «Decided while building» — «Нет в этом списке: …», the reset leaves the text everywhere, ticks of «Что осталось» survive a search, «История» uses the rule too.
+- Checked by the owner on the NAS copy (build 2026-12-25 06:09): «Работает».
+
 ## 2026-12-25 — Ticket 11.3 accepted (the search rule and the search on the plan)
 
 - `src/domain/pointsearch.js` (new): names, lists, ranges, both numbers of a double, racks, ports, words, similar names; the found points by drawings and the steps of «‹» «›». `views/searchfield.js` (new): the field, the pause, Enter, the paste of several lines, one index per context. `views/plananswer.js` (new): the lines under the field. `planmodal.js`: found points are bright and tappable through the filters, one is shown at once, the text stays over drawings. «Test drawing 2» got three points, four points stand on no drawing. Guide, tour and translations.
