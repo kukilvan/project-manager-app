@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-«Описание 12» — the description of stage 12 «Report, to-dos and contacts» (`docs/project-spec.md`, ideas 021, 022, 023), output `.scratch/12-<slug>/description.md` with mockups. Model: Opus 5.6, effort high.
+«Спека 12» — the spec of stage 12 «Report, to-dos and contacts» from `.scratch/12-report-todos-contacts/description.md` (approved 2026-12-25, mockups next to it), output `spec.md` in the same folder. Its open questions come first: who sends the reminders (the job runner or a PocketBase cron, tried on the local PocketBase), where a phone's subscription is kept, the new shared list of roles. Model: Opus 5.6, effort xhigh (a new shared list, keys and subscriptions of Web Push).
 
 Then stages 13 … 16 one after another, each from its own description to its review (the plan of 2026-12-24, ideas 016–029). Descriptions run on Opus 5.6 with effort high (the owner's choice).
 
@@ -40,7 +40,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 9 | Field improvements 4 | done | 6 | 010 |
 | 10 | Checks and labels | done | 12 | 014, 015 |
 | 11 | Plan, search and rollback | done | 11 | 017, 018, 019, 020 |
-| 12 | Report, to-dos and contacts | not started | 8 | 021, 022, 023 |
+| 12 | Report, to-dos and contacts | description | 8 | 021, 022, 023 |
 | 13 | Problems: PDF and photos | not started | 11 | 024, 025 |
 | 14 | Live page for management (after stage 13) | not started | 10 | 026 |
 | 15 | Statement of devices and cable (its description begins with the check of the estimate) | not started | 9 | 027, 028 |

@@ -1,4 +1,4 @@
-Status: in review
+Status: accepted
 
 # Stage 12. Report, to-dos and contacts — description
 
@@ -75,7 +75,7 @@ The backup of 2026-12-25, 36 working days in two projects, the real domain code 
 12. **The order of contacts** is changed by «⬆ Поднять в списке» in the form.
 13. **The link between a contact and «Кому решать»** is decided in stage 13. Everybody in the project sees the contacts; they go into the backups.
 
-Proposed by the agent, to be accepted with this description:
+Proposed by the agent, accepted by the owner with this description:
 
 14. **«The day before» is the last working day before the deadline:** for a Sunday it is Thursday, not Saturday.
 15. **The list of roles is one for all projects, the people belong to a project.** A role deleted from the list stays written on the contacts that have it.

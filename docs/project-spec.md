@@ -190,7 +190,7 @@ Description approved: `.scratch/11-plan-search-rollback/description.md`, with mo
 
 ### Stage 12. Report, to-dos and contacts
 
-Description: `.scratch/12-report-todos-contacts/description.md`, with mockups of the three screens (once approved it overrides this section).
+Description approved: `.scratch/12-report-todos-contacts/description.md`, with mockups of the three screens (it overrides this section).
 
 - Goal: what the owner sends, must not forget and whom they call.
 - The owner sees at the end: the daily report sent through the phone's own share window without the «Doh» command, with a check for missing data before it (idea 021); urgent to-dos with a deadline, a color by urgency, a morning window, a circle on the tab and phone reminders at a set hour (idea 022); «Контакты» with calls, WhatsApp and the way to the site (idea 023).

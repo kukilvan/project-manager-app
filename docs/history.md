@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — «Описание 12» accepted (report, to-dos and contacts)
+
+- `.scratch/12-report-todos-contacts/description.md` takes in ideas 021–023; clickable mockups `report-send.html`, `urgent-todos.html`, `contacts.html`. No code changed.
+- Owner's decisions: the check before sending looks for gaps only, points deleted on purpose are no finding; a work deleted from the list keeps its name in the report; no mark «отправлен»; reminders the day before and on the day; a deadline without an hour is 14:00, the end of the working day (Sunday to Thursday); a number on the app's icon; the roles of contacts are the owner's own list with two examples, the same list serves «Кому решать» of stage 13.
+- The agent's, accepted: «the day before» is the last working day; roles are one list for all projects, people belong to a project; roles stay out of the public starter pool.
+- The proposed check was run on the backup of 2026-12-25 (36 working days): one missing time, no missing length on the evening of its day.
+- Not checked: Web Push and the share window on a real iPhone.
+- Found: KI-39, «undefined 2 undefined» in the report, to be fixed in this stage.
+
 ## 2026-12-25 — «Ревью 11» accepted, stage 11 closed
 
 - `.scratch/11-plan-search-rollback/review.md`: 5 findings, no fix round. Fixed: «U38» finds the points of a whole panel again (`byPanel` in `pointsearch.js`); a deleted cable fault is not returned next to a newer open one (`returnPlan` in `deletedlist.js`); a replacing import clears `mergedInto` (`runImport` in `views/import.js`). Deferred as rare: KI-37, KI-38 (KI-38 confirmed by running). Spec §§ 3.2 and 7.6 have the rules.
