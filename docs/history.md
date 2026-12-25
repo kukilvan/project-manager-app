@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-25 — Ticket 12.7: the funnel on the four screens that have a search
+
+- «Что осталось», the points of a work in the report, the point for a mark on the plan and step 1 of a pull show the search with «▽» beside it; «Работы» of «Что осталось» stays on the screen and survives the funnel's reset (`resetRemaining` in `src/domain/remaining.js`). «Только не протянутые» and «Только точки без места на чертеже» are boxes of the funnel.
+- These four lists and their filter values now follow the data while the window is open (they were a snapshot at opening). Step 1 of a pull is built once per open pull, so the typed text and the cursor stay.
+- Rule 13 of the coding standards: filters stand in the funnel; the test allows a filter row only in the files of ticket 12.8. Accepted on build 2026-12-25 21:29.
+
 ## 2026-12-25 — Ticket 12.6: «➕ Добавить точки»
 
 - On «Точки» the two add buttons became one «➕ Добавить точки» in the line of the count; it opens a window with a group, one point and «📐 Из чертежа». The upper buttons stand in two rows of two. `menuWindow` moved from `views/planmodal.js` to `views/menuwindow.js`.

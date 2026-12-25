@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-«Тикет 12.7» — the funnel «▽» on the four screens that have a search («Что осталось», the points of a work in the report, the point for a mark on the plan, «Протяжки» step 1): `.scratch/12-report-todos-contacts/issues/07-funnel-on-search-screens.md`. Model: Sonnet 5.6, effort high. After it: ticket 08 in `issues/`, then «Ревью 12».
+«Тикет 12.8» — the search and the funnel «▽» on the three screens that have no search («Протяжки» step 3 «Метраж», the checks window, «Поставить точки в панель»): `.scratch/12-report-todos-contacts/issues/08-new-searches.md`. Model: Sonnet 5.6, effort high. After it: «Ревью 12».
 
 With the owner: `.scratch/12-report-todos-contacts/nas-message-10.md` goes to the NAS project (schema 3, R-PB-10: outgoing HTTPS to the push services); its answer is one line in its next report.
 
@@ -31,7 +31,8 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 - Ticket 12.4 accepted by the owner on the NAS copy 2026-12-25 (build 2026-12-25 20:03): «Ещё» → «👤 Контакты» (`src/domain/contacts.js`, `views/contacts.js`, the subcollection `contacts`) and the shared list «Роли» (`pool_roles`, `views/roles.js`; schema 4 without a migration; never in the starter pool).
 - Ticket 12.5 accepted by the owner on the NAS copy 2026-12-25 (build 2026-12-25 20:48): on «Контакты» the address of the site, «🚗 Waze», a link to the point (project fields `address`, `place`, `mapLink`; `views/siteaddress.js`) and «Взять из другого проекта» (`views/contactcopy.js`).
 - Ticket 12.6 accepted by the owner on the NAS copy 2026-12-25 (build 2026-12-25 21:13): on «Точки» one button «➕ Добавить точки» (`views/points.js`, the window of `views/menuwindow.js`: a group, one point, from a drawing); the number of points with a length is under the table of «Проект» (`lengthTotals` in `src/domain/points.js`).
-- Tests: 946 (76 of them against a real PocketBase), all pass on the owner's Windows PC and on the Linux deploy.
+- Ticket 12.7 accepted by the owner on the NAS copy 2026-12-25 (build 2026-12-25 21:29): the search with the funnel «▽» on «Что осталось», in the report's point picker, in «Какая это точка?» and on step 1 of a pull (`views/funnel.js`: `boxes` — ticks set from the start, never counted; rules `funnelState` in `src/domain/filters.js`); these lists follow the data while open; step 1 of a pull is built once.
+- Tests: 951 (76 of them against a real PocketBase), all pass on the owner's Windows PC and on the Linux deploy.
 - The owner's NAS is set up by the NAS project, which builds from `docs/nas-requirements.md` (the owner gives it the file and says when the version line changes) and reports back after the move (R-MOVE-3).
 
 ## Stages
@@ -49,7 +50,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 9 | Field improvements 4 | done | 6 | 010 |
 | 10 | Checks and labels | done | 12 | 014, 015 |
 | 11 | Plan, search and rollback | done | 11 | 017, 018, 019, 020 |
-| 12 | Report, to-dos and contacts | tickets 6/8 | 12 | 021, 022, 023, 030, 031 |
+| 12 | Report, to-dos and contacts | tickets 7/8 | 12 | 021, 022, 023, 030, 031 |
 | 13 | Problems: PDF and photos | not started | 11 | 024, 025 |
 | 14 | Live page for management (after stage 13) | not started | 10 | 026 |
 | 15 | Statement of devices and cable (its description begins with the check of the estimate) | not started | 9 | 027, 028 |
