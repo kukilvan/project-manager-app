@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-26 — «Тикет 13.1» checked by the owner («Кому решать»)
+
+- A problem mark says who has to solve it, a contact or only a role: `src/domain/solver.js`, the window `src/app/views/solverwindow.js`, the field in «⚠ Проблема», «Кому: …» with «📞» «💬» in the point card. A contact has «Имя на иврите (для PDF)»; the column «Проблема» of the management sheet names the solver without the number (the night job reads `contacts` and the pool's `roles`); a point merge copies the solver and `addedAt`. No migration.
+- In the Hebrew sheet a person without a Hebrew name stands with the name as typed (only the PDF of 13.4 leaves such a name out).
+- Commit `5c52290`, build 2026-12-26 12:39. 972 tests.
+
 ## 2026-12-26 — «Тикеты 13» accepted (nine tickets)
 
 - `.scratch/13-problems-pdf-photos/issues/01` … `09`, as the spec proposed in § 15. No code changed.
