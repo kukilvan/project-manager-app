@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-26 — «Спека 13» accepted (problems: PDF and photos)
+
+- `.scratch/13-problems-pdf-photos/spec.md`, nine tickets proposed (the description had eight). ADR 0029 (rooms by the drawing's wall layers) and ADR 0030 (a photo is a record and a file by key). Code tried for it, without the owner's data: `trial/`. No app code changed.
+- Tried on the owner's two drawings and a copy of the data: 25 of the 29 points with open problems got their right room, 4 a fixed piece, none a wrong room; a trial PDF of 16 cards, 7 pages, 2 MB, 61 links; the file store on a throwaway PocketBase; the Hebrew line order against the browser on 33 lines.
+- Owner's remark, taken in as D16: any number of photos on one problem, at marking and later, all of them in the PDF.
+- The agent's, accepted: the screen is called «Открытые проблемы»; a person deleted from the contacts leaves the role; one photo may serve several points; the phone's own menu for the camera; monthly photo archives on Drive, their files made by the app; 60 GB on the NAS instead of 20.
+- Not checked: the time of the rooms on the iPhone, the share window with a PDF, the camera, the upload of a monthly archive by the service account. Each comes first in its ticket.
+
 ## 2026-12-26 — «Описание 13» accepted (problems: PDF and photos)
 
 - `.scratch/13-problems-pdf-photos/description.md` takes in ideas 024 and 025; clickable mockups `problems.html`, `photos.html`; two layouts of the PDF, `problem-cards-beside.pdf` and `problem-cards-under.pdf` (`make-cards.mjs`). No code changed.

@@ -203,15 +203,15 @@ Description approved: `.scratch/12-report-todos-contacts/description.md`, with m
 
 ### Stage 13. Problems: PDF and photos
 
-Description approved: `.scratch/13-problems-pdf-photos/description.md`, with mockups of the screens and two samples of the PDF (it overrides this section).
+Spec approved: `.scratch/13-problems-pdf-photos/spec.md`, after the description with mockups of the screens and two samples of the PDF (they override this section).
 
 - Goal: a problem that explains itself to whoever must solve it.
-- The owner sees at the end: the screen «Проблемы» with «Кому решать» (a contact or a role); a Hebrew PDF of problems — all, by person or picked on the plan — with a card per room, numbered red frames and the full plan with links inside, sent from the phone and kept fresh in the management folder (idea 024); photos of problems and points with arrows, and one place to delete them (idea 025, ADR 0027).
+- The owner sees at the end: the screen «Открытые проблемы» with «Кому решать» (a contact or a role); a Hebrew PDF of problems — all, by person or picked on the plan — with a card per room, numbered red frames and the full plan with links inside, sent from the phone and kept fresh in the management folder (idea 024); photos of problems and points with arrows, and one place to delete them (idea 025, ADR 0027).
 - Pulled in: KI-35, KI-42.
 - Data: a field of problem marks, a Hebrew name of a contact, a file store on the NAS with a migration.
 - For the NAS project: the space for files and backups, the Drive archive of photos.
-- Rooms were tried on the owner's drawing (2026-12-26): 14 of 29 right at the first try, so the frame is also moved by a finger.
-- Sessions (est.): ≈ 12.
+- Rooms were tried on the owner's drawings (2026-12-26): by the wall layers 25 of 29 points got the right room and 4 a fixed piece, none a wrong room (ADR 0029); the frame is also moved by a finger.
+- Sessions (est.): ≈ 13.
 
 ### Stage 14. Live page for management
 

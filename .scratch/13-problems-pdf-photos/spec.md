@@ -1,4 +1,4 @@
-Status: in review
+Status: accepted
 
 # Stage 13. Problems: PDF and photos — spec
 
