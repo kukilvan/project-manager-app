@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-26 — «Тикет 13.2» checked by the owner (the screen «Открытые проблемы»)
+
+- `src/app/views/problemlist.js` with `src/domain/problemlist.js`: every open problem, newest on top, date and days, search, «▽», ticks for «Кому решать» and «Решено»; opened from «Проект» in place of the filtered «Точки» (`showProblemPoints` is gone).
+- Commit `aac7544`, build 2026-12-26 13:23. 979 tests.
+- Added at the check by the owner: idea 032 (edit a problem, several of one kind on a point, a new problem from the marking window), taken in as ticket 10 of stage 13, done before ticket 03 (the agent's choice, left to it by the owner).
+
 ## 2026-12-26 — «Тикет 13.1» checked by the owner («Кому решать»)
 
 - A problem mark says who has to solve it, a contact or only a role: `src/domain/solver.js`, the window `src/app/views/solverwindow.js`, the field in «⚠ Проблема», «Кому: …» with «📞» «💬» in the point card. A contact has «Имя на иврите (для PDF)»; the column «Проблема» of the management sheet names the solver without the number (the night job reads `contacts` and the pool's `roles`); a point merge copies the solver and `addedAt`. No migration.
