@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-26 — «Описание 13» accepted (problems: PDF and photos)
+
+- `.scratch/13-problems-pdf-photos/description.md` takes in ideas 024 and 025; clickable mockups `problems.html`, `photos.html`; two layouts of the PDF, `problem-cards-beside.pdf` and `problem-cards-under.pdf` (`make-cards.mjs`). No code changed.
+- Owner's decisions: one card per place with a number on every red frame and the same numbers in the text and on the full plan, no lines; «Кому решать» with the role, the name and the phone, without the note; photos of points without a problem too; the text beside the picture; names, phones and photos also in the PDF of the management folder, but no separate file of contacts there.
+- The agent's, accepted: the screen «Проблемы», «Кому решать» for several problems at once, a Hebrew name of a contact, the room number on the card, a preview before sending, the fixed piece counted in caption heights, the role and name in «בעיה», 30 days to return a photo.
+- Tried on the owner's drawing with a throwaway script: rooms by walls around 29 points, 14 right, 7 none or small, 8 wrong (door blocks break the walls). 125 room numbers are readable, room names are not reliable.
+- Not checked: the iPhone (time of the room search, the share window with a file), the file store.
+- Found: KI-42, an invisible direction mark drawn in a Hebrew PDF, to be fixed in this stage with KI-35.
+
 ## 2026-12-26 — «Ревью 12» accepted, stage 12 closed
 
 - One finding, fixed in the session, no fix round (`.scratch/12-report-todos-contacts/review.md`). F1: an hour of reminders that went by with nothing to send closed the whole day, so a later hour set the same day brought nothing although the form promised it. Now the phone's record keeps `passed`, the moment its hour went by without a message; only a sent reminder closes the day (`remindMoment` in `src/domain/urgent.js`, `takeTurn` and `savePhone` in `pb/pb_hooks/pm/push.js`). A phone with a changed address keeps the marks of the former one. No migration, schema stays 4.

@@ -1,4 +1,4 @@
-Status: in review
+Status: accepted
 
 # Stage 13. Problems: PDF and photos — description
 
@@ -80,7 +80,7 @@ So the frame moved by a finger is not a rare extra but a needed part, and a wron
 
 Proposed by the agent, accepted by the owner with this description:
 
-4. **The text stands beside the picture**, as in `problem-cards-beside.pdf`: more cards on a page.
+4. **The text stands beside the picture**, as in `problem-cards-beside.pdf`: more cards on a page (the owner chose it too).
 5. **The new screen «Проблемы»** replaces the jump to the filtered «Точки»; the filter by problems on «Точки» and «План» stays.
 6. **«Кому решать» for several problems at once,** because the 29 of today have it empty.
 7. **A Hebrew name of a contact,** an optional field. Without it the PDF shows the role and the phone; the preview says so and lets it be typed on the spot.
@@ -88,7 +88,7 @@ Proposed by the agent, accepted by the owner with this description:
 9. **A preview before sending:** a PDF takes seconds to make, and the iPhone opens the share window only right after a tap.
 10. **The size of the fixed piece is counted in caption heights,** not in meters: the app does not know the scale of a drawing. About 35 × 27 heights looked right on the owner's drawing.
 11. **The column «בעיה»** of the management sheet gets the role and the name, without the phone.
-12. **The PDF in the folder has photos, names and phones** like the one that is sent: everyone with the link of the folder sees them.
+12. **The PDF in the folder has photos, names and phones** like the one that is sent: everyone with the link of the folder sees them (the owner knows and agrees). The contacts are only in this PDF: **no separate file of contacts** in the folder.
 13. **A deleted photo can be returned for 30 days.**
 14. **The order of cards:** by the newest problem of the card; numbers go from the first card to the last.
 

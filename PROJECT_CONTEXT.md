@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-«Описание 13» — stage 13, «Problems: PDF and photos»: ideas 024 and 025, the stage in `docs/project-spec.md`, the review of stage 12. Model: Opus 5.6, effort high.
+«Спека 13» — stage 13, «Problems: PDF and photos»: from `.scratch/13-problems-pdf-photos/description.md` with its mockups; ideas 024 and 025. Model: Opus 5.6, effort xhigh (a file store with a migration, a second queue). For rooms ask the owner for the drawing PDFs again (kept outside the repo).
 
 With the owner: `.scratch/12-report-todos-contacts/nas-message-10.md` goes to the NAS project (schema 3, R-PB-10: outgoing HTTPS to the push services); its answer is one line in its next report.
 
@@ -44,7 +44,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 10 | Checks and labels | done | 12 | 014, 015 |
 | 11 | Plan, search and rollback | done | 11 | 017, 018, 019, 020 |
 | 12 | Report, to-dos and contacts | done | 12 | 021, 022, 023, 030, 031 |
-| 13 | Problems: PDF and photos | not started | 11 | 024, 025 |
+| 13 | Problems: PDF and photos | description | 12 | 024, 025 |
 | 14 | Live page for management (after stage 13) | not started | 10 | 026 |
 | 15 | Statement of devices and cable (its description begins with the check of the estimate) | not started | 9 | 027, 028 |
 | 16 | Uzbek (last; ask the owner first) | not started | 7 | 029 |

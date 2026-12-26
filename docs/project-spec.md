@@ -203,7 +203,7 @@ Description approved: `.scratch/12-report-todos-contacts/description.md`, with m
 
 ### Stage 13. Problems: PDF and photos
 
-Description: `.scratch/13-problems-pdf-photos/description.md`, with mockups of the screens and two samples of the PDF (it overrides this section).
+Description approved: `.scratch/13-problems-pdf-photos/description.md`, with mockups of the screens and two samples of the PDF (it overrides this section).
 
 - Goal: a problem that explains itself to whoever must solve it.
 - The owner sees at the end: the screen «Проблемы» with «Кому решать» (a contact or a role); a Hebrew PDF of problems — all, by person or picked on the plan — with a card per room, numbered red frames and the full plan with links inside, sent from the phone and kept fresh in the management folder (idea 024); photos of problems and points with arrows, and one place to delete them (idea 025, ADR 0027).
