@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-26 — «Тикет 13.4» checked by the owner (the Hebrew PDF of open problems)
+
+- `src/domain/problemfile.js` turns the place cards into Hebrew words (Israel's clock), `src/tohnit/problempdf.js` draws them: a card per place, «המשך» for a long one, then the customer's pages with their layers and the same numbers, links both ways, `tel:` links. The preview makes the file in the background; `shareFile` in `src/app/share.js`; the viewer of the manuals became `src/app/views/pdfview.js` and shows this file too; «📄 PDF» is the third button of `problemButtons`.
+- `src/tohnit/hebrew.js` holds the Hebrew lines, 33 of them equal to the browser's order; KI-35 and KI-42 fixed, in the legend of the management drawings only the line with the date and the time changes.
+- On a copy of the owner's data: 29 problems, 16 cards, 7 pages, 2.0 MB, 61 links; the plan equals the customer's page away from the marks.
+- Changed at the owner's check: links left the point at the edge of the screen or outside it, because the viewer of the iPhone keeps its zoom and does not carry out the one the link asks for. Two trial files were tried on the phone: the enlarged plan was taken, a sheet of its own per point refused. After a very strong zoom the point is still just past the edge; the guide says to zoom out and tap again.
+- Commits `33e76f4`, `b2ee520`, build 2026-12-26 20:00. 1026 tests. KI-17 (a refused rename in a Windows test) was seen twice more.
+
 ## 2026-12-26 — «Тикет 13.3» checked by the owner (pieces of the plan, the preview of the cards)
 
 - `src/tohnit/rooms.js` finds the room of a caption by the wall and door layers (ADR 0029, now built; the worker's command `rooms`); `src/domain/problemcards.js` makes the place cards: room, piece by hand, fixed piece, no place, with the clip, the groups and the numbers. «📄 PDF: все показанные» and «📄 PDF (N)» of «Открытые проблемы» open `src/app/views/problempreview.js`; «Какое место показать» writes `point.piece`, which moves with its point to a new drawing version (`movePiece` in `sheetfit.js`). No migration, no file yet (ticket 13.4).
