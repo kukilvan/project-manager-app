@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-26 — «Тикет 13.3» checked by the owner (pieces of the plan, the preview of the cards)
+
+- `src/tohnit/rooms.js` finds the room of a caption by the wall and door layers (ADR 0029, now built; the worker's command `rooms`); `src/domain/problemcards.js` makes the place cards: room, piece by hand, fixed piece, no place, with the clip, the groups and the numbers. «📄 PDF: все показанные» and «📄 PDF (N)» of «Открытые проблемы» open `src/app/views/problempreview.js`; «Какое место показать» writes `point.piece`, which moves with its point to a new drawing version (`movePiece` in `sheetfit.js`). No migration, no file yet (ticket 13.4).
+- On the owner's two drawings the same regions as the tried code for all 718 points: the 29 open problems 25 rooms and 4 fixed pieces, 16 cards, no wrong room. On the owner's iPhone: rooms 202 ms, 17 cards with pictures 1.2 s.
+- Added at the owner's check: a point the drawing does not name (added on site, an icon without a number) has its icon and name on the picture, as on «План»; the PDF of ticket 04 draws the same.
+- The test drawing has wall, door and room-number layers.
+- Commits `64943f7`, `ce0a918`, build 2026-12-26 16:39. 1008 tests.
+
 ## 2026-12-26 — «Тикет 13.10» checked by the owner (several problems of one kind, editing a problem)
 
 - One problem of a point is a kind and a description (ADR 0031, in place of a part of ADR 0017): `problemKey`, `openCopies`, `editOps`, `solveMarkOps` in `src/domain/problems.js`; the rows of «Открытые проблемы», «✔ Решено», the management sheet and the point merge follow it. No migration.
