@@ -54,7 +54,7 @@ import { doorPicker } from './doorcfgview.js';
 import { doorChips } from './doorchips.js';
 import { typeOptions } from '../typegroups.js';
 
-import { markColor, gradientColor, PLAN_LEGEND, LEFT_FILTERS, waitingWorks, problemName, problemCounts, openProblemsOf } from '../../domain/index.js';
+import { markColor, gradientColor, PLAN_LEGEND, LEFT_FILTERS, waitingWorks, problemName, problemCounts, openKindsOf } from '../../domain/index.js';
 import { lang, tr } from '../../i18n/index.js';
 const labelLike = (t = '') => /\d/.test(t) && !/[\u0590-\u05FF]/.test(t) && t.length <= 24 && !/\s{2,}/.test(t);
 const UNL = '__unlinked'; const HID = '__hidden';
@@ -178,7 +178,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
     const noneLine = h('div', { class: 'mut', style: { fontSize: '13px', margin: '6px 2px 0' } }, 'Под фильтры на этом чертеже точек нет');
     // ---- the search: the found points by drawings, their set on this one, the lines under the field ----
     // «Этапы» and «Проблемы» narrow each other: the points that fit both stay bright
-    const bright = (p) => { const f = sharedFilters(); return stageMatch(f.stage, p, state.ctx, infoOf) && (!f.prob.size || problemMatch(f.prob, openProblemsOf(p, state.ctx).map((m) => m.problemId))); };
+    const bright = (p) => { const f = sharedFilters(); return stageMatch(f.stage, p, state.ctx, infoOf) && (!f.prob.size || problemMatch(f.prob, openKindsOf(p, state.ctx))); };
     let answer = null; let hereIds = new Set(); const answerBox = h('div', {});
     const frame = (p, s) => { framed = p.id; focusId = p.id; viewer.focus(p.pos.x, p.pos.y, p.pos.page || 0, s, () => visibleMiddle(viewer.el.getBoundingClientRect(), sheetBody.getBoundingClientRect())); };
     // captions, not points, are shown by «❔ Не размеченные» and «🙈 Скрытые»: points found here switch the mode off

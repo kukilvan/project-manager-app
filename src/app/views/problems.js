@@ -1,19 +1,19 @@
-// Problems on points (ADR 0017): the «Проблемы» reference screen and its form, the «⚠ Проблема» and «✔ Решено» forms for selected points, and the «Проблемы» block of the point card.
+// Problems on points (ADR 0017, 0031): the «Проблемы» reference screen and its form, the window «⚠ Проблема» (marking and editing), «✔ Решено» for selected points, the block of the point card.
 // The list lives in the shared pool `pool_problems` (written with repo.savePool; only the pool administrator deletes), marks in the project subcollection
 // `problemMarks` (written with repo.save). Fit, labels and write operations come from src/domain/problems.js, «Кому решать» from src/domain/solver.js and solverwindow.js; the selection bars of «Точки», the plan and the rack screen use problemButtons().
 //
 // Contents:
-// - problemsRefView() — the reference screen: rows with «N открыто», «➕ Добавить проблему»; problemForm() — add and edit one problem
-// - markForm(ids, done) — «⚠ Проблема» for one or several points; solveForm(ids, done) — «✔ Решено» for several points
+// - problemsRefView() — the reference screen: rows with «N открыто», «➕ Добавить проблему»; problemForm(existing, { types, onSaved }) — add and edit one problem of the list
+// - markForm(ids, done) — «⚠ Проблема» for one or several points; editForm(mark) — the same window for one open problem; solveForm(ids, done) — «✔ Решено» for several points
 // - problemButtons(ids, done) — the two buttons of a selection bar
-// - problemsBlock(point) — the block of the point card: open marks in red with «✔ Решено», solved ones in grey, «⚠ Проблема»
-import { h, openModal, formModal, confirmDialog, messageDialog, toast } from '../ui.js';
+// - problemsBlock(point) — the block of the point card: open problems in red, a tap edits one, «✔ Решено»; solved ones in grey; «⚠ Проблема»
+import { h, openModal, formModal, confirmDialog, toast } from '../ui.js';
 import { state, getRepo, currentProject } from '../store.js';
 import { newId } from '../repo.js';
 import { isPoolAdmin } from '../pool.js';
 import { lang } from '../../i18n/index.js';
 import {
-  liveProblems, problemsForPoints, openProblemsOf, marksOf, markOps, solveOps, problemName, descText, markName, markDesc,
+  liveProblems, problemsForPoints, openProblemsOf, marksOf, markOps, editOps, solveOps, solveMarkOps, openCopies, problemKey, problemName, descText, markName, markDesc,
   problemCounts, hasCyrillic, isOpenMark, isSystemType, nameEnPatch,
   choiceOf, phoneOf, solverFields, solverOf, solverOfChoice, solverOps,
 } from '../../domain/index.js';
@@ -25,7 +25,6 @@ const ctx = () => state.ctx;
 const pointsOf = (ids) => ids.map((id) => ctx().points.get(id)).filter(Boolean);
 const two = (n) => String(n).padStart(2, '0');
 const when = (ms, withTime) => { if (!ms) return ''; const d = new Date(ms); return `${two(d.getDate())}.${two(d.getMonth() + 1)}${withTime ? ` ${two(d.getHours())}:${two(d.getMinutes())}` : ''}`; };
-const EMPTY_LIST = 'Список проблем пуст. Добавьте их: Ещё → Выпадающие списки → «Проблемы».';
 
 // ---- the reference screen ----
 export function problemsRefView() {
@@ -46,10 +45,11 @@ function typeTicks(current) {
   const types = [...ctx().types.values()].filter((t) => !isSystemType(t));
   const ids = new Set(types.map((t) => t.id));
   const groups = new Set(types.map((t) => String(t.group || '').trim()).filter(Boolean));
-  const all = [...new Set([...ids, ...groups, ...(current || [])])].sort((a, b) => a.localeCompare(b, 'ru'));
+  const on = new Set(current || []);   // the ticked ones on top: the list is long and scrolls
+  const all = [...new Set([...ids, ...groups, ...on])].sort((a, b) => on.has(b) - on.has(a) || a.localeCompare(b, 'ru'));
   const boxes = new Map();
   const el = h('div', { class: 'picklist', style: { maxHeight: '220px' } }, all.length ? all.map((v) => {
-    const cb = h('input', { type: 'checkbox', checked: (current || []).includes(v) }); boxes.set(v, cb);
+    const cb = h('input', { type: 'checkbox', checked: on.has(v) }); boxes.set(v, cb);
     return h('label', { class: 'pickrow' }, cb, h('span', {}, v, groups.has(v) && !ids.has(v) ? h('small', { class: 'mut' }, ' · группа типов') : null));
   }) : h('div', { class: 'empty' }, 'Список пуст.'));
   return { el, get: () => all.filter((v) => boxes.get(v).checked) };
@@ -83,7 +83,8 @@ function descRows(current) {
   return { el: box, get };
 }
 
-export function problemForm(existing) {
+// types — ticked in a new problem from the start; onSaved(problem) — after saving (the window «⚠ Проблема» chooses it)
+export function problemForm(existing, { types = [], onSaved } = {}) {
   const repo = getRepo();
   let ticks; let descs;
   formModal({
@@ -93,7 +94,7 @@ export function problemForm(existing) {
       { key: 'name', label: 'Название' },
       { key: 'nameHe', label: 'Название на иврите' },
       { key: 'nameEn', label: 'Название (English)', hint: 'Необязательно. Если указано, в английском интерфейсе показывается оно.' },
-      { key: 'types', label: 'Для типов точек (пусто — для всех)', type: 'custom', build: () => { ticks = typeTicks(existing?.types); return ticks; } },
+      { key: 'types', label: 'Для типов точек (пусто — для всех)', type: 'custom', build: () => { ticks = typeTicks(existing ? existing.types : types); return ticks; } },
       { key: 'descs', label: 'Готовые описания', type: 'custom', build: () => { descs = descRows(existing?.descs); return descs; } },
     ],
     extra: existing && isPoolAdmin() ? [{ label: 'Удалить', kind: 'danger', onClick: async () => {
@@ -106,8 +107,10 @@ export function problemForm(existing) {
       const list = descs.get();
       if (!list) { toast('У описания нужны оба текста: русский и иврит'); return false; }
       const id = existing?.id || `pr_${newId(8)}`;
-      repo.savePool([{ coll: 'problems', id, data: { name, nameHe, ...nameEnPatch(v.nameEn, existing), types: ticks.get(), descs: list, deleted: false } }]);
+      const data = { name, nameHe, ...nameEnPatch(v.nameEn, existing), types: ticks.get(), descs: list, deleted: false };
+      repo.savePool([{ coll: 'problems', id, data }]);
       toast('Сохранено в общем списке');
+      onSaved?.({ ...data, id });
     },
   });
 }
@@ -115,50 +118,87 @@ export function problemForm(existing) {
 // ---- marking ----
 const field = (label, input, hint, required) => h('label', { class: 'field' }, h('span', {}, label, required ? ' *' : ''), input, hint ? h('small', {}, hint) : null);
 
+const OWN = '__own'; const NEW = '__new';
+
+/** «⚠ Проблема» for one or several points */
 export function markForm(ids, done) {
-  const c = ctx(); const pts = pointsOf(ids); if (!pts.length) return;
-  if (!liveProblems(c).length) { messageDialog('⚠ Проблема', EMPTY_LIST); return; }
-  const { list, partial } = problemsForPoints(pts, c);
-  const prSel = h('select', {}, h('option', { value: '' }, '—'), ...list.map((pr) => h('option', { value: pr.id }, problemName(pr, L()))));
-  if (list.length === 1) prSel.value = list[0].id;
-  const OWN = '__own';
+  const pts = pointsOf(ids); if (!pts.length) return;
+  problemWindow({ pts, done });
+}
+/** One open problem of a point in the same window, filled with what it has */
+export function editForm(mark) {
+  const pt = ctx().points.get(mark.pointId); if (!pt) return;
+  problemWindow({ pts: [pt], mark });
+}
+
+// mark — the problem being changed; without it a problem is marked on all of `pts`
+function problemWindow({ pts, mark = null, done }) {
+  const added = new Map();   // problems made from this window: the context may not hold them yet
+  const problemOf = (id) => added.get(id) || ctx().problems?.get(id);
+  const { list, partial } = problemsForPoints(pts, ctx());
+  const option = (value, text) => h('option', { value }, text);
+  const newOption = option(NEW, '➕ Новая проблема');
+  // the problem of the mark is offered even when it is deleted from the list or no longer for this type
+  const foreign = mark && !list.some((pr) => pr.id === mark.problemId);
+  const prSel = h('select', {}, option('', '—'), foreign ? option(mark.problemId, markName(mark, ctx(), L())) : null,
+    ...list.map((pr) => option(pr.id, problemName(pr, L()))), newOption);
   const descSel = h('select', {});
-  const own = h('input', { type: 'text', dir: 'rtl', autocomplete: 'off' });
+  const own = h('input', { type: 'text', dir: 'rtl', autocomplete: 'off', value: mark?.text || '', oninput: () => fillSolver() });
   const ownRow = field('Своё описание', own, 'Только иврит — так попадёт в таблицу для руководства.');
   const fillDescs = () => {
-    const pr = c.problems.get(prSel.value);
-    descSel.replaceChildren(h('option', { value: '' }, '— без описания —'),
-      ...(pr?.descs || []).filter((d) => !d.deleted).map((d) => h('option', { value: d.id }, descText(d, L()))),
-      h('option', { value: OWN }, '✍️ Своё описание'));
-    descSel.value = ''; showOwn();
+    const descs = (problemOf(prSel.value)?.descs || []).filter((d) => !d.deleted).map((d) => option(d.id, descText(d, L())));
+    if (mark?.descId && prSel.value === mark.problemId && !descs.some((o) => o.value === mark.descId)) descs.push(option(mark.descId, markDesc(mark, ctx(), L()) || '—'));
+    descSel.replaceChildren(option('', '— без описания —'), ...descs, option(OWN, '✍️ Своё описание'));
+    // the problem being changed keeps its description, also after a look at another problem
+    descSel.value = !mark || prSel.value !== mark.problemId ? '' : mark.text ? OWN : mark.descId || '';
+    showOwn();
   };
-  const showOwn = () => { ownRow.style.display = descSel.value === OWN ? '' : 'none'; if (descSel.value === OWN) own.focus(); };
-  // «Кому решать»: written only when it was touched; until then the field shows the solver of the one point's open problem
+  const showOwn = () => { ownRow.style.display = descSel.value === OWN ? '' : 'none'; };
+  const chosen = () => ({ problemId: prSel.value, descId: descSel.value === OWN ? null : descSel.value || null, text: descSel.value === OWN ? own.value.trim() : null });
+  // «Кому решать»: written only when it was touched; until then the field shows the solver of the problem being changed,
+  // or of the one point's open problem that this choice would update
   let picked;
-  const openMark = () => (pts.length === 1 && prSel.value ? openProblemsOf(pts[0], ctx()).find((m) => m.problemId === prSel.value) || null : null);
+  const shownMark = () => mark || (pts.length === 1 && prSel.value ? openProblemsOf(pts[0], ctx()).find((m) => problemKey(m) === problemKey(chosen())) || null : null);
   const solverBtn = h('button', { type: 'button', class: 'sec solver-pick', onclick: () => {
-    const mark = openMark();
-    solverWindow({ current: picked !== undefined ? picked : mark ? choiceOf(mark) : pts.length === 1 ? null : undefined, onChoose: (choice) => { picked = choice; fillSolver(); } });
+    const at = shownMark();
+    solverWindow({ current: picked !== undefined ? picked : at ? choiceOf(at) : pts.length === 1 ? null : undefined, onChoose: (choice) => { picked = choice; fillSolver(); } });
   } });
-  const fillSolver = () => solverBtn.replaceChildren(solverNode(picked !== undefined ? solverOfChoice(picked, ctx()) : solverOf(openMark(), ctx())));
-  prSel.onchange = () => { fillDescs(); fillSolver(); }; descSel.onchange = showOwn;
-  fillDescs(); fillSolver();
+  const fillSolver = () => solverBtn.replaceChildren(solverNode(picked !== undefined ? solverOfChoice(picked, ctx()) : solverOf(shownMark(), ctx())));
+  let last = '';
+  const choose = (id) => { prSel.value = id; last = id; fillDescs(); fillSolver(); };
+  prSel.onchange = () => {
+    if (prSel.value !== NEW) { choose(prSel.value); return; }
+    prSel.value = last;   // the form may be closed without saving
+    // the types of the points are ticked, or the new problem would not be offered for them the next time
+    problemForm(null, { types: [...new Set(pts.map((p) => p.typeId).filter(Boolean))], onSaved: (problem) => {
+      added.set(problem.id, problem); newOption.before(option(problem.id, problemName(problem, L()))); choose(problem.id);
+    } });
+  };
+  descSel.onchange = () => { showOwn(); if (descSel.value === OWN) own.focus(); fillSolver(); };
+  choose(mark ? mark.problemId : list.length === 1 ? list[0].id : '');
+
   const save = () => {
-    if (!prSel.value) { toast('Выберите проблему'); return; }
-    let choice = { problemId: prSel.value };
+    let choice = chosen();
+    if (!choice.problemId) { toast('Выберите проблему'); return; }
     if (descSel.value === OWN) {
-      const text = own.value.trim();
-      if (!text) { toast('Впишите своё описание'); return; }
-      if (hasCyrillic(text)) { toast('Своё описание пишется на иврите (без русских букв)'); return; }
-      choice = { ...choice, text };
-    } else if (descSel.value) choice = { ...choice, descId: descSel.value };
-    const repo = getRepo();
+      if (!choice.text) { toast('Впишите своё описание'); return; }
+      if (hasCyrillic(choice.text)) { toast('Своё описание пишется на иврите (без русских букв)'); return; }
+    }
+    const repo = getRepo(); const pid = currentProject().id;
     if (picked !== undefined) choice = { ...choice, solver: solverFields(picked, ctx()) };
-    repo.save(currentProject().id, markOps(pts.map((p) => p.id), choice, repo.by, Date.now(), c));
-    toast(`Проблема отмечена. Точек: ${pts.length}`);
+    if (mark) {
+      const { ops, refuse } = editOps(mark, choice, ctx());
+      if (refuse === 'taken') { toast('Такая проблема на этой точке уже есть'); return; }
+      if (refuse) toast('Эта проблема уже решена или удалена');
+      else if (ops.length) { repo.save(pid, ops); toast('Проблема изменена'); }
+    } else {
+      repo.save(pid, markOps(pts.map((p) => p.id), choice, repo.by, Date.now(), ctx()));
+      toast(`Проблема отмечена. Точек: ${pts.length}`);
+    }
     close(); done?.();
   };
-  const close = openModal(pts.length === 1 ? `⚠ Проблема — ${pts[0].label}` : `⚠ Проблема — выбрано точек: ${pts.length}`, h('div', {},
+  const title = mark ? `✏️ Проблема — ${pts[0].label}` : pts.length === 1 ? `⚠ Проблема — ${pts[0].label}` : `⚠ Проблема — выбрано точек: ${pts.length}`;
+  const close = openModal(title, h('div', {},
     field('Проблема', prSel, partial ? 'Показаны проблемы, подходящие всем выбранным точкам.' : '', true),
     field('Описание', descSel), ownRow,
     h('div', { class: 'field' }, h('span', {}, 'Кому решать'), solverBtn),
@@ -193,18 +233,19 @@ export function problemButtons(ids, done) {
 }
 
 // ---- the point card block ----
+// what can be tapped to change it
+const EDIT = () => h('span', { class: 'prob-edit', 'aria-hidden': 'true' }, '✎');
 // «Кому: …» under an open problem with «📞» and «💬»; a tap on the line opens «Кому решать»
-function solverRow(point, mark) {
+function solverRow(mark) {
   const solver = solverOf(mark, ctx());
   const choose = () => solverWindow({ current: choiceOf(mark), onChoose: (choice) => {
-    // two members may have marked the problem offline: every open mark of it gets the same solver
-    const marks = marksOf(point, ctx()).filter((m) => isOpenMark(m) && m.problemId === mark.problemId);
+    const marks = openCopies(mark, ctx());   // two members may have marked the problem offline: both marks get the same solver
     if (marks.length) getRepo().save(currentProject().id, solverOps(marks, choice, ctx()));
   } });
   if (!solver) return h('div', { class: 'prob-who' }, h('button', { type: 'button', class: 'sec', onclick: choose }, '👤 Кому решать'));
   const { call, wa } = phoneOf(solver.phone);
   return h('div', { class: 'prob-who' },
-    h('div', { class: 'who-text', onclick: choose }, h('span', {}, 'Кому: '), solverNode(solver)),
+    h('div', { class: 'who-text', onclick: choose }, h('span', {}, 'Кому: '), solverNode(solver), EDIT()),
     call ? h('a', { class: 'contact-act', href: `tel:${call}`, 'aria-label': 'Позвонить' }, '📞') : null,
     wa ? h('a', { class: 'contact-act', href: `https://wa.me/${wa}`, target: '_blank', rel: 'noopener', 'aria-label': 'WhatsApp' }, '💬') : null);
 }
@@ -215,15 +256,15 @@ export function problemsBlock(point) {
   const row = (m, isOpen) => {
     const desc = markDesc(m, c, L());
     return h('div', { class: `prob${isOpen ? '' : ' solved'}` },
-      h('div', { class: 'prob-text' }, h('b', {}, markName(m, c, L())), desc ? h('div', { dir: 'auto' }, desc) : null,
+      h('div', isOpen ? { class: 'prob-text tap', role: 'button', onclick: () => editForm(m) } : { class: 'prob-text' }, h('b', {}, markName(m, c, L())), isOpen ? EDIT() : null, desc ? h('div', { dir: 'auto' }, desc) : null,
         h('div', { class: 'prob-sub' }, isOpen ? `отмечено: ${m.markedByName || '—'}, ${when(m.markedAt, true)}`
           : `отмечено: ${m.markedByName || '—'}, ${when(m.markedAt)} · решено: ${m.solvedByName || '—'}, ${when(m.solvedAt)}`)),
       isOpen ? h('button', { class: 'sec', onclick: () => {
-        const repo = getRepo(); const ops = solveOps([point.id], m.problemId, repo.by, Date.now(), c);
+        const repo = getRepo(); const ops = solveMarkOps(m, repo.by, Date.now(), ctx());
         if (ops.length) repo.save(currentProject().id, ops);
         toast(`Решено. Отметок: ${ops.length}`);
       } }, '✔ Решено') : null,
-      isOpen ? solverRow(point, m) : null);
+      isOpen ? solverRow(m) : null);
   };
   return h('div', {},
     h('div', { class: 'group', style: { padding: '12px 0 6px' } }, 'Проблемы'),

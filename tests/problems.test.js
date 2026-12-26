@@ -1,9 +1,9 @@
-// Checks problems on points (src/domain/problems.js, ADR 0017): fit by type and group, the marking form's list, mark and solve operations,
+// Checks problems on points (src/domain/problems.js, ADR 0017, 0031): fit by type and group, the marking form's list, mark and solve operations,
 // labels in Russian and Hebrew, counts, the context index of marks and the point merge carrying open marks over.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildContext, problemFits, problemsForPoints, markOps, solveOps, openProblemsOf, marksOf, problemLabel, problemCounts, hasCyrillic,
+  buildContext, problemFits, problemsForPoints, markOps, editOps, solveOps, solveMarkOps, openProblemsOf, openKindsOf, marksOf, problemLabel, problemCounts, hasCyrillic,
   EXAMPLE_PROBLEMS, findSameGroups, previewMerge, mergeOps,
 } from '../src/domain/index.js';
 
@@ -49,22 +49,61 @@ test('problemsForPoints: a mixed selection gets only what fits every point, with
   assert.equal(mixed.partial, true);
 });
 
-test('markOps: a new mark, a re-mark updates the open one, a solved one marked again is new', () => {
+test('markOps: a new mark, the same description updates the open one, another one is a second problem, a solved one marked again is new', () => {
   const d = data(); let ctx = buildContext(d);
   let ops = markOps(['d1', 'd2'], { problemId: 'pr_magnet', descId: 'd_notdrilled' }, by, 1000, ctx);
   assert.equal(ops.length, 2); assert.equal(ops[0].id, undefined);
   assert.deepEqual(ops[0].data, { pointId: 'd1', problemId: 'pr_magnet', descId: 'd_notdrilled', text: null, markedAt: 1000, markedBy: 'u1', markedByName: 'Иван', solvedAt: null, solvedBy: null, solvedByName: null });
   ctx = apply(d, ops);
-  ops = markOps(['d1'], { problemId: 'pr_magnet', text: 'דלת 3' }, by, 2000, ctx);
-  assert.equal(ops[0].id, marksOf({ id: 'd1' }, ctx)[0].id, 'the same mark is updated');
+  const first = marksOf({ id: 'd1' }, ctx)[0].id;
+  ops = markOps(['d1'], { problemId: 'pr_magnet', descId: 'd_notdrilled' }, by, 1500, ctx);
+  assert.equal(ops[0].id, first, 'the same mark is updated');
   ctx = apply(d, ops);
   assert.equal(marksOf({ id: 'd1' }, ctx).length, 1);
-  assert.deepEqual([marksOf({ id: 'd1' }, ctx)[0].text, marksOf({ id: 'd1' }, ctx)[0].descId], ['דלת 3', null]);
+  ops = markOps(['d1'], { problemId: 'pr_magnet', text: 'דלת 3' }, by, 2000, ctx);
+  assert.equal(ops[0].id, undefined, 'another description — a second problem of the kind');
+  ctx = apply(d, ops);
+  assert.deepEqual(openProblemsOf({ id: 'd1' }, ctx).map((m) => [m.text, m.descId]), [['דלת 3', null], [null, 'd_notdrilled']]);
+  ops = markOps(['d1'], { problemId: 'pr_magnet', text: '\u200fדלת  3' }, by, 2100, ctx);
+  assert.equal(ops[0].id, marksOf({ id: 'd1' }, ctx)[0].id, 'own text is the same without direction marks and double spaces');
+  assert.equal(markOps(['d1'], { problemId: 'pr_magnet' }, by, 2100, ctx)[0].id, undefined, 'no description is a description of its own');
   ctx = apply(d, solveOps(['d1'], 'pr_magnet', by, 3000, ctx));
-  ctx = apply(d, markOps(['d1'], { problemId: 'pr_magnet' }, by, 4000, ctx));
+  ctx = apply(d, markOps(['d1'], { problemId: 'pr_magnet', descId: 'd_notdrilled' }, by, 4000, ctx));
   const list = marksOf({ id: 'd1' }, ctx);
-  assert.equal(list.length, 2, 'the old mark stays as history');
+  assert.equal(list.length, 3, 'the old marks stay as history');
   assert.equal(list[0].solvedAt, null); assert.equal(list[1].solvedAt, 3000, 'open first, then solved');
+});
+
+// two of one kind on d1, the first marked twice offline
+const PAIR = [
+  { id: 'a', pointId: 'd1', problemId: 'pr_cable', descId: 'd_short', markedAt: 10, createdAt: 10, markedByName: 'Пётр' },
+  { id: 'b', pointId: 'd1', problemId: 'pr_cable', descId: 'd_short', markedAt: 20, createdAt: 20 },
+  { id: 'c', pointId: 'd1', problemId: 'pr_cable', descId: 'd_damaged', markedAt: 30, createdAt: 30 },
+];
+
+test('solveMarkOps: one problem with its duplicates, the other of the kind stays; a solved one writes nothing', () => {
+  const d = data(PAIR.map((m) => ({ ...m }))); let ctx = buildContext(d);
+  const ops = solveMarkOps(PAIR[1], by, 99, ctx);
+  assert.deepEqual(ops.map((o) => o.id).sort(), ['a', 'b']);
+  assert.deepEqual(ops[0].data, { solvedAt: 99, solvedBy: 'u1', solvedByName: 'Иван' });
+  ctx = apply(d, ops);
+  assert.deepEqual(openProblemsOf({ id: 'd1' }, ctx).map((m) => m.id), ['c']);
+  assert.deepEqual(solveMarkOps(PAIR[1], by, 100, ctx), []);
+});
+
+test('editOps: the problem changes with its duplicates and keeps its day; nothing new writes nothing; refused when it is there already or solved', () => {
+  const d = data(PAIR.map((m) => ({ ...m }))); let ctx = buildContext(d);
+  assert.deepEqual(editOps(PAIR[1], { problemId: 'pr_cable', descId: 'd_short' }, ctx), { ops: [] });
+  assert.deepEqual(editOps(PAIR[1], { problemId: 'pr_cable', descId: 'd_damaged' }, ctx), { refuse: 'taken' });
+  const { ops } = editOps(PAIR[1], { problemId: 'pr_access', text: 'אין מפתח', solver: { solverId: 'c1' } }, ctx);
+  assert.deepEqual(ops.map((o) => o.id).sort(), ['a', 'b']);
+  assert.deepEqual(ops[0].data, { problemId: 'pr_access', descId: null, text: 'אין מפתח', solverId: 'c1' }, 'who and when stay');
+  ctx = apply(d, ops);
+  assert.deepEqual(openProblemsOf({ id: 'd1' }, ctx).map((m) => [m.id, m.markedAt]), [['c', 30], ['b', 20]]);
+  // only «Кому решать»
+  assert.deepEqual(editOps(PAIR[2], { problemId: 'pr_cable', descId: 'd_damaged', solver: { solverId: 'c2' } }, ctx).ops.map((o) => o.id), ['c']);
+  ctx = apply(d, solveMarkOps(PAIR[2], by, 99, ctx));
+  assert.deepEqual(editOps(PAIR[2], { problemId: 'pr_cable' }, ctx), { refuse: 'gone' });
 });
 
 test('solveOps: one problem, all problems, duplicates of two members closed', () => {
@@ -80,17 +119,19 @@ test('solveOps: one problem, all problems, duplicates of two members closed', ()
   assert.deepEqual(solveOps(['d1'], 'pr_cable', by, 99, ctx)[0].data, { solvedAt: 99, solvedBy: 'u1', solvedByName: 'Иван' });
 });
 
-test('openProblemsOf: one per problem, the newest; marks of deleted points are not in the context', () => {
+test('openProblemsOf: several of one kind, of duplicates the newest; marks of deleted points are not in the context', () => {
   const marks = [
     { id: 'a', pointId: 'd1', problemId: 'pr_magnet', markedAt: 10, descId: 'd_notdrilled' },
+    { id: 'a2', pointId: 'd1', problemId: 'pr_magnet', markedAt: 12, descId: 'd_notdrilled' },
     { id: 'b', pointId: 'd1', problemId: 'pr_magnet', markedAt: 20, text: 'חדש' },
     { id: 'c', pointId: 'd1', problemId: 'pr_cable', markedAt: 15 },
     { id: 'z', pointId: 'd1', problemId: 'pr_lock', markedAt: 50, deleted: true },
     { id: 'g', pointId: 'gone', problemId: 'pr_cable', markedAt: 1 },
   ];
   const ctx = buildContext(data(marks));
-  assert.deepEqual(openProblemsOf({ id: 'd1' }, ctx).map((m) => m.id), ['b', 'c']);
-  assert.deepEqual(marksOf({ id: 'd1' }, ctx).map((m) => m.id), ['b', 'c', 'a'], 'marksByPoint: open by markedAt desc');
+  assert.deepEqual(openProblemsOf({ id: 'd1' }, ctx).map((m) => m.id), ['b', 'c', 'a2']);
+  assert.deepEqual(openKindsOf({ id: 'd1' }, ctx), ['pr_magnet', 'pr_cable'], 'a kind once');
+  assert.deepEqual(marksOf({ id: 'd1' }, ctx).map((m) => m.id), ['b', 'c', 'a2', 'a'], 'marksByPoint: open by markedAt desc');
   assert.equal(ctx.marksByPoint.has('gone'), false);
 });
 
@@ -105,15 +146,16 @@ test('problemLabel: Russian, Hebrew, own text, no description, deleted problem a
   assert.equal(problemLabel({ problemId: 'pr_unknown' }, ctx, 'ru'), 'pr_unknown');
 });
 
-test('problemCounts: points, open problems (duplicates once), by problem', () => {
+test('problemCounts: points, open problems (duplicates once), points by kind', () => {
   const marks = [
     { id: 'a', pointId: 'd1', problemId: 'pr_magnet', markedAt: 10 }, { id: 'b', pointId: 'd1', problemId: 'pr_magnet', markedAt: 20 },
     { id: 'c', pointId: 'd1', problemId: 'pr_cable', markedAt: 15 }, { id: 'd', pointId: 'c1', problemId: 'pr_cable', markedAt: 15 },
+    { id: 'f', pointId: 'd1', problemId: 'pr_cable', descId: 'd_short', markedAt: 16 },   // a second one of the kind
     { id: 'e', pointId: 'd2', problemId: 'pr_cable', markedAt: 5, solvedAt: 6 },
   ];
   const ctx = buildContext(data(marks));
   const c = problemCounts([...ctx.points.values()], ctx);
-  assert.equal(c.points, 2); assert.equal(c.marks, 3);
+  assert.equal(c.points, 2); assert.equal(c.marks, 4);
   assert.deepEqual([...c.byProblem.entries()].sort(), [['pr_cable', 2], ['pr_magnet', 1]]);
 });
 
@@ -159,6 +201,24 @@ test('merge: open marks move to the kept point, a problem it already has open is
   assert.deepEqual(mk3.find((o) => o.id === 'm5').data, { pointId: 'a' });
   const copy = mk3.find((o) => o.id === 'm5_b');
   assert.equal(copy.data.pointId, 'b'); assert.equal(copy.data.descId, 'd_nopower'); assert.equal(copy.data.markedByName, 'Пётр'); assert.equal(copy.data.solvedAt, null);
+});
+
+test('merge: two problems of one kind stay two, only the same description closes', () => {
+  const d = {
+    projects: [{ id: 'P' }], types: [{ id: 'T' }], days: [], entries: [], journal: [], pulls: [], catalog: [], cables: [], devices: [], configs: [], units: [],
+    points: [{ id: 'a', label: 'FC/B05', typeId: 'T', cabinet: 'FC' }, { id: 'b', label: 'FC/B06', typeId: 'T', cabinet: 'FC' }, { id: 'dd', label: 'FC/B05-06', typeId: 'T', cabinet: 'FC' }],
+    problemMarks: [
+      { id: 'm1', pointId: 'dd', problemId: 'pr_cable', descId: 'd_damaged', markedAt: 10 },
+      { id: 'm2', pointId: 'a', problemId: 'pr_cable', descId: 'd_short', markedAt: 20 },
+      { id: 'm3', pointId: 'b', problemId: 'pr_cable', descId: 'd_damaged', markedAt: 30 },
+      { id: 'm4', pointId: 'b', problemId: 'pr_cable', descId: 'd_short', markedAt: 5 },
+    ],
+    shared: { problems: PROBLEMS },
+  };
+  const ctx = buildContext(d);
+  const g = findSameGroups([...ctx.points.values()])[0];
+  const ops = mergeOps(g, 'double', previewMerge(g, 'double', d, ctx), d, ctx, { by, now: 777 }).ops.filter((o) => o.coll === 'problemMarks');
+  assert.deepEqual(ops.map((o) => [o.id, o.data.pointId || o.data.solvedAt]).sort(), [['m2', 'dd'], ['m3', 777], ['m4', 777]]);
 });
 
 test('merge: a copy of a mark keeps «Кому решать» and the day of the problem', () => {

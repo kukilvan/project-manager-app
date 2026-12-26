@@ -1,4 +1,4 @@
-// Problems on points (ADR 0017): which shared problems fit a point, the open and solved marks of a point, the write operations for marking and solving, labels and counts.
+// Problems on points (ADR 0017, 0031): which shared problems fit a point, its open and solved marks, the write operations for marking, editing and solving, labels and counts.
 // Pure; reached through src/domain/index.js. Problems come from the pool `pool_problems` (`ctx.problems`, deleted ones too), marks from the project
 // subcollection `problemMarks` (`ctx.marksByPoint`, built by context.js). Used by the problem views, the «Точки» list, «Проект», the point merge and the seeding of src/app/shared.js.
 
@@ -46,28 +46,65 @@ export function problemsForPoints(points, ctx) {
 // All marks of a point in display order (open first)
 export const marksOf = (point, ctx) => ctx.marksByPoint?.get(point?.id) || [];
 
-// The open marks of a point, one per problem (the newest of two marks made offline by two members)
+// Invisible direction marks the phone's keyboard puts into Hebrew text
+const MARKS = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+const plain = (s) => String(s || '').replace(MARKS, '').replace(/\s+/g, ' ').trim();
+/** Two descriptions are the same text: without invisible direction marks and double spaces */
+export const sameText = (a, b) => plain(a) === plain(b);
+
+/** What makes two marks of a point one problem (ADR 0031): the kind and the description, ready or own; no description is a description of its own */
+export const problemKey = (mark) => `${mark.problemId}|${mark.text ? `t:${plain(mark.text)}` : `d:${mark.descId || ''}`}`;
+
+// The open problems of a point, several of one kind too; of duplicates (one problem marked offline by two members) only the newest mark
 export function openProblemsOf(point, ctx) {
   const seen = new Set();
-  return marksOf(point, ctx).filter((m) => isOpenMark(m) && !seen.has(m.problemId) && seen.add(m.problemId));
+  return marksOf(point, ctx).filter((m) => isOpenMark(m) && !seen.has(problemKey(m)) && seen.add(problemKey(m)));
+}
+/** The kinds of the open problems of a point, each once: the names in «Точки», the filters «Проблемы» */
+export const openKindsOf = (point, ctx) => [...new Set(openProblemsOf(point, ctx).map((m) => m.problemId))];
+
+/** The open mark as it is now with its duplicates; [] — it is solved or deleted meanwhile */
+export function openCopies(mark, ctx) {
+  const open = marksOf({ id: mark.pointId }, ctx).filter(isOpenMark);
+  const now = open.find((m) => m.id === mark.id);
+  return now ? open.filter((m) => problemKey(m) === problemKey(now)) : [];
 }
 
-// Marking: one operation per point. A problem already open on the point updates that mark (description, who and when); otherwise a new mark
+// A mark holds a ready description or own text, never both
+const descFields = ({ descId, text }) => (text ? { descId: null, text } : { descId: descId || null, text: null });
+
+// Marking: one operation per point. A problem already open on the point with the same description updates that mark (who and when); otherwise a new mark
 // (no id: the repo gives one). choice: { problemId, descId, text, solver } — at most one of descId / text; solver — the fields of
 // solver.js (solverFields), left out when «Кому решать» was not touched; by: { uid, name }.
 export function markOps(pointIds, { problemId, descId = null, text = null, solver = null }, by, now, ctx) {
-  const desc = text ? { descId: null, text } : { descId: descId || null, text: null };
+  const desc = descFields({ descId, text }); const key = problemKey({ problemId, ...desc });
   const stamp = { ...desc, ...solver, markedAt: now, markedBy: by?.uid || '', markedByName: by?.name || '' };
   return pointIds.map((pid) => {
-    const open = marksOf({ id: pid }, ctx).find((m) => isOpenMark(m) && m.problemId === problemId);
+    const open = marksOf({ id: pid }, ctx).find((m) => isOpenMark(m) && problemKey(m) === key);
     if (open) return { coll: 'problemMarks', id: open.id, data: stamp };
     return { coll: 'problemMarks', data: { pointId: pid, problemId, ...stamp, solvedAt: null, solvedBy: null, solvedByName: null } };
   });
 }
 
-// Solving: every open mark of the problem (problemId null — of every problem) on the points, duplicates included
+/**
+ * Changing one open problem, its duplicates too; choice — as in markOps. Who marked it and when stay, so the problem keeps its day.
+ * → { ops } ([] — nothing changed) or { refuse }: 'gone' — solved or deleted meanwhile, 'taken' — the point has such an open problem already
+ */
+export function editOps(mark, { problemId, descId = null, text = null, solver = null }, ctx) {
+  const copies = openCopies(mark, ctx);
+  if (!copies.length) return { refuse: 'gone' };
+  const data = { problemId, ...descFields({ descId, text }), ...solver };
+  if (marksOf({ id: mark.pointId }, ctx).some((m) => isOpenMark(m) && !copies.includes(m) && problemKey(m) === problemKey(data))) return { refuse: 'taken' };
+  return { ops: copies.filter((m) => Object.keys(data).some((k) => (m[k] ?? null) !== (data[k] ?? null))).map((m) => ({ coll: 'problemMarks', id: m.id, data })) };
+}
+
+const solvedBy = (by, now) => ({ solvedAt: now, solvedBy: by?.uid || '', solvedByName: by?.name || '' });
+/** Solving one problem of one point: its mark with the duplicates, not the others of its kind */
+export const solveMarkOps = (mark, by, now, ctx) => openCopies(mark, ctx).map((m) => ({ coll: 'problemMarks', id: m.id, data: solvedBy(by, now) }));
+
+// Solving for several points: every open mark of the kind (problemId null — of every kind) on the points
 export function solveOps(pointIds, problemId, by, now, ctx) {
-  const data = { solvedAt: now, solvedBy: by?.uid || '', solvedByName: by?.name || '' };
+  const data = solvedBy(by, now);
   return pointIds.flatMap((pid) => marksOf({ id: pid }, ctx)
     .filter((m) => isOpenMark(m) && (problemId == null || m.problemId === problemId))
     .map((m) => ({ coll: 'problemMarks', id: m.id, data })));
@@ -93,13 +130,13 @@ export function problemLabel(mark, ctx, lang = 'ru') {
   return desc ? `${name}: ${desc}` : name;
 }
 
-// Open problems over the points → { points: points with an open problem, marks: open problems (one per point and problem), byProblem: Map problemId → points }
+// Open problems over the points → { points: points with an open problem, marks: open problems, byProblem: Map problemId → points (a point counts once per kind) }
 export function problemCounts(points, ctx) {
   const byProblem = new Map(); let n = 0; let marks = 0;
   points.forEach((p) => {
     const open = openProblemsOf(p, ctx); if (!open.length) return;
     n += 1; marks += open.length;
-    open.forEach((m) => byProblem.set(m.problemId, (byProblem.get(m.problemId) || 0) + 1));
+    openKindsOf(p, ctx).forEach((id) => byProblem.set(id, (byProblem.get(id) || 0) + 1));
   });
   return { points: n, marks, byProblem };
 }

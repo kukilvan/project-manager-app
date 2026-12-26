@@ -156,7 +156,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/pointsfile.js` — Preview and adding of points from drawing parsing (JSON format polevoy-points-1).
 - `src/app/views/poolview.js` — «🗂 Общий пул» browser inside every reference list (point types, devices, cables, works).
 - `src/app/views/problemlist.js` — «Открытые проблемы» (spec 13 § 2): every open problem of the project, newest on top, with a search, the funnel «▽» and ticks to set «Кому решать» or «Решено» for many at once; live while open.
-- `src/app/views/problems.js` — Problems on points (ADR 0017): the «Проблемы» reference screen and its form, the «⚠ Проблема» and «✔ Решено» forms for selected points, and the «Проблемы» block of the point card.
+- `src/app/views/problems.js` — Problems on points (ADR 0017, 0031): the «Проблемы» reference screen and its form, the window «⚠ Проблема» (marking and editing), «✔ Решено» for selected points, the block of the point card.
 - `src/app/views/project.js` — «Проект» tab: the card of the current project, the readiness bars per rack and the Google Drive and Sheets actions of the project.
 - `src/app/views/projects.js` — All projects list plus the create and edit project forms.
 - `src/app/views/pullview.js` — Pulls «🧵 Протяжки»: pick points on the plan → «До шкафа» → meters per point (own numeric keypad) → checklist → «Завершить» (the report form).
@@ -222,7 +222,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/pointsimport.js` — Adds points from a file (for example after a drawing is parsed): parses it, plans the import and builds the write operations.
 - `src/domain/pool.js` — Shared pool (one database for everyone): point types, devices, cables and works; fingerprints, dependencies, inbox candidates and change lists.
 - `src/domain/problemlist.js` — «Открытые проблемы»: one row per open problem of one point, their order and age, what the funnel and the search leave, which ticks stay and what «Кому решать» and «Решено» write (spec 13 § 2).
-- `src/domain/problems.js` — Problems on points (ADR 0017): which shared problems fit a point, the open and solved marks of a point, the write operations for marking and solving, labels and counts.
+- `src/domain/problems.js` — Problems on points (ADR 0017, 0031): which shared problems fit a point, its open and solved marks, the write operations for marking, editing and solving, labels and counts.
 - `src/domain/pull.js` — Cable pulls («Протяжки»): choose points on the plan → «до шкафа» (to the rack) → meters per point → checklist → finish (written into the daily report).
 - `src/domain/rack.js` — Racks and port labels: panel ports of cat7 points, the rack plan, automatic port assignment, label colors and caption texts.
 - `src/domain/remaining.js` — «What is left»: the stages and works a point still lacks (taking the point type's stages into account), and what the record button records.

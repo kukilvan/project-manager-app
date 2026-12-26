@@ -6,17 +6,15 @@
 // - solverKey(), solverChoices(rows), problemCountsOf(rows) — the values of the filters; shownRows(rows, filters, found) — what stays on the screen
 // - keepTicks(ticks, rows) — a tick of a row that is not seen is taken off
 // - rowMarks(), commonChoice(), solveRowsOps() — the marks of ticked rows, the choice they share and the write of «Решено»
-import { openProblemsOf, marksOf, isOpenMark, solveOps } from './problems.js';
+import { openProblemsOf, openCopies, solveMarkOps } from './problems.js';
 import { solverOf, choiceOf, addedAt } from './solver.js';
 import { compareLabels } from './points.js';
 import { anyOf, rackMatch, typeSetMatch } from './filters.js';
 
-export const rowKey = (pointId, problemId) => `${pointId}|${problemId}`;
-
-/** Every open problem of every point → [{ key, point, mark, solver, added }], the newest on top, ties by the point's name */
+/** Every open problem of every point → [{ key, point, mark, solver, added }], the newest on top, ties by the point's name; key — the mark, a point may have several problems of one kind */
 export function problemRows(ctx) {
   return [...ctx.points.values()]
-    .flatMap((point) => openProblemsOf(point, ctx).map((mark) => ({ key: rowKey(point.id, mark.problemId), point, mark, solver: solverOf(mark, ctx), added: addedAt(mark) })))
+    .flatMap((point) => openProblemsOf(point, ctx).map((mark) => ({ key: mark.id, point, mark, solver: solverOf(mark, ctx), added: addedAt(mark) })))
     .sort((a, b) => b.added - a.added || compareLabels(a.point.label, b.point.label) || compareLabels(a.point.cabinet ?? '', b.point.cabinet ?? '') || (a.key < b.key ? -1 : 1));
 }
 
@@ -53,7 +51,7 @@ export function solverChoices(rows) {
   return [...by.values()].sort((a, b) => group(a) - group(b) || String(name(a)).localeCompare(String(name(b)), 'ru'));
 }
 
-/** The counts of the rows in the shape of problemCounts(), for problemOptions() of filters.js */
+/** The counts of the rows in the shape of problemCounts(), for problemOptions() of filters.js; here a kind counts its rows, as every filter of this list does */
 export function problemCountsOf(rows) {
   const byProblem = new Map(); rows.forEach(({ mark }) => byProblem.set(mark.problemId, (byProblem.get(mark.problemId) || 0) + 1));
   return { points: new Set(rows.map((r) => r.point.id)).size, marks: rows.length, byProblem };
@@ -72,7 +70,7 @@ export const keepTicks = (ticks, rows) => new Set(rows.filter((r) => ticks.has(r
 
 // ---------- the ticked rows ----------
 /** Every open mark behind the rows: two members may have marked one problem offline, and both marks get the same */
-export const rowMarks = (rows, ctx) => rows.flatMap((r) => marksOf(r.point, ctx).filter((m) => isOpenMark(m) && m.problemId === r.mark.problemId));
+export const rowMarks = (rows, ctx) => rows.flatMap((r) => openCopies(r.mark, ctx));
 
 /** The choice of the window «Кому решать» all the rows have: a choice, null — all «не указано», undefined — they differ */
 export function commonChoice(rows, ctx) {
@@ -81,5 +79,5 @@ export function commonChoice(rows, ctx) {
   return all.every((c) => c?.contactId === first?.contactId && c?.roleId === first?.roleId) ? first : undefined;
 }
 
-/** «✔ Решено» for the rows */
-export const solveRowsOps = (rows, by, now, ctx) => rows.flatMap((r) => solveOps([r.point.id], r.mark.problemId, by, now, ctx));
+/** «✔ Решено» for the rows: each closes its own problem, not the others of the kind */
+export const solveRowsOps = (rows, by, now, ctx) => rows.flatMap((r) => solveMarkOps(r.mark, by, now, ctx));

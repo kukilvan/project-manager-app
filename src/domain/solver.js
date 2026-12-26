@@ -8,7 +8,7 @@
 // - pdfName(contact) — the name a Hebrew file may print
 // - choiceOf(), solverFields(), solverOfChoice() — a choice of the window «Кому решать»; solverOps(marks, choice, ctx) — the write
 // - solverUses(ctx, contactId) — the open problems that name a contact
-// - addedAt(mark), sameText(a, b) — the day of a problem and equal descriptions
+// - addedAt(mark) — the day of a problem
 import { phoneOf, roleOf, roleText } from './contacts.js';
 import { hasCyrillic, openProblemsOf } from './problems.js';
 
@@ -88,9 +88,3 @@ export function addedAt(mark) {
   const times = [mark?.createdAt, mark?.markedAt].filter(Boolean);
   return times.length ? Math.min(...times) : 0;
 }
-
-// Invisible direction marks the phone's keyboard puts into Hebrew text
-const MARKS = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
-const plain = (s) => String(s || '').replace(MARKS, '').replace(/\s+/g, ' ').trim();
-/** Two descriptions are the same text: without invisible direction marks and double spaces */
-export const sameText = (a, b) => plain(a) === plain(b);

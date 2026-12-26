@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildContext, buildPointIndex, searchPoints, pointFields, problemRows, daysSince, ageText, solverKey, solverChoices, problemCountsOf,
-  shownRows, keepTicks, rowMarks, commonChoice, solveRowsOps, rowKey, NO_SOLVER,
+  shownRows, keepTicks, rowMarks, commonChoice, solveRowsOps, NO_SOLVER,
 } from '../src/domain/index.js';
 
 const day = (d, h = 12) => new Date(2026, 11, d, h).getTime();
@@ -34,7 +34,7 @@ const none = () => ({ solver: new Set(), prob: new Set(), cab: new Set(), type: 
 
 test('problem list: one row per open problem of a point, the newest on top, ties by the point name as numbers', () => {
   assert.deepEqual(keys(rows), ['FA/C-2 pr_cinor', 'FA/C-11 pr_cinor', 'FA/D-03 pr_cinor', 'FB/B-05 pr_cable', 'FA/D-03 pr_magnet']);
-  assert.equal(rows[0].key, rowKey('p2', 'pr_cinor'));
+  assert.equal(rows[0].key, 'm3');
   assert.equal(rows.at(-1).added, day(12, 13), 'two marks of one problem make one row, of the newest mark');
 });
 
@@ -94,4 +94,17 @@ test('problem list: the ticked rows write every open mark of their problems, and
   assert.deepEqual(commonChoice([rows[2]], ctx), { contactId: 'moshe', roleId: 'el' });
   assert.equal(commonChoice([rows[2], rows[1]], ctx), undefined);
   assert.equal(commonChoice([], ctx), undefined);
+});
+
+test('problem list: two problems of one kind on a point are two rows, each ticked and solved on its own', () => {
+  const two = buildContext({
+    points: [point('p1', 'FA/C-01', 'FA')],
+    problemMarks: [mark('a', 'p1', 'pr_cable', day(10), { descId: 'd1' }), mark('b', 'p1', 'pr_cable', day(11), { text: 'כבל קצר' })],
+    shared: { problems: [{ id: 'pr_cable', name: 'Кабель', descs: [{ id: 'd1', ru: 'Повреждён', he: 'פגום' }] }] },
+  });
+  const list = problemRows(two);
+  assert.deepEqual(list.map((r) => r.key), ['b', 'a']);
+  const ticked = list.filter((r) => keepTicks(new Set(['a']), list).has(r.key));
+  assert.deepEqual(rowMarks(ticked, two).map((m) => m.id), ['a']);
+  assert.deepEqual(solveRowsOps(ticked, { uid: 'u', name: 'U' }, day(24), two).map((o) => o.id), ['a']);
 });

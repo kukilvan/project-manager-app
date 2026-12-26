@@ -6,7 +6,7 @@
 import { itogShtuk, pullFigures } from './doh.js';
 import { taskQty, compositionOf, isPortCable } from './compose.js';
 import { cableListOf } from './points.js';
-import { isOpenMark } from './problems.js';
+import { isOpenMark, problemKey } from './problems.js';
 import { addedAt } from './solver.js';
 import { pointInfo } from './status.js';
 import { BAD_RESULT, isOpenFault } from './cablefaults.js';
@@ -171,7 +171,7 @@ export function previewMerge(group, mode, data, ctx) {
 
 /**
  * Write operations for the merge (after the person has looked at the preview and maybe changed transfer/keepCount).
- * data.problemMarks (optional): the open marks of the removed points move to the kept point; a problem the kept point already has open
+ * data.problemMarks (optional): the open marks of the removed points move to the kept point; a problem the kept point already has open with the same description
  * is solved by the merge in the name of `by` ({ uid, name }) at `now`.
  * data.cableFaults (optional): the faults of the removed points, closed ones too, move to their cable of the kept point; of two open faults on one cable
  * the newer stays open, the merge closes the other.
@@ -263,14 +263,14 @@ export function mergeOps(group, mode, pv, data, ctx, { by = {}, now = Date.now()
     }
     if (Object.keys(patch).length) ops.push({ coll: 'points', id: kid, data: patch });
   }
-  // problem marks (ADR 0017): the first kept point takes the mark itself, other kept points get a copy; a problem already open there is solved
+  // problem marks (ADR 0017, 0031): the first kept point takes the mark itself, other kept points get a copy; the same problem already open there is solved
   const marks = (data.problemMarks || []).filter(isOpenMark);
-  const openOn = new Map(kept.map((k) => [k, new Set(marks.filter((m) => m.pointId === k).map((m) => m.problemId))]));
+  const openOn = new Map(kept.map((k) => [k, new Set(marks.filter((m) => m.pointId === k).map(problemKey))]));
   marks.filter((m) => rem.has(m.pointId)).sort((a, b) => (b.markedAt || 0) - (a.markedAt || 0)).forEach((m) => {
     let moved = false;
     kept.forEach((k) => {
-      if (openOn.get(k).has(m.problemId)) return;
-      openOn.get(k).add(m.problemId);
+      if (openOn.get(k).has(problemKey(m))) return;
+      openOn.get(k).add(problemKey(m));
       if (!moved) { moved = true; ops.push({ coll: 'problemMarks', id: m.id, data: { pointId: k } }); return; }
       // the copy is a new record, so it carries the day of the problem and «Кому решать» with it
       ops.push({ coll: 'problemMarks', id: `${m.id}_${k}`, data: { pointId: k, problemId: m.problemId, descId: m.descId ?? null, text: m.text ?? null,

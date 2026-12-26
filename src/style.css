@@ -382,6 +382,7 @@ button.here { display: block; width: 100%; margin-bottom: 8px; text-align: start
 .prob.solved { border: 1px solid var(--line); background: transparent; color: var(--mut); }
 .prob-text { flex: 1; min-width: 0; font-size: 14px; } .prob-text b { font-size: 15px; } .prob-sub { font-size: 12px; color: var(--mut); margin-top: 2px; }
 .prob button { flex: none; padding: 6px 10px; }
+.prob-text.tap { cursor: pointer; } .prob-edit { color: var(--acc); font-size: 16px; margin-inline-start: 8px; }
 /* «Кому решать» under an open problem and in the form «⚠ Проблема» */
 .prob { flex-wrap: wrap; }
 .prob-who { flex-basis: 100%; display: flex; align-items: center; gap: 8px; }

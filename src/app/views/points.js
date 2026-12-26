@@ -31,7 +31,7 @@ import { doorChips, doorShortChip } from './doorchips.js';
 import { ensureDoorCfg, pinsOf as doorPins, allDoorCfgs } from '../doorpool.js';
 import { drawingFor, drawingsOf } from '../drawings.js';
 import { typeOptions as typeFilterItems } from '../typegroups.js';
-import { choiceList, openProblemsOf, problemCounts, markName, waitingWorks, listAnswer, workOf } from '../../domain/index.js';
+import { choiceList, openKindsOf, problemCounts, markName, waitingWorks, listAnswer, workOf } from '../../domain/index.js';
 import { problemsBlock, problemButtons } from './problems.js';
 import { lang, tr } from '../../i18n/index.js';
 import { cfgOptions, cfgSetMatch } from '../cfgfilter.js';
@@ -678,7 +678,7 @@ const fFloor = () => { const pid = currentProject()?.id ?? null; if (floors.pid 
 const setFloor = (set) => { fFloor(); floors.set = set; };
 const planOk = (p) => !fPlan || (fPlan === 'off' ? !drawingFor(p) : !!drawingFor(p));  // «Нет на плане» / «На плане»
 // problems filter: empty — all, '__any' — points with an open problem, otherwise problem ids (any of them)
-const probOk = (set, p) => !set.size || problemMatch(set, openProblemsOf(p, state.ctx).map((m) => m.problemId));
+const probOk = (set, p) => !set.size || problemMatch(set, openKindsOf(p, state.ctx));
 const passes = (p) => { const f = sharedFilters();
   return rackMatch(f.cab, p) && typeSetMatch(f.type, p) && cfgSetMatch(f.cfg, p) && floorMatch(fFloor(), p) && planOk(p) && probOk(f.prob, p) && stageMatch(f.stage, p, state.ctx, infoOf); };
 // → { found: findPoints() or null, pts: the points of the list — those the filters let through and, with a text, only the found ones }
@@ -728,7 +728,7 @@ export function meterView(ui) {
     pts.forEach((p) => {
       const key = `${p.cabinet || ''}\u0000${p.typeId}`;
       if (key !== lastKey) { list.append(h('div', { class: 'group', style: { padding: '10px 12px 6px' } }, `${p.cabinet ? `Шкаф ${p.cabinet}` : 'Без шкафа'} · ${p.typeId}`)); lastKey = key; }
-      const info = infoOf(p); const probs = openProblemsOf(p, state.ctx);
+      const info = infoOf(p); const probs = openKindsOf(p, state.ctx);
       const cb = selMode ? h('input', { type: 'checkbox', checked: selected.has(p.id), style: { width: '22px', height: '22px', flex: 'none' } }) : null;
       list.append(h('div', { class: 'item', onclick: () => {
         if (!selMode) { pointCard(p); return; }
@@ -736,7 +736,7 @@ export function meterView(ui) {
         cb.checked = selected.has(p.id); updateBar();
       } }, cb,
         h('div', { class: 'name' }, p.label, doorCfgOf(p, state.ctx) ? doorShortChip(doorCfgOf(p, state.ctx)) : null, p.planName ? h('div', { class: 'sub' }, p.planName) : null,
-          probs.length ? h('div', { class: 'prob-line' }, `⚠ ${probs.map((m) => markName(m, state.ctx, lang() === 'he' ? 'he' : 'ru')).join(', ')}`) : null),
+          probs.length ? h('div', { class: 'prob-line' }, `⚠ ${probs.map((id) => markName({ problemId: id }, state.ctx, lang() === 'he' ? 'he' : 'ru')).join(', ')}`) : null),
         h('div', { class: 'len' }, p.length !== undefined && p.length !== null && p.length !== '' ? `${p.length} м` : '—'),
         h('span', { class: statusClass(info.status) }, info.status)));
     });

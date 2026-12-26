@@ -1,4 +1,4 @@
-Status: open
+Status: in review
 Complexity: complex
 Blocked by: 02
 
@@ -18,6 +18,13 @@ The tenth ticket of the stage, added at the check of ticket 02 (idea 032). **It 
 4. The point card: a tap on a problem opens the marking window filled with it; «Сохранить» changes that mark, keeps its day of adding (spec 13, D7). Something on the problem shows that it can be tapped.
 5. The marking window: the line «➕ Новая проблема» in the drop-down opens `problemForm` and chooses the saved problem. A new problem whose types leave out the chosen points would not be listed: decide in the ticket (preset the types of the points).
 6. Guide, translations, header comments, `node tools/code-map.mjs`. Self-check, push to `main`.
+
+## Decided in this ticket
+
+- ADR 0031. An edit keeps who marked the problem and when; one that would make two equal problems on the point is refused with «Такая проблема на этой точке уже есть».
+- «➕ Новая проблема»: the types of the chosen points are ticked from the start and stand on top of the list of types; the new problem is chosen even when these ticks were taken off.
+- The window «⚠ Проблема» opens with an empty shared list too: the way out is in its own drop-down.
+- In the funnel of «Открытые проблемы» a kind counts its rows, as every filter there does; everywhere else a kind counts points.
 
 ## Done when
 

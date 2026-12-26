@@ -59,7 +59,7 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 
 **Problem** (code: `pool_problems`; UI: «Проблема») — a concrete trouble from the shared «Проблемы» list: a Russian and Hebrew name, the point types it is for (empty — all) and ready descriptions. _Avoid_: fault (that is «Неисправна», a failed check).
 
-**Problem mark** (code: `problemMarks`, `src/domain/problems.js`) — a problem on one point: a ready description or own Hebrew text, who and when marked, who and when solved; an open mark makes the point red on the plan, in «PDF с номерами» and in the management sheet; «Решено» closes it and keeps it in history (ADR 0017).
+**Problem mark** (code: `problemMarks`, `src/domain/problems.js`) — a problem on one point: a ready description or own Hebrew text, who and when marked, who and when solved; an open mark makes the point red on the plan, in «PDF с номерами» and in the management sheet; «Решено» closes it and keeps it in history (ADR 0017). A point holds any number of open ones, several of one kind when their descriptions differ; the same kind and description twice is a **duplicate** (two members offline), shown and closed as one (ADR 0031).
 
 **Solver** (stage 13; code: `solverId` and the role copy on a problem mark, `src/domain/solver.js`, `src/app/views/solverwindow.js`; UI: «Кому решать») — who has to solve an open problem: a contact of the project, or only a role when there is no person; chosen on the problem mark; a person deleted from the contacts leaves the role. _Avoid_: culprit (who caused the downtime of a day entry).
 

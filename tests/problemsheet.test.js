@@ -46,6 +46,13 @@ test('problem column: open problems one per line, oldest first, solved hidden', 
   assert.ok(!JSON.stringify(rep.sheets[0].rows).includes('Нет питания')); // the solved one
 });
 
+test('problem column: two problems of one kind are two lines, a duplicate is none', () => {
+  const marks = [{ id: 'd1', pointId: 'c', problemId: 'pr_cable', descId: 'd_short', markedAt: 1 }, { id: 'd2', pointId: 'c', problemId: 'pr_cable', descId: 'd_damaged', markedAt: 2 },
+    { id: 'd3', pointId: 'c', problemId: 'pr_cable', descId: 'd_damaged', markedAt: 3 }];
+  const { rep } = build({ ...defaultTables()[1], columns: cols, sections: false }, marks);
+  assert.equal(rowOf(rep, 'C-01')[1], 'Кабель: Кабель не дотянут\nКабель: Кабель повреждён');
+});
+
 test('problem column: the Hebrew sheet has the Hebrew names and descriptions', () => {
   const { rep } = build({ ...defaultTables()[0], columns: cols, sections: false });
   assert.equal(rowOf(rep, 'A-01')[1], 'מגנט חיווי: הדלתות לא קדוחות\nכבל: כבל פגום');

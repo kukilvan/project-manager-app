@@ -59,6 +59,7 @@ Optional fields of a `problemMarks` record; no migration, old marks read as «н
 
 ### 1.3 On the screen
 
+- **Changed by ticket 10 (ADR 0031):** a point holds several open problems of one kind when the descriptions differ; a tap on a problem in the point card changes it in the same window; the drop-down «Проблема» has «➕ Новая проблема».
 - **The window «Кому решать».** On top «Люди — из «Контактов» проекта. Если человека нет, можно выбрать только роль.» Then «Люди» (the order of «Контакты», with role and number), «Только роль» (living roles by name), «Не указано», «➕ Новый контакт» (the contact form; the new person is chosen after saving). The present choice has «✓». A tap chooses and closes.
 - **The form «⚠ Проблема»** gets the field «Кому решать» after the description. One point whose chosen problem is open already: the field shows its solver. Several points: the field is written only when it was touched; new marks without it stay empty.
 - **The point card:** under an open problem «Кому: Электрик, Моше», with «📞» and «💬» for a person with a number; a tap on the line opens the window. Empty: «👤 Кому решать».
@@ -73,7 +74,7 @@ Optional fields of a `problemMarks` record; no migration, old marks read as «н
 Opens from «⚠ Открытых проблем: N — показать» on «Проект», as a wide window like «Проверки с ошибками». `showProblemPoints` goes away; the filter «Проблемы» of «Точки» and «План» stays.
 
 - **From top to bottom:** the search (`searchField`, rule 17) with «▽»; «Открытых проблем: 12 из 29 · новые сверху»; the rows; the bar at the bottom.
-- **A row** is one problem of one point (`openProblemsOf`): a tick, the name and the type, the problem in red, «Кому: …», «23.12 · 3 дня» (today — «сегодня»), a small photo with the number of photos, «📞», «💬». A tap on the row opens the point card over the list; own texts are `data-notr`.
+- **A row** is one problem of one point (`openProblemsOf`; several of one kind are several rows): a tick, the name and the type, the problem in red, «Кому: …», «23.12 · 3 дня» (today — «сегодня»), a small photo with the number of photos, «📞», «💬». A tap on the row opens the point card over the list; own texts are `data-notr`.
 - **The funnel:** «Кому решать» (each person, each role without a person, «Не указано»), «Проблемы», «Шкафы», «Типы», on the owner's copy «Фото» («С фото», «Без фото»). These are the list's own filters, kept while the app is open, per project; not shared with «Точки».
 - **The bar.** Nothing ticked: «📄 PDF: все показанные (12)». Ticked: «Выбрано: 3», «👤 Кому решать», «✔ Решено» (two and more — «Отметить решёнными: 3?»), «📄 PDF (3)». «☑ Все показанные» stands in the line of the count.
 - The list follows the data while it is open. Nothing open: «Открытых проблем нет».
