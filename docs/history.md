@@ -2,6 +2,11 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-26 — «Ревью 12» accepted, stage 12 closed
+
+- One finding, fixed in the session, no fix round (`.scratch/12-report-todos-contacts/review.md`). F1: an hour of reminders that went by with nothing to send closed the whole day, so a later hour set the same day brought nothing although the form promised it. Now the phone's record keeps `passed`, the moment its hour went by without a message; only a sent reminder closes the day (`remindMoment` in `src/domain/urgent.js`, `takeTurn` and `savePhone` in `pb/pb_hooks/pm/push.js`). A phone with a changed address keeps the marks of the former one. No migration, schema stays 4.
+- Tests: 957. The fix was not checked by the owner on the phone.
+
 ## 2026-12-26 — Ticket 12.8: the three new searches
 
 - «Проверки/Шилют», step 3 «Метраж» of a pull and «Поставить точки в панель» got the search with «▽»; no screen has a filter row of its own any more, and rule 13 of the coding standards has no exceptions.
