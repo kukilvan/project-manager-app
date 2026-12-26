@@ -25,7 +25,7 @@ Words: a **height** is the height of a caption on the drawing (§ 3.1), the unit
 | D13 | The space for the NAS copy goes from 20 GB to 60 GB. | Each photo is held 15 times: once in the data, 14 times in the nightly zips. § 7.5 |
 | D14 | The PDF in the folder is made anew every night while there are open problems. | «לפני 12 ימים» grows by itself. |
 | D15 | Nine tickets instead of eight: the list screen and the Drive copy are tickets of their own. | § 15. |
-| D16 | **A problem holds any number of photos**, and so does a point; each has its own arrows. They are added when the problem is marked and at any time later, several at once from the gallery. All of them go into the PDF. | The owner, 2026-12-26, at the check of this spec: one picture often does not show it all. |
+| D16 | **A problem holds any number of photos**, and so does a point; each has its own arrows. They are added when the problem is marked and at any time later, several at once from the gallery. All of them go into the PDF. | The owner's remark at the check of this spec, 2026-12-26. |
 
 ## 1. «Кому решать»
 
