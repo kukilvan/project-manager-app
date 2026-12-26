@@ -56,4 +56,6 @@ The time and the memory of the rooms on the iPhone (§ 12).
 - The regions are kept as runs of a row, not cell by cell, to spare the memory of the iPhone; the limits are those of § 3.2.
 - `piece.sheet` is the point's own `pos.sheet` (a point may carry an alias of the drawing's name). Two points under one caption always share a card, also when only one of them has a piece.
 - A frame wholly outside a piece set by hand has no number on the picture; the text of the card keeps it.
+- The owner's remark at the check: a problem of a point added on site had an empty frame. The picture now has the point's icon and name, as «План» (`frames[].tag`, `frames[].icon`, `tagSpots`).
+- The iPhone: rooms 0.2 s, 17 cards with all pictures 1.2 s.
 - The test drawing has the layers and the rooms; it has no new points, so the door named from the corridor is a place in `tests/rooms.test.js`, not a point.

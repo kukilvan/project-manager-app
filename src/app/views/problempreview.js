@@ -4,7 +4,7 @@
 //
 // Contents:
 // - createDesk() — the one worker of the window: jobs for a drawing, those of the open window first
-// - drawFrames() — the red frames and their numbers, on a card and on the drawing
+// - loadIcon() — the type icon of a point added on site; drawFrames() — the red frames, their numbers, and the icons and names the drawing does not have, on a card and on the drawing
 // - problemPreview(keys) — the window «PDF: проблем N»: the lines on top, the cards, their pictures
 // - pieceWindow() — «Какое место показать»: the blue frame, «Как было», «Готово»
 import { h, openModal, toast } from '../ui.js';
@@ -13,7 +13,7 @@ import { drawingsOf, drawingTitle, loadDrawing, cacheGet } from '../drawings.js'
 import { lang } from '../../i18n/index.js';
 import { info, warn } from '../../log.js';
 import {
-  problemRows, daysSince, ageText, markName, markDesc, pdfName, problemCards, pageHeights, pageKey, markKey, numberSpots,
+  problemRows, daysSince, ageText, markName, markDesc, pdfName, problemCards, pageHeights, pageKey, markKey, numberSpots, tagSpots,
   moveBox, resizeBox, cornerAt, leastPiece, holds, pieceOps, onDrawing,
 } from '../../domain/index.js';
 import { makeWorker } from './tohnitview.js';
@@ -58,14 +58,34 @@ function createDesk() {
   return { call, stop: () => { stopped = true; jobs.length = 0; wk.stop(); } };
 }
 
+// The type icons (cut from a drawing by a person) that stand for points added on site, as on «План»: type → { img, w, h }, loaded before a picture is drawn
+const icons = new Map();
+const iconKey = (type) => `${type}|${currentProject()?.typeIcons?.[type]?.png?.length || 0}`;
+async function loadIcon(type) {
+  const ic = type && currentProject()?.typeIcons?.[type]; const key = iconKey(type); if (!ic?.png || icons.has(key)) return;
+  const img = new Image(); img.src = ic.png;
+  try { await img.decode(); icons.set(key, { img, w: ic.w || 12, h: ic.h || 12 }); } catch { /* a broken picture: the frame and the name are enough */ }
+}
+
 // frames — of a card; clip — what of the page is shown; at(x, y) → its place on the canvas, k — px per unit of the page, unit — px per CSS px
 function drawFrames(g, frames, clip, { at, k, unit, height }) {
   const pad = 1.5; const radius = Math.max(1.1 * height, 9 * unit / k);
   g.lineWidth = 2 * unit; g.strokeStyle = RED;
   const boxes = frames.map((f) => ({ box: [f.box[0] - pad, f.box[1] - pad, f.box[2] + pad, f.box[3] + pad] }));
+  frames.forEach((f) => { const ic = f.icon && icons.get(iconKey(f.icon)); if (!ic) return; const [x, y] = at(f.pos.x - ic.w / 2, f.pos.y - ic.h / 2); g.drawImage(ic.img, x, y, ic.w * k, ic.h * k); });
   boxes.forEach(({ box }) => { const [x, y] = at(box[0], box[1]); g.strokeRect(x, y, (box[2] - box[0]) * k, (box[3] - box[1]) * k); });
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  numberSpots(boxes, clip, radius).forEach((spot, i) => {
+  const spots = numberSpots(boxes, clip, radius);
+  // the names the drawing does not have: of the size of its captions, but always readable
+  const size = Math.max(height * k, 11 * unit); const row = size * 1.2; const gap = size * 0.3; g.font = `bold ${size}px system-ui`; g.textBaseline = 'middle';
+  const sizes = frames.map(({ tag }) => (tag.length ? [(Math.max(...tag.map((t) => g.measureText(t).width)) + 2 * gap) / k, (tag.length * row + gap) / k] : null));
+  tagSpots(boxes, sizes, spots, clip, radius).forEach((spot, i) => {
+    if (!spot) return;
+    const [x, y] = at(...spot); const [w, h2] = sizes[i].map((v) => v * k);
+    g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(x, y, w, h2); g.lineWidth = unit; g.strokeRect(x, y, w, h2);
+    g.fillStyle = '#111'; frames[i].tag.forEach((t, n) => g.fillText(t, x + gap, y + gap / 2 + row * (n + 0.5) + size * 0.06));
+  });
+  g.textAlign = 'center';
+  spots.forEach((spot, i) => {
     if (!spot) return;   // the frame is outside a piece set by hand
     const [x, y] = at(...spot); const r = radius * k; const n = String(frames[i].n);
     g.fillStyle = RED; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
@@ -89,7 +109,7 @@ export function problemPreview(keys) {
   const watcher = 'IntersectionObserver' in window ? new IntersectionObserver((seen) => seen.forEach((s) => { const p = s.target.pic; if (!p) return; if (s.isIntersecting) p.draw(); else p.drop(); }), { rootMargin: '600px 0px' }) : null;
   function picture(card) {
     const { drawing: d, page, clip, frames, height } = card;
-    const key = JSON.stringify([d.id, d.addedAt, page, clip, height, frames.map((f) => [f.n, f.box])]);
+    const key = JSON.stringify([d.id, d.addedAt, page, clip, height, frames.map((f) => [f.n, f.box, f.tag, f.icon && iconKey(f.icon)])]);
     if (pics.has(key)) return pics.get(key);
     const w = clip[2] - clip[0]; const hh = clip[3] - clip[1]; const width = Math.min(PIC.w, (list.clientWidth || 320) - 28, PIC.h * w / hh);
     const unit = Math.min(2, window.devicePixelRatio || 1); const z = width * unit / w;
@@ -98,6 +118,7 @@ export function problemPreview(keys) {
       async draw() {
         if (pic.wanted) return; pic.wanted = true; left += 1;
         try {
+          for (const f of frames) await loadIcon(f.icon);
           const r = await desk.call(d, 'crop', { page, clip, zoom: z, raw: true });
           if (closed || !pic.wanted) return;
           el.width = r.w; el.height = r.h; const g = el.getContext('2d');

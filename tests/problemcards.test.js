@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildContext, problemRows, problemCards, pageHeights, pageKey, captionHeight, captionBox, numberSpots,
+  buildContext, problemRows, problemCards, pageHeights, pageKey, captionHeight, captionBox, numberSpots, tagSpots,
   moveBox, resizeBox, cornerAt, leastPiece, holds, pieceOps,
 } from '../src/domain/index.js';
 
@@ -109,6 +109,24 @@ test('numbers: the first free corner, never over another frame or number, inside
   const two = numberSpots([{ box: [100, 100, 140, 110] }, { box: [142, 80, 180, 96] }], clip, 10); assert.deepEqual(two[0], [94, 94], 'the right corner is under the other frame');
   const [edge] = numberSpots([{ box: [262, 2, 298, 12] }], clip, 10); assert.ok(edge[0] - 10 >= 0 && edge[0] + 10 <= 300 && edge[1] - 10 >= 0, 'at the edge');
   assert.deepEqual(numberSpots([{ box: [400, 100, 440, 110] }], clip, 10), [null], 'a frame outside a piece set by hand');
+});
+
+test('frames: a point the drawing does not name has its name beside the frame, one added on site its icon too', () => {
+  const at = (id, x, pos) => point(id, x, 500, { pos }); const place = { w: 10, h: 10 };
+  const pts = [at('cap', 500, {}), at('text', 550, { text: 'text' }), at('two', 600, { text: 'two three' }), at('other', 650, { text: 'CR' }), at('added', 700, { ...place, icon: true }), at('A-1', 750, place), at('A-2', 750, place)];
+  const [card] = build(pts, pts.map((p, i) => mark(p.id, day(20) - i * 1000)));
+  assert.deepEqual(card.frames.map((f) => [f.points[0].label, f.tag, f.icon]), [['cap', [], null], ['text', [], null], ['two', [], null], ['other', ['other'], null], ['added', ['added'], 'Камера'], ['A-1', ['A-1-2'], null]]);
+});
+
+test('names: right of the frame first, not over a number, a frame or another name, inside the clip', () => {
+  const clip = [0, 0, 300, 200]; const box = (x, y) => ({ box: [x, y, x + 10, y + 10] }); const spots = (f) => numberSpots(f, clip, 5);
+  const put = (frames, sizes) => tagSpots(frames, sizes, spots(frames), clip, 5);
+  assert.deepEqual(put([box(100, 100)], [[40, 8]]), [[111.5, 102]]);
+  assert.deepEqual(put([box(100, 100)], [null]), [null]);
+  assert.deepEqual(put([box(280, 100)], [[40, 8]]), [[238.5, 102]], 'at the right edge it goes to the left');
+  const two = [box(100, 100), box(125, 100)]; const [a] = put(two, [[40, 8], null]); assert.deepEqual(a, [58.5, 102], 'the other frame stands on the right');
+  assert.deepEqual(put([box(900, 100)], [[40, 8]]), [null], 'the frame is outside a piece set by hand');
+  const [tight] = tagSpots([{ box: [5, 5, 15, 15] }], [[40, 8]], [[10, 10]], [0, 0, 30, 20], 5); assert.ok(tight[0] >= 0 && tight[1] >= 0);
 });
 
 test('the frame by a finger: it moves inside the page, a corner keeps the opposite one and the least size', () => {

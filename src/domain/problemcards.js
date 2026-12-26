@@ -5,11 +5,12 @@
 // Contents:
 // - captionHeight(points), pageHeights(points, drawings) — the unit of a page; pageKey(), markKey() — the keys of a page and of a mark on it
 // - problemCards(rows, …) → the cards, the newest on top, with groups of problems, frames and numbers
-// - captionBox(), numberSpots() — the frame of a caption and where its number stands
+// - captionBox(), numberSpots(), tagSpots() — the frame of a caption, where its number stands and where the name of a point the drawing does not name
 // - moveBox(), resizeBox(), cornerAt(), leastPiece(), holds(), pieceOps() — the frame of «Какое место показать» and what it writes
 import { onDrawing } from './plan.js';
 import { markName, markDesc, plainText } from './problems.js';
 import { solverKey, calendarDay } from './problemlist.js';
+import { combineLabels } from './points.js';
 
 const HEIGHT = { least: 3, most: 30, none: 6 };
 const ROOM = { pad: 2.5, w: 28, h: 20, tall: 4 / 3, wide: 2 };   // around the room; the least clip; its height to its width and its width to its height at most
@@ -52,6 +53,12 @@ export const captionBox = (pos, height) => around([pos.x, pos.y, pos.x, pos.y], 
 /** The whole caption is inside the piece */
 export const holds = (box, pos, height) => within(captionBox(pos, height), box);
 
+// The drawing itself names the point: its place is a caption (longer than high), and the caption is not another text. A point added on site or an icon without a number is not named
+const named = ({ pos, label }) => {
+  const [w, h] = [pos.w || 0, pos.h || 0];
+  return !!w && !!h && Math.max(w, h) / Math.min(w, h) > 1.6 && (!pos.text || String(pos.text).includes(label));
+};
+
 function roomClip(room, captions, height, page) {
   const b = captions.reduce((all, c) => join(all, pad(c, height / 2)), pad(room, ROOM.pad * height));
   let w = Math.max(b[2] - b[0], ROOM.w * height); let h = Math.max(b[3] - b[1], ROOM.h * height);
@@ -67,7 +74,8 @@ const pieceOf = (p) => (p.piece?.box?.length === 4 && p.pos && p.piece.sheet ===
 /**
  * rows — of problemRows(), the newest on top. drawings — of the project; heights — of pageHeights(); roomOf(point, drawing) → the room of src/tohnit/rooms.js or null.
  * → [{ kind: 'hand' | 'room' | 'fixed' | 'none', drawing, page, height, clip, numbers, points, frames, groups }]:
- * numbers — of the rooms, ['FA-03']; points — every point of the card, each once; frames — [{ n, pos, box, points }], one per mark on the drawing;
+ * numbers — of the rooms, ['FA-03']; points — every point of the card, each once; frames — [{ n, pos, box, points, tag, icon }], one per mark on the drawing:
+ * tag — the names to write beside it, [] when the drawing has them; icon — the type whose icon is drawn there, for a point added on site;
  * groups — [{ rows, points, mark, solver, added }], problems with the same text, solver and day. n runs through all the cards; without a place there is no frame.
  */
 export function problemCards(rows, { ctx, drawings, heights, roomOf = () => null }) {
@@ -124,7 +132,7 @@ export function problemCards(rows, { ctx, drawings, heights, roomOf = () => null
     const clip = !own.length ? null : round(card.kind === 'hand' ? onPage(own.find((s) => s.piece).piece.box, size)
       : card.kind === 'room' ? roomClip(own[0].room.box, boxes, card.height, size)
         : onPage(around(boxes.reduce(join), FIXED.w * card.height, FIXED.h * card.height), size));
-    return { ...card, clip, numbers: found.length <= 2 ? found : [], frames: [...frames.values()].sort((a, b) => a.n - b.n), groups: [...groups.values()] };
+    return { ...card, clip, numbers: found.length <= 2 ? found : [], frames: [...frames.values()].sort((a, b) => a.n - b.n).map((f) => ({ ...f, tag: combineLabels(f.points.filter((p) => !named(p)).map((p) => p.label)), icon: f.points.find((p) => p.pos.icon)?.typeId || null })), groups: [...groups.values()] };
   });
 }
 
@@ -139,6 +147,22 @@ export function numberSpots(frames, clip, radius) {
     const free = corners.find((c) => within(circle(c), clip) && !frames.some((f, k) => k !== i && meet(circle(c), f.box)) && !placed.some((p) => Math.hypot(p[0] - c[0], p[1] - c[1]) < radius * 2));
     const at = free || [Math.min(clip[2] - radius, Math.max(clip[0] + radius, corners[0][0])), Math.min(clip[3] - radius, Math.max(clip[1] + radius, corners[0][1]))];
     placed.push(at); return at;
+  });
+}
+
+/**
+ * Where the names stand: the top left corner of each, beside its frame, not over another frame, number or name when there is room. sizes — [[w, h] or null]; spots — of numberSpots()
+ */
+export function tagSpots(frames, sizes, spots, clip, radius) {
+  const taken = [...frames.map((f) => f.box), ...spots.filter(Boolean).map(([x, y]) => [x - radius, y - radius, x + radius, y + radius])];
+  return frames.map(({ box: [x0, y0, x1, y1] }, i) => {
+    if (!sizes[i] || !spots[i]) return null;
+    const [w, h] = sizes[i]; const gap = radius * 0.3; const x = (x0 + x1 - w) / 2;
+    const y = Math.max((y0 + y1 - h) / 2, y0 + radius * 0.4); const far = radius * 1.6 + gap;   // y — under a number at a top corner
+    const at = (ax, ay) => [ax, ay, ax + w, ay + h];
+    const places = [at(x1 + gap, y), at(x0 - gap - w, y), at(x, y1 + gap), at(x, y0 - gap - h), at(x1 + gap, y1 + gap), at(x0 - gap - w, y1 + gap), at(x1 + far, y0 - h), at(x0 - far - w, y0 - h), at(x, y1 + gap + h), at(x, y0 - gap - 2 * h)];
+    const best = places.find((b) => within(b, clip) && !taken.some((t) => meet(b, t))) || places.find((b) => within(b, clip) && !meet(b, frames[i].box)) || onPage(places[2], { w: clip[2], h: clip[3] });
+    taken.push(best); return [best[0], best[1]];
   });
 }
 

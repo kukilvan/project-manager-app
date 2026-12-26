@@ -13,7 +13,7 @@ The preview makes a Hebrew PDF: a card per place, the full plan with the same nu
 ## What to do
 
 1. New `src/tohnit/hebrew.js`: `visualOrder` and the drawing of a line move from `legendhe.js`, which uses them; the rules of § 4.1 and `wrapHe`.
-2. New `src/tohnit/problempdf.js`: `problemPdf(mupdf, input)` (§ 4.2): the head, the cards, «המשך», the full plan by the graft map with `OCProperties`, links both ways, `tel:` links, the page «אין תקלות פתוחות»; the worker's command `problems`.
+2. New `src/tohnit/problempdf.js`: `problemPdf(mupdf, input)` (§ 4.2): the head, the cards, «המשך», the full plan by the graft map with `OCProperties`, links both ways, the icons and names of points the drawing does not name on the pictures and on the plan (§ 3.3; `frames[].tag`, `frames[].icon`, `tagSpots` of `problemcards.js`), `tel:` links, the page «אין תקלות פתוחות»; the worker's command `problems`.
 3. The preview: the file made in the background half a second after the last change, «Готовлю PDF…», «➡️ Отправить», «👁 Открыть PDF», the error line.
 4. `shareFile` in `src/app/share.js`, called inside the tap with nothing awaited before it.
 5. «📄 PDF» as the third button of `problemButtons` («Точки», «План», the rack screen): all open problems of the selected points.

@@ -112,6 +112,8 @@ Input: the problems with their points, for each point its region or none, the pi
 
 **Inside a card** problems with the same text, solver and day are one group; the groups and the numbers go newest first. Numbers run through the whole file, one per mark (D6).
 
+**A point the drawing does not name** (added on site, an icon without a number): its type icon, when it stands for the point on «План», and its name in a white box beside the frame, on the picture and on the full plan of the PDF (the owner's remark at the check of ticket 03).
+
 ### 3.4 A piece set by hand
 
 `point.piece = { sheet, page, box: [x0, y0, x1, y1] }`, written to every point of the card. «Как было» writes `null`. It counts only while the point stands on that sheet. A new drawing version moves it with its point (the box around its four moved corners); a point without a place there loses it. The night job uses the same pieces.
