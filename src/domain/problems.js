@@ -53,10 +53,11 @@ export function openProblemsOf(point, ctx) {
 }
 
 // Marking: one operation per point. A problem already open on the point updates that mark (description, who and when); otherwise a new mark
-// (no id: the repo gives one). choice: { problemId, descId, text } — at most one of descId / text; by: { uid, name }.
-export function markOps(pointIds, { problemId, descId = null, text = null }, by, now, ctx) {
+// (no id: the repo gives one). choice: { problemId, descId, text, solver } — at most one of descId / text; solver — the fields of
+// solver.js (solverFields), left out when «Кому решать» was not touched; by: { uid, name }.
+export function markOps(pointIds, { problemId, descId = null, text = null, solver = null }, by, now, ctx) {
   const desc = text ? { descId: null, text } : { descId: descId || null, text: null };
-  const stamp = { ...desc, markedAt: now, markedBy: by?.uid || '', markedByName: by?.name || '' };
+  const stamp = { ...desc, ...solver, markedAt: now, markedBy: by?.uid || '', markedByName: by?.name || '' };
   return pointIds.map((pid) => {
     const open = marksOf({ id: pid }, ctx).find((m) => isOpenMark(m) && m.problemId === problemId);
     if (open) return { coll: 'problemMarks', id: open.id, data: stamp };

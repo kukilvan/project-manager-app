@@ -12,6 +12,7 @@ import { doorCfgOf, doorLockOf, doorShortOf } from './doorcfg.js';
 import { sheetSerial, hashOf, stampText, TITLE_PREFIX } from './managers.js';
 import { panelText, defaultPortLabels } from './rack.js';
 import { openProblemsOf, problemLabel } from './problems.js';
+import { solverOf, solverText } from './solver.js';
 import { pointFaultRows } from './checkround.js';
 import { faultLine, BAD_RESULT } from './cablefaults.js';
 
@@ -73,6 +74,7 @@ const T = {
   partialPull: { ru: 'частично', he: 'חלקית' },
   ok: { ru: 'Работает', he: 'תקין' },
   bad: { ru: 'Не работает', he: 'לא תקין' },
+  solver: { ru: 'кому', he: 'לטיפול' },
   sum: {
     total: { ru: 'Всего точек', he: 'סה״כ נקודות' }, pulled: { ru: 'Протянуто', he: 'הושחל' }, hived: { ru: 'Захивучено', he: 'חווט' },
     installed: { ru: 'Установлено', he: 'הותקן' }, partial: { ru: 'Установлено частично', he: 'הותקן חלקית' }, checked: { ru: 'Проверено', he: 'נבדק' },
@@ -157,6 +159,12 @@ function faultLines(point, info, ctx, lang) {
 }
 
 // Values of one cell
+// A problem in the «Проблема» cell, with who has to solve it when the mark says (spec 13 § 1.3): the role and the name, never the number
+function problemLine(mark, ctx, lang) {
+  const who = solverText(solverOf(mark, ctx), lang);
+  return who ? `${problemLabel(mark, ctx, lang)} · ${T.solver[lang]}: ${who}` : problemLabel(mark, ctx, lang);
+}
+
 function cellOf(col, point, info, ctx, project, lang, nameOf) {
   const type = ctx.types.get(point.typeId);
   switch (col.id) {
@@ -179,7 +187,7 @@ function cellOf(col, point, info, ctx, project, lang, nameOf) {
     case 'config': { const cfg = usesConfig(ctx.types.get(point.typeId)) ? doorCfgOf(point, ctx) : null; return cfg ? s(cfg.name) : ''; }
     case 'lockType': return lockTypeOf(point, ctx, lang);
     case 'delay': { const r = ctx.delayReasons.get(point.delayReasonId); return r ? (lang === 'he' ? (r.he || r.id) : r.id) : s(point.delayReasonId); }
-    case 'problem': return [...openProblemsOf(point, ctx).sort((a, b) => (a.markedAt || 0) - (b.markedAt || 0)).map((m) => problemLabel(m, ctx, lang)), // oldest first
+    case 'problem': return [...openProblemsOf(point, ctx).sort((a, b) => (a.markedAt || 0) - (b.markedAt || 0)).map((m) => problemLine(m, ctx, lang)), // oldest first
       ...faultLines(point, info, ctx, lang)].join('\n'); // one per line
     case 'note': return s(point.note);
     case 'status': {

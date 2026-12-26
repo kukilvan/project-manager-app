@@ -168,6 +168,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/sheetslist.js` — «Таблицы»: the user's own Google Sheets from Drive under their own names — a list in the app, tapping opens the sheet.
 - `src/app/views/shilutsettings.js` — Shilut settings: patch-panel models (shared by all the user's projects), colors per point type, rack names and label templates.
 - `src/app/views/siteaddress.js` — The address of the site (spec 12 § 5.1): the card on top of «Контакты» with «🚗 Waze» and the window «Адрес объекта» with «Ссылка на точку» and «📍 Я сейчас здесь».
+- `src/app/views/solverwindow.js` — The window «Кому решать» (spec 13 § 1.3): the people of the open project, the roles without a person, «Не указано» and «➕ Новый контакт»; and how a solver reads on the screen.
 - `src/app/views/tables.js` — «Таблицы для руководства» screen: the profiles of management sheets (which racks, types, statuses and columns go into a Google Sheet) and their edit form.
 - `src/app/views/timepad.js` — The time field (idea 015): a button with the time and its own window with the boxes «часы» and «минуты», so the system keyboard does not pop up.
 - `src/app/views/todos.js` — «Дела» tab: the urgent to-dos, the project's to-do checklist and reference notes with a full-screen note editor.
@@ -230,6 +231,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/shared.js` — Shared lists (delay reasons, culprits, problems, roles — one list per database in the pool): the lookup view over the pool and a project's old list, what pickers offer, and the one-time merge plan.
 - `src/domain/sheetfit.js` — New drawing version («тохнит»): moving points from the old sheet to the new one when the new sheet has another size, a different crop or another scale.
 - `src/domain/shilutsheet.js` — Rack table for Google Drive: a «rack plan» sheet for each rack (section) and a common sheet of port labels.
+- `src/domain/solver.js` — «Кому решать»: who has to solve an open problem — a contact of the project or only a role — what a problem mark keeps of it, how it reads and the day a problem was added (spec 13 § 1).
 - `src/domain/status.js` — Point statuses, installation and completeness (sections 3.1–3.3, Appendix A): pointInfo and the cable helpers around it.
 - `src/domain/sync.js` — Pure decisions about stored data, made without touching the network: delta or full read, retention of deleted records, rejected writes, the daily write limit, an old server backup.
 - `src/domain/testplan.js` — The test drawings: two generated one-page PDFs and the points, journal rows, problem marks, a cable fault and door configuration that show every progress look of the plan.

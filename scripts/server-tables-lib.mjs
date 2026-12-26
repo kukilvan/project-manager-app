@@ -90,10 +90,10 @@ export const applyDrawingPatches = (project, patches) => (project.drawings || []
 export const applyPatches = (project, patches) => tablesOf(project).map((t) => (patches[t.id] ? { ...t, ...patches[t.id] } : t));
 
 // ---------- the night run over a job source (scripts/fs-source.mjs or scripts/pb-source.mjs) ----------
-// the tables need `problemMarks` (red rows, the «Проблема» column) and `cableFaults` (its lines in that column; a point with an open fault is faulty) but not the change history (history), to-dos or notes: those are not read, to save the read quota
-export const NEED = ['points', 'days', 'entries', 'journal', 'catalog', 'types', 'cables', 'devices', 'configs', 'units', 'culprits', 'delayReasons', 'cabinetSettings', 'problemMarks', 'cableFaults'];
+// the tables need `problemMarks` (red rows, the «Проблема» column) with `contacts` (who has to solve each problem) and `cableFaults` (its lines in that column; a point with an open fault is faulty) but not the change history (history), to-dos or notes: those are not read, to save the read quota
+export const NEED = ['points', 'days', 'entries', 'journal', 'catalog', 'types', 'cables', 'devices', 'configs', 'units', 'culprits', 'delayReasons', 'cabinetSettings', 'problemMarks', 'cableFaults', 'contacts'];
 // shared lists of the pool read once per run (ADR 0016); a missing collection is empty, so the sheets show names from the old project lists
-export const SHARED = ['delayReasons', 'problems'];
+export const SHARED = ['delayReasons', 'problems', 'roles'];
 
 // Every active project: «PDF с номерами», the rack table, the management sheets; the results written back into the project through the source.
 // api: Drive and Sheets (server-tables.mjs); serverEmail: the Google service account the app shares the table files with; loadMupdf() → MuPDF, loaded

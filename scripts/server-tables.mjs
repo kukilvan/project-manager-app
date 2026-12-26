@@ -1,7 +1,7 @@
 // Nightly server run that refreshes the management sheets, the rack table and the «PDF с номерами» drawings of every active project.
 // GitHub Actions runs it on Firestore; the NAS job runner (nas-jobs.mjs, `tables`) makes the same run in its own process. Signs in to Google as the service
 // account (Drive and Sheets: google-api.mjs) and loads MuPDF; the source comes from job-source.mjs, the run is runTables of server-tables-lib.mjs.
-// The shared lists the sheets need (pool_delayReasons, pool_problems) are read once per run and passed to every project.
+// The shared lists the sheets need (pool_delayReasons, pool_problems, pool_roles) are read once per run and passed to every project.
 // Run: FIREBASE_SERVICE_ACCOUNT='{...}' node scripts/server-tables.mjs   (FULL=1 — update every project, changed or not)
 import { GoogleAuth } from 'google-auth-library';
 import { openSource, googleCredentials, SetupError } from './job-source.mjs';

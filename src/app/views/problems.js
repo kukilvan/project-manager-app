@@ -1,6 +1,6 @@
 // Problems on points (ADR 0017): the «Проблемы» reference screen and its form, the «⚠ Проблема» and «✔ Решено» forms for selected points, and the «Проблемы» block of the point card.
 // The list lives in the shared pool `pool_problems` (written with repo.savePool; only the pool administrator deletes), marks in the project subcollection
-// `problemMarks` (written with repo.save). Fit, labels and write operations come from src/domain/problems.js; the selection bars of «Точки», the plan and the rack screen use problemButtons().
+// `problemMarks` (written with repo.save). Fit, labels and write operations come from src/domain/problems.js, «Кому решать» from src/domain/solver.js and solverwindow.js; the selection bars of «Точки», the plan and the rack screen use problemButtons().
 //
 // Contents:
 // - problemsRefView() — the reference screen: rows with «N открыто», «➕ Добавить проблему»; problemForm() — add and edit one problem
@@ -15,7 +15,9 @@ import { lang } from '../../i18n/index.js';
 import {
   liveProblems, problemsForPoints, openProblemsOf, marksOf, markOps, solveOps, problemName, descText, markName, markDesc,
   problemCounts, hasCyrillic, isOpenMark, isSystemType, nameEnPatch,
+  choiceOf, phoneOf, solverFields, solverOf, solverOfChoice, solverOps,
 } from '../../domain/index.js';
+import { solverNode, solverWindow } from './solverwindow.js';
 
 // Names and descriptions in the UI language (Hebrew UI — Hebrew, otherwise Russian)
 const L = () => (lang() === 'he' ? 'he' : 'ru');
@@ -131,8 +133,16 @@ export function markForm(ids, done) {
     descSel.value = ''; showOwn();
   };
   const showOwn = () => { ownRow.style.display = descSel.value === OWN ? '' : 'none'; if (descSel.value === OWN) own.focus(); };
-  prSel.onchange = fillDescs; descSel.onchange = showOwn;
-  fillDescs();
+  // «Кому решать»: written only when it was touched; until then the field shows the solver of the one point's open problem
+  let picked;
+  const openMark = () => (pts.length === 1 && prSel.value ? openProblemsOf(pts[0], ctx()).find((m) => m.problemId === prSel.value) || null : null);
+  const solverBtn = h('button', { type: 'button', class: 'sec solver-pick', onclick: () => {
+    const mark = openMark();
+    solverWindow({ current: picked !== undefined ? picked : mark ? choiceOf(mark) : pts.length === 1 ? null : undefined, onChoose: (choice) => { picked = choice; fillSolver(); } });
+  } });
+  const fillSolver = () => solverBtn.replaceChildren(solverNode(picked !== undefined ? solverOfChoice(picked, ctx()) : solverOf(openMark(), ctx())));
+  prSel.onchange = () => { fillDescs(); fillSolver(); }; descSel.onchange = showOwn;
+  fillDescs(); fillSolver();
   const save = () => {
     if (!prSel.value) { toast('Выберите проблему'); return; }
     let choice = { problemId: prSel.value };
@@ -143,6 +153,7 @@ export function markForm(ids, done) {
       choice = { ...choice, text };
     } else if (descSel.value) choice = { ...choice, descId: descSel.value };
     const repo = getRepo();
+    if (picked !== undefined) choice = { ...choice, solver: solverFields(picked, ctx()) };
     repo.save(currentProject().id, markOps(pts.map((p) => p.id), choice, repo.by, Date.now(), c));
     toast(`Проблема отмечена. Точек: ${pts.length}`);
     close(); done?.();
@@ -150,6 +161,7 @@ export function markForm(ids, done) {
   const close = openModal(pts.length === 1 ? `⚠ Проблема — ${pts[0].label}` : `⚠ Проблема — выбрано точек: ${pts.length}`, h('div', {},
     field('Проблема', prSel, partial ? 'Показаны проблемы, подходящие всем выбранным точкам.' : '', true),
     field('Описание', descSel), ownRow,
+    h('div', { class: 'field' }, h('span', {}, 'Кому решать'), solverBtn),
     h('div', { class: 'row' }, h('button', { class: 'grow', onclick: save }, 'Сохранить'))));
 }
 
@@ -181,6 +193,22 @@ export function problemButtons(ids, done) {
 }
 
 // ---- the point card block ----
+// «Кому: …» under an open problem with «📞» and «💬»; a tap on the line opens «Кому решать»
+function solverRow(point, mark) {
+  const solver = solverOf(mark, ctx());
+  const choose = () => solverWindow({ current: choiceOf(mark), onChoose: (choice) => {
+    // two members may have marked the problem offline: every open mark of it gets the same solver
+    const marks = marksOf(point, ctx()).filter((m) => isOpenMark(m) && m.problemId === mark.problemId);
+    if (marks.length) getRepo().save(currentProject().id, solverOps(marks, choice, ctx()));
+  } });
+  if (!solver) return h('div', { class: 'prob-who' }, h('button', { type: 'button', class: 'sec', onclick: choose }, '👤 Кому решать'));
+  const { call, wa } = phoneOf(solver.phone);
+  return h('div', { class: 'prob-who' },
+    h('div', { class: 'who-text', onclick: choose }, h('span', {}, 'Кому: '), solverNode(solver)),
+    call ? h('a', { class: 'contact-act', href: `tel:${call}`, 'aria-label': 'Позвонить' }, '📞') : null,
+    wa ? h('a', { class: 'contact-act', href: `https://wa.me/${wa}`, target: '_blank', rel: 'noopener', 'aria-label': 'WhatsApp' }, '💬') : null);
+}
+
 export function problemsBlock(point) {
   const c = ctx(); const open = openProblemsOf(point, c);
   const solved = marksOf(point, c).filter((m) => !isOpenMark(m));
@@ -194,7 +222,8 @@ export function problemsBlock(point) {
         const repo = getRepo(); const ops = solveOps([point.id], m.problemId, repo.by, Date.now(), c);
         if (ops.length) repo.save(currentProject().id, ops);
         toast(`Решено. Отметок: ${ops.length}`);
-      } }, '✔ Решено') : null);
+      } }, '✔ Решено') : null,
+      isOpen ? solverRow(point, m) : null);
   };
   return h('div', {},
     h('div', { class: 'group', style: { padding: '12px 0 6px' } }, 'Проблемы'),

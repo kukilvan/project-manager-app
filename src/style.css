@@ -382,5 +382,11 @@ button.here { display: block; width: 100%; margin-bottom: 8px; text-align: start
 .prob.solved { border: 1px solid var(--line); background: transparent; color: var(--mut); }
 .prob-text { flex: 1; min-width: 0; font-size: 14px; } .prob-text b { font-size: 15px; } .prob-sub { font-size: 12px; color: var(--mut); margin-top: 2px; }
 .prob button { flex: none; padding: 6px 10px; }
+/* «Кому решать» under an open problem and in the form «⚠ Проблема» */
+.prob { flex-wrap: wrap; }
+.prob-who { flex-basis: 100%; display: flex; align-items: center; gap: 8px; }
+.prob-who .who-text { flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: pointer; font-size: 14px; }
+.prob-who .contact-act { width: 42px; height: 42px; font-size: 18px; }
+.solver-pick { width: 100%; text-align: start; overflow-wrap: anywhere; }
 .prob-line { color: var(--err); font-size: 13px; font-weight: 600; }
 .prob-link { color: var(--err); font-weight: 600; margin-top: 8px; cursor: pointer; text-decoration: underline dotted; }

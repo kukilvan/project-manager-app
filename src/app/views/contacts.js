@@ -5,7 +5,7 @@
 import { h, formModal, confirmDialog, toast, mousePc } from '../ui.js';
 import { state, getRepo, currentProject, subscribe } from '../store.js';
 import { copyText } from '../share.js';
-import { contactList, liveRoles, moveUp, nextOrder, phoneOf, roleCopy, roleOf } from '../../domain/index.js';
+import { contactList, hasCyrillic, liveRoles, moveUp, nextOrder, phoneOf, roleCopy, roleOf, solverUses } from '../../domain/index.js';
 import { roleName, rolesNotice, rolesWindow } from './roles.js';
 import { addressCard } from './siteaddress.js';
 import { copyButton } from './contactcopy.js';
@@ -78,34 +78,44 @@ const placeField = (contact) => () => {
   return { el, get: () => undefined };
 };
 
-function contactForm(contact) {
+// onSaved(contact) — after a new contact is added (the window «Кому решать» chooses them)
+export function contactForm(contact, { onSaved } = {}) {
   const pid = currentProject().id; const repo = getRepo();
   formModal({
     title: contact ? 'Контакт' : 'Новый контакт',
     values: contact || {},
     fields: [
       { key: 'name', label: 'Имя' },
+      { key: 'nameHe', label: 'Имя на иврите (для PDF)', dir: 'rtl' },
       { key: 'roleId', label: 'Роль', type: 'custom', build: roleField(contact) },
       { key: 'phone', label: 'Номер телефона', type: 'tel', placeholder: '050-…' },
       { key: 'note', label: 'Заметка' },
       ...(contact && people().length > 1 ? [{ key: 'place', type: 'custom', build: placeField(contact) }] : []),
     ],
     extra: contact ? [{ label: 'Удалить', kind: 'danger', onClick: async () => {
-      if (!(await confirmDialog(`Удалить контакт «${contact.name}»? Вернуть его можно в «Откат записей» → «Удалённое».`, { yes: 'Удалить', danger: true }))) return false;
+      // each sentence in its own element: the translation takes them one by one
+      const named = solverUses(state.ctx, contact.id);
+      const question = h('span', {}, h('span', {}, `Удалить контакт «${contact.name}»? Вернуть его можно в «Откат записей» → «Удалённое».`),
+        named ? [' ', h('span', {}, `Он указан в «Кому решать» у открытых проблем: ${named}. Там останется только роль.`)] : null);
+      if (!(await confirmDialog(question, { yes: 'Удалить', danger: true }))) return false;
       repo.remove(pid, 'contacts', contact.id); return true;
     } }] : [],
     onSubmit: (v, { fail }) => {
       if (!v.name) return fail('Впишите имя');
+      if (hasCyrillic(v.nameHe)) return fail('Имя на иврите пишется без русских букв');
       const now = contact ? state.ctx.contacts.get(contact.id) || contact : null;
       const data = {};
       // only what was changed here: another phone may have changed the rest while the form was open
-      ['name', 'phone', 'note'].forEach((k) => { const value = v[k] || ''; if (!contact || value !== (contact[k] || '')) data[k] = value; });
+      ['name', 'nameHe', 'phone', 'note'].forEach((k) => { const value = v[k] || ''; if (!contact || value !== (contact[k] || '')) data[k] = value; });
       // the names of the role are written on every save: they outlive the role
       const chosen = !contact || v.roleId !== (contact.roleId || null) ? { ...contact, roleId: v.roleId } : now;
       const role = roleCopy(roleOf(chosen, state.ctx));
       if (!now || Object.keys(role).some((k) => (role[k] || '') !== (now[k] || ''))) Object.assign(data, role);
-      if (!contact) repo.save(pid, [{ coll: 'contacts', data: { ...data, order: nextOrder(state.ctx.contacts) } }]);
-      else if (Object.keys(data).length) repo.save(pid, [{ coll: 'contacts', id: contact.id, data }]);
+      if (!contact) {
+        const added = { ...data, order: nextOrder(state.ctx.contacts) };
+        const [id] = repo.save(pid, [{ coll: 'contacts', data: added }]);
+        onSaved?.({ ...added, id });
+      } else if (Object.keys(data).length) repo.save(pid, [{ coll: 'contacts', id: contact.id, data }]);
       return true;
     },
   });

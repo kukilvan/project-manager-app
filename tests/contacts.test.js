@@ -144,3 +144,8 @@ test('copying: name, role, phone and note to the end of the list, those already 
     { name: 'Пост охраны', phone: '', note: '', roleId: 'gone', roleName: 'Охрана', roleHe: 'שומר', order: 6 },
   ]);
 });
+
+test('copying a person keeps the Hebrew name', () => {
+  const [copy] = contactsToCopy([{ name: 'Моше', nameHe: 'משה', phone: '050-000-0002' }], new Map(), { roles: new Map() });
+  assert.equal(copy.nameHe, 'משה');
+});

@@ -151,3 +151,33 @@ test('summary row: the counter «С проблемами» / «עם בעיות»
   const sum = reqs.filter((q) => q.repeatCell && (q.repeatCell.range.startRowIndex === 2 || q.repeatCell.range.startRowIndex === 3) && q.repeatCell.cell.userEnteredFormat.backgroundColor && q.repeatCell.range.startColumnIndex === 0);
   assert.equal(sum.length, 2); assert.ok(sum.every((q) => q.repeatCell.range.endColumnIndex === 8)); // the whole summary row, 8 cells
 });
+
+// «Кому решать» (spec 13 § 1.3)
+const PEOPLE = {
+  contacts: [{ id: 'c1', name: 'Моше', nameHe: 'משה', phone: '050-000-0002', roleId: 'r1' }, { id: 'c2', name: 'Йоси', phone: '052' }],
+  shared: { problems: PROBLEMS, roles: [{ id: 'r1', name: 'Электрик', nameHe: 'חשמלאי' }] },
+};
+const SOLVERS = [
+  { id: 'm1', pointId: 'a', problemId: 'pr_cable', descId: 'd_damaged', markedAt: 20, solverId: 'c1', solverRoleId: 'r1' },
+  { id: 'm2', pointId: 'a', problemId: 'pr_magnet', descId: 'd_notdrilled', markedAt: 10, solverRoleId: 'r1' },
+  { id: 'm4', pointId: 'b', problemId: 'pr_own', text: 'Dvarim ktuvim', markedAt: 1 },
+];
+
+test('problem column: who has to solve it after the problem, without the number, in both languages', () => {
+  const ru = build({ ...defaultTables()[1], columns: cols, sections: false }, SOLVERS, PEOPLE).rep;
+  assert.equal(rowOf(ru, 'A-01')[1], 'Магнит индикация: Не просверлены двери · кому: Электрик\nКабель: Кабель повреждён · кому: Электрик, Моше');
+  assert.equal(rowOf(ru, 'B-01')[1], 'Своя: Dvarim ktuvim');
+  const he = build({ ...defaultTables()[0], columns: cols, sections: false }, SOLVERS, PEOPLE).rep;
+  assert.equal(rowOf(he, 'A-01')[1], 'מגנט חיווי: הדלתות לא קדוחות · לטיפול: חשמלאי\nכבל: כבל פגום · לטיפול: חשמלאי, משה');
+  assert.ok(!JSON.stringify(he.sheets[0].rows).includes('050-000-0002'));
+});
+
+test('a sheet without any solver is the same as before, contacts or not', () => {
+  const t = { ...defaultTables()[0], columns: cols, sections: false };
+  assert.equal(build(t, MARKS, PEOPLE).rep.hash, build(t).rep.hash);
+});
+
+test('nightly job reads contacts and roles for the solver', async () => {
+  const { NEED, SHARED } = await import('../scripts/server-tables-lib.mjs');
+  assert.ok(NEED.includes('contacts')); assert.ok(SHARED.includes('roles'));
+});

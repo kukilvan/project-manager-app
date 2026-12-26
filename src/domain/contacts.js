@@ -136,5 +136,5 @@ export function isHere(person, here) {
 export function contactsToCopy(picked, here, ctx) {
   const first = nextOrder(here);
   return picked.filter((c) => !isHere(c, here))
-    .map((c, i) => ({ name: c.name || '', phone: c.phone || '', note: c.note || '', ...roleCopy(roleOf(c, ctx)), order: first + i }));
+    .map((c, i) => ({ name: c.name || '', ...(c.nameHe ? { nameHe: c.nameHe } : {}), phone: c.phone || '', note: c.note || '', ...roleCopy(roleOf(c, ctx)), order: first + i }));
 }

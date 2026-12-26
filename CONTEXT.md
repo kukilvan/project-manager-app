@@ -61,7 +61,7 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 
 **Problem mark** (code: `problemMarks`, `src/domain/problems.js`) — a problem on one point: a ready description or own Hebrew text, who and when marked, who and when solved; an open mark makes the point red on the plan, in «PDF с номерами» and in the management sheet; «Решено» closes it and keeps it in history (ADR 0017).
 
-**Solver** (planned, stage 13; UI: «Кому решать») — who has to solve an open problem: a contact of the project, or only a role when there is no person; chosen on the problem mark; a person deleted from the contacts leaves the role. _Avoid_: culprit (who caused the downtime of a day entry).
+**Solver** (stage 13; code: `solverId` and the role copy on a problem mark, `src/domain/solver.js`, `src/app/views/solverwindow.js`; UI: «Кому решать») — who has to solve an open problem: a contact of the project, or only a role when there is no person; chosen on the problem mark; a person deleted from the contacts leaves the role. _Avoid_: culprit (who caused the downtime of a day entry).
 
 **Problem list** (planned, stage 13; UI: «Список проблем», Hebrew «תקלות פתוחות») — a Hebrew PDF of open problems with the full plan and links; all of them, by solver, or picked by hand; the newest on top, each with the date it was added. It is made of **place cards**: one piece of the plan (a room, or a fixed piece around a point) with a numbered red frame per point and the problems of these points under their numbers. _Avoid_: the list «Проблемы» (the shared reference list).
 
@@ -96,7 +96,7 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **Push subscription** (ADR 0028; code: the PocketBase collection `push`, `src/app/pb/push.js`, `pz.push`) — the address of one installed copy of the app to which the NAS copy sends reminders; made when a person first asks for one, and never in a backup outside the NAS. _Avoid_: phone number, prefs.
 
-**Contact** (idea 023; code: the project subcollection `contacts`, `src/domain/contacts.js`, `src/app/views/contacts.js`; UI: «Контакты») — a person of a project with a role, a phone and a note, called by «📞» and written to in WhatsApp by «💬». **Role** (code: `pool_roles`, `ctx.roles`, `src/app/views/roles.js`; UI: «Роли») — who a person is on a site (electrician, project manager…), an entry of the owner's own shared list, never in the starter pool; a contact keeps a copy of the role's name, so the role may be deleted. _Avoid_: member (that is a user of the app).
+**Contact** (idea 023; code: the project subcollection `contacts`, `src/domain/contacts.js`, `src/app/views/contacts.js`; UI: «Контакты») — a person of a project with a role, a phone, an optional Hebrew name (`nameHe`) and a note, called by «📞» and written to in WhatsApp by «💬». **Role** (code: `pool_roles`, `ctx.roles`, `src/app/views/roles.js`; UI: «Роли») — who a person is on a site (electrician, project manager…), an entry of the owner's own shared list, never in the starter pool; a contact keeps a copy of the role's name, so the role may be deleted. _Avoid_: member (that is a user of the app).
 
 **Site address** (code: the project fields `address`, `place` and `mapLink`, `src/app/views/siteaddress.js`; UI: «Адрес объекта») — where the site of a project is: a typed address and one point: the remembered place (coordinates taken by «📍 Я сейчас здесь») or a pasted map link; «🚗 Waze» (or «🗺 Карта» for a link without coordinates) leads to the point, else to the address.
 

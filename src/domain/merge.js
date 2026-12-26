@@ -7,6 +7,7 @@ import { itogShtuk, pullFigures } from './doh.js';
 import { taskQty, compositionOf, isPortCable } from './compose.js';
 import { cableListOf } from './points.js';
 import { isOpenMark } from './problems.js';
+import { addedAt } from './solver.js';
 import { pointInfo } from './status.js';
 import { BAD_RESULT, isOpenFault } from './cablefaults.js';
 
@@ -271,7 +272,9 @@ export function mergeOps(group, mode, pv, data, ctx, { by = {}, now = Date.now()
       if (openOn.get(k).has(m.problemId)) return;
       openOn.get(k).add(m.problemId);
       if (!moved) { moved = true; ops.push({ coll: 'problemMarks', id: m.id, data: { pointId: k } }); return; }
+      // the copy is a new record, so it carries the day of the problem and «Кому решать» with it
       ops.push({ coll: 'problemMarks', id: `${m.id}_${k}`, data: { pointId: k, problemId: m.problemId, descId: m.descId ?? null, text: m.text ?? null,
+        solverId: m.solverId ?? null, solverRoleId: m.solverRoleId ?? null, solverRole: m.solverRole ?? null, solverRoleHe: m.solverRoleHe ?? null, addedAt: addedAt(m) || null,
         markedAt: m.markedAt ?? null, markedBy: m.markedBy ?? null, markedByName: m.markedByName ?? null, solvedAt: null, solvedBy: null, solvedByName: null, deleted: false } });
     });
     if (!moved) ops.push({ coll: 'problemMarks', id: m.id, data: { solvedAt: now, solvedBy: by.uid || '', solvedByName: by.name || '' } });

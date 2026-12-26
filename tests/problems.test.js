@@ -160,3 +160,17 @@ test('merge: open marks move to the kept point, a problem it already has open is
   const copy = mk3.find((o) => o.id === 'm5_b');
   assert.equal(copy.data.pointId, 'b'); assert.equal(copy.data.descId, 'd_nopower'); assert.equal(copy.data.markedByName, 'Пётр'); assert.equal(copy.data.solvedAt, null);
 });
+
+test('merge: a copy of a mark keeps «Кому решать» and the day of the problem', () => {
+  const d = {
+    projects: [{ id: 'P' }], types: [{ id: 'T' }], days: [], entries: [], journal: [], pulls: [], catalog: [], cables: [], devices: [], configs: [], units: [],
+    points: [{ id: 'a', label: 'FC/B05', typeId: 'T', cabinet: 'FC' }, { id: 'b', label: 'FC/B06', typeId: 'T', cabinet: 'FC' }, { id: 'dd', label: 'FC/B05-06', typeId: 'T', cabinet: 'FC' }],
+    problemMarks: [{ id: 'm5', pointId: 'dd', problemId: 'pr_lock', markedAt: 900, createdAt: 300, solverId: 'c1', solverRoleId: 'r1', solverRole: 'Электрик', solverRoleHe: 'חשמלאי' }],
+    shared: { problems: PROBLEMS },
+  };
+  const ctx = buildContext(d);
+  const g = findSameGroups([...ctx.points.values()])[0];
+  const copy = mergeOps(g, 'singles', previewMerge(g, 'singles', d, ctx), d, ctx, { by, now: 1000 }).ops.find((o) => o.id === 'm5_b');
+  assert.deepEqual([copy.data.solverId, copy.data.solverRoleId, copy.data.solverRole, copy.data.solverRoleHe], ['c1', 'r1', 'Электрик', 'חשמלאי']);
+  assert.equal(copy.data.addedAt, 300);
+});
