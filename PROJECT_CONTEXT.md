@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-«Тикеты 13» — stage 13, «Problems: PDF and photos»: slice `.scratch/13-problems-pdf-photos/spec.md` (accepted 2026-12-26) into the nine tickets of its § 15; no ideas are waiting. Model: Sonnet 5.6, effort high. Ticket 03 needs the owner's two drawing PDFs again (kept outside the repo).
+«Тикет 13.1» — `.scratch/13-problems-pdf-photos/issues/01-who-must-solve.md`: «Кому решать», the Hebrew name of a contact, the management sheet. Model: Sonnet 5.6, effort high. Then tickets 02 … 09 in their order. Ticket 03 needs the owner's two drawing PDFs again (kept outside the repo); ticket 06 carries a migration.
 
 With the owner: `.scratch/12-report-todos-contacts/nas-message-10.md` goes to the NAS project (schema 3, R-PB-10: outgoing HTTPS to the push services); its answer is one line in its next report.
 
@@ -44,7 +44,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 10 | Checks and labels | done | 12 | 014, 015 |
 | 11 | Plan, search and rollback | done | 11 | 017, 018, 019, 020 |
 | 12 | Report, to-dos and contacts | done | 12 | 021, 022, 023, 030, 031 |
-| 13 | Problems: PDF and photos | spec | 13 | 024, 025 |
+| 13 | Problems: PDF and photos | tickets 0/9 | 13 | 024, 025 |
 | 14 | Live page for management (after stage 13) | not started | 10 | 026 |
 | 15 | Statement of devices and cable (its description begins with the check of the estimate) | not started | 9 | 027, 028 |
 | 16 | Uzbek (last; ask the owner first) | not started | 7 | 029 |

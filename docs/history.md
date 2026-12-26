@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-26 — «Тикеты 13» accepted (nine tickets)
+
+- `.scratch/13-problems-pdf-photos/issues/01` … `09`, as the spec proposed in § 15. No code changed.
+- Medium: 01, 02, 05, 08. Complex: 03, 04, 06, 07, 09. 06 is the largest one and carries the migration to schema 5.
+- One difference from § 15: 07 is blocked by 05 too, because it puts photos into the folder's PDF and the night job.
+
 ## 2026-12-26 — «Спека 13» accepted (problems: PDF and photos)
 
 - `.scratch/13-problems-pdf-photos/spec.md`, nine tickets proposed (the description had eight). ADR 0029 (rooms by the drawing's wall layers) and ADR 0030 (a photo is a record and a file by key). Code tried for it, without the owner's data: `trial/`. No app code changed.
