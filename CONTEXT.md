@@ -61,11 +61,15 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 
 **Problem mark** (code: `problemMarks`, `src/domain/problems.js`) — a problem on one point: a ready description or own Hebrew text, who and when marked, who and when solved; an open mark makes the point red on the plan, in «PDF с номерами» and in the management sheet; «Решено» closes it and keeps it in history (ADR 0017).
 
-**Solver** (planned, stage 13; UI: «Кому решать») — who has to solve an open problem: a contact of the project, or only a role when there is no person; chosen on the problem mark. _Avoid_: culprit (who caused the downtime of a day entry).
+**Solver** (planned, stage 13; UI: «Кому решать») — who has to solve an open problem: a contact of the project, or only a role when there is no person; chosen on the problem mark; a person deleted from the contacts leaves the role. _Avoid_: culprit (who caused the downtime of a day entry).
 
 **Problem list** (planned, stage 13; UI: «Список проблем», Hebrew «תקלות פתוחות») — a Hebrew PDF of open problems with the full plan and links; all of them, by solver, or picked by hand; the newest on top, each with the date it was added. It is made of **place cards**: one piece of the plan (a room, or a fixed piece around a point) with a numbered red frame per point and the problems of these points under their numbers. _Avoid_: the list «Проблемы» (the shared reference list).
 
 **Problem photo** (planned, stage 13, ADR 0027; UI: «Фото») — a picture attached to a problem mark, a file on the NAS; arrows are kept apart from the picture. A **point photo** belongs to a point without a problem and stays out of the problem list. «Фото проекта» is the place to delete both.
+
+**Piece** (planned, stage 13, ADR 0029; code: `point.piece`, `src/tohnit/rooms.js`) — the part of a drawing a place card shows: the room of its points, found by the wall layers, or a piece of a fixed size, or the one set by a finger. Its sizes are counted in caption **heights**. _Avoid_: crop (that is a command of the worker).
+
+**File store** (planned, stage 13, ADR 0030; code: the PocketBase collection `files`, `src/app/pb/files.js`, `repo.files`) — the photos' files on the NAS copy, each under a key; on the phone a queue of its own beside the write queue, counted by «⬆ N» too. **Photo copy** (`photoCopy`; UI: «Копия на Диске») — the archives of photos on the owner's Google Drive, one per month. _Avoid_: backup (that is the JSON copy of the data).
 
 **Checks window** (idea 014; code: `src/app/views/checkswindow.js`; UI: «Проверки/Шилют» on «Точки») — the plan with only the points whose cat7 is pulled and terminated at both ends, for checking cables and marking labels point after point; it has its own colours. _Avoid_: plan (that is «План»), copy check, NAS check.
 
