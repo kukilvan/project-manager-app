@@ -54,6 +54,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-39 | a report line of a work deleted from the list reads «undefined 2 undefined» | `workLine` in `src/domain/doh.js`, `buildContext` in `src/domain/context.js` | fixed | ticket 12.1 |
 | KI-40 | Israel's summer time is a rule in the code: if the law changes, reminders and deadlines are an hour off until an update | `israelOffset` in `src/domain/urgent.js` (and its copy for the hooks) | open | when the law changes |
 | KI-41 | a role renamed and then deleted shows its former name on contacts not saved in between | `roleOf` in `src/domain/contacts.js` | open | — |
+| KI-42 | an invisible direction mark (U+200E, U+200F) in a Hebrew text is drawn in a PDF as a gap or a box | `visualOrder`, `legendPdfHe` in `src/tohnit/legendhe.js` | open | stage 13 |
 
 ## Entries
 
@@ -463,3 +464,13 @@ Entry format:
 - Fix idea: read the name of a deleted role from the pool while it is there, and the copy only after it is erased.
 - Status: open
 - Found: 2026-12-25, «Тикет 12.4», in the browser check.
+
+## KI-42. An invisible direction mark is drawn in a Hebrew PDF
+
+- Where: `visualOrder` and `legendPdfHe` in `src/tohnit/legendhe.js`.
+- What's wrong: the iPhone keyboard puts U+200F before a Hebrew text. The mark counts as a sign, goes to Helvetica, which has no such glyph, and the "missing" glyph is drawn: a gap or an empty box.
+- How to reproduce: a text that begins with U+200F in a Hebrew line of a PDF; `encodeCharacter(0x200f)` of the Latin font gives glyph 0 with a width of 0.28 (tried 2026-12-26; the drawn look was not checked).
+- Likelihood / impact: cosmetic. The Hebrew names of 4 of the 23 point types in the shared pool have the mark, so today's Hebrew legend can show it; in the list of problems 9 of the owner's 29 open marks have it, and 4 names of problems.
+- Fix idea: drop the invisible direction marks before the order is counted (`NOISE` in `src/domain/contacts.js` lists them).
+- Status: open
+- Found: 2026-12-26, «Описание 13», on the backup.

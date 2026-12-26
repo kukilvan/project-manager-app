@@ -203,12 +203,15 @@ Description approved: `.scratch/12-report-todos-contacts/description.md`, with m
 
 ### Stage 13. Problems: PDF and photos
 
+Description: `.scratch/13-problems-pdf-photos/description.md`, with mockups of the screens and two samples of the PDF (it overrides this section).
+
 - Goal: a problem that explains itself to whoever must solve it.
-- The owner sees at the end: a Hebrew PDF of problems — all, by person or picked on the plan — with a piece of the plan per problem and the full plan with links inside, the newest problems on top with the date added, sent from the phone and kept fresh in the management folder; «Кому решать» on every problem (idea 024); photos of problems with arrows, and one place to delete them (idea 025, ADR 0027).
-- Data: a field of problem marks (its values come from the list of roles of stage 12), a file store on the NAS with a migration.
+- The owner sees at the end: the screen «Проблемы» with «Кому решать» (a contact or a role); a Hebrew PDF of problems — all, by person or picked on the plan — with a card per room, numbered red frames and the full plan with links inside, sent from the phone and kept fresh in the management folder (idea 024); photos of problems and points with arrows, and one place to delete them (idea 025, ADR 0027).
+- Pulled in: KI-35, KI-42.
+- Data: a field of problem marks, a Hebrew name of a contact, a file store on the NAS with a migration.
 - For the NAS project: the space for files and backups, the Drive archive of photos.
-- To be tried on the owner's drawings and points (owner, 2026-12-24). A sample of the PDF: `.scratch/13-problems-pdf-photos/mockups/`; its links work on the owner's iPhone, in WhatsApp's reader too.
-- Sessions (est.): ≈ 11.
+- Rooms were tried on the owner's drawing (2026-12-26): 14 of 29 right at the first try, so the frame is also moved by a finger.
+- Sessions (est.): ≈ 12.
 
 ### Stage 14. Live page for management
 

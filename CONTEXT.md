@@ -61,11 +61,11 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 
 **Problem mark** (code: `problemMarks`, `src/domain/problems.js`) — a problem on one point: a ready description or own Hebrew text, who and when marked, who and when solved; an open mark makes the point red on the plan, in «PDF с номерами» and in the management sheet; «Решено» closes it and keeps it in history (ADR 0017).
 
-**Solver** (planned, idea 024; UI: «Кому решать») — who has to solve an open problem: electrician, aluminum, main contractor… a role from the list of roles, chosen on the problem mark. _Avoid_: culprit (who caused the downtime of a day entry).
+**Solver** (planned, stage 13; UI: «Кому решать») — who has to solve an open problem: a contact of the project, or only a role when there is no person; chosen on the problem mark. _Avoid_: culprit (who caused the downtime of a day entry).
 
-**Problem list** (planned, idea 024; UI: «Список проблем», Hebrew «תקלות פתוחות») — a Hebrew PDF of open problems with a piece of the plan each and the full plan with links; all of them, by solver, or picked by hand; the newest on top, each with the date it was added. _Avoid_: the list «Проблемы» (the shared reference list).
+**Problem list** (planned, stage 13; UI: «Список проблем», Hebrew «תקלות פתוחות») — a Hebrew PDF of open problems with the full plan and links; all of them, by solver, or picked by hand; the newest on top, each with the date it was added. It is made of **place cards**: one piece of the plan (a room, or a fixed piece around a point) with a numbered red frame per point and the problems of these points under their numbers. _Avoid_: the list «Проблемы» (the shared reference list).
 
-**Problem photo** (planned, idea 025, ADR 0027; UI: «Фото») — a picture attached to a problem mark, a file on the NAS; arrows are kept apart from the picture. «Фото проекта» is the place to delete them.
+**Problem photo** (planned, stage 13, ADR 0027; UI: «Фото») — a picture attached to a problem mark, a file on the NAS; arrows are kept apart from the picture. A **point photo** belongs to a point without a problem and stays out of the problem list. «Фото проекта» is the place to delete both.
 
 **Checks window** (idea 014; code: `src/app/views/checkswindow.js`; UI: «Проверки/Шилют» on «Точки») — the plan with only the points whose cat7 is pulled and terminated at both ends, for checking cables and marking labels point after point; it has its own colours. _Avoid_: plan (that is «План»), copy check, NAS check.
 

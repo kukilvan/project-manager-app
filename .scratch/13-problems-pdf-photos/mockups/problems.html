@@ -1,0 +1,111 @@
+<!doctype html>
+<!-- Rough mockup of stage 13 (ideas 024 and 025). Made-up points, people and numbers. -->
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Макет: Проблемы</title>
+<style>:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#f1f5f9;--mut:#94a3b8;--acc:#0ea5e9;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444;--inset:#0b1220}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;height:100%;background:#020617;color:var(--txt);font:16px/1.4 -apple-system,system-ui,'Segoe UI',Roboto,sans-serif}
+.phone{width:100%;max-width:420px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+.note{flex:none;background:#3a3220;color:#f5e6b8;font-size:12px;padding:5px 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.note button{padding:2px 8px;font-size:12px;font-weight:500;border-radius:6px;background:transparent;color:#f5e6b8;border-color:#8a7a45}
+.note button.on{background:#f5e6b8;color:#3a3220}
+button,input,select{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--inset);color:var(--txt);padding:11px 12px}
+button{background:var(--acc);border-color:var(--acc);color:#04121c;font-weight:600;cursor:pointer}
+button.sec{background:transparent;color:var(--txt);border-color:var(--line)}
+button.danger{background:transparent;color:var(--err);border-color:var(--err)}
+button:disabled{opacity:.5}
+.mut{color:var(--mut);font-size:13px}
+.sheet{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border-radius:16px 16px 0 0;border:1px solid var(--line)}
+.head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 8px;font-weight:700}
+.x{background:transparent;border:0;color:var(--mut);padding:4px 10px;font-size:18px}
+.body{flex:1;min-height:0;overflow:auto;padding:4px 16px 16px;overscroll-behavior:contain}
+.r{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.r>.g{flex:1;min-width:0}
+.ic{flex:none;min-width:48px;height:48px;padding:0 10px;font-size:18px}
+.sf{position:relative;flex:1;min-width:0}.sf input{width:100%;padding-right:38px;height:48px}
+.sf .cl{position:absolute;right:4px;top:6px;background:transparent;border:0;color:var(--mut);padding:6px 10px}
+.fun{position:relative}.fun.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,transparent)}
+.fun b{position:absolute;top:-6px;right:-6px;background:var(--acc);color:#04121c;border-radius:99px;font-size:12px;min-width:20px;padding:1px 5px}
+.found{border:1px solid var(--acc);border-radius:10px;padding:7px 10px;margin-bottom:8px;font-size:14px}
+.found .r{margin:0}.found button{padding:6px 11px;font-size:14px}.found .l2{margin-top:6px;color:var(--mut);font-size:13px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.btns button{flex:1 1 140px}
+.ov{position:absolute;inset:0;background:rgba(2,6,23,.65);display:flex;align-items:flex-end;z-index:5}
+.ov .win{width:100%;max-height:92%;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px 16px 0 0}
+.tool{display:block;width:100%;text-align:start;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--txt);padding:10px 4px;font-weight:600}
+.tool small{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:1px}
+.tool.del{color:var(--err);margin-top:16px;border-top:1px solid var(--line)}
+.item{display:flex;align-items:center;gap:10px;padding:11px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.item .nm{flex:1;min-width:0;font-weight:600}.item .sub{color:var(--mut);font-size:13px;font-weight:400}
+.item input{width:22px;height:22px;flex:none}
+.grp{color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.04em;padding:10px 10px 6px}
+.pill{border:1px solid var(--line);color:var(--mut);border-radius:99px;font-size:12px;padding:2px 8px;white-space:nowrap}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:#0b1220;border:1px solid var(--line);border-radius:22px;padding:9px 16px;font-size:14px;z-index:9;width:max-content;max-width:90%}
+.wk{border-left:4px solid var(--c,#64748b);background:color-mix(in srgb,var(--c,#64748b) 18%,transparent);border-radius:8px;padding:9px 10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+button.wk{width:100%;text-align:start;color:var(--txt);border-top:0;border-right:0;border-bottom:0;font-weight:600}
+.wk span{font-size:13px;color:var(--mut);font-weight:400}
+
+.pg{flex:1;min-height:0;overflow:auto;padding:12px 14px 30px}.tabs{display:flex;gap:8px;margin-bottom:10px}.tabs button{flex:1}
+label.f{flex:1}label.f div{font-size:13px;color:var(--mut)}label.f input,label.f select{width:100%;padding:9px}
+
+.app{flex:1;min-height:0;display:flex;flex-direction:column}
+.top{flex:none;display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--inset)}.top b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top button{padding:7px 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+pre{font:15px/1.45 inherit;font-family:inherit;white-space:pre-wrap;background:var(--inset);border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0 0}
+nav{flex:none;display:flex;background:var(--inset);border-top:1px solid var(--line)}
+nav button{flex:1;border:0;border-radius:0;background:transparent;color:var(--mut);padding:9px 2px;min-width:0;font-weight:600;line-height:1.25}nav button.on{color:var(--acc)}nav small{font-size:11px}
+nav .ic2{position:relative;display:inline-block}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none}
+nav .dot{position:absolute;top:-3px;right:-12px;width:12px;height:12px;border:2px solid var(--inset);box-sizing:content-box}
+.fld{margin:0 0 12px}.fld>div:first-child{font-size:13px;color:var(--mut);margin-bottom:4px}.fld input,.fld textarea{width:100%}
+textarea{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--inset);color:var(--txt);padding:11px 12px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.chips button{padding:7px 12px;font-size:14px;background:transparent;color:var(--txt);border-color:var(--line)}.chips button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,transparent)}
+.rnd{flex:none;width:48px;height:48px;border-radius:50%;padding:0;font-size:20px;display:grid;place-items:center;text-decoration:none;background:transparent;border:1px solid var(--line);color:var(--txt)}
+.sys{position:absolute;left:0;right:0;bottom:0;background:#e9e9ee;color:#111;border-radius:16px 16px 0 0;padding:14px;z-index:8;box-shadow:0 -12px 40px #000a}
+.sys .who{display:flex;gap:12px;margin:12px 0}.sys .who div{width:72px;text-align:center;font-size:12px;cursor:pointer}.sys .who i{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#25d366;margin:0 auto 4px;font-style:normal;font-size:24px}
+.push{position:absolute;left:10px;right:10px;top:44px;background:#f2f2f7ee;color:#111;border-radius:18px;padding:12px 14px;z-index:9;box-shadow:0 8px 30px #000a;cursor:pointer;font-size:15px}
+.err{border-inline-start:4px solid var(--warn)}
+
+.probrow{display:flex;gap:10px;padding:11px 10px;border-bottom:1px solid var(--line);align-items:flex-start}.probrow input{width:22px;height:22px;flex:none;margin-top:2px}.probrow .nm{flex:1;min-width:0}
+.pr{color:#fca5a5}.th{width:64px;height:48px;border-radius:8px;border:1px solid var(--line);background:#c7c4ba;position:relative;overflow:hidden;padding:0;flex:none}
+.th:before{content:"";position:absolute;left:36%;top:14%;width:34%;height:70%;background:#6b543f}.bar{flex:none;background:var(--card);border-top:1px solid var(--line);padding:10px 12px}
+svg{display:block;width:100%;background:#fff;border-radius:8px;touch-action:none}.mini{padding:6px 10px;font-size:14px}.warn{border-left:4px solid var(--warn);background:var(--inset);border-radius:8px;padding:9px 10px;margin-bottom:10px}
+</style></head><body><div class="phone"><div class="note">Макет «Проблемы»: список, «Кому решать», просмотр PDF. Всё выдумано</div><div class="app" id="A"></div></div>
+<script>const $=(s,p=document)=>p.querySelector(s);
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a||{})){if(n.startsWith('on'))e.addEventListener(n.slice(2),v);else if(n==='class')e.className=v;else if(n==='style')e.style.cssText=v;else if(v===true)e[n]=true;else if(v!==false&&v!=null)n in e&&n!=='list'?e[n]=v:e.setAttribute(n,v)}e.append(...k.flat().filter(x=>x!=null&&x!==false));return e};
+const toast=t=>{$('.toast')?.remove();const e=h('div',{class:'toast'},t);$('.phone').append(e);setTimeout(()=>e.remove(),2600)};
+const win=(title,...kids)=>{const o=h('div',{class:'ov',onclick:e=>{if(e.target===o)o.remove()}},h('div',{class:'win'},h('div',{class:'head'},title,h('button',{class:'x',onclick:()=>o.remove()},'✕')),h('div',{class:'body'},...kids)));$('.phone').append(o);return()=>o.remove()};
+const field2=(label,...k)=>h('div',{class:'fld'},h('div',{},label),...k);
+const TABS=[['Проект','🏗'],['Точки','📏'],['Дела и заметки','✅'],['Отчёты','📝'],['Ещё','⚙️']];
+const nav=(on,dot)=>h('nav',{},TABS.map(([t,i],k)=>h('button',{class:k===on?'on':''},h('span',{class:'ic2'},i,k===2&&dot?h('span',{class:'dot',style:'background:'+dot}):null),h('br'),h('small',{},t))));
+
+
+
+const PEOPLE=[{id:'m',n:'Моше',he:'משה',r:'Электрик',p:'050-000-0002'},{id:'y',n:'Йоси',he:'',r:'Алюминий',p:'050-000-0004'},{id:'a',n:'Авнер',he:'אבנר',r:'Менеджер проекта',p:'050-000-0001'}];
+const ROLES=['Электрик','Алюминий','Менеджер проекта','Главный подрядчик'];
+let L=[{id:1,l:'FA/D-03',t:'Дверь',pr:'Таштит: нет цинора',who:'m',d:'23.12',ago:'1 день',ph:1,pl:0},{id:2,l:'FA/C-11',t:'Камера',pr:'Таштит: нет цинора',who:'m',d:'23.12',ago:'1 день',ph:0,pl:0},{id:3,l:'FC/B05-06',t:'Бакар',pr:'Кабель: кабель повреждён',who:'',d:'19.12',ago:'5 дней',ph:0,pl:1},{id:4,l:'FA/C-12',t:'Камера',pr:'Доступ: потолок закрыт',who:'r:Главный подрядчик',d:'14.12',ago:'10 дней',ph:0,pl:2},{id:5,l:'FA/D-03',t:'Дверь',pr:'Магнит индикация: не просверлены двери',who:'y',d:'12.12',ago:'12 дней',ph:0,pl:0}];
+const sel=new Set();let q='',fw=null;const person=w=>PEOPLE.find(p=>p.id===w);
+const whoText=w=>!w?'не указано':w.startsWith('r:')?w.slice(2):`${person(w).r}, ${person(w).n}`;
+const shown=()=>L.filter(x=>(!q||(x.l+x.pr).toLowerCase().includes(q.toLowerCase()))&&(fw===null||x.who===fw));
+function pick(title,cur,done){const c=win(title,h('div',{class:'mut',style:'margin-bottom:8px'},'Люди — из «Контактов» проекта. Если человека нет, можно выбрать только роль.'),h('div',{class:'grp'},'Люди'),PEOPLE.map(p=>h('div',{class:'item',onclick:()=>{c();done(p.id)}},h('div',{class:'nm'},(cur===p.id?'✓ ':'')+p.n,h('div',{class:'sub'},p.r+' · '+p.p)))),h('div',{class:'grp'},'Только роль'),ROLES.map(r=>h('div',{class:'item',onclick:()=>{c();done('r:'+r)}},h('div',{class:'nm'},(cur==='r:'+r?'✓ ':'')+r))),h('div',{class:'btns'},h('button',{class:'sec',onclick:()=>{c();done('')}},'Не указано'),h('button',{class:'sec',onclick:()=>toast('Макет: форма нового контакта')},'➕ Новый контакт')))}
+function funnel(){const opts=[...new Set(L.map(x=>x.who))];const c=win('Фильтры',h('div',{class:'grp'},'Кому решать'),h('div',{class:'chips'},opts.map(w=>h('button',{class:fw===w?'on':'',onclick:()=>{fw=fw===w?null:w;c();paint()}},whoText(w)))),h('div',{class:'mut'},'Также: проблема, шкаф, тип, «с фото» — как в других воронках'),h('div',{class:'btns'},h('button',{class:'sec',onclick:()=>{fw=null;c();paint()}},'✖ Сбросить фильтры')))}
+function form(){let who='m',n=0;const w=h('button',{class:'sec',style:'width:100%;text-align:start',onclick:()=>pick('Кому решать',who,x=>{who=x;w.textContent=whoText(x)})},whoText(who));const ph=h('div',{class:'chips'});const pp=()=>ph.replaceChildren(...Array.from({length:n},()=>h('span',{class:'th'})),h('button',{onclick:()=>{n++;pp()}},'📷 Фото'));pp();
+ const c=win('⚠ Проблема — FA/D-04',field2('Проблема *',h('select',{style:'width:100%'},h('option',{},'Таштит'),h('option',{},'Дверь'))),field2('Описание',h('select',{style:'width:100%'},h('option',{},'Нет цинора'),h('option',{},'✍️ Своё описание'))),field2('Кому решать',w),field2('Фото',ph),h('div',{class:'btns'},h('button',{onclick:()=>{L=[{id:Date.now(),l:'FA/D-04',t:'Дверь',pr:'Таштит: нет цинора',who,d:'24.12',ago:'сегодня',ph:n,pl:1},...L];c();paint();toast('Проблема отмечена. Точек: 1')}},'Сохранить')))}
+let F=[[10,10,280,180],[10,10,280,180],[60,20,200,160]];
+function pic(i,nums,edit){const S='http://www.w3.org/2000/svg';const mk=(t,a,x)=>{const e=document.createElementNS(S,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;return e};const f=F[i];const s=mk('svg',{viewBox:edit?'0 0 320 220':f.join(' ')});
+ [[20,20,300,20],[20,20,20,170],[300,20,300,170],[20,170,70,170],[110,170,300,170],[0,205,320,205]].forEach(a=>s.append(mk('line',{x1:a[0],y1:a[1],x2:a[2],y2:a[3],stroke:'#222','stroke-width':3})));s.append(mk('rect',{x:150,y:45,width:60,height:30,fill:'none',stroke:'#aaa'}));
+ const at=[[72,165],[215,35],[190,110]];nums.forEach((x,k)=>{const[a,b]=at[k%3];s.append(mk('rect',{x:a,y:b,width:52,height:14,fill:'none',stroke:'#e11d2e','stroke-width':2.5}),mk('text',{x:a+4,y:b+11,'font-size':10,fill:'#333'},x.l),mk('circle',{cx:a+56,cy:b-3,r:8,fill:'#e11d2e'}),mk('text',{x:a+56,y:b+1,'font-size':11,fill:'#fff','text-anchor':'middle'},x.num))});
+ if(edit){const r=mk('rect',{fill:'#0ea5e922',stroke:'#0ea5e9','stroke-width':3});const k=mk('circle',{r:11,fill:'#0ea5e9'});const put=()=>{r.setAttribute('x',f[0]);r.setAttribute('y',f[1]);r.setAttribute('width',f[2]);r.setAttribute('height',f[3]);k.setAttribute('cx',f[0]+f[2]);k.setAttribute('cy',f[1]+f[3])};put();s.append(r,k);
+  let m=null;const P=e=>{const b=s.getBoundingClientRect();return[(e.clientX-b.left)*320/b.width,(e.clientY-b.top)*220/b.height]};s.onpointerdown=e=>{const p=P(e);m={p,f:[...f],z:Math.hypot(p[0]-f[0]-f[2],p[1]-f[1]-f[3])<26};s.setPointerCapture(e.pointerId)};s.onpointermove=e=>{if(!m)return;const p=P(e),dx=p[0]-m.p[0],dy=p[1]-m.p[1];if(m.z){f[2]=Math.max(60,m.f[2]+dx);f[3]=Math.max(50,m.f[3]+dy)}else{f[0]=m.f[0]+dx;f[1]=m.f[1]+dy}put()};s.onpointerup=()=>{m=null}}
+ return s}
+function preview(){const rows=sel.size?L.filter(x=>sel.has(x.id)):shown();const num=new Map();rows.forEach(x=>{if(!num.has(x.l))num.set(x.l,num.size+1)});const places=[...new Set(rows.map(x=>x.pl))];const need=PEOPLE.filter(p=>!p.he&&rows.some(x=>x.who===p.id));const no=rows.filter(x=>!x.who).length;
+ const c=win(`PDF: проблем ${rows.length}`,need.map(p=>h('div',{class:'warn'},`У «${p.n}» нет имени на иврите: в PDF будут только роль и телефон. `,h('button',{class:'mini',onclick:()=>{const i=h('input',{dir:'rtl',style:'width:100%'});const k=win('Имя на иврите',field2(p.n,i),h('button',{onclick:()=>{p.he=i.value.trim();k();c();preview()}},'Сохранить'))}},'Вписать'))),no?h('div',{class:'warn'},`Без «Кому решать»: ${no}. В PDF этой строки у них не будет.`):null,
+ h('div',{class:'mut',style:'margin-bottom:8px'},'Нажмите на картинку, если место вырезано неудачно.'),places.map(i=>{const r=rows.filter(x=>x.pl===i);const pts=[...new Map(r.map(x=>[x.l,{l:x.l,num:num.get(x.l)}])).values()];const heads=[...new Set(r.map(x=>x.pr))];return h('div',{class:'card'},h('div',{onclick:()=>{const k=win('Какое место показать',h('div',{class:'mut',style:'margin-bottom:8px'},'Двигайте рамку пальцем, за угол меняйте размер. Приложение запомнит её.'),pic(i,pts,true),h('div',{class:'btns'},h('button',{class:'sec',onclick:()=>{F[i]=[10,10,280,180];k();c();preview()}},'Как было'),h('button',{onclick:()=>{k();c();preview()}},'Готово')))}},pic(i,pts)),heads.map(t=>h('div',{style:'margin-top:8px'},h('div',{class:'pr'},t),h('div',{class:'mut'},r.filter(x=>x.pr===t).map(x=>`❶❷❸❹❺❻`[num.get(x.l)-1]+' '+x.l).join('   ')))))}),
+ h('div',{class:'btns'},h('button',{class:'sec',onclick:()=>toast('Макет: файл открыт на весь экран')},'👁 Открыть PDF'),h('button',{onclick:()=>toast('Макет: окно «Поделиться» телефона')},'➡️ Отправить')))}
+function paint(){const S=shown();const inp=h('input',{placeholder:'🔎 Точка или проблема',value:q,oninput:e=>{q=e.target.value;list()}});const box=h('div',{class:'box'});const cnt=h('div',{class:'mut',style:'margin:8px 2px'});const bar=h('div',{class:'bar'});
+ function list(){const s=shown();cnt.textContent=`Открытых проблем: ${s.length}${s.length<L.length?' из '+L.length:''} · новые сверху`;box.replaceChildren(...s.map(x=>{const p=person(x.who);return h('div',{class:'probrow'},h('input',{type:'checkbox',checked:sel.has(x.id),onchange:e=>{e.target.checked?sel.add(x.id):sel.delete(x.id);foot()}}),h('div',{class:'nm'},h('b',{},x.l),h('span',{class:'mut'},' · '+x.t),h('div',{class:'pr'},x.pr),h('div',{class:'mut'},'Кому: '+whoText(x.who)),h('div',{class:'mut'},`${x.d} · ${x.ago}`)),x.ph?h('span',{class:'th'}):null,p?h('button',{class:'rnd',style:'width:42px;height:42px','aria-label':'Позвонить',onclick:()=>toast('Макет: звонок '+p.n)},'📞'):null,p?h('button',{class:'rnd',style:'width:42px;height:42px','aria-label':'WhatsApp',onclick:()=>toast('Макет: чат с '+p.n)},'💬'):null)}));foot()}
+ function foot(){const n=sel.size;bar.replaceChildren(n?h('div',{class:'mut'},'Выбрано: '+n):'',h('div',{class:'btns',style:'margin-top:4px'},n?h('button',{class:'sec',onclick:()=>pick('Кому решать — проблем: '+n,null,w=>{L.forEach(x=>{if(sel.has(x.id))x.who=w});sel.clear();paint();toast('Записано')})},'👤 Кому решать'):null,n?h('button',{class:'sec',onclick:()=>{L=L.filter(x=>!sel.has(x.id));sel.clear();paint();toast('Решено')}},'✔ Решено'):null,h('button',{onclick:preview},n?`📄 PDF (${n})`:`📄 PDF: все показанные (${shown().length})`)))}
+ $('#A').replaceChildren(h('div',{class:'top'},h('button',{class:'sec'},'←'),h('b',{},'Проблемы'),h('button',{class:'sec',onclick:form},'⚠ Новая')),h('div',{class:'pg'},h('div',{class:'r',style:'margin:0'},h('div',{class:'sf'},inp),h('button',{class:'sec ic fun'+(fw!==null?' on':''),onclick:funnel},'▽',fw!==null?h('b',{},'1'):null)),cnt,box),bar);list()}
+paint();
+
+</script></body></html>

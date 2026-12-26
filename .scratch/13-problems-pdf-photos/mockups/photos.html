@@ -1,0 +1,105 @@
+<!doctype html>
+<!-- Rough mockup of stage 13 (ideas 024 and 025). Made-up points, people and numbers. -->
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Макет: Фото</title>
+<style>:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#f1f5f9;--mut:#94a3b8;--acc:#0ea5e9;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444;--inset:#0b1220}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;height:100%;background:#020617;color:var(--txt);font:16px/1.4 -apple-system,system-ui,'Segoe UI',Roboto,sans-serif}
+.phone{width:100%;max-width:420px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+.note{flex:none;background:#3a3220;color:#f5e6b8;font-size:12px;padding:5px 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.note button{padding:2px 8px;font-size:12px;font-weight:500;border-radius:6px;background:transparent;color:#f5e6b8;border-color:#8a7a45}
+.note button.on{background:#f5e6b8;color:#3a3220}
+button,input,select{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--inset);color:var(--txt);padding:11px 12px}
+button{background:var(--acc);border-color:var(--acc);color:#04121c;font-weight:600;cursor:pointer}
+button.sec{background:transparent;color:var(--txt);border-color:var(--line)}
+button.danger{background:transparent;color:var(--err);border-color:var(--err)}
+button:disabled{opacity:.5}
+.mut{color:var(--mut);font-size:13px}
+.sheet{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border-radius:16px 16px 0 0;border:1px solid var(--line)}
+.head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 8px;font-weight:700}
+.x{background:transparent;border:0;color:var(--mut);padding:4px 10px;font-size:18px}
+.body{flex:1;min-height:0;overflow:auto;padding:4px 16px 16px;overscroll-behavior:contain}
+.r{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.r>.g{flex:1;min-width:0}
+.ic{flex:none;min-width:48px;height:48px;padding:0 10px;font-size:18px}
+.sf{position:relative;flex:1;min-width:0}.sf input{width:100%;padding-right:38px;height:48px}
+.sf .cl{position:absolute;right:4px;top:6px;background:transparent;border:0;color:var(--mut);padding:6px 10px}
+.fun{position:relative}.fun.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,transparent)}
+.fun b{position:absolute;top:-6px;right:-6px;background:var(--acc);color:#04121c;border-radius:99px;font-size:12px;min-width:20px;padding:1px 5px}
+.found{border:1px solid var(--acc);border-radius:10px;padding:7px 10px;margin-bottom:8px;font-size:14px}
+.found .r{margin:0}.found button{padding:6px 11px;font-size:14px}.found .l2{margin-top:6px;color:var(--mut);font-size:13px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.btns button{flex:1 1 140px}
+.ov{position:absolute;inset:0;background:rgba(2,6,23,.65);display:flex;align-items:flex-end;z-index:5}
+.ov .win{width:100%;max-height:92%;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px 16px 0 0}
+.tool{display:block;width:100%;text-align:start;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--txt);padding:10px 4px;font-weight:600}
+.tool small{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:1px}
+.tool.del{color:var(--err);margin-top:16px;border-top:1px solid var(--line)}
+.item{display:flex;align-items:center;gap:10px;padding:11px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.item .nm{flex:1;min-width:0;font-weight:600}.item .sub{color:var(--mut);font-size:13px;font-weight:400}
+.item input{width:22px;height:22px;flex:none}
+.grp{color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.04em;padding:10px 10px 6px}
+.pill{border:1px solid var(--line);color:var(--mut);border-radius:99px;font-size:12px;padding:2px 8px;white-space:nowrap}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:#0b1220;border:1px solid var(--line);border-radius:22px;padding:9px 16px;font-size:14px;z-index:9;width:max-content;max-width:90%}
+.wk{border-left:4px solid var(--c,#64748b);background:color-mix(in srgb,var(--c,#64748b) 18%,transparent);border-radius:8px;padding:9px 10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+button.wk{width:100%;text-align:start;color:var(--txt);border-top:0;border-right:0;border-bottom:0;font-weight:600}
+.wk span{font-size:13px;color:var(--mut);font-weight:400}
+
+.pg{flex:1;min-height:0;overflow:auto;padding:12px 14px 30px}.tabs{display:flex;gap:8px;margin-bottom:10px}.tabs button{flex:1}
+label.f{flex:1}label.f div{font-size:13px;color:var(--mut)}label.f input,label.f select{width:100%;padding:9px}
+
+.app{flex:1;min-height:0;display:flex;flex-direction:column}
+.top{flex:none;display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--inset)}.top b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top button{padding:7px 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+pre{font:15px/1.45 inherit;font-family:inherit;white-space:pre-wrap;background:var(--inset);border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0 0}
+nav{flex:none;display:flex;background:var(--inset);border-top:1px solid var(--line)}
+nav button{flex:1;border:0;border-radius:0;background:transparent;color:var(--mut);padding:9px 2px;min-width:0;font-weight:600;line-height:1.25}nav button.on{color:var(--acc)}nav small{font-size:11px}
+nav .ic2{position:relative;display:inline-block}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none}
+nav .dot{position:absolute;top:-3px;right:-12px;width:12px;height:12px;border:2px solid var(--inset);box-sizing:content-box}
+.fld{margin:0 0 12px}.fld>div:first-child{font-size:13px;color:var(--mut);margin-bottom:4px}.fld input,.fld textarea{width:100%}
+textarea{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--inset);color:var(--txt);padding:11px 12px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.chips button{padding:7px 12px;font-size:14px;background:transparent;color:var(--txt);border-color:var(--line)}.chips button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,transparent)}
+.rnd{flex:none;width:48px;height:48px;border-radius:50%;padding:0;font-size:20px;display:grid;place-items:center;text-decoration:none;background:transparent;border:1px solid var(--line);color:var(--txt)}
+.sys{position:absolute;left:0;right:0;bottom:0;background:#e9e9ee;color:#111;border-radius:16px 16px 0 0;padding:14px;z-index:8;box-shadow:0 -12px 40px #000a}
+.sys .who{display:flex;gap:12px;margin:12px 0}.sys .who div{width:72px;text-align:center;font-size:12px;cursor:pointer}.sys .who i{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#25d366;margin:0 auto 4px;font-style:normal;font-size:24px}
+.push{position:absolute;left:10px;right:10px;top:44px;background:#f2f2f7ee;color:#111;border-radius:18px;padding:12px 14px;z-index:9;box-shadow:0 8px 30px #000a;cursor:pointer;font-size:15px}
+.err{border-inline-start:4px solid var(--warn)}
+
+.probrow{display:flex;gap:10px;padding:11px 10px;border-bottom:1px solid var(--line);align-items:flex-start}.probrow input{width:22px;height:22px;flex:none;margin-top:2px}.probrow .nm{flex:1;min-width:0}
+.pr{color:#fca5a5}.th{width:64px;height:48px;border-radius:8px;border:1px solid var(--line);background:#c7c4ba;position:relative;overflow:hidden;padding:0;flex:none}
+.th:before{content:"";position:absolute;left:36%;top:14%;width:34%;height:70%;background:#6b543f}.bar{flex:none;background:var(--card);border-top:1px solid var(--line);padding:10px 12px}
+svg{display:block;width:100%;background:#fff;border-radius:8px;touch-action:none}.mini{padding:6px 10px;font-size:14px}.warn{border-left:4px solid var(--warn);background:var(--inset);border-radius:8px;padding:9px 10px;margin-bottom:10px}
+</style></head><body><div class="phone"><div class="note">Макет «Фото»: у точки, стрелки, «Фото проекта». Всё выдумано</div><div class="app" id="A"></div></div>
+<script>const $=(s,p=document)=>p.querySelector(s);
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a||{})){if(n.startsWith('on'))e.addEventListener(n.slice(2),v);else if(n==='class')e.className=v;else if(n==='style')e.style.cssText=v;else if(v===true)e[n]=true;else if(v!==false&&v!=null)n in e&&n!=='list'?e[n]=v:e.setAttribute(n,v)}e.append(...k.flat().filter(x=>x!=null&&x!==false));return e};
+const toast=t=>{$('.toast')?.remove();const e=h('div',{class:'toast'},t);$('.phone').append(e);setTimeout(()=>e.remove(),2600)};
+const win=(title,...kids)=>{const o=h('div',{class:'ov',onclick:e=>{if(e.target===o)o.remove()}},h('div',{class:'win'},h('div',{class:'head'},title,h('button',{class:'x',onclick:()=>o.remove()},'✕')),h('div',{class:'body'},...kids)));$('.phone').append(o);return()=>o.remove()};
+const field2=(label,...k)=>h('div',{class:'fld'},h('div',{},label),...k);
+const TABS=[['Проект','🏗'],['Точки','📏'],['Дела и заметки','✅'],['Отчёты','📝'],['Ещё','⚙️']];
+const nav=(on,dot)=>h('nav',{},TABS.map(([t,i],k)=>h('button',{class:k===on?'on':''},h('span',{class:'ic2'},i,k===2&&dot?h('span',{class:'dot',style:'background:'+dot}):null),h('br'),h('small',{},t))));
+
+
+
+let ph=[{id:1,l:'FA/D-03',t:'Проблема: Таштит, нет цинора',d:'23.12',kb:410,solved:false,old:false,ar:[{x:150,y:170,X:215,Y:95}]},{id:2,l:'FA/D-09',t:'Проблема решена: Дверь',d:'18.11',kb:380,solved:true,old:true,ar:[]},{id:3,l:'FC/B05-06',t:'Фото точки',d:'20.12',kb:450,solved:false,old:false,ar:[]},{id:4,l:'FA/C-20',t:'Проблема решена: Доступ',d:'20.12',kb:390,solved:true,old:false,ar:[]}];
+let bin=[],scr='card',fs=false,fo=false;const sel=new Set();const mb=k=>(k/1024).toFixed(1).replace('.',',')+' МБ';const S='http://www.w3.org/2000/svg';
+const mk=(t,a)=>{const e=document.createElementNS(S,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+const arrow=a=>{const g=mk('g',{});const an=Math.atan2(a.Y-a.y,a.X-a.x);const pt=(d,s)=>[a.X-Math.cos(an+s)*d,a.Y-Math.sin(an+s)*d];const[p,q]=[pt(26,.5),pt(26,-.5)];const b=pt(16,0);for(const[c,w]of[['#fff',12],['#e11d2e',7]]){g.append(mk('line',{x1:a.x,y1:a.y,x2:b[0],y2:b[1],stroke:c,'stroke-width':w,'stroke-linecap':'round'}),mk('polygon',{points:`${a.X},${a.Y} ${p} ${q}`,fill:c==='#fff'?c:'#e11d2e',stroke:c,'stroke-width':c==='#fff'?6:1,'stroke-linejoin':'round'}))}return g};
+function scene(x,cur){const s=mk('svg',{viewBox:'0 0 360 480',style:'touch-action:none;border-radius:0'});s.append(mk('rect',{width:360,height:480,fill:'#c7c4ba'}),mk('rect',{y:400,width:360,height:80,fill:'#8d8880'}),mk('rect',{x:120,y:80,width:130,height:320,fill:'#6b543f'}),mk('circle',{cx:235,cy:250,r:6,fill:'#ddd'}));x.ar.forEach(a=>s.append(arrow(a)));if(cur!=null&&x.ar[cur])for(const[u,v]of[['x','y'],['X','Y']])s.append(mk('circle',{cx:x.ar[cur][u],cy:x.ar[cur][v],r:13,fill:'#0ea5e966',stroke:'#0ea5e9','stroke-width':3}));return s}
+function full(x){let cur=x.ar.length?0:null;const box=h('div',{style:'flex:1;min-height:0;display:flex;align-items:center;background:#000'});const bar=h('div',{class:'bar'});const o=h('div',{style:'position:absolute;inset:0;background:#000;z-index:6;display:flex;flex-direction:column'},h('div',{class:'top'},h('button',{class:'sec',onclick:()=>{o.remove();paint()}},'✕'),h('b',{},x.l),h('span',{class:'mut'},x.d)),box,bar);
+ const draw=()=>{const s=scene(x,cur);let m=null;const P=e=>{const b=s.getBoundingClientRect(),k=Math.min(b.width/360,b.height/480);return[(e.clientX-b.left-(b.width-360*k)/2)/k,(e.clientY-b.top-(b.height-480*k)/2)/k]};
+  s.onpointerdown=e=>{const p=P(e);let best=null;x.ar.forEach((a,i)=>{for(const[w,u,v]of[['a',a.x,a.y],['b',a.X,a.Y],['c',(a.x+a.X)/2,(a.y+a.Y)/2]]){const d=Math.hypot(p[0]-u,p[1]-v);if(d<34&&(!best||d<best.d))best={d,i,w}}});if(!best){cur=null;return draw()}cur=best.i;m={...best,p,a:{...x.ar[cur]}};
+   const mv=e=>{const q=P(e),dx=q[0]-m.p[0],dy=q[1]-m.p[1],a=x.ar[m.i];if(m.w!=='b'){a.x=m.a.x+dx;a.y=m.a.y+dy}if(m.w!=='a'){a.X=m.a.X+dx;a.Y=m.a.Y+dy}const n=scene(x,cur);s.replaceChildren(...n.childNodes)};const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);draw()};addEventListener('pointermove',mv);addEventListener('pointerup',up)};
+  s.style.height='100%';box.replaceChildren(s);bar.replaceChildren(h('div',{class:'mut'},cur!=null?'Тяните за концы, чтобы вытянуть и повернуть. За середину — передвинуть.':'Нажмите на стрелку, чтобы изменить её.'),h('div',{class:'btns',style:'margin-top:4px'},h('button',{onclick:()=>{x.ar.push({x:130,y:300,X:220,Y:230});cur=x.ar.length-1;draw()}},'➡️ Стрелка'),cur!=null?h('button',{class:'sec',onclick:()=>{x.ar.splice(cur,1);cur=null;draw()}},'Убрать стрелку'):null,h('button',{class:'sec',onclick:()=>toast('Макет: окно «Поделиться», фото со стрелкой')},'Поделиться'),h('button',{class:'danger',onclick:()=>{ph=ph.filter(y=>y!==x);bin.push(x);o.remove();paint();toast('Удалено. Вернуть можно 30 дней')}},'Удалить')))};draw();$('.phone').append(o)}
+const thumb=x=>{const b=h('button',{class:'th',style:'width:84px;height:84px',onclick:()=>full(x)});b.style.background='#c7c4ba';return b};
+function add(prob){const x={id:Date.now(),l:'FA/D-03',t:prob?'Проблема: Таштит, нет цинора':'Фото точки',d:'24.12',kb:400,solved:false,old:false,ar:[],wait:true};const c=win('📷 Фото',h('button',{class:'tool',onclick:()=>{c();ph.unshift(x);paint();full(x)}},'Снять камерой',h('small',{},'откроется камера телефона')),h('button',{class:'tool',onclick:()=>{c();ph.unshift(x);paint();full(x)}},'Выбрать из галереи',h('small',{},'можно несколько сразу')))}
+const seg=()=>h('div',{class:'tabs'},[['card','Карточка точки'],['all','Фото проекта']].map(([k,t])=>h('button',{class:scr===k?'':'sec',onclick:()=>{scr=k;paint()}},t)));
+function paint(){const mine=ph.filter(x=>x.l==='FA/D-03');const A=$('#A');
+ if(scr==='card')return A.replaceChildren(h('div',{class:'top'},h('b',{},'FA/D-03 · Дверь'),mine.some(x=>x.wait)?h('span',{class:'pill'},'⬆ 1'):null),h('div',{class:'pg'},seg(),h('div',{class:'grp'},'Проблемы'),h('div',{class:'card'},h('div',{class:'pr'},h('b',{},'Таштит'),' · нет цинора'),h('div',{class:'mut'},'Кому: Электрик, Моше · 050-000-0002'),h('div',{class:'mut'},'отмечено: 23.12 10:40'),h('div',{class:'chips',style:'margin-top:8px'},mine.filter(x=>x.t!=='Фото точки').map(thumb),h('button',{onclick:()=>add(true)},'📷 Фото')),h('button',{class:'sec mini'},'✔ Решено')),h('div',{class:'grp'},'Фото точки'),h('div',{class:'card'},h('div',{class:'mut'},'«Как было», «как сделано». В PDF проблем не попадают.'),h('div',{class:'chips',style:'margin-top:8px'},mine.filter(x=>x.t==='Фото точки').map(thumb),h('button',{onclick:()=>add(false)},'📷 Фото')))),nav(1));
+ const s=ph.filter(x=>(!fs||x.solved)&&(!fo||x.old));const n=[...sel].map(i=>s.find(x=>x.id===i)).filter(Boolean);
+ A.replaceChildren(h('div',{class:'top'},h('button',{class:'sec'},'←'),h('b',{},'Фото проекта')),h('div',{class:'pg'},seg(),h('div',{class:'mut'},`Фото: ${ph.length}, занимают ${mb(ph.reduce((a,x)=>a+x.kb,0))}`),h('div',{class:'chips',style:'margin-top:8px'},h('button',{class:fs?'on':'',onclick:()=>{fs=!fs;paint()}},'Проблема решена'),h('button',{class:fo?'on':'',onclick:()=>{fo=!fo;paint()}},'Старше месяца'),s.length?h('button',{onclick:()=>{const all=s.every(x=>sel.has(x.id));s.forEach(x=>all?sel.delete(x.id):sel.add(x.id));paint()}},'☑ Все показанные'):null),
+ h('div',{class:'box'},s.length?s.map(x=>h('div',{class:'probrow'},h('input',{type:'checkbox',checked:sel.has(x.id),onchange:e=>{e.target.checked?sel.add(x.id):sel.delete(x.id);paint()}}),thumb(x),h('div',{class:'nm'},h('b',{},x.l),h('div',{class:'mut'},x.t),h('div',{class:'mut'},`${x.d} · ${x.kb} КБ`)))):h('div',{class:'item mut'},'Таких фото нет')),bin.length?h('button',{class:'sec',style:'width:100%;margin-top:10px',onclick:()=>{ph.push(...bin);bin=[];paint();toast('Возвращено')}},`↩ Вернуть удалённые (${bin.length}), хранятся 30 дней`):null),
+ n.length?h('div',{class:'bar'},h('button',{class:'danger',style:'width:100%',onclick:()=>{const c=win('Удалить фото?',h('p',{},`Фото: ${n.length}. Вернуть можно 30 дней, потом они сотрутся совсем.`),h('div',{class:'btns'},h('button',{class:'sec',onclick:()=>c()},'Отмена'),h('button',{class:'danger',onclick:()=>{ph=ph.filter(x=>!n.includes(x));bin.push(...n);sel.clear();c();paint()}},'Удалить')))}},`Удалить выбранные (${n.length}, ${mb(n.reduce((a,x)=>a+x.kb,0))})`)):null)}
+paint();
+
+</script></body></html>
