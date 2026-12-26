@@ -169,6 +169,17 @@ test('the repo: nas-pb.zip takes the real migrations and hooks; the jobs need no
   assert.ok(keys.length >= 4);
 });
 
+test('the repo: nas-jobs.zip carries what the night problem list needs: its rules, the rooms, the PDF and the Hebrew font', () => {
+  const mods = fs.mkdtempSync(path.join(os.tmpdir(), 'mods-'));
+  try {
+    for (const dep of JOB_DEPS) { fs.mkdirSync(path.join(mods, dep)); fs.writeFileSync(path.join(mods, dep, 'package.json'), '{}'); }
+    const names = new Set(Object.keys(jobsFiles({ modulesDir: mods })));
+    for (const f of ['src/domain/problemfolder.js', 'src/domain/problemcards.js', 'src/domain/problemfile.js', 'src/tohnit/rooms.js', 'src/tohnit/problempdf.js', 'src/tohnit/hebrew.js', 'src/tohnit/hefont.js']) assert.ok(names.has(f), f);
+  } finally {
+    fs.rmSync(mods, { recursive: true, force: true });
+  }
+});
+
 test('pages.yml: the nas-build job runs after the tests, on main only, and uploads nas-site.json last', () => {
   const yml = fs.readFileSync(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8');
   const job = yml.slice(yml.indexOf('\n  nas-build:'));

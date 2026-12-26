@@ -154,7 +154,7 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **Rack sheet** (UI: «Итоги по шкафам», Hebrew «התקדמות לפי ארון») — the per-rack progress sheet in the same file.
 
-**Management folder** (code: `project.managers`, `src/app/views/managersfolder.js`; UI: «📁 Папка для руководства») — a view-only Google Drive folder shared by link: the management sheets marked «В папке», the rack and labels table and the **management drawings** — copies of «PDF с номерами» with their own names and a Hebrew legend (`project.managers.drawings`). In a management drawing the marks are drawn into the page, not annotations as in the owner's own «PDF с номерами».
+**Management folder** (code: `project.managers`, `src/app/views/managersfolder.js`; UI: «📁 Папка для руководства») — a view-only Google Drive folder shared by link: the management sheets marked «В папке», the rack and labels table, the **problem list** of all open problems when its box is on (`project.managers.problems`, `src/domain/problemfolder.js`, made anew every night while problems are open) and the **management drawings** — copies of «PDF с номерами» with their own names and a Hebrew legend (`project.managers.drawings`). In a management drawing the marks are drawn into the page, not annotations as in the owner's own «PDF с номерами».
 
 **Row link** (code: `src/domain/rowlinks.js`) — a click on a point's frame, circle or tag in a management drawing opens the point's row in the main management sheet: the main sheet only, by point id, and only while that sheet is in the management folder and refreshed every night.
 

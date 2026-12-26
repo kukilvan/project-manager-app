@@ -173,6 +173,8 @@ export function waitingWorks(points, ctx, infoFn = pointInfo) {
 }
 
 export const onDrawing = (p, d) => !!p.pos && !p.deleted && (p.pos.sheet === d.name || (d.aliases || []).includes(p.pos.sheet));
+/** The drawings of a project that are not deleted, by the `order` field, without it in the order of adding */
+export const sortedDrawings = (list) => (list || []).filter((d) => !d.deleted).map((d, i) => [d, i]).sort((a, b) => (a[0].order ?? 1e6 + a[1]) - (b[0].order ?? 1e6 + b[1])).map(([d]) => d);
 // One mark on the sheet: the same rounding as posKey of src/app/drawings.js and the groups of numbered.js
 const markKey = (pos) => `${pos.page || 0}|${Math.round(pos.x)}|${Math.round(pos.y)}`;
 

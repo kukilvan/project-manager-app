@@ -61,8 +61,8 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `scripts/server-cleanup.mjs` — Server cleanup: permanently deletes what has been marked deleted for over a year (records, whole projects) and change-history entries older than a year.
 - `scripts/server-drive-backup.mjs` — Backup copy outside GitHub: zips the newest auto-backup folder and uploads it to the owner's Google Drive.
 - `scripts/server-restore.mjs` — Restores a database from a server backup (a folder like 2026-10-23_0830 from the polevoy-backups repo) into an EMPTY Firebase project.
-- `scripts/server-tables-lib.mjs` — Server-side logic of the nightly auto-update of the management sheets, the rack table and the «PDF с номерами» drawings (GitHub Actions).
-- `scripts/server-tables.mjs` — Nightly server run that refreshes the management sheets, the rack table and the «PDF с номерами» drawings of every active project.
+- `scripts/server-tables-lib.mjs` — Server-side logic of the nightly auto-update of the management sheets, the rack table, the «PDF с номерами» drawings and the problem list of the management folder.
+- `scripts/server-tables.mjs` — Nightly server run that refreshes the management sheets, the rack table, the «PDF с номерами» drawings and the problem lists of every active project.
 - `scripts/starter-from-backup.mjs` — Starter set built from the latest server backup (the database is not read, so no Firestore daily quota is spent).
 - `scripts/tohnit-eval.mjs` — Checks the app's drawing parsing (JS) against reference data.
 - `scripts/zip-lib.mjs` — Zip writer and reader over Node's zlib: deterministic archives (entries sorted by name, fixed timestamps), no `zip` program needed.
@@ -133,7 +133,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/journal.js` — «История» tab: journal rows (point × work, from which statuses are computed) and the «Правка» form that adds or removes rows without a daily report entry.
 - `src/app/views/latinfix.js` — Quick input in Latin letters: the shortcut list («тв = TV») kept in user preferences, and the settings dialog that edits it.
 - `src/app/views/log.js` — Event log screen: build and device diagnostics plus the lines of the on-device event log, with copy and clear.
-- `src/app/views/managersfolder.js` — Management folder «Для руководства»: a view-only shared Google Drive folder of a project with its management sheets and numbered drawings.
+- `src/app/views/managersfolder.js` — Management folder «Для руководства»: a view-only shared Google Drive folder of a project with its management sheets, numbered drawings and problem list.
 - `src/app/views/manualsview.js` — «Инструкции» card in the guide: a list by section, adding (title, section, file) and viewing photos and PDFs inside the app.
 - `src/app/views/members.js` — Project members: names, invitations and removal (offering to undo the removed member's edits), plus the connect-link card (on the NAS copy «Как подключить коллегу» with the address).
 - `src/app/views/menuwindow.js` — A window of actions: a button with an explanation per action, shared by the plan's tools and «➕ Добавить точки» on «Точки».
@@ -225,6 +225,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/pool.js` — Shared pool (one database for everyone): point types, devices, cables and works; fingerprints, dependencies, inbox candidates and change lists.
 - `src/domain/problemcards.js` — The place cards of the problem list: which problems share a piece of the plan (a room, a fixed one, one set by hand), its clip, the numbers of the marks and the frame moved by a finger (spec 13 § 3).
 - `src/domain/problemfile.js` — The words of the Hebrew problem list: from the place cards to the plain data the PDF is drawn from — the head, the lines of every card, dates and solvers in Hebrew (spec 13 § 4.2).
+- `src/domain/problemfolder.js` — The problem list of the management folder: every open problem of a project made into the input of the Hebrew PDF, and the fingerprint that says whether the file must be made anew (spec 13 § 6).
 - `src/domain/problemlist.js` — «Открытые проблемы»: one row per open problem of one point, their order and age, what the funnel and the search leave, which ticks stay and what «Кому решать» and «Решено» write (spec 13 § 2).
 - `src/domain/problems.js` — Problems on points (ADR 0017, 0031): which shared problems fit a point, its open and solved marks, the write operations for marking, editing and solving, labels and counts.
 - `src/domain/pull.js` — Cable pulls («Протяжки»): choose points on the plan → «до шкафа» (to the rack) → meters per point → checklist → finish (written into the daily report).

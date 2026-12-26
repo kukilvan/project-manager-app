@@ -1,4 +1,4 @@
-// Nightly server run that refreshes the management sheets, the rack table and the «PDF с номерами» drawings of every active project.
+// Nightly server run that refreshes the management sheets, the rack table, the «PDF с номерами» drawings and the problem lists of every active project.
 // GitHub Actions runs it on Firestore; the NAS job runner (nas-jobs.mjs, `tables`) makes the same run in its own process. Signs in to Google as the service
 // account (Drive and Sheets: google-api.mjs) and loads MuPDF; the source comes from job-source.mjs, the run is runTables of server-tables-lib.mjs.
 // The shared lists the sheets need (pool_delayReasons, pool_problems, pool_roles) are read once per run and passed to every project.

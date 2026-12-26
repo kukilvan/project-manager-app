@@ -1,15 +1,16 @@
 // The place cards of the problem list: which problems share a piece of the plan (a room, a fixed one, one set by hand), its clip, the numbers of the marks and the frame moved by a finger (spec 13 § 3).
 // Pure; reached through src/domain/index.js. The rows come from problemlist.js, the rooms from src/tohnit/rooms.js, a piece set by hand is `point.piece = { sheet, page, box }`.
-// Sizes are counted in caption heights. Used by src/app/views/problempreview.js; the PDF and the night job take the same cards.
+// Sizes are counted in caption heights. Used by src/app/views/problempreview.js and problemfolder.js; the PDF and the night job take the same cards, so the days of the groups are Israel's.
 //
 // Contents:
 // - captionHeight(points), pageHeights(points, drawings) — the unit of a page; pageKey(), markKey() — the keys of a page and of a mark on it
-// - problemCards(rows, …) → the cards, the newest on top, with groups of problems, frames and numbers
+// - problemCards(rows, …) → the cards, the newest on top, with groups of problems, frames and numbers; drawingOf() — the drawing of a point
 // - captionBox(), numberSpots(), tagSpots() — the frame of a caption, where its number stands and where the name of a point the drawing does not name
 // - moveBox(), resizeBox(), cornerAt(), leastPiece(), holds(), pieceOps() — the frame of «Какое место показать» and what it writes
 import { onDrawing } from './plan.js';
 import { markName, markDesc, plainText } from './problems.js';
-import { solverKey, calendarDay } from './problemlist.js';
+import { solverKey } from './problemlist.js';
+import { israelNow } from './urgent.js';
 import { combineLabels } from './points.js';
 
 const HEIGHT = { least: 3, most: 30, none: 6 };
@@ -25,7 +26,8 @@ export function captionHeight(points) {
 export const pageKey = (drawing, page) => `${drawing.id}|${page || 0}`;
 /** One caption on a page: the same rounding as posKey of src/app/drawings.js */
 export const markKey = (pos) => `${pos.page || 0}|${Math.round(pos.x)}|${Math.round(pos.y)}`;
-const drawingOf = (point, drawings) => drawings.find((d) => onDrawing(point, d)) || null;
+/** The drawing a point stands on, the first of the list that knows its sheet, or null */
+export const drawingOf = (point, drawings) => drawings.find((d) => onDrawing(point, d)) || null;
 
 /** The height of every page that has points → Map(pageKey → height); points — all points of the project, not only those with problems */
 export function pageHeights(points, drawings) {
@@ -116,7 +118,7 @@ export function problemCards(rows, { ctx, drawings, heights, roomOf = () => null
   return cards.map(({ spots: own, rows: list, ...card }) => {
     const groups = new Map();
     list.forEach((row) => {
-      const key = [plainText(markName(row.mark, ctx)), plainText(markDesc(row.mark, ctx)), row.solver?.kind || '', solverKey(row.solver), calendarDay(row.added)].join('|');
+      const key = [plainText(markName(row.mark, ctx)), plainText(markDesc(row.mark, ctx)), row.solver?.kind || '', solverKey(row.solver), israelNow(row.added).day].join('|');
       const g = groups.get(key) || groups.set(key, { rows: [], points: [], mark: row.mark, solver: row.solver, added: row.added }).get(key);
       g.rows.push(row); if (!g.points.includes(row.point)) g.points.push(row.point);
     });

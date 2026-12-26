@@ -1,9 +1,11 @@
-// Server-side logic of the nightly auto-update of the management sheets, the rack table and the «PDF с номерами» drawings (GitHub Actions).
+// Server-side logic of the nightly auto-update of the management sheets, the rack table, the «PDF с номерами» drawings and the problem list of the management folder.
 // It makes no network calls itself: Drive and Sheets go through the `api` object and the project data through a job source (scripts/fs-source.mjs, scripts/pb-source.mjs),
 // so tests can check it. `shared` — the pool's shared lists read once per run (ADR 0016). Called by server-tables.mjs (runTables) and the job sources (the list patches);
-// uses src/domain, src/app/managers.js, src/app/racktablecore.js and src/tohnit/numbered.js.
-import { buildContext, tablesOf, numberedInput, numberedHash, nightlyOn, rowLinks, withRowLinks, managerExtra } from '../src/domain/index.js';
+// uses src/domain, src/app/managers.js, src/app/racktablecore.js and src/tohnit/ (numbered.js, rooms.js, problempdf.js).
+import { buildContext, tablesOf, numberedInput, numberedHash, nightlyOn, rowLinks, withRowLinks, managerExtra, folderProblems, folderHash, folderInput } from '../src/domain/index.js';
 import { numberedPdf } from '../src/tohnit/numbered.js';
+import { prepareRooms, roomOf } from '../src/tohnit/rooms.js';
+import { problemPdf } from '../src/tohnit/problempdf.js';
 import { syncTable } from '../src/app/managers.js';
 import { syncRackTable, rackAuto } from '../src/app/racktablecore.js';
 import { isDeleted } from './server-backup-lib.mjs';
@@ -83,6 +85,35 @@ export async function updateProjectNumbered(api, mupdf, project, data, now = new
   }
   return { patches, mgrPatches, report };
 }
+// Whether the night makes the problem list of the management folder: the box is on and the app has made the file (a service account cannot make files on the owner's Drive)
+export const problemsOn = (project) => !!(project.managers?.problems?.on && project.managers.problems.fileId);
+
+// «תקלות פתוחות.pdf» of the management folder (spec 13 § 6): made anew when its fingerprint changed, so every night while problems are open. → { patch of managers.problems|null, report }.
+// loadMupdf() → MuPDF, called only when the file is made
+export async function updateProjectProblems(api, loadMupdf, project, data, now = new Date(), shared = {}) {
+  if (!problemsOn(project)) return { patch: null, report: [] };
+  const m = project.managers.problems; const what = 'список проблем (PDF)';
+  try {
+    const ctx = buildContext({ ...data, projects: [project], shared }); const at = now.getTime();
+    const list = folderProblems(ctx, project); const hash = folderHash(list, { ctx, project, now: at });
+    if (hash === m.hash) return { patch: m.error ? { error: '' } : null, report: [`${what}: без изменений`] };
+    if (!(await api.fileInfo(m.fileId))) throw new Error('файла нет на Диске или он не открыт серверу — нажмите «🔄 Обновить всё сейчас» в «Для руководства»');
+    const mupdf = await loadMupdf(); const notes = []; const rooms = new Map();   // page → its rooms
+    const input = await folderInput(list, { ctx, project, now: at,
+      bytesOf: async (d) => (d.fileId ? api.download(d.fileId) : null),   // a drawing never sent to Drive: its cards say so
+      roomsOf: async (d, bytes, page, height, marks) => {
+        const key = `${d.id}|${page}`; if (!rooms.has(key)) rooms.set(key, prepareRooms(mupdf, bytes, page, height));
+        return marks.map((pos) => roomOf(rooms.get(key), pos));
+      },
+      onError: (d, e) => notes.push(`${what}: комнаты чертежа «${d.title || d.name}» не найдены (${e.message})`) });
+    await api.upload(m.fileId, problemPdf(mupdf, input));
+    list.used.filter((d) => !input.files[d.id]).forEach((d) => notes.push(`${what}: чертёж «${d.title || d.name}» не на Диске, карточки без картинок`));
+    return { patch: { hash, at: now.toISOString(), error: '' }, report: [`${what}: обновлён (проблем ${list.rows.length})`, ...notes] };
+  } catch (e) {
+    return { patch: { error: String(e.message || e).slice(0, 300) }, report: [`${what}: ОШИБКА — ${e.message}`] };
+  }
+}
+
 export const applyManagerPatches = (project, patches) => { const m = project.managers || {}; const ds = { ...(m.drawings || {}) }; Object.entries(patches).forEach(([id, pt]) => { ds[id] = { ...(ds[id] || {}), ...pt }; }); return { ...m, drawings: ds }; };
 export const applyDrawingPatches = (project, patches) => (project.drawings || []).map((d) => (patches[d.id] ? { ...d, ...patches[d.id] } : d));
 
@@ -95,7 +126,8 @@ export const NEED = ['points', 'days', 'entries', 'journal', 'catalog', 'types',
 // shared lists of the pool read once per run (ADR 0016); a missing collection is empty, so the sheets show names from the old project lists
 export const SHARED = ['delayReasons', 'problems', 'roles'];
 
-// Every active project: «PDF с номерами», the rack table, the management sheets; the results written back into the project through the source.
+// Every active project: «PDF с номерами», the problem list, the rack table, the management sheets; the results written back into the project through the source.
+// A project where nothing changed is read only for its problem list, and only when that box is on.
 // api: Drive and Sheets (server-tables.mjs); serverEmail: the Google service account the app shares the table files with; loadMupdf() → MuPDF, loaded
 // only when a drawing needs it. Returns the number of failures (each printed as a GitHub annotation).
 export async function runTables(source, api, { now = new Date(), full = false, serverEmail = '', loadMupdf, log = console.log } = {}) {
@@ -120,9 +152,18 @@ export async function runTables(source, api, { now = new Date(), full = false, s
     for (const id of await source.projectIds()) {
       const head = (await source.head(id)) || {};
       if (isDeleted(head) || head.archived) continue;
-      if (!(await changedSince(id, head))) { log(`  - ${head.name}: без изменений с прошлого раза — пропущен`); continue; }
+      const changed = await changedSince(id, head);
+      if (!changed && !problemsOn(head)) { log(`  - ${head.name}: без изменений с прошлого раза — пропущен`); continue; }
       const { project, data } = await source.readProject(id, NEED);
       if (isDeleted(project) || project.archived) continue; // archived projects are not updated
+      // the problem list of the management folder has its own fingerprint and its own result
+      const problemList = async () => {
+        const { patch, report } = await updateProjectProblems(api, async () => (mupdf ??= await loadMupdf()), project, data, now, shared);
+        if (patch) await source.setProject(id, { managers: { problems: patch } });
+        say(project, report);
+      };
+      // nothing else changed: the other files are not touched, their stamps and `serverTablesAt` stay
+      if (!changed) { log(`  - ${head.name}: без изменений с прошлого раза, только список проблем`); await problemList(); continue; }
       // the server's address goes into the project: the app will share the table files with it
       await source.setProject(id, { serverEmail });
       // «PDF с номерами» on Drive
@@ -132,6 +173,7 @@ export async function runTables(source, api, { now = new Date(), full = false, s
         if (Object.keys(patches).length || Object.keys(mgrPatches).length) await source.patchProject(id, { drawings: patches, managers: mgrPatches });
         say(project, report);
       }
+      await problemList();
       // the racks and labels table for management
       {
         const { patch, report } = await updateProjectRackTable(api, project, data, now, shared);

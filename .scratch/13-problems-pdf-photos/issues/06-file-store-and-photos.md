@@ -22,7 +22,7 @@ This is the largest ticket of the stage. Order of work: the server (migration, r
 6. New `src/app/photo.js` (§ 7.4).
 7. The form «⚠ Проблема»: «📷 Фото», small pictures with «✕», «Фото будет у каждой из N точек»; the point card: photos under each open problem with «📷 Фото», solved ones without the button, the block «Фото точки»; the grey tiles and messages of § 7.3.
 8. New `src/app/views/photoview.js`: full screen, left and right, two fingers zoom, «Удалить» (with the line about a shared photo).
-9. Documents: `docs/nas-requirements.md` (a version line, schema 5, R-DATA-1 60 GB, `pb_data/storage`), `nas-message-11.md` in this folder; `docs/workflow.md` `&memFiles=wait`; `PROJECT_CONTEXT.md` IndexedDB `pm-files`; ADR 0030 and 0027 as far as built; `CONTEXT.md`: **Problem photo** and **File store** lose «planned». Guide, translations, header comments, `node tools/code-map.mjs`.
+9. Documents: `docs/nas-requirements.md` (a version line, schema 5, R-DATA-1 60 GB, `pb_data/storage`; in R-JOB-1 the `tables` job also makes the problem list of the folder, ticket 05), `nas-message-11.md` in this folder; `docs/workflow.md` `&memFiles=wait`; `PROJECT_CONTEXT.md` IndexedDB `pm-files`; ADR 0030 and 0027 as far as built; `CONTEXT.md`: **Problem photo** and **File store** lose «planned». Guide, translations, header comments, `node tools/code-map.mjs`.
 10. The migration runs on a copy of the real data first (`docs/workflow.md`, "A change with new migrations"), then self-check and push to `main`. The owner's message names the migration and the `before-update` copy.
 
 ## Done when

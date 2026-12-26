@@ -1,15 +1,17 @@
-// Management folder «Для руководства»: a view-only shared Google Drive folder of a project with its management sheets and numbered drawings.
-// Anyone with the link can view it. The drawings are separate copies with their own names and a Hebrew legend, where a click on a point opens its row of the main sheet. Updated by the «🔄 Обновить всё сейчас» button and by the server every night (when something changed).
-// Talks to Google Drive through google.js and drawings.js, builds the sheets with managers.js and racktablecore.js, and keeps its state in project.managers (repo.saveProject).
+// Management folder «Для руководства»: a view-only shared Google Drive folder of a project with its management sheets, numbered drawings and problem list.
+// Anyone with the link can view it. The drawings are separate copies with their own names and a Hebrew legend, where a click on a point opens its row of the main sheet. Updated by the «🔄 Обновить всё сейчас» button and by the server every night (when something changed; the problem list while problems are open).
+// Talks to Google Drive through google.js and drawings.js, builds the sheets with managers.js and racktablecore.js and the problem list with src/domain/problemfolder.js and the tohnit worker, and keeps its state in project.managers (repo.saveProject).
 import { h, toast } from '../ui.js';
 import { state, getRepo, currentProject } from '../store.js';
-import { tablesOf, withTable, rowLinks } from '../../domain/index.js';
+import { tablesOf, withTable, rowLinks, PROBLEMS_FILE, folderProblems, folderHash, folderInput } from '../../domain/index.js';
 import { getToken, realApi, clearToken, storedTokenValid } from '../google.js';
 import { syncTable } from '../managers.js';
 import { syncRackTable, rackAuto, RACK_TITLE } from '../racktablecore.js';
 import { memberNameByUid } from './members.js';
 import { drawingsOf, drawingTitle, loadDrawing, putNumbered, shareWithServer, updateDrawing } from '../drawings.js';
 import { build } from './plannumbers.js';
+import { makeWorker } from './tohnitview.js';
+import { info, warn } from '../../log.js';
 
 // Hebrew legend for the management folder
 export const HE_LEGEND = true;  // translations checked by Ivan on 2026-10-17
@@ -21,20 +23,61 @@ export const managerName = (d, m) => (m?.name || '').trim() || drawingTitle(d).r
 function saveMgr(patch) { const p = currentProject(); getRepo().saveProject(p.id, { managers: { ...mgr(p), ...patch } }); }
 function saveMgrDrawing(id, patch) { const p = currentProject(); const ds = { ...(mgr(p).drawings || {}) }; ds[id] = { ...(ds[id] || {}), ...patch }; saveMgr({ drawings: ds }); }
 
+// The night makes the problem list anew: the server writes the file and reads every drawing, a problem may be marked on any of them. → { server, read: [fileId] } of managers.problems
+async function shareProblems(p, mp) {
+  const read = new Set(mp.server === p.serverEmail ? mp.read || [] : []);
+  if (mp.server !== p.serverEmail) await shareWithServer(mp.fileId, p.serverEmail, 'writer');
+  for (const d of drawingsOf(p)) {
+    if (!d.fileId || read.has(d.fileId)) continue;
+    try { await shareWithServer(d.fileId, p.serverEmail, 'reader'); read.add(d.fileId); } catch (e) { console.warn('server access', e); }
+  }
+  return { server: p.serverEmail, read: [...read] };
+}
+const unshared = (p, mp) => !!(mp?.on && mp.fileId) && (mp.server !== p.serverEmail || drawingsOf(p).some((d) => d.fileId && !(mp.read || []).includes(d.fileId)));
+
+// «תקלות פתוחות.pdf» with every open problem of the project, made here and put into the folder. → the fields of managers.problems
+async function makeProblemList(p, mp) {
+  const ctx = state.ctx; const now = Date.now(); const t0 = performance.now();
+  const list = folderProblems(ctx, p); const hash = folderHash(list, { ctx, project: p, now });
+  const wk = makeWorker(); let open = null;
+  try {
+    const input = await folderInput(list, { ctx, project: p, now,
+      // a drawing that was never sent to Drive and is not on this phone: its cards say so
+      bytesOf: async (d) => { try { return await loadDrawing(d); } catch (e) { if (!d.fileId) return null; throw e; } },
+      roomsOf: async (d, bytes, page, height, marks) => {
+        if (open !== d.id) { await wk.call('openDoc', { data: bytes }); open = d.id; }
+        return (await wk.call('rooms', { page, height, marks })).found;
+      },
+      onError: (d, e) => warn('Список проблем: комнаты не найдены', `${drawingTitle(d)}: ${e.message}`) });
+    const bytes = await wk.call('problems', { input });
+    const id = await putNumbered(PROBLEMS_FILE, bytes, p, mp.fileId || '', 'managers');
+    if (!id) return mp;
+    info(`Список проблем в папке: проблем ${list.rows.length}, ${Math.round(performance.now() - t0)} мс, ${Math.round(bytes.length / 1024)} КБ`);
+    return { ...mp, fileId: id, hash, at: new Date().toISOString(), error: '', ...(id === mp.fileId ? {} : { server: '', read: [] }) };
+  } finally { wk.stop(); }
+}
+
 // Quietly give the server (the nightly update) access to files placed before the server wrote its address into the project
 // (for example, the project was made by the wizard and the management folder was made the same day). Only if Google permission is already granted.
 const accessDone = new Set();
 export async function ensureServerAccess(p = currentProject()) {
   if (!p?.serverEmail || !storedTokenValid()) return;
-  const key = `${p.id}:${p.serverEmail}`; if (accessDone.has(key)) return;
-  const ds = drawingsOf(p); const mds = { ...(mgr(p).drawings || {}) };
+  const ds = drawingsOf(p); const key = `${p.id}:${p.serverEmail}:${ds.map((d) => d.fileId || '').join()}`; if (accessDone.has(key)) return;
+  const mds = { ...(mgr(p).drawings || {}) };
   const needNum = ds.filter((d) => d.numberedFileId && d.numberedServer !== p.serverEmail);
   const needMgr = ds.filter((d) => mds[d.id]?.fileId && mds[d.id].server !== p.serverEmail);
-  accessDone.add(key); if (!needNum.length && !needMgr.length) return;
+  const needList = unshared(p, mgr(p).problems);
+  accessDone.add(key); if (!needNum.length && !needMgr.length && !needList) return;
   let changed = false;
   for (const d of needNum) { try { await shareWithServer(d.numberedFileId, p.serverEmail, 'writer'); await shareWithServer(d.fileId, p.serverEmail, 'reader'); updateDrawing(d.id, { numberedServer: p.serverEmail }); } catch (e) { console.warn('server access', e); } }
   for (const d of needMgr) { try { await shareWithServer(mds[d.id].fileId, p.serverEmail, 'writer'); await shareWithServer(d.fileId, p.serverEmail, 'reader'); mds[d.id] = { ...mds[d.id], server: p.serverEmail }; changed = true; } catch (e) { console.warn('server access', e); } }
-  if (changed) getRepo().saveProject(p.id, { managers: { ...mgr(currentProject()), drawings: mds } });
+  let got = null;
+  if (needList) { try { got = await shareProblems(p, mgr(p).problems); } catch (e) { console.warn('server access', e); } }
+  // one write: a second one could be built on the project as it was before the first
+  if (changed || got) {
+    const m = mgr(currentProject());
+    getRepo().saveProject(p.id, { managers: { ...m, ...(changed ? { drawings: mds } : {}), ...(got ? { problems: { ...m.problems, ...got } } : {}) } });
+  }
 }
 
 let busy = false;
@@ -88,8 +131,16 @@ export async function updateManagersFolder(retried = false) {
         ds[d.id] = { ...md, ...patch }; nd++;
       } catch (e) { ds[d.id] = { ...md, error: String(e.message || e).slice(0, 200) }; toast(`«${drawingTitle(d)}»: ${e.message}`); }
     }
-    saveMgr({ ...m, drawings: ds });
-    toast(`Папка для руководства обновлена: таблиц ${nt}${nr ? ' + шкафы и шилют' : ''}, тохнитов ${nd}`);
+    // the problem list
+    let mp = mgr(p).problems; let np = 0;
+    if (mp?.on) {
+      try {
+        mp = await makeProblemList(p, mp); np = 1;
+        if (p.serverEmail && unshared(p, mp)) { try { mp = { ...mp, ...await shareProblems(p, mp) }; } catch (e) { console.warn('share', e); } }
+      } catch (e) { mp = { ...mp, error: String(e.message || e).slice(0, 200) }; toast(`«Список проблем (PDF)»: ${e.message}`); warn('Список проблем: не получился', e.message); }
+    }
+    saveMgr({ ...m, drawings: ds, ...(mp ? { problems: mp } : {}) });
+    toast(`Папка для руководства обновлена: таблиц ${nt}${nr ? ' + шкафы и шилют' : ''}, тохнитов ${nd}${np ? ' + список проблем' : ''}`);
   } catch (e) {
     if (e.status === 401 && retried !== true) { clearToken(); busy = false; return updateManagersFolder(true); }
     toast(`Не получилось: ${e.message || e}`); console.error('managers folder', e);
@@ -109,10 +160,14 @@ export function managersFolderCard(ui) {
       h('small', { class: md.error ? '' : 'mut', style: md.error ? { color: '#ff453a' } : {} },
         !d.fileId ? 'Сначала отправьте чертёж на Диск (в плане «⬆ На Диск»)' : md.error ? `Ошибка: ${md.error}` : md.at ? `В папке, обновлён ${when(md.at)}` : md.on ? 'Появится в папке после «🔄 Обновить всё сейчас»' : 'Не в папке'));
   });
+  const mp = m.problems || {};
+  const listBox = h('input', { type: 'checkbox', checked: !!mp.on, onchange: () => saveMgr({ problems: { ...mgr(currentProject()).problems, on: listBox.checked } }) });
+  const listState = !mp.on ? (mp.fileId ? 'Больше не обновляется, но файл остался в папке. Если он там не нужен, удалите его на Диске.' : 'Не в папке')
+    : mp.error ? `Ошибка: ${mp.error}` : mp.at ? `В папке, обновлён ${when(mp.at)}` : 'Появится в папке после «🔄 Обновить всё сейчас»';
   return h('div', {},
     h('div', { class: 'card' },
       h('div', { style: { fontWeight: 700, fontSize: '16px' } }, '📁 Папка для руководства'),
-      h('div', { class: 'mut', style: { margin: '4px 0' } }, 'Одна ссылка на папку Google Диска: в ней отмеченные ниже таблицы и тохниты с номерами. ⚠ Таблицы при каждом обновлении пересобираются заново: то, что вы добавили в них руками, пропадёт. Смотреть может любой, у кого есть ссылка. Каждую ночь сервер обновляет их, если что-то поменялось.'),
+      h('div', { class: 'mut', style: { margin: '4px 0' } }, 'Одна ссылка на папку Google Диска: в ней отмеченные ниже таблицы, тохниты с номерами и список проблем. ⚠ Таблицы при каждом обновлении пересобираются заново: то, что вы добавили в них руками, пропадёт. Смотреть может любой, у кого есть ссылка. Каждую ночь сервер обновляет их, если что-то поменялось.'),
       m.link ? h('div', { style: { wordBreak: 'break-all', margin: '6px 0', fontSize: '13px' } }, m.link) : h('div', { class: 'mut' }, 'Папка появится после первого «🔄 Обновить всё сейчас».'),
       h('div', { class: 'btns' },
         h('button', { onclick: () => updateManagersFolder() }, '🔄 Обновить всё сейчас'),
@@ -122,6 +177,10 @@ export function managersFolderCard(ui) {
       h('div', { style: { fontWeight: 700 } }, '🗺 Тохниты в папке'),
       h('div', { class: 'mut', style: { margin: '4px 0' } }, 'Отметьте, какие тохниты с номерами положить в папку, и задайте им название (можно на иврите). Это отдельные копии — ваши «Чертежи с номерами» не меняются.'),
       rows.length ? rows : h('div', { class: 'mut' }, 'В проекте пока нет чертежей')),
+    h('div', { class: 'card' },
+      h('label', { class: 'pickrow', style: { margin: 0 } }, listBox, h('span', { style: { fontWeight: 700 } }, 'Список проблем (PDF)')),
+      h('small', { class: mp.on && mp.error ? '' : 'mut', style: mp.on && mp.error ? { color: '#ff453a' } : {} }, listState),
+      h('div', { class: 'mut', style: { margin: '4px 0' } }, 'Со всеми открытыми проблемами, именами и телефонами. Видят все, у кого есть ссылка на папку.')),
     p.rackTable?.fileId ? h('div', { class: 'card' }, h('div', { style: { fontWeight: 700 } }, `🗄 ${RACK_TITLE}`),
       h('div', { class: 'mut', style: { margin: '4px 0' } }, `Планы шкафов и шилют (создаётся в «Ещё → Шкафы и шилют»). ${p.rackTable.auto === false ? 'Автообновление выключено.' : 'Обновляется вместе с папкой и каждую ночь.'}${p.rackTable.at ? ` Обновлена ${when(p.rackTable.at)}.` : ''}`),
       p.rackTable.serverError ? h('div', { style: { color: '#ff453a', fontSize: '13px' } }, `Сервер: ${p.rackTable.serverError}`) : null,

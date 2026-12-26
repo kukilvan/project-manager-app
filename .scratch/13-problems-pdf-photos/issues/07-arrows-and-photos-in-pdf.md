@@ -17,7 +17,7 @@ A red arrow is put on a photo, stretched and turned; the photo with its arrows c
 3. «Поделиться»: the photo with the arrows drawn in, through `shareFile`.
 4. «Открытые проблемы»: the small photo with the number of photos in a row; «Фото» («С фото», «Без фото») in the funnel on the owner's copy.
 5. The PDF: all photos of a card's problems under the picture, two in a row, with the numbers of their points; 1,000 px, over 40 photos 700 px; a card past the page goes on with «המשך». The preview waits for full pictures that are not on the phone yet and says so.
-6. The folder and the night job: photos and arrows in the file and in its fingerprint; the job reads the files as the `jobs` superuser (`scripts/pb-source.mjs`) — how a protected file is fetched is tried on the local PocketBase first.
+6. The folder and the night job: photos and arrows in the file and in its fingerprint; the job reads the files as the `jobs` superuser (`scripts/pb-source.mjs`) — how a protected file is fetched is tried on the local PocketBase first. The text under the box «Список проблем (PDF)» gets «и фото» (§ 6; left out in ticket 05, there were no photos yet).
 7. Guide, translations, header comments, `node tools/code-map.mjs`. Self-check, push to `main`.
 
 ## Done when

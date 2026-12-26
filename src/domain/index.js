@@ -46,6 +46,7 @@ export * from './solver.js';
 export * from './problemlist.js';
 export * from './problemcards.js';
 export * from './problemfile.js';
+export * from './problemfolder.js';
 export * from './pointsearch.js';
 export * from './reportcheck.js';
 export * from './urgent.js';
