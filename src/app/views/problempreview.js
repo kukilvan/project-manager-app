@@ -1,13 +1,15 @@
-// The preview of the problem list (spec 13 § 5): a card per place with a piece of the drawing, numbered red frames and the problems in the language of the app; and the window «Какое место показать».
+// The preview of the problem list (spec 13 § 5): a card per place with a piece of the drawing and its problems, the Hebrew PDF made of them, and the window «Какое место показать».
 // The cards are src/domain/problemcards.js, the rooms and the pictures come from the tohnit worker, one drawing at a time; a piece set by a finger is written to the points (`point.piece`).
-// Opened from «Открытые проблемы» (problemlist.js); follows the data while it is open. The file itself is not made here yet (ticket 13.4).
+// The file is made in the background by the worker (src/tohnit/problempdf.js from the data of src/domain/problemfile.js) and is ready before «➡️ Отправить» is tapped: the iPhone opens the share window only right inside a tap.
+// Opened from «Открытые проблемы» (problemlist.js) and from the selection bars (problemButtons of problems.js); follows the data while it is open.
 //
 // Contents:
 // - createDesk() — the one worker of the window: jobs for a drawing, those of the open window first
 // - loadIcon() — the type icon of a point added on site; drawFrames() — the red frames, their numbers, and the icons and names the drawing does not have, on a card and on the drawing
-// - problemPreview(keys) — the window «PDF: проблем N»: the lines on top, the cards, their pictures
+// - problemPreview(keys) — the window «PDF: проблем N»: the lines on top, the cards, their pictures, the file with «➡️ Отправить» and «👁 Открыть PDF»
 // - pieceWindow() — «Какое место показать»: the blue frame, «Как было», «Готово»
 import { h, openModal, toast } from '../ui.js';
+import { shareFile } from '../share.js';
 import { state, getRepo, currentProject, subscribe } from '../store.js';
 import { drawingsOf, drawingTitle, loadDrawing, cacheGet } from '../drawings.js';
 import { lang } from '../../i18n/index.js';
@@ -15,9 +17,11 @@ import { info, warn } from '../../log.js';
 import {
   problemRows, daysSince, ageText, markName, markDesc, pdfName, problemCards, pageHeights, pageKey, markKey, numberSpots, tagSpots,
   moveBox, resizeBox, cornerAt, leastPiece, holds, pieceOps, onDrawing,
+  problemFile, problemFileName,
 } from '../../domain/index.js';
 import { makeWorker } from './tohnitview.js';
 import { createViewer } from './planview.js';
+import { pagesWindow } from './pdfview.js';
 import { solverNode } from './solverwindow.js';
 import { contactForm } from './contacts.js';
 import { roleForm, roleName } from './roles.js';
@@ -25,6 +29,7 @@ import { roleForm, roleName } from './roles.js';
 const RED = '#e11d2e'; const BLUE = '#0a84ff';
 const PIC = { w: 460, h: 340 };   // the largest picture on the screen, px
 const LAZY = 100;                 // with more problems a picture is drawn when it comes into view and dropped when it is far
+const CALM = 500;                 // ms without a change before the file is made
 const CORNER = 24;                // px around a corner of the blue frame that take the finger
 
 const two = (n) => String(n).padStart(2, '0');
@@ -36,20 +41,21 @@ const ltr = (text) => h('bdi', { dir: 'ltr', 'data-notr': '' }, text);
 const foundRooms = new Map();
 const roomsKey = (d, page, height) => `${d.id}|${d.addedAt || ''}|${d.size || ''}|${page}|${height}`;
 
-// One worker for the window: it holds one drawing at a time, so a phone never keeps two of them in memory
+// One worker for the window: it holds one document at a time, so a phone never keeps two of them in memory. d — a drawing, or { id, data } for a document that is not one, or null when the job opens nothing;
+// args — a value, or a function (it may be async) called when the turn comes; the command 'pages' gives the sizes of the pages
 function createDesk() {
-  const wk = makeWorker(); const jobs = []; let open = null; let busy = false; let stopped = false;
+  const wk = makeWorker(); const jobs = []; let open = null; let sizes = []; let busy = false; let stopped = false;
   async function work() {
     if (busy) return; busy = true;
     while (jobs.length && !stopped) {
       const { d, cmd, args, resolve, reject } = jobs.shift();
       try {
-        if (open !== d.id) {
-          open = null; const buf = await cacheGet(d.id); if (!buf) throw new Error('Чертёж не загружен');
+        if (d && open !== d.id) {
+          open = null; const buf = d.data || await cacheGet(d.id); if (!buf) throw new Error('Чертёж не загружен');
           if (stopped) return;
-          await wk.call('openDoc', { data: buf }); open = d.id;
+          sizes = (await wk.call('openDoc', { data: buf })).pages; open = d.id;
         }
-        resolve(await wk.call(cmd, args));
+        resolve(cmd === 'pages' ? sizes : await wk.call(cmd, typeof args === 'function' ? await args() : args));
       } catch (e) { reject(e); }
     }
     busy = false;
@@ -100,7 +106,8 @@ export function problemPreview(keys) {
   const wanted = new Set(keys); const desk = createDesk(); const files = new Map();   // drawing id → is its file on this phone
   const L = () => (lang() === 'he' ? 'he' : 'ru');
   const lines = h('div', {}); const status = h('div', { class: 'mut' }); const list = h('div', {});
-  const body = h('div', {}, lines, status, list);
+  const bar = h('div', { class: 'pl-bar' });
+  const body = h('div', { class: 'pl-body' }, lines, status, list, bar);
   let closed = false; let cards = []; let started = performance.now(); let looking = false; let shownOnce = false;
 
   // ---- the pictures ----
@@ -156,7 +163,7 @@ export function problemPreview(keys) {
   function cardEl(card) {
     const numberOf = new Map(card.frames.flatMap((f) => f.points.map((p) => [p.id, f.n])));
     const ready = card.drawing && files.get(card.drawing.id); const pic = ready ? picture(card) : null;
-    if (pic) pic.el.onclick = () => pieceWindow({ card, desk });
+    if (pic) pic.el.onclick = () => { placing = true; pieceWindow({ card, desk, onClose: () => { placing = false; clearTimeout(timer); timer = setTimeout(makeFile, CALM); } }); };
     const none = !card.drawing ? 'Нет места на чертеже' : files.get(card.drawing.id) === false ? 'Чертёж не загружен' : null;
     return h('div', { class: 'card pc-card' }, pic?.el, none ? h('div', { class: 'mut' }, none) : null,
       card.numbers.length ? h('b', { class: 'pc-room' }, `Комната ${card.numbers.join(' / ')}`) : null,
@@ -168,6 +175,49 @@ export function problemPreview(keys) {
           h('div', { class: 'mut' }, h('span', {}, 'Кому: '), solverNode(g.solver)),
           g.added ? h('div', { class: 'mut' }, `${dateText(g.added)} · ${ageText(daysSince(g.added, Date.now()), lang())}`) : null);
       }));
+  }
+
+  // ---- the file ----
+  let wantedFile = '';   // what the file has to hold; '' — the cards are not ready
+  let made = null; let failed = ''; let making = false; let placing = false; let timer = 0; let opened = 0;
+  function paintBar() {
+    const wait = !made && !failed;
+    bar.style.display = cards.length && shownOnce ? '' : 'none';
+    bar.replaceChildren(...[failed ? h('div', { class: 'err' }, `PDF не получился: ${failed}`) : null,
+      h('div', { class: 'btns', style: { marginTop: failed ? '6px' : 0 } },
+        h('button', { type: 'button', disabled: !made, onclick: () => made && shareFile(made.file) }, wait ? 'Готовлю PDF…' : '➡️ Отправить'),
+        h('button', { type: 'button', class: 'sec', disabled: !made, onclick: openFile }, '👁 Открыть PDF'))].filter(Boolean));
+  }
+  const fileData = () => problemFile(cards, { ctx: state.ctx, project: currentProject(), now: Date.now() });
+  const drawingsInFile = () => [...new Map(cards.filter((c) => c.drawing && files.get(c.drawing.id)).map((c) => [c.drawing.id, c.drawing])).values()];
+  const iconsInFile = () => { const all = currentProject()?.typeIcons || {}; return Object.fromEntries(cards.flatMap((c) => c.frames).filter((f) => all[f.icon]?.png).map((f) => [f.icon, all[f.icon]])); };
+  // ready — the cards are final: every room is looked for and it is known which drawings are on the phone
+  function planFile(ready) {
+    // the time of making is not a change
+    const now = ready && cards.length ? JSON.stringify([{ ...fileData(), updated: '' }, drawingsInFile().map((d) => [d.id, d.addedAt, d.size]), iconsInFile()]) : '';
+    if (now && now === wantedFile) return;
+    wantedFile = now; made = null; failed = ''; clearTimeout(timer);
+    if (now) timer = setTimeout(makeFile, CALM);
+    paintBar();
+  }
+  async function makeFile() {
+    if (closed || making || placing || made || failed || !wantedFile) return;   // while a place is being chosen the worker draws the drawing for it
+    const goal = wantedFile; const t0 = performance.now(); making = true;
+    try {
+      const out = await desk.call(null, 'problems', async () => {
+        const bytes = {}; for (const d of drawingsInFile()) { const buf = await cacheGet(d.id); if (buf) bytes[d.id] = buf; }
+        return { input: { ...fileData(), files: bytes, icons: iconsInFile() } };
+      });
+      if (goal === wantedFile) { made = { bytes: out, file: new File([out], problemFileName(Date.now()), { type: 'application/pdf' }) }; info(`PDF проблем: ${Math.round(performance.now() - t0)} мс, ${Math.round(out.length / 1024)} КБ`); }
+    } catch (e) { if (goal === wantedFile) failed = e.message; warn('PDF проблем: не получился', e.message); }
+    making = false;
+    if (closed) return;
+    paintBar(); makeFile();   // changed while it was being made: once more
+  }
+  async function openFile() {
+    if (!made) return;
+    const doc = { id: `file ${++opened}`, data: made.bytes }; const win = pagesWindow('PDF');
+    try { await win.pages((cmd, args) => desk.call(doc, cmd, args, { first: true }), await desk.call(doc, 'pages', {}, { first: true })); } catch (e) { win.fail(e.message); warn('PDF проблем: просмотр', e.message); }
   }
 
   // the rooms not looked for yet: [{ d, page, height, key, marks }]; a page is asked once more only for new captions
@@ -209,7 +259,7 @@ export function problemPreview(keys) {
     const jobs = unknownRooms(rows, drawings, heights);
     const used = drawings.filter((d) => rows.some((r) => onDrawing(r.point, d)));
     paintLines(rows, used.filter((d) => files.get(d.id) === false));
-    if (jobs.length) { lookForRooms(jobs); if (!shownOnce) { status.textContent = 'Ищу комнаты на чертеже…'; return; } }
+    if (jobs.length) { planFile(false); lookForRooms(jobs); if (!shownOnce) { status.textContent = 'Ищу комнаты на чертеже…'; return; } }
     shownOnce = true;
     // a drawing whose rooms are all known from an earlier look: its file is asked for here
     used.filter((d) => !files.has(d.id)).forEach(async (d) => { files.set(d.id, undefined); files.set(d.id, !!(await cacheGet(d.id))); if (!closed) fill(); });
@@ -220,6 +270,7 @@ export function problemPreview(keys) {
     list.replaceChildren(...cards.map(cardEl));
     const now = new Set([...list.querySelectorAll('canvas')].map((el) => el.pic));
     pics.forEach((p, key) => { if (!now.has(p)) { p.drop(); pics.delete(key); } });
+    planFile(!jobs.length && used.every((d) => files.get(d.id) !== undefined));
     if (rows.length > LAZY && watcher) now.forEach((p) => watcher.observe(p.el)); else now.forEach((p) => p.draw());
   }
 
@@ -228,15 +279,15 @@ export function problemPreview(keys) {
     if (currentProject()?.id !== pid) { close(); return; }
     if (state.ctx && !looking) fill();
   });
-  const close = openModal('PDF', body, { wide: true, onClose: () => { closed = true; off(); watcher?.disconnect(); desk.stop(); } });
-  const sheet = body.closest('.sheet'); sheet.classList.add('tall');
+  const close = openModal('PDF', body, { wide: true, onClose: () => { closed = true; clearTimeout(timer); off(); watcher?.disconnect(); desk.stop(); } });
+  const sheet = body.closest('.sheet'); sheet.classList.add('tall'); body.parentElement.classList.add('pl-fill');
   const title = sheet.querySelector('.sheet-head b');
   fill();
 }
 
-function pieceWindow({ card, desk }) {
+function pieceWindow({ card, desk, onClose }) {
   const { drawing: d, page, height, clip, frames, points } = card;
-  const pid = currentProject().id; const pages = d.pages; const size = pages?.[page]; if (!size) return;
+  const pid = currentProject().id; const pages = d.pages; const size = pages?.[page]; if (!size) { onClose(); return; }
   const least = leastPiece(height); let box = [...clip]; let changed = false;
   const missed = h('div', { class: 'pc-missed' });
   const put = (b) => {
@@ -271,7 +322,7 @@ function pieceWindow({ card, desk }) {
     h('div', { class: 'mut', style: { marginBottom: '8px' } }, 'Рамку двигайте одним пальцем, размер меняйте за угол. Два пальца двигают и увеличивают чертёж.'),
     viewer.el, missed,
     h('div', { class: 'btns' }, h('button', { type: 'button', class: 'sec', onclick: () => { close(); save(null); } }, 'Как было'),
-      h('button', { type: 'button', onclick: () => { close(); if (changed) save(box); } }, 'Готово'))), { wide: true, sticky: true });
+      h('button', { type: 'button', onclick: () => { close(); if (changed) save(box); } }, 'Готово'))), { wide: true, sticky: true, onClose });
   // the frame takes three quarters of the window, the drawing around it is seen
   viewer.start().then(() => {
     const r = viewer.el.getBoundingClientRect(); const s = Math.min(r.width / (clip[2] - clip[0]), r.height / (clip[3] - clip[1])) * 0.75;

@@ -1,6 +1,8 @@
 // «Инструкции» card in the guide: a list by section, adding (title, section, file) and viewing photos and PDFs inside the app.
-// Data and Google Drive upload live in src/app/manuals.js; PDFs are rendered page by page through the MuPDF worker from tohnitview.js.
-import { h, openModal, formModal, confirmDialog, toast } from '../ui.js';
+// Data and Google Drive upload live in src/app/manuals.js; the viewer is pdfview.js, PDFs are rendered by the MuPDF worker from tohnitview.js.
+import { h, formModal, confirmDialog, toast } from '../ui.js';
+import { downloadFile } from '../share.js';
+import { pagesWindow } from './pdfview.js';
 import { getRepo } from '../store.js';
 import { startManuals, onManuals, myManuals, addManual, pushManual, loadManual, updateManual, removeManual, canEditManual } from '../manuals.js';
 import { groupManuals, manualKind, manualIcon, sectionsIn } from '../../domain/index.js';
@@ -9,37 +11,22 @@ const mb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} МБ` : `${Math.m
 const ACCEPT = 'image/*,.pdf,.xls,.xlsx,.csv,.doc,.docx,.txt';
 
 async function openViewer(m) {
-  const body = h('div', { class: 'mut' }, 'Загружаю…');
-  let zoom = 1; const imgs = []; const blobs = [];
-  const apply = () => imgs.forEach((i) => { i.style.width = `${zoom * 100}%`; });
-  const bar = h('div', { class: 'btns', style: { position: 'sticky', top: 0, background: 'var(--bg, #fff)', zIndex: 2 } },
-    h('button', { class: 'sec', onclick: () => { zoom = Math.max(0.5, zoom - 0.5); apply(); } }, '➖'),
-    h('button', { class: 'sec', onclick: () => { zoom = Math.min(5, zoom + 0.5); apply(); } }, '➕'));
-  const close = openModal(`${manualIcon(m)} ${m.title}`, h('div', {}, bar, h('div', { style: { overflow: 'auto', maxHeight: '70vh' } }, body)), { wide: true, onClose: () => { blobs.forEach((u) => URL.revokeObjectURL(u)); wk?.stop(); } });
   let wk = null;
+  const win = pagesWindow(`${manualIcon(m)} ${m.title}`, { onClose: () => wk?.stop() });
   try {
     const buf = await loadManual(m); const kind = manualKind(m);
-    const blobOf = (data, type) => { const u = URL.createObjectURL(new Blob([data], { type })); blobs.push(u); return u; };
-    if (kind === 'image') {
-      const im = h('img', { src: blobOf(buf, m.mime || 'image/jpeg'), style: { width: '100%', display: 'block' } }); imgs.push(im); body.replaceChildren(im);
-    } else if (kind === 'pdf') {
-      const { makeWorker } = await import('./tohnitview.js'); wk = makeWorker();
-      const { pages } = await wk.call('openDoc', { data: buf.slice(0) }); body.replaceChildren();
-      for (let i = 0; i < pages.length; i++) {
-        const { w, h: hh } = pages[i];
-        const png = await wk.call('crop', { page: i, clip: [0, 0, w, hh], zoom: Math.min(4, Math.max(1, 1600 / w)) });
-        const im = h('img', { src: blobOf(png, 'image/png'), style: { width: `${zoom * 100}%`, display: 'block', marginBottom: '6px', background: '#fff' } }); imgs.push(im); body.appendChild(im);
-      }
-    } else {
-      body.replaceChildren(h('div', { class: 'mut' }, `Файл ${m.fileName} (${mb(m.size || buf.byteLength)}) показать здесь нельзя — откройте его в другом приложении.`));
-    }
+    if (kind === 'image') win.image(buf, m.mime || 'image/jpeg');
+    else if (kind === 'pdf') {
+      const { makeWorker } = await import('./tohnitview.js'); if (win.closed()) return;
+      wk = makeWorker();
+      const { pages } = await wk.call('openDoc', { data: buf.slice(0) }); await win.pages(wk.call, pages);
+    } else win.say(`Файл ${m.fileName} (${mb(m.size || buf.byteLength)}) показать здесь нельзя — откройте его в другом приложении.`);
     const file = new File([buf], m.fileName || 'file', { type: m.mime || 'application/octet-stream' });
-    bar.appendChild(h('button', { class: 'sec', onclick: async () => {
+    win.bar.appendChild(h('button', { class: 'sec', onclick: async () => {
       try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: m.title }); return; } } catch (e) { if (e.name === 'AbortError') return; }
-      const a = h('a', { href: URL.createObjectURL(file), download: file.name }); document.body.appendChild(a); a.click(); a.remove();
+      downloadFile(file);
     } }, kind === 'other' ? '📤 Открыть в приложении…' : '📤 Поделиться'));
-  } catch (e) { body.replaceChildren(h('div', { class: 'err' }, e.message)); }
-  return close;
+  } catch (e) { win.fail(e.message); }
 }
 
 function manualForm(m, onDone) {

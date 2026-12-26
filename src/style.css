@@ -230,7 +230,7 @@ html, body { overflow-x: hidden; }
   body, #app, .sheet, .card, pre, table, td, th, div, span, p, li { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   input, textarea, select, [contenteditable], [contenteditable] * { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 }
-.btns button.wide { flex: 1 1 100%; }
+.btns button.wide { flex: 1 1 100%; } .btns button.third { flex: 1 1 28%; min-width: 0; padding-inline: 4px; }
 
 /* guide and hints */
 .guide-title { font-weight: 700; font-size: 16px; }

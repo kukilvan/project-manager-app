@@ -6,7 +6,7 @@
 // - problemsRefView() — the reference screen: rows with «N открыто», «➕ Добавить проблему»; problemForm(existing, { types, onSaved }) — add and edit one problem of the list
 // - descForm(problem, onSaved) — one more ready description of a problem, from the window «⚠ Проблема»
 // - markForm(ids, done) — «⚠ Проблема» for one or several points; editForm(mark) — the same window for one open problem; solveForm(ids, done) — «✔ Решено» for several points
-// - problemButtons(ids, done) — the two buttons of a selection bar
+// - problemButtons(ids, done) — the three buttons of a selection bar
 // - problemsBlock(point) — the block of the point card: open problems in red, a tap edits one, «✔ Решено»; solved ones in grey; «⚠ Проблема»
 import { h, openModal, formModal, confirmDialog, toast } from '../ui.js';
 import { state, getRepo, currentProject } from '../store.js';
@@ -16,9 +16,10 @@ import { lang } from '../../i18n/index.js';
 import {
   liveProblems, problemsForPoints, openProblemsOf, marksOf, markOps, editOps, solveOps, solveMarkOps, openCopies, problemKey, withDesc, problemName, descText, markName, markDesc,
   problemCounts, hasCyrillic, isOpenMark, isSystemType, nameEnPatch,
-  choiceOf, phoneOf, solverFields, solverOf, solverOfChoice, solverOps,
+  choiceOf, phoneOf, solverFields, solverOf, solverOfChoice, solverOps, problemRows,
 } from '../../domain/index.js';
 import { solverNode, solverWindow } from './solverwindow.js';
+import { problemPreview } from './problempreview.js';
 
 // Names and descriptions in the UI language (Hebrew UI — Hebrew, otherwise Russian)
 const L = () => (lang() === 'he' ? 'he' : 'ru');
@@ -252,12 +253,14 @@ export function solveForm(ids, done) {
     } }, '✔ Решено'))));
 }
 
-// The two buttons of a selection bar: «⚠ Проблема» (any selection) and «✔ Решено» (a selection with an open problem)
+// The three buttons of a selection bar: «⚠ Проблема» (any selection), «✔ Решено» and «📄 PDF» (a selection with an open problem); the PDF takes every open problem of the points
 export function problemButtons(ids, done) {
+  const pdf = () => { const chosen = new Set(ids); problemPreview(problemRows(ctx()).filter((r) => chosen.has(r.point.id)).map((r) => r.key)); };
   const anyOpen = pointsOf(ids).some((p) => openProblemsOf(p, ctx()).length);
   return [
-    h('button', { class: 'sec', disabled: !ids.length, onclick: () => markForm(ids, done) }, '⚠ Проблема'),
-    h('button', { class: 'sec', disabled: !anyOpen, onclick: () => solveForm(ids, done) }, '✔ Решено'),
+    h('button', { class: 'sec third', disabled: !ids.length, onclick: () => markForm(ids, done) }, '⚠ Проблема'),
+    h('button', { class: 'sec third', disabled: !anyOpen, onclick: () => solveForm(ids, done) }, '✔ Решено'),
+    h('button', { class: 'sec third', disabled: !anyOpen, onclick: pdf }, '📄 PDF'),
   ];
 }
 

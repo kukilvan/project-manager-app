@@ -29,7 +29,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-14 | in winter the 07:20 UTC retry of the night sheets runs before the Firestore quota resets (08:00 UTC), so a night run that failed on the quota fails again | `.github/workflows/server-tables.yml` (cron `20 7 * * *`) | open | — |
 | KI-15 | NAS jobs run before the switch-over write over the live files: management sheets, the Drive zip and the backup repository, with the NAS's test data | `scripts/nas-jobs.mjs`, `docs/nas-requirements.md` (R-JOB-1) | fixed | stage 5, ticket 5.4 |
 | KI-16 | the way back into Firebase is close to the free plan's 20,000 writes a day and a cut run starts over | `runFirestoreRestore` in `scripts/server-backup-lib.mjs` | closed: not needed | stage 5, ticket 5.4 |
-| KI-17 | on Windows the `state.json` test of the job runner failed once: the rename over the file was refused (`EPERM`) | `recordState` in `scripts/nas-jobs.mjs`, `tests/nas-jobs.test.js` | open | — |
+| KI-17 | on Windows a test of the job runner fails now and then: a rename in the temporary folder is refused (`EPERM`) | `recordState` in `scripts/nas-jobs.mjs`, `tests/nas-jobs.test.js` | open | — |
 | KI-18 | on a new device of the NAS copy the lists answer empty until the first read: a door configuration chosen in that moment can overwrite its shared-pool entry | `listenPool` in `src/app/pb/backend.js`, `useDoorCfg` in `src/app/doorpool.js` | open | — |
 | KI-19 | on the NAS copy a request whose answer was lost is sent again and can put back an older value over another phone's change made in between | `src/app/pb/sender.js`, `src/domain/pbqueue.js` (resend), `pb/pb_hooks/pm.pb.js` | open | later: several crews (owner, 2026-12-24) |
 | KI-20 | the administrator's pool inbox stays empty for the run when the administrator became known after the start (a new device, `/api/pm/admin` slower than 6 s) | `startPool` in `src/app/pool.js`, `listenInbox` in `src/app/pb/backend.js` | open | — |
@@ -47,14 +47,14 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-32 | after a point merge a check recorded in «Правка» for one single counts for every cable of the double | `mergeOps` in `src/domain/merge.js` | open | — |
 | KI-33 | singles merged into an existing double that has fewer cables than its label says: the check of the missing cable is not seen until the count is fixed | `cableMover` in `src/domain/merge.js` | open | — |
 | KI-34 | the English and Hebrew screens may change the owner's own text: «обрыв на 27 м» in a note showed with a Hebrew unit | `src/i18n/index.js`, text nodes without `data-notr` | open | — |
-| KI-35 | in the Hebrew pages of a PDF two numbers with no Hebrew word between them come out in a wrong order | `visualOrder` in `src/tohnit/legendhe.js` | open | stage 13 (idea 024 uses the same function) |
+| KI-35 | in the Hebrew pages of a PDF two numbers with no Hebrew word between them come out in a wrong order | `visualOrder` in `src/tohnit/hebrew.js` | fixed | ticket 13.4 |
 | KI-36 | the point card shows the word «null» above «➕ Добавить работу на эту точку» when the point has no cable faults | `pointCard` in `src/app/views/points.js` | fixed | ticket 11.5 |
 | KI-37 | an entry deleted before a point merge comes back on the removed points, not on the kept one | `returnEntry` in `src/domain/deletedlist.js`, `mergeOps` in `src/domain/merge.js` | open | — |
 | KI-38 | the day's time of «Шилют» that went into another day with a return is not seen by «Время за день» there | `dayTimeId` in `src/domain/checkrecord.js`, `returnDay` in `src/domain/deletedlist.js` | open | — |
 | KI-39 | a report line of a work deleted from the list reads «undefined 2 undefined» | `workLine` in `src/domain/doh.js`, `buildContext` in `src/domain/context.js` | fixed | ticket 12.1 |
 | KI-40 | Israel's summer time is a rule in the code: if the law changes, reminders and deadlines are an hour off until an update | `israelOffset` in `src/domain/urgent.js` (and its copy for the hooks) | open | when the law changes |
 | KI-41 | a role renamed and then deleted shows its former name on contacts not saved in between | `roleOf` in `src/domain/contacts.js` | open | — |
-| KI-42 | an invisible direction mark (U+200E, U+200F) in a Hebrew text is drawn in a PDF as a gap or a box | `visualOrder`, `legendPdfHe` in `src/tohnit/legendhe.js` | open | stage 13 |
+| KI-42 | an invisible direction mark (U+200E, U+200F) in a Hebrew text is drawn in a PDF as a gap or a box | `visualOrder`, `drawHe` in `src/tohnit/hebrew.js` | fixed | ticket 13.4 |
 
 ## Entries
 
@@ -219,8 +219,9 @@ Entry format:
 
 - Where: `recordState` in `scripts/nas-jobs.mjs` (writes a temporary file and renames it over `state.json`), the test «state.json: …» of `tests/nas-jobs.test.js`.
 - What's wrong: `fs.renameSync` over an existing file threw `EPERM` once in a full run of `npm test`; the next run passed. Probably another program (an antivirus) held the file for a moment.
-- How to reproduce: not reproduced.
-- Likelihood / impact: seen once, on the owner's PC only; the jobs run on Linux (the NAS), where a rename over an open file works.
+- Seen again: 2026-12-26, ticket 13.4, twice in 10 runs of `tests/nas-jobs.test.js` on that ticket's branch, both while other work kept the PC busy: once in «state.json: …», once in «backup with no clone and GitHub down», where the test itself renames the folder `remote.git`. Six runs in a row passed on the branch and six on `main`.
+- How to reproduce: not at will.
+- Likelihood / impact: rare, on the owner's PC only; the jobs run on Linux (the NAS), where a rename over an open file works.
 - Status: open
 - Found: 2026-11-28, ticket 4.14.
 
@@ -402,8 +403,8 @@ Entry format:
 - What's wrong: signs and spaces between two left-to-right pieces are taken as left-to-right, so two numbers and what stands between them become one piece. In a right-to-left line the second number belongs to the left of the first.
 - How to reproduce: the line «נוסף: 19.12.2026 (5 ימים)» is drawn with «5» and its bracket on the wrong side of the date (seen in the sample of idea 024). In today's legend: a point type whose Hebrew name ends with a number, followed by the count of points (reasoned from the code, not seen).
 - Likelihood / impact: rare today, cosmetic: the legend has one number per Hebrew line, and the date with the time reads right. More likely in the list of problems of stage 13.
-- Fix idea: a neutral sign between two numbers takes the direction of the line, as the Unicode rules say; or a Hebrew word between numbers.
-- Status: open
+- Fix: `visualOrder` moved to `src/tohnit/hebrew.js` and follows the Unicode rules: a sign between two numbers takes the direction of the line. 33 lines equal the browser's order (`tests/hebrew.test.js`). In the legend only the line «עודכן: …» with the date and the time changes.
+- Status: fixed (ticket 13.4, 2026-12-26)
 - Found: 2026-12-24, idea 024, on the sample PDF.
 
 ## KI-36. The point card shows the word «null»
@@ -471,6 +472,6 @@ Entry format:
 - What's wrong: the iPhone keyboard puts U+200F before a Hebrew text. The mark counts as a sign, goes to Helvetica, which has no such glyph, and the "missing" glyph is drawn: a gap or an empty box.
 - How to reproduce: a text that begins with U+200F in a Hebrew line of a PDF; `encodeCharacter(0x200f)` of the Latin font gives glyph 0 with a width of 0.28 (tried 2026-12-26; the drawn look was not checked).
 - Likelihood / impact: cosmetic. The Hebrew names of 4 of the 23 point types in the shared pool have the mark, so today's Hebrew legend can show it; in the list of problems 9 of the owner's 29 open marks have it, and 4 names of problems.
-- Fix idea: drop the invisible direction marks before the order is counted (`NOISE` in `src/domain/contacts.js` lists them).
-- Status: open
+- Fix: `src/tohnit/hebrew.js` drops the marks before the order is counted and leaves out a character neither font has.
+- Status: fixed (ticket 13.4, 2026-12-26)
 - Found: 2026-12-26, «Описание 13», on the backup.
