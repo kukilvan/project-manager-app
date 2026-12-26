@@ -114,6 +114,13 @@ export function solveOps(pointIds, problemId, by, now, ctx) {
 export const problemName = (problem, lang = 'ru') => (problem ? String((lang === 'he' && problem.nameHe) || problem.name || problem.id || '') : '');
 export const descText = (desc, lang = 'ru') => (desc ? String((lang === 'he' && desc.he) || desc.ru || '') : '');
 
+/** One more ready description of a problem → { descs, id }: the list to save and the description to choose; one with the same two texts is taken instead, descs is null then */
+export function withDesc(problem, { id, ru, he }) {
+  const descs = problem?.descs || [];
+  const same = descs.find((d) => !d.deleted && sameText(d.ru, ru) && sameText(d.he, he));
+  return same ? { descs: null, id: same.id } : { descs: [...descs, { id, ru, he }], id };
+}
+
 // The description of a mark: own text as written, or the ready description (deleted ones too), or ''
 export function markDesc(mark, ctx, lang = 'ru') {
   if (mark?.text) return String(mark.text);

@@ -26,6 +26,8 @@ The tenth ticket of the stage, added at the check of ticket 02 (idea 032). **It 
 - The window «⚠ Проблема» opens with an empty shared list too: the way out is in its own drop-down.
 - In the funnel of «Открытые проблемы» a kind counts its rows, as every filter there does; everywhere else a kind counts points.
 
+- Added at the owner's check: «➕ Новое описание» in the drop-down «Описание» — a ready description added to the chosen problem for good (`withDesc`); «Своё описание» stays for a case that happens once.
+
 ## Done when
 
 - `npm test`, `npm run build`, `npm run build:nas`, `node tools/code-map.mjs --check` pass.

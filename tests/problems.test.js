@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildContext, problemFits, problemsForPoints, markOps, editOps, solveOps, solveMarkOps, openProblemsOf, openKindsOf, marksOf, problemLabel, problemCounts, hasCyrillic,
+  buildContext, problemFits, problemsForPoints, markOps, editOps, solveOps, solveMarkOps, openProblemsOf, openKindsOf, withDesc, marksOf, problemLabel, problemCounts, hasCyrillic,
   EXAMPLE_PROBLEMS, findSameGroups, previewMerge, mergeOps,
 } from '../src/domain/index.js';
 
@@ -157,6 +157,15 @@ test('problemCounts: points, open problems (duplicates once), points by kind', (
   const c = problemCounts([...ctx.points.values()], ctx);
   assert.equal(c.points, 2); assert.equal(c.marks, 4);
   assert.deepEqual([...c.byProblem.entries()].sort(), [['pr_cable', 2], ['pr_magnet', 1]]);
+});
+
+test('withDesc: a new ready description joins the list, deleted ones stay in it; the same one is not doubled', () => {
+  const cam = PROBLEMS.find((p) => p.id === 'pr_cam');
+  const more = withDesc(cam, { id: 'd_n', ru: 'Разбит', he: 'שבור' });
+  assert.deepEqual([more.id, more.descs.map((x) => x.id)], ['d_n', ['d_dirty', 'd_old', 'd_n']]);
+  assert.equal(cam.descs.length, 2, 'the problem itself is not touched');
+  assert.deepEqual(withDesc(cam, { id: 'd_n', ru: 'Грязный ', he: '\u200fמלוכלך' }), { descs: null, id: 'd_dirty' });
+  assert.equal(withDesc(cam, { id: 'd_n', ru: 'Старый', he: 'ישן' }).id, 'd_n', 'a deleted one does not come back');
 });
 
 test('own text: Cyrillic is refused, Latin and digits are allowed', () => {

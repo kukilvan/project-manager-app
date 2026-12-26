@@ -4,6 +4,7 @@
 //
 // Contents:
 // - problemsRefView() — the reference screen: rows with «N открыто», «➕ Добавить проблему»; problemForm(existing, { types, onSaved }) — add and edit one problem of the list
+// - descForm(problem, onSaved) — one more ready description of a problem, from the window «⚠ Проблема»
 // - markForm(ids, done) — «⚠ Проблема» for one or several points; editForm(mark) — the same window for one open problem; solveForm(ids, done) — «✔ Решено» for several points
 // - problemButtons(ids, done) — the two buttons of a selection bar
 // - problemsBlock(point) — the block of the point card: open problems in red, a tap edits one, «✔ Решено»; solved ones in grey; «⚠ Проблема»
@@ -13,7 +14,7 @@ import { newId } from '../repo.js';
 import { isPoolAdmin } from '../pool.js';
 import { lang } from '../../i18n/index.js';
 import {
-  liveProblems, problemsForPoints, openProblemsOf, marksOf, markOps, editOps, solveOps, solveMarkOps, openCopies, problemKey, problemName, descText, markName, markDesc,
+  liveProblems, problemsForPoints, openProblemsOf, marksOf, markOps, editOps, solveOps, solveMarkOps, openCopies, problemKey, withDesc, problemName, descText, markName, markDesc,
   problemCounts, hasCyrillic, isOpenMark, isSystemType, nameEnPatch,
   choiceOf, phoneOf, solverFields, solverOf, solverOfChoice, solverOps,
 } from '../../domain/index.js';
@@ -115,6 +116,26 @@ export function problemForm(existing, { types = [], onSaved } = {}) {
   });
 }
 
+// A ready description added to a problem of the list for good; onSaved(problem, id) — the problem as it is now and the description to choose
+function descForm(problem, onSaved) {
+  formModal({
+    title: `Новое описание — ${problemName(problem, L())}`,
+    fields: [
+      { key: 'ru', label: 'Описание (русский)' },
+      { key: 'he', label: 'Описание (иврит)', dir: 'rtl', hint: 'Останется в списке у этой проблемы во всех проектах. Разовый случай пишите в «Своё описание».' },
+    ],
+    onSubmit: (v, { fail }) => {
+      const ru = String(v.ru || '').trim(); const he = String(v.he || '').trim();
+      if (!ru || !he) return fail('У описания нужны оба текста: русский и иврит');
+      if (hasCyrillic(he)) return fail('Описание на иврите пишется без русских букв');
+      const { descs, id } = withDesc(problem, { id: `d_${newId(6)}`, ru, he });
+      if (descs) { getRepo().savePool([{ coll: 'problems', id: problem.id, data: { descs } }]); toast('Сохранено в общем списке'); }
+      onSaved(descs ? { ...problem, descs } : problem, id);
+      return true;
+    },
+  });
+}
+
 // ---- marking ----
 const field = (label, input, hint, required) => h('label', { class: 'field' }, h('span', {}, label, required ? ' *' : ''), input, hint ? h('small', {}, hint) : null);
 
@@ -133,7 +154,8 @@ export function editForm(mark) {
 
 // mark — the problem being changed; without it a problem is marked on all of `pts`
 function problemWindow({ pts, mark = null, done }) {
-  const added = new Map();   // problems made from this window: the context may not hold them yet
+  let last = ''; let lastDesc = '';   // what the drop-downs show when a form opened from them is closed without saving
+  const added = new Map();   // problems made or given a description from this window: the context may not hold that yet
   const problemOf = (id) => added.get(id) || ctx().problems?.get(id);
   const { list, partial } = problemsForPoints(pts, ctx());
   const option = (value, text) => h('option', { value }, text);
@@ -146,12 +168,13 @@ function problemWindow({ pts, mark = null, done }) {
   const own = h('input', { type: 'text', dir: 'rtl', autocomplete: 'off', value: mark?.text || '', oninput: () => fillSolver() });
   const ownRow = field('Своё описание', own, 'Только иврит — так попадёт в таблицу для руководства.');
   const fillDescs = () => {
-    const descs = (problemOf(prSel.value)?.descs || []).filter((d) => !d.deleted).map((d) => option(d.id, descText(d, L())));
+    const pr = problemOf(prSel.value);
+    const descs = (pr?.descs || []).filter((d) => !d.deleted).map((d) => option(d.id, descText(d, L())));
     if (mark?.descId && prSel.value === mark.problemId && !descs.some((o) => o.value === mark.descId)) descs.push(option(mark.descId, markDesc(mark, ctx(), L()) || '—'));
-    descSel.replaceChildren(option('', '— без описания —'), ...descs, option(OWN, '✍️ Своё описание'));
+    descSel.replaceChildren(...[option('', '— без описания —'), ...descs, option(OWN, '✍️ Своё описание'), pr && !pr.deleted ? option(NEW, '➕ Новое описание') : null].filter(Boolean));
     // the problem being changed keeps its description, also after a look at another problem
     descSel.value = !mark || prSel.value !== mark.problemId ? '' : mark.text ? OWN : mark.descId || '';
-    showOwn();
+    lastDesc = descSel.value; showOwn();
   };
   const showOwn = () => { ownRow.style.display = descSel.value === OWN ? '' : 'none'; };
   const chosen = () => ({ problemId: prSel.value, descId: descSel.value === OWN ? null : descSel.value || null, text: descSel.value === OWN ? own.value.trim() : null });
@@ -164,17 +187,23 @@ function problemWindow({ pts, mark = null, done }) {
     solverWindow({ current: picked !== undefined ? picked : at ? choiceOf(at) : pts.length === 1 ? null : undefined, onChoose: (choice) => { picked = choice; fillSolver(); } });
   } });
   const fillSolver = () => solverBtn.replaceChildren(solverNode(picked !== undefined ? solverOfChoice(picked, ctx()) : solverOf(shownMark(), ctx())));
-  let last = '';
   const choose = (id) => { prSel.value = id; last = id; fillDescs(); fillSolver(); };
   prSel.onchange = () => {
     if (prSel.value !== NEW) { choose(prSel.value); return; }
-    prSel.value = last;   // the form may be closed without saving
+    prSel.value = last;
     // the types of the points are ticked, or the new problem would not be offered for them the next time
     problemForm(null, { types: [...new Set(pts.map((p) => p.typeId).filter(Boolean))], onSaved: (problem) => {
       added.set(problem.id, problem); newOption.before(option(problem.id, problemName(problem, L()))); choose(problem.id);
     } });
   };
-  descSel.onchange = () => { showOwn(); if (descSel.value === OWN) own.focus(); fillSolver(); };
+  descSel.onchange = () => {
+    if (descSel.value === NEW) {
+      descSel.value = lastDesc;
+      descForm(problemOf(prSel.value), (problem, id) => { added.set(problem.id, problem); fillDescs(); descSel.value = lastDesc = id; showOwn(); fillSolver(); });
+      return;
+    }
+    lastDesc = descSel.value; showOwn(); if (descSel.value === OWN) own.focus(); fillSolver();
+  };
   choose(mark ? mark.problemId : list.length === 1 ? list[0].id : '');
 
   const save = () => {
