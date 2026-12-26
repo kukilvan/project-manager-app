@@ -8,7 +8,7 @@
 // - savePhone(app, user, body, now), dropPhone(app, user, endpoint) — a phone subscribes, signs out
 // - testPhone(app, user, endpoint, now) — «Проверить уведомление»
 // - remind(app, now) — the work of the cron
-// The data of a `push` record: { p256dh, auth, lang, at — when the phone wrote last, sent — the day of the last reminder, tries — failed sends of the day, bad — refusals in a row }
+// The data of a `push` record: { p256dh, auth, lang, at — when the phone wrote last, sent — the day of the last reminder, passed — when the hour last went by without one, tries — failed sends of the day, bad — refusals in a row }
 
 const PHONES_MAX = 10;
 const TRIES_MAX = 5;
@@ -72,21 +72,23 @@ function problemOf(body) {
 }
 
 // body = { endpoint, p256dh, auth, lang, was — the phone's address before this one }. Returns null, or the code of the refusal.
-// The address belongs to whoever sent it last. A phone that comes after today's hour starts tomorrow: else it would get a reminder at once,
-// also one it already had under its old address.
+// The address belongs to whoever sent it last. Today's hour that has passed is over for a new phone: else it would get a reminder at once.
+// A changed address keeps the marks of the former one, so one day never brings two.
 function savePhone(app, user, body, now) {
   const problem = problemOf(body);
   if (problem) return problem;
   const U = urgent();
   app.runInTransaction(function (tx) {
-    if (typeof body.was === 'string' && body.was !== body.endpoint) dropPhone(tx, user, body.was);
+    const mine = function (r) { return !!r && r.getString('user') === user; };
+    const former = typeof body.was === 'string' && body.was !== body.endpoint ? phoneOf(tx, body.was) : null;
     let rec = phoneOf(tx, body.endpoint);
-    const same = !!rec && rec.getString('user') === user;
+    const marks = mine(rec) ? dataOf(rec) : mine(former) ? dataOf(former) : null;
+    if (mine(former)) tx.delete(former);
     if (!rec) { rec = new Record(tx.findCollectionByNameOrId('push')); rec.set('endpoint', body.endpoint); }
     const hourPassed = U.remindMoment('', prefsOf(tx, user).remindAt, now) !== 'wait';
-    const sent = same ? dataOf(rec).sent || '' : hourPassed ? U.israelNow(now).day : '';
+    const passed = marks ? marks.passed || 0 : hourPassed ? now : 0;
     rec.set('user', user);
-    rec.set('data', { p256dh: body.p256dh, auth: body.auth, lang: ['ru', 'en', 'he'].indexOf(body.lang) >= 0 ? body.lang : 'ru', at: now, sent: sent, tries: 0, bad: 0 });
+    rec.set('data', { p256dh: body.p256dh, auth: body.auth, lang: ['ru', 'en', 'he'].indexOf(body.lang) >= 0 ? body.lang : 'ru', at: now, sent: (marks && marks.sent) || '', passed: passed, tries: 0, bad: 0 });
     tx.save(rec);
     const others = phonesOf(tx, user).filter(function (r) { return r.id !== rec.id; });
     others.sort(function (a, b) { return (dataOf(b).at || 0) - (dataOf(a).at || 0); });
@@ -142,19 +144,20 @@ function todosOf(app, user) {
   return out;
 }
 
-// One transaction: is it this phone's turn, and what to send. The day is marked here, before the sending (D4): a crash in between loses a reminder, never doubles it
+// One transaction: is it this phone's turn, and what to send. The day is marked here, before the sending (D4): a crash in between loses a reminder, never doubles it.
+// With nothing to send only the hour is over: a later one set the same day still brings a reminder, as the form promises
 function takeTurn(app, id, now) {
   const U = urgent(); let job = null;
   app.runInTransaction(function (tx) {
     const rec = maybe(function () { return tx.findRecordById('push', id); });
     if (!rec) return;
     const data = dataOf(rec); const user = rec.getString('user'); const prefs = prefsOf(tx, user);
-    const moment = U.remindMoment(data.sent, prefs.remindAt, now);
+    const moment = U.remindMoment(data.sent, prefs.remindAt, now, data.passed);
     if (moment === 'sent' || moment === 'wait') return;
     const dayEnd = U.clockTime(prefs.dayEnd, U.DEFAULT_DAY_END);
     const todos = moment === 'now' ? todosOf(tx, user) : [];
     const list = U.remindTodos(todos, user, now, dayEnd);
-    saveData(tx, rec, list.length ? { sent: U.israelNow(now).day } : { sent: U.israelNow(now).day, tries: 0 });
+    saveData(tx, rec, list.length ? { sent: U.israelNow(now).day } : { passed: now, tries: 0 });
     if (list.length) job = { phone: subOf(rec), message: U.reminderMessage(list, { now: now, dayEnd: dayEnd, lang: data.lang, link: linkOf(tx), badge: U.dueCount(todos, now) }) };
   });
   return job;

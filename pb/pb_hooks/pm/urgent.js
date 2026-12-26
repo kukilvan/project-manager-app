@@ -163,11 +163,15 @@ function remindDaysText(days, lang) {
 }
 
 const REMIND_LATE = 6 * HOUR;   // a server that was off sends no later than this after the hour (D4)
-/** What a phone gets at this moment: 'sent' — today is done, 'wait' — the hour has not come, 'now', or 'late' — too late for today. `sent` — the day of its last reminder */
-function remindMoment(sent, remindAt, now) {
+/**
+ * What a phone gets at this moment: 'sent' — today is done, 'wait' — the hour has not come, 'now', or 'late' — too late for today. `sent` — the day of its last reminder,
+ * `passed` — the moment its hour last went by without one: that hour does not come again, a later one of the same day does
+ */
+function remindMoment(sent, remindAt, now, passed) {
   const today = israelNow(now).day;
   if (sent === today) return 'sent';
   const at = israelTime(today, clockTime(remindAt, DEFAULT_REMIND_AT));
+  if (passed >= at) return 'sent';
   return now < at ? 'wait' : now - at > REMIND_LATE ? 'late' : 'now';
 }
 /** The to-dos of today's reminder of this person, the nearest deadline first; `todos` — of the living projects of theirs */

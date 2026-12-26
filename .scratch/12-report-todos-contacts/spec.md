@@ -186,7 +186,7 @@ A 🔔 already on, seen on another phone of the same person that is not subscrib
 
 | Collection | Fields | Index |
 |---|---|---|
-| `push` | `user` (relation, deleted with the user), `endpoint` (text, 1000), `data` (`p256dh`, `auth`, `lang`, `sent` — the day, `tries`, `bad`) | `endpoint` unique |
+| `push` | `user` (relation, deleted with the user), `endpoint` (text, 1000), `data` (`p256dh`, `auth`, `lang`, `sent` — the day, `passed` — when the hour last went by without a message, `tries`, `bad`) | `endpoint` unique |
 | `push_keys` | `slot` (`main`), `data` (`pub`, `priv`) | `slot` unique |
 
 `PB_SCHEMA` and `PM_SCHEMA` become 3; `MIN_CLIENT_SCHEMA` stays 1. PocketBase's own backups on the NAS carry both collections; the export to GitHub and Drive does not (`pb-source.mjs` names what it reads). After a restore from the export the phones subscribe again by § 3.2.
@@ -204,8 +204,8 @@ A 🔔 already on, seen on another phone of the same person that is not subscrib
 
 **Cron `pm_remind`, every minute.** No subscriptions — ends at once. For each phone whose `sent` is not today and whose person's `remindAt` has come (Israel's time):
 
-1. later than 6 hours after the hour → the day is marked, nothing is sent;
-2. the to-dos: open, of living projects of this person, `remind[uid]`, today is one of `remindDays(due)`, the deadline is still ahead. None → the day is marked, nothing is sent;
+1. later than 6 hours after the hour → the hour is over (`passed`), nothing is sent;
+2. the to-dos: open, of living projects of this person, `remind[uid]`, today is one of `remindDays(due)`, the deadline is still ahead. None → the hour is over (`passed`), nothing is sent. The day is not used up: a later hour set the same day still brings a reminder (review 12, F1);
 3. the day is marked, **then** the message goes (D4);
 4. the answer:
 

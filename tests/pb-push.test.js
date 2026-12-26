@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { israelTime, israelNow } from '../src/domain/urgent.js';
+import { israelTime } from '../src/domain/urgent.js';
 import { createPocketBaseSource } from '../scripts/pb-source.mjs';
 import { missingBinary, REQUIRED, startServer } from './pb-helper.js';
 import { stopPocketBase } from '../tools/pb-dev.mjs';
@@ -32,7 +32,7 @@ describe('reminders on a real PocketBase', { skip: missing || false }, () => {
   const post = (user, route, body) => srv.call(`/api/pm/push${route}`, { method: 'POST', token: user.token, body });
   const subscribe = async (user, phone, more = {}) => { const r = await post(user, '', { ...phone.sub, lang: 'ru', ...more }); assert.equal(r.status, 200, r.text); };
   const rowOf = async (phone) => (await srv.all('push')).find((r) => r.endpoint === phone.sub.endpoint) || null;
-  const setRow = async (phone, data) => { const r = await rowOf(phone); await srv.su(`/api/collections/push/records/${r.id}`, { method: 'PATCH', body: { data: { ...r.data, sent: '', ...data } } }); };
+  const setRow = async (phone, data) => { const r = await rowOf(phone); await srv.su(`/api/collections/push/records/${r.id}`, { method: 'PATCH', body: { data: { ...r.data, sent: '', passed: 0, ...data } } }); };
   const remind = async (now) => { const r = await srv.call('/test/remind', { method: 'POST', body: { now } }); assert.equal(r.status, 200, r.text); };
   const gotBy = (phone) => push.got.filter((x) => push.origin + x.path === phone.sub.endpoint);
   const read = (phone, i = 0) => { const x = gotBy(phone)[i]; return readPush(phone, x.headers, x.body); };
@@ -170,21 +170,36 @@ describe('reminders on a real PocketBase', { skip: missing || false }, () => {
     for (const u of [A, B]) await save(u, [{ t: 'prefs', data: { remindAt: null }, mode: 'deep' }]);
   });
 
+  test('an hour that passed without a message does not use up the day: a later hour of the same day still brings the reminder', async () => {
+    const phone = newPhone(); await subscribe(A, phone); await setRow(phone, {});
+    const hour = (remindAt) => save(A, [{ t: 'prefs', data: { remindAt }, mode: 'deep' }]);
+    await remind(at('07:30')); assert.equal(push.got.length, 0, 'nothing to remind of');
+    await todo(A, 't', { text: 'x', due: DUE, dueTime: '23:00', remind: { [A.id]: true } });
+    await remind(at('07:31')); assert.equal(push.got.length, 0, 'the hour of today has passed');
+    await hour('06:00'); await remind(at('08:00')); assert.equal(push.got.length, 0, 'an earlier hour has passed too');
+    await hour('16:00'); await remind(at('15:59')); assert.equal(push.got.length, 0);
+    await remind(at('16:00')); assert.equal(push.got.length, 1, 'what the form promised');
+    await hour('18:00'); await remind(at('18:00')); assert.equal(push.got.length, 1, 'one reminder a day');
+    await hour(null);
+  });
+
   test('a server that was off: 5 h 59 min late it sends, 6 h 1 min late it does not; a passed deadline is not reminded of', async () => {
     const phone = newPhone(); await subscribe(A, phone);
     await todo(A, 't', { text: 'x', due: DUE, dueTime: '23:00', remind: { [A.id]: true } });
-    await setRow(phone, {}); await remind(at('13:31')); assert.equal(push.got.length, 0); assert.equal((await rowOf(phone)).data.sent, DUE, 'the day is marked');
+    await setRow(phone, {}); await remind(at('13:31')); assert.equal(push.got.length, 0); assert.equal((await rowOf(phone)).data.passed, at('13:31'), 'the hour is over');
     await setRow(phone, {}); await remind(at('13:29')); assert.equal(push.got.length, 1);
     await todo(A, 't', { dueTime: '08:00' });
-    await setRow(phone, {}); await remind(at('08:00')); assert.equal(push.got.length, 1); assert.equal((await rowOf(phone)).data.sent, DUE);
+    await setRow(phone, {}); await remind(at('08:00')); assert.equal(push.got.length, 1); assert.equal((await rowOf(phone)).data.passed, at('08:00'));
   });
 
   test('a phone subscribed after today’s hour starts tomorrow; one sent again keeps its mark', async () => {
-    const phone = newPhone(); const today = israelNow(Date.now()).day;
+    const phone = newPhone(); const started = Date.now();
     await save(A, [{ t: 'prefs', data: { remindAt: '00:00' }, mode: 'deep' }]);
-    await subscribe(A, phone); assert.equal((await rowOf(phone)).data.sent, today);
+    await subscribe(A, phone); assert.ok((await rowOf(phone)).data.passed >= started);
     await setRow(phone, { sent: '2027-01-01', bad: 3 }); await subscribe(A, phone);
     const { data } = await rowOf(phone); assert.deepEqual([data.sent, data.bad], ['2027-01-01', 0]);
+    const moved = newPhone(); await subscribe(A, moved, { was: phone.sub.endpoint });
+    assert.equal(await rowOf(phone), null); assert.equal((await rowOf(moved)).data.sent, '2027-01-01', 'a changed address keeps the mark');
     await save(A, [{ t: 'prefs', data: { remindAt: null }, mode: 'deep' }]);
   });
 

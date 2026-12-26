@@ -144,6 +144,9 @@ test('the turn of a phone: before the hour, at it, six hours later, already done
   assert.equal(m('', '07:30', at('2026-12-27', '07:29')), 'wait'); assert.equal(m('', '07:30', at('2026-12-27', '07:30')), 'now');
   assert.equal(m('2026-12-26', undefined, at('2026-12-27', '13:30')), 'now'); assert.equal(m('2026-12-26', undefined, at('2026-12-27', '13:31')), 'late');
   assert.equal(m('2026-12-27', '07:30', at('2026-12-27', '07:30')), 'sent'); assert.equal(m('', '20:00', at('2026-12-28', '00:30')), 'wait');
+  const p = (hour, now) => U.remindMoment('', hour, at('2026-12-27', now), at('2026-12-27', '07:30'));   // 07:30 went by without a message
+  assert.deepEqual([p('07:30', '07:31'), p('06:00', '08:00'), p('16:00', '15:59'), p('16:00', '16:00')], ['sent', 'sent', 'wait', 'now']);
+  assert.equal(U.remindMoment('', '07:30', at('2026-12-28', '07:30'), at('2026-12-27', '07:30')), 'now', 'the next day');
   assert.equal(m('', '07:30', Date.UTC(2026, 6, 1, 4, 30)), 'now'); assert.equal(m('', '07:30', Date.UTC(2026, 6, 1, 4, 29)), 'wait');
 });
 
