@@ -129,19 +129,16 @@ test('rule 13: single-value «all» drop-downs only in files still to convert', 
 });
 
 // Rule 13, the funnel (spec 12 § 7): a screen's filters stand in the funnel «▽» beside its search, with the reset in its window.
-// The files of ticket 12.8 (the three new searches) still have a filter row with its own reset under it.
-const STILL_IN_A_ROW = ['checkswindow.js', 'pullview.js', 'racks.js'];   // pullview.js: only step 3 «Метраж»
-
-test('rule 13: filters stand in the funnel; a filter row with resetButton only in files still to convert', () => {
+test('rule 13: filters stand in the funnel; no screen has its own filter row or reset', () => {
   const dir = path.join(root, 'src/app/views');
   const files = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && !['multifilter.js', 'funnel.js'].includes(f))
     .map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')]);
   const row = files.filter(([, s]) => /\bresetButton\b/.test(s)).map(([f]) => f);
-  assert.deepEqual(row.sort(), [...STILL_IN_A_ROW].sort(), 'resetButton belongs to the funnel (src/app/views/funnel.js); a converted file leaves the list');
-  const noFunnel = files.filter(([f, s]) => /\bmultiFilter\(/.test(s) && !/\bfunnel\(/.test(s) && !STILL_IN_A_ROW.includes(f)).map(([f]) => f);
+  assert.deepEqual(row, [], 'resetButton belongs to the funnel (src/app/views/funnel.js)');
+  const noFunnel = files.filter(([, s]) => /\bmultiFilter\(/.test(s) && !/\bfunnel\(/.test(s)).map(([f]) => f);
   assert.deepEqual(noFunnel, [], 'a screen with multiFilter has a funnel');
   // the one filter that stays on a screen: «Работы» of «Что осталось», it says what the record button records
-  const bars = files.filter(([f, s]) => /'mf-bar'/.test(s) && !STILL_IN_A_ROW.includes(f)).flatMap(([f, s]) => s.match(/h\('div', \{ class: 'mf-bar' \}[^\n]*/g).map((m) => `${f}: ${m.split('),')[0]}`));
+  const bars = files.filter(([, s]) => /'mf-bar'/.test(s)).flatMap(([f, s]) => s.match(/h\('div', \{ class: 'mf-bar' \}[^\n]*/g).map((m) => `${f}: ${m.split('),')[0]}`));
   assert.deepEqual(bars, [`points.js: h('div', { class: 'mf-bar' }, workF.el`]);
 });
 

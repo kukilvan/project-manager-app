@@ -104,7 +104,7 @@ One rule per item: the rule, why, how it is checked. Reviews check against this 
 
 **Why.** Stage 7 (idea 007): the owner picks several racks or types at once; one control for every screen keeps the behaviour the same and the rules tested. Stage 12 (idea 030): rows of filter buttons took the upper part of the phone screen.
 
-**Checked.** `tests/filter-control.test.js` (rule 13): no file of `src/app/views/` outside `multifilter.js` builds such a drop-down, apart from `wizard.js`, whose «Все типы» filters catalog types, not points; `resetButton` and a `multiFilter` without a funnel are allowed only in the files of ticket 12.8 (the list in the test empties with it).
+**Checked.** `tests/filter-control.test.js` (rule 13): no file of `src/app/views/` outside `multifilter.js` builds such a drop-down, apart from `wizard.js`, whose «Все типы» filters catalog types, not points; no file there uses `resetButton` or a `multiFilter` without a funnel.
 
 ## 14. Users write to PocketBase only through the write route
 
@@ -132,7 +132,7 @@ One rule per item: the rule, why, how it is checked. Reviews check against this 
 
 ## 17. Points are found by `pointsearch.js`
 
-**Rule.** A field that looks for points is `searchField` of `src/app/views/searchfield.js`, and what it finds comes from `findPoints` (the rule is `src/domain/pointsearch.js`); a list shows the answer with `listLine`. «Откат записей» reads the names with `readNames` of the same module, over deleted points and old names too. No view compares the typed text with point names by itself, such as `latinKey(p.label).includes(latinKey(q))`.
+**Rule.** A field that looks for points is `searchField` of `src/app/views/searchfield.js`, and what it finds comes from `findPoints` (the rule is `src/domain/pointsearch.js`); a list shows the answer with `listLine`, a drawing with one list of points (the checks window, «Метраж») with `stepLine`. «Откат записей» reads the names with `readNames` of the same module, over deleted points and old names too. No view compares the typed text with point names by itself, such as `latinKey(p.label).includes(latinKey(q))`.
 
 **Why.** Stage 11 (idea 018): every screen had its own comparison, so «C12, C15» or a single of a double point was found on one screen and not on another.
 

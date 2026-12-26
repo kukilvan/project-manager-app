@@ -1,6 +1,6 @@
 // Pulls «🧵 Протяжки»: pick points on the plan → «До шкафа» → meters per point (own numeric keypad) → checklist → «Завершить» (the report form).
 // Every action is saved at once on the phone (localStorage, key pz.pull.<pid>.<id>) and on the server (the pulls collection), so reopening continues from the same place.
-// Step 1 has the search field with the funnel «▽» (funnel.js) beside it, the type filter of step 3 is a several-value button (multifilter.js, rules in src/domain/filters.js); points are found by searchfield.js. Pull logic comes from src/domain/pull.js; the plan is shown with planview.js and plandraw.js helpers, the work is recorded through doh.js.
+// Steps 1 and 3 have the search field with the funnel «▽» (funnel.js) beside it, its filters are several-value buttons (multifilter.js, rules in src/domain/filters.js); points are found by searchfield.js. Pull logic comes from src/domain/pull.js; the plan is shown with planview.js and plandraw.js helpers, the work is recorded through doh.js.
 //
 // Contents:
 // - localAll(), allPulls(), savePull() — storage: phone + server, the fresher copy wins
@@ -21,9 +21,9 @@ import { listAnswer } from '../../domain/index.js';
 import { typeOptions as typeFilterItems } from '../typegroups.js';
 import { cfgSetMatch, cfgOptions } from '../cfgfilter.js';
 import { rackMatch, typeSetMatch, rackOptions, prune, normalize } from '../../domain/filters.js';
-import { multiFilter, resetButton } from './multifilter.js';
+import { multiFilter } from './multifilter.js';
 import { funnel } from './funnel.js';
-import { searchField, findPoints, listLine, notrList, missedLine } from './searchfield.js';
+import { searchField, findPoints, listLine, stepLine, notrList, missedLine } from './searchfield.js';
 
 // ---------- storage: phone + server ----------
 const lsKey = (pid, id) => `pz.pull.${pid}.${id}`;
@@ -194,8 +194,10 @@ export async function openPull(id) {
 
   const unsub = subscribe(() => {
     if (!body.isConnected) { unsub?.(); return; }
-    const step1 = body.firstChild === selectNodes[0] && !!state.ctx;   // only the counters are repainted there, the screen stays
+    // on steps 1 and 3 only the counters and the search line are repainted, the screen stays
+    const step1 = body.firstChild === selectNodes[0] && !!state.ctx; const step3 = body.firstChild === measureNodes[0] && !!state.ctx;
     if (step1) pruneFilters();
+    if (step3) paintMeasure();
     viewer.draw();
     if (step1) paintSelect();
   });
@@ -303,34 +305,69 @@ export async function openPull(id) {
   }
 
   // ---- step 3: meters per point ----
-  function measureScreen() {
-    // type options of the chosen points; a ticked type that left the selection is dropped, every type ticked counts as off (D1)
-    const typeN = new Map(); chosen().forEach((p) => typeN.set(p.typeId, (typeN.get(p.typeId) || 0) + 1));
-    const typeOpts = typeFilterItems([...typeN.keys()], (t) => typeN.get(t));
-    mTypes = normalize(prune(mTypes, typeOpts), typeOpts, { covering: true });
-    const typeF = typeOpts.filter((o) => o.kind !== 'group').length > 1
-      ? multiFilter({ title: 'Типы', allText: 'Все типы', prefix: 'Типы', options: () => typeOpts, covering: true, get: () => mTypes, set: (s) => { mTypes = s; }, onChange: () => { screen(); viewer.draw(); } }) : null;
-    const reset = resetButton({ active: () => mTypes.size > 0, onReset: () => { mTypes = new Set(); screen(); viewer.draw(); } });
+  // the search, the funnel and the screen are made once per open pull, as on step 1; a found point is framed only while typing, never because data changed (D18)
+  const meterTypeOptions = () => {
+    const n = new Map(); chosen().forEach((p) => n.set(p.typeId, (n.get(p.typeId) || 0) + 1));
+    const o = typeFilterItems([...n.keys()], (t) => n.get(t));
+    return o.filter((x) => x.kind !== 'group').length > 1 ? o : [];
+  };
+  const metersChanged = () => { viewer.draw(); paintMeasure(); };
+  const mTypeF = multiFilter({ title: 'Типы', allText: 'Все типы', prefix: 'Типы', options: meterTypeOptions, covering: true, lazy: true, get: () => mTypes, set: (s) => { mTypes = s; }, onChange: metersChanged });
+  const mFun = funnel({ filters: [mTypeF], onReset: () => { mTypes = new Set(); metersChanged(); } });
+  let mSought = ''; let mStep = null; let mFound = null;
+  const mField = searchField({ onSearch: (text) => seekMeters(text) });
+  const mFoundBox = h('div', {});
+  const meterAnswer = () => {
+    if (!mFound) return mFound;
+    const inMeters = new Set(chosen().filter(needsLen).map((p) => p.id));
+    return listAnswer(mFound.points, { inList: (p) => inMeters.has(p.id), pass: (p) => typeSetMatch(mTypes, p) });
+  };
+  // the drawing goes to the point and frames it; its keypad opens by a tap, so it does not cover the field while typing
+  async function frameMeter(id) {
+    const p = ctx().points.get(id); if (!p?.pos || drawingFor(p)?.id !== d.id) return;
+    focusId = p.id; viewer.draw(); await started;
+    viewer.focus(p.pos.x, p.pos.y, p.pos.page || 0, Math.max(viewer.view.s, 1.5));
+  }
+  function seekMeters(text) {
+    if (text === mSought) return;
+    mSought = text; mStep = null; mFound = findPoints(text); frameOne();
+  }
+  function frameOne() { paintMeasure(); const a = meterAnswer(); if (a?.shown.length === 1) frameMeter(a.shown[0].id); }
+  const nextPointBtn = h('button', { class: 'sec', onclick: () => { const cur = ctx().points.get(P.curId); const p = nearestPoint(cur, mchosen().filter((x) => !meas(x.id))); if (p) { hist.length = 0; origin = null; numpad(p.id); } } }, '▶ Следующая');
+  const countText = h('b', {});
+  const baseBtn = h('button', { class: 'sec', onclick: () => { set({ screen: 'base' }); screen(); } });
+  const measureSlot = h('div', {});
+  const measureNodes = [
+    h('div', { class: 'mut', style: { fontSize: '13px' } }, h('b', {}, 'Шаг 3. Метраж'), ' — нажмите выделенную точку. Зелёные — с метражом, оранжевые — без.'),
+    h('div', { class: 'plan-row', style: { margin: '6px 0' } }, mField.el, mFun.el),
+    mFoundBox,
+    h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', margin: '6px 0' } }, countText, baseBtn),
+    h('div', { class: 'mut', style: { fontSize: '12px', margin: '-2px 0 6px' } }, '«До шкафа» — сколько метров кабеля от шкафа до места, где трасса расходится к точкам (общий для всех участок). Эти метры прибавляются к метражу каждой точки.'),
+    h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', margin: '4px 0' } }, nextPointBtn,
+      h('button', { onclick: () => { set({ screen: 'check' }); screen(); } }, '📋 Чеклист →')),
+    measureSlot,
+  ];
+  function paintMeasure() {
+    // a ticked type that left the selection is dropped, every type ticked counts as off (D1)
+    const types = meterTypeOptions(); mTypes = normalize(prune(mTypes, types), types, { covering: true });
     const all = mchosen(); const done = all.filter((p) => meas(p.id)).length;
-    const next = () => { const left = all.filter((p) => !meas(p.id)); const cur = ctx().points.get(P.curId); return nearestPoint(cur, left); };
-    return [
-      h('div', { class: 'mut', style: { fontSize: '13px' } }, h('b', {}, 'Шаг 3. Метраж'), ' — нажмите выделенную точку. Зелёные — с метражом, оранжевые — без.'),
-      h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', margin: '6px 0' } },
-        h('b', {}, `Метраж: ${done} из ${all.length}`),
-        typeF?.el,
-        h('button', { class: 'sec', onclick: () => { set({ screen: 'base' }); screen(); } }, `До шкафа: ${P.base ?? 0} м ✎`)),
-      reset.el,
-      h('div', { class: 'mut', style: { fontSize: '12px', margin: '-2px 0 6px' } }, '«До шкафа» — сколько метров кабеля от шкафа до места, где трасса расходится к точкам (общий для всех участок). Эти метры прибавляются к метражу каждой точки.'),
-      h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', margin: '4px 0' } },
-        done < all.length ? h('button', { class: 'sec', onclick: () => { const p = next(); if (p) { hist.length = 0; origin = null; numpad(p.id); } } }, '▶ Следующая') : null,
-        h('button', { onclick: () => { set({ screen: 'check' }); screen(); } }, '📋 Чеклист →')),
-      viewer.el,
-    ];
+    countText.textContent = `Метраж: ${done} из ${all.length}`;
+    baseBtn.textContent = `До шкафа: ${P.base ?? 0} м ✎`;
+    nextPointBtn.style.display = done < all.length ? '' : 'none';
+    mFun.refresh();
+    mFound = findPoints(mSought);   // the data may have changed
+    stepLine(mFoundBox, mFound, meterAnswer(), { step: mStep, onStep: (next) => { mStep = next; paintMeasure(); frameMeter(next.id); }, onReset: () => { mTypes = new Set(); viewer.draw(); frameOne(); } });
+  }
+  function measureScreen() {
+    paintMeasure();
+    if (viewer.el.parentNode !== measureSlot) measureSlot.append(viewer.el);   // step 1 shows the same drawing and takes it over
+    return measureNodes;
   }
 
   // meters input dialog: the name, a piece of the drawing around the point, an own numeric keypad (the system keyboard does not pop up)
   function numpad(pointId, skip = new Set()) {
     padClose?.(); const p = ctx().points.get(pointId); if (!p) return;
+    document.activeElement?.blur?.();   // the keyboard of the search goes away: the keypad is our own
     if (finSet().has(p.id)) { toast(`${p.label}: уже протянута, метраж не меняется`); return; }
     focusId = p.id; set({ curId: p.id, pad: true }); viewer.draw();
     const own = meters()[p.id]; const kv = kept()[p.id];
@@ -459,8 +496,8 @@ export async function openPull(id) {
     if (!body.isConnected) return;
     const s = P.screen || 'select';
     const parts = s === 'select' ? selectScreen() : s === 'base' ? baseScreen() : s === 'measure' ? measureScreen() : checkScreen();
-    // step 1 keeps its nodes: putting them back anew would take the focus out of the search field
-    if (s !== 'select' || body.firstChild !== parts[0]) body.replaceChildren(...parts.filter(Boolean));
+    // steps 1 and 3 keep their nodes: putting them back anew would take the focus out of the search field
+    if (!['select', 'measure'].includes(s) || body.firstChild !== parts[0]) body.replaceChildren(...parts.filter(Boolean));
     if (s === 'select' || s === 'measure') { if (!started) startViewer(); else viewer.draw(); }
   }
   // the drawing starts when it is first on screen (it has no size before that)

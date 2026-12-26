@@ -34,7 +34,7 @@ Per-point works on top of type, devices and cables: `[{ workId, qty, per? }]`, `
 
 **Shared filters** (idea 007; code: `src/app/sharedfilters.js`) — the rack, type, door-configuration, stage («Этапы») and problem («Проблемы») filters that «Точки» and «План» share while the app is open, per project; kept in memory only, another project clears them.
 
-**Funnel** (idea 018; code: `src/app/views/funnel.js`; UI: «▽», window «Фильтры») — the one button beside a search that holds every filter of its screen and shows how many are on; a box ticked from the start («Только не протянутые») stands under the filters and is not counted. On «План», «Точки», «Что осталось», the points of a work in the report, the point for a mark on the plan and step 1 of a pull (the other screens: idea 030, ticket 12.8). _Avoid_: filter (that is one of them).
+**Funnel** (idea 018; code: `src/app/views/funnel.js`; UI: «▽», window «Фильтры») — the one button beside a search that holds every filter of its screen and shows how many are on; a box ticked from the start («Только не протянутые») stands under the filters and is not counted. On every screen with point filters (idea 030): «План», «Точки», «Что осталось», the points of a work in the report, the point for a mark on the plan, steps 1 and 3 of a pull, the checks window and «Поставить точки в панель». _Avoid_: filter (that is one of them).
 
 ## Work and reports
 

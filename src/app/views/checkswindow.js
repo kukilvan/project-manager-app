@@ -1,21 +1,25 @@
 // «Проверки/Шилют», the checks window: the drawing with only the points ready for checking, and «ОК», «Ошибка», «Шилют», «Дальше» that lead from point to point (spec 10 § 3).
+// Above the drawing are the point search and the funnel «▽» with types and racks (spec 12 § 7); a found point is chosen while typing, never because data changed.
 // The rules are pure: which points, colours and what is next — src/domain/checkround.js; what a tap writes, its undo and taking back — src/domain/checkrecord.js. This module draws them and calls repo.save.
 // «Ошибка» opens the fault window (faultwindow.js), which hands its record back here.
 // The sheet is drawn by plandraw.js and planview.js; the day-off check and the environment of a tap come from doh.js. The filters, the drawing and its place are this window's own (D11), kept while the app is open.
 // On this device: the order of the round (`pz.checksOrder`); the plan's view memory (`pz.planView.<projectId>`) is only read.
 //
 // Contents:
-// - checksWindow() — the window: filters, the drawing or the list of points, the chosen point with its buttons, the line of the last record
-//   - show() — opens a drawing; refresh() — brings everything in line with the data; paintPanel() — the chosen point
+// - checksWindow() — the window: search and filters, the drawing or the list of points, the chosen point with its buttons, the line of the last record
+//   - seek(), showFound() — the search: one found point is chosen, several are stepped through; show() — opens a drawing; refresh() — brings everything in line with the data; paintPanel() — the chosen point
 //   - press(), record(), openFault(), takeBack(), write(), undo() — the buttons; goNext(), roundOver() — the next point or what is left
 import { h, openModal, confirmDialog, messageDialog, toast, mousePc } from '../ui.js';
 import { state, currentProject, getRepo, subscribe, infoOf } from '../store.js';
 import { drawingsOf, drawingFor, drawingTitle, posKey } from '../drawings.js';
 import { typeOptions } from '../typegroups.js';
 import { rackMatch, typeSetMatch, rackOptions, prune, normalize } from '../../domain/filters.js';
+import { listAnswer } from '../../domain/pointsearch.js';
 import { readyForCheck, checkItem, checkMarkColour, nextPoint, roundEnd, CHECK_COLOURS, comparePoints, dateText, parsePlanMemory, viewFor, drawingToOpen } from '../../domain/index.js';
 import { okOps, faultOps, solveOps, removeFaultOps, labelOps, takeBackOps, canUndo, inContext } from '../../domain/checkrecord.js';
-import { multiFilter, resetButton } from './multifilter.js';
+import { multiFilter } from './multifilter.js';
+import { funnel } from './funnel.js';
+import { searchField, findPoints, stepLine } from './searchfield.js';
 import { makeWorker } from './tohnitview.js';
 import { createViewer } from './planview.js';
 import { openSheet, nearestMark, chooseOnMark, drawPoints, outline } from './plandraw.js';
@@ -56,10 +60,15 @@ export function checksWindow() {
   // ---------- the screen ----------
   const typeOpts = () => { const n = new Map(); items.forEach((x) => n.set(x.point.typeId, (n.get(x.point.typeId) || 0) + 1)); return typeOptions([...n.keys()], (t) => n.get(t)); };
   const cabOpts = () => rackOptions(items.map((x) => x.point));
-  const filter = (key, title, allText, options) => multiFilter({ title, allText, prefix: title, options, covering: true, get: () => kept[key], set: (s) => { kept[key] = s; }, onChange: () => refresh() });
+  const filter = (key, title, allText, options) => multiFilter({ title, allText, prefix: title, options, covering: true, lazy: true, get: () => kept[key], set: (s) => { kept[key] = s; }, onChange: () => refresh() });
   const typeF = filter('type', 'Типы', 'Все типы', typeOpts); const cabF = filter('cab', 'Шкафы', 'Все шкафы', cabOpts);
   const dropFilters = () => { kept.type = new Set(); kept.cab = new Set(); };
-  const reset = resetButton({ active: () => kept.type.size + kept.cab.size > 0, onReset: () => { dropFilters(); refresh(); } });
+  const fun = funnel({ filters: [typeF, cabF], onReset: () => { dropFilters(); refresh(); } });
+  // the search: among the points ready for checking; the typed text and the step live as long as the window
+  let sought = ''; let found = null; let step = null;
+  const field = searchField({ onSearch: (text) => seek(text) });
+  const foundBox = h('div', {});
+  const answerOfSearch = () => found && listAnswer(found.points, { inList: (p) => byId.has(p.id), pass: (p) => passes(byId.get(p.id)) });
   const sheetSel = h('select', { class: 'cw-sheet', 'aria-label': 'Чертёж', onchange: (e) => { kept.drawing = e.target.value; cur = null; refresh(); } });
   const holder = h('div', { class: 'cw-plan' });
   const offBtn = h('button', { type: 'button', class: 'cw-off', onclick: () => offList() });
@@ -69,7 +78,7 @@ export function checksWindow() {
     [['names', 'По названиям одного типа'], ['near', 'По ближайшим']].map(([v, t]) => h('option', { value: v, selected: v === order }, t))));
   const lastLine = h('div', { class: 'cw-last', 'aria-live': 'polite' });
   const main = h('div', {},
-    h('div', { class: 'mf-bar', style: { marginTop: 0 } }, typeF.el, cabF.el), reset.el, sheetSel, holder,
+    h('div', { class: 'plan-row' }, field.el, fun.el), foundBox, sheetSel, holder,
     h('div', { class: 'cw-legend' }, [['none', 'не начато'], ['part', 'часть'], ['done', 'готово'], ['bad', 'ошибка']].map(([k, t]) => h('span', {}, h('i', { style: { background: CHECK_COLOURS[k] } }), h('span', {}, t)))),
     noneLine, offBtn, panel, lastLine, orderSel);
   const empty = h('div', { class: 'empty' }, 'Нет точек, готовых к проверке. Здесь появляются точки, у которых протянут cat7 и записан хивут с обеих сторон.');
@@ -93,6 +102,7 @@ export function checksWindow() {
       v = createViewer({ wk: worker, pages, height: HEIGHT,
         onView: () => { const c = settled && v.centre(); if (c) kept.views[d.id] = c; },
         onTap: (x, y, page) => {
+          document.activeElement?.blur?.();   // a tap on the drawing puts the keyboard of the search away
           const best = nearestMark(v.view.s, pointsHere, (p) => p.pos, x, y, page); if (!best) return;
           const mark = pointsHere.filter((p) => posKey(p.pos) === posKey(best.pos));
           if (mark.length > 1) chooseOnMark(mark, (p) => choose(p.id)); else choose(best.id);
@@ -142,7 +152,7 @@ export function checksWindow() {
     empty.style.display = items.length ? 'none' : ''; main.style.display = items.length ? '' : 'none';
     if (!items.length) { cur = null; return; }
     [['type', typeOpts()], ['cab', cabOpts()]].forEach(([key, opts]) => { kept[key] = normalize(prune(kept[key], opts), opts, { covering: true }); });
-    [typeF, cabF, reset].forEach((x) => x.refresh());
+    fun.refresh();
     const x = cur && byId.get(cur.id);
     if (!x || !passes(x)) cur = null; else if (cur.i >= x.cables.length) cur.i = 0;
     // the drawing: the one of this window, else the last one of «План», else the first
@@ -158,10 +168,26 @@ export function checksWindow() {
     offBtn.style.display = off ? '' : 'none'; offBtn.textContent = `Нет на чертеже: ${off}`;
     noneLine.style.display = items.some(passes) ? 'none' : '';
     if (list.isConnected) { const some = itemsOn(kept.drawing); if (redo(list, [some.map((it) => [it.point.id, it.point.label, it.point.cabinet, it.colour]), cur?.id])) list.replaceChildren(...pointRows(some, (p) => choose(p.id))); }
-    paintPanel(); viewer?.draw();
+    showFound(); paintPanel(); viewer?.draw();
   }
   // whether what an element shows has changed: a button replaced under the finger would lose its press
   function redo(el, what) { const sig = JSON.stringify(what); if (el.dataset.sig === sig) return false; el.dataset.sig = sig; return true; }
+
+  // ---------- the search ----------
+  // a text is acted on once: Enter after the pause, or «ОК» in between, does not bring the choice back (D18)
+  function seek(text) {
+    if (text === sought) return;
+    sought = text; step = null; found = findPoints(text); chooseFound();
+  }
+  // one point found: it is chosen and shown, on its own drawing; several wait for «‹» «›»
+  function chooseFound() {
+    const a = answerOfSearch();
+    if (a?.shown.length === 1) choose(a.shown[0].id, null, { focus: true }); else showFound();
+  }
+  function showFound() {
+    found = findPoints(sought);   // the data may have changed
+    stepLine(foundBox, found, answerOfSearch(), { step, onStep: (next) => { step = next; choose(next.id, null, { focus: true }); }, onReset: () => { dropFilters(); refresh(); chooseFound(); } });
+  }
 
   const firstLeft = (x) => x.cables.find((c) => !c.state)?.i ?? 0;
   function choose(id, i = null, { focus = false } = {}) {

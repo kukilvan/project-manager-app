@@ -7,7 +7,7 @@
 // - racksView() — the rack list; showCabinet() opens the plan at a given rack (from the point card)
 // - rackForm() — rack size and numbering (and sections: several physical racks under one name)
 // - wizard() — put points into panels by type
-// - placeModal() — put points into a panel from a chosen port (several types can be ticked in its filter)
+// - placeModal() — put points into a panel from a chosen port; a search and the funnel «▽» of types narrow the list
 // - rackEditor() — the rack plan: moving ports, closing ports with a cross, point selection, shilut marks («есть» / «поклеен»)
 import { h, openModal, toast, confirmDialog, formModal } from '../ui.js';
 import { state, getRepo, currentProject, infoOf } from '../store.js';
@@ -22,7 +22,10 @@ import { shilutSettings, panelModels, modelName } from './shilutsettings.js';
 import { rackTableCard } from './racktable.js';
 import { markShilutForPoints, addWorksForPoints } from './doh.js';
 import { typeSetMatch } from '../../domain/filters.js';
-import { multiFilter, resetButton } from './multifilter.js';
+import { listAnswer } from '../../domain/pointsearch.js';
+import { multiFilter } from './multifilter.js';
+import { funnel } from './funnel.js';
+import { searchField, findPoints, listLine } from './searchfield.js';
 
 let openCab = null;   // the open rack
 let moving = null;    // port move: { id, i }
@@ -231,22 +234,30 @@ function placeModal(cab, ui, { u = null, s: sid = '', p = 1 } = {}) {
   const types = [...new Set(free.map((x) => x.typeId))].sort(sortRu);
   // the type filter opens with nothing ticked; several types can be ticked (a full set counts as off)
   const typeOpts = types.map((t) => ({ value: t, text: t, count: free.filter((x) => x.typeId === t).length }));
-  let fType = new Set(); const on = new Set();
-  const panelSel = h('select', {}, panels.map((x, i) => h('option', { value: i, selected: x.u === u && (x.s || '') === (sid || '') }, `Панель ${pName(cab, x)}`)));
+  let fType = new Set(); let sought = ''; const on = new Set();   // a ticked point hidden by the search or the filter stays ticked and counted
+  const panelSel = h('select', { style: { flex: '1', minWidth: '0' } }, panels.map((x, i) => h('option', { value: i, selected: x.u === u && (x.s || '') === (sid || '') }, `Панель ${pName(cab, x)}`)));
   const portIn = h('input', { type: 'text', inputMode: 'numeric', value: String(p), style: { width: '64px' } });
   const list = h('div', { class: 'picklist' }); const go = h('button', {});
   const label = () => { go.textContent = `Поставить (${on.size})`; go.disabled = !on.size; };
+  const foundBox = h('div', {}); const freeIds = new Set(free.map((x) => x.id));
+  const shownNow = () => {
+    const found = findPoints(sought); const hit = found && new Set(found.points.map((x) => x.id));
+    return { found, shown: free.filter((x) => (!hit || hit.has(x.id)) && typeSetMatch(fType, x)) };
+  };
   const draw = () => {
-    const shown = free.filter((x) => typeSetMatch(fType, x));
+    const { found, shown } = shownNow();
     list.replaceChildren(...shown.map((x) => {
       const cb = h('input', { type: 'checkbox', checked: on.has(x.id), onchange: () => { cb.checked ? on.add(x.id) : on.delete(x.id); label(); } });
       const n = rackPortsOf(x, state.ctx);
       return h('label', { class: 'pickrow' }, cb, h('span', {}, x.label, h('small', { class: 'mut' }, ` · ${x.typeId}${n > 1 ? ` · портов ${n}` : ''}`)));
     }));
-    label(); reset.refresh();
+    listLine(foundBox, found, found && listAnswer(found.points, { inList: (x) => freeIds.has(x.id), pass: (x) => typeSetMatch(fType, x) }), dropFilters);
+    label(); fun.refresh();
   };
-  const typeF = multiFilter({ title: 'Типы', allText: 'Все типы', prefix: 'Типы', options: () => typeOpts, covering: true, get: () => fType, set: (v) => { fType = v; }, onChange: draw });
-  const reset = resetButton({ active: () => fType.size > 0, onReset: () => { fType = new Set(); typeF.refresh(); draw(); } });
+  const dropFilters = () => { fType = new Set(); draw(); };
+  const typeF = multiFilter({ title: 'Типы', allText: 'Все типы', prefix: 'Типы', options: () => typeOpts, covering: true, lazy: true, get: () => fType, set: (v) => { fType = v; }, onChange: () => draw() });
+  const fun = funnel({ filters: [typeF], onReset: dropFilters });
+  const field = searchField({ pause: 0, onSearch: (t) => { sought = t; draw(); } });
   go.onclick = () => {
     const start = Number(portIn.value); if (!(start >= 1 && start <= PANEL_PORTS)) { toast('Порт — от 1 до 24'); return; }
     const pnl = panels[Number(panelSel.value)]; const chosen = free.filter((x) => on.has(x.id));
@@ -259,10 +270,11 @@ function placeModal(cab, ui, { u = null, s: sid = '', p = 1 } = {}) {
   draw();
   const c = openModal('➕ Поставить точки в панель', h('div', {},
     h('div', { class: 'mut' }, 'Отмеченные точки встанут подряд по возрастанию номера, начиная с порта; занятые порты пропускаются.'),
-    h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', margin: '8px 0' } }, panelSel, h('span', {}, 'с порта'), portIn, typeF.el),
-    reset.el,
-    h('div', { class: 'btns', style: { marginTop: 0 } },
-      h('button', { class: 'sec', onclick: () => { free.filter((x) => typeSetMatch(fType, x)).forEach((x) => on.add(x.id)); draw(); } }, 'Отметить все'),
+    h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', margin: '8px 0' } }, panelSel, h('span', {}, 'с порта'), portIn),
+    h('div', { class: 'plan-row', style: { margin: '8px 0' } }, field.el, fun.el),
+    foundBox,
+    h('div', { class: 'btns', style: { marginTop: '8px' } },
+      h('button', { class: 'sec', onclick: () => { shownNow().shown.forEach((x) => on.add(x.id)); draw(); } }, 'Отметить все'),
       h('button', { class: 'sec', onclick: () => { on.clear(); draw(); } }, 'Снять')),
     list, h('div', { class: 'btns' }, go)), { sticky: true });
 }

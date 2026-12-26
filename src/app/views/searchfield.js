@@ -1,11 +1,13 @@
 // The search field of points: one field and one index of the current context for every screen that looks for points.
 // The rule itself is src/domain/pointsearch.js. In here: searchField() — the field with its own «✖», the pause while typing, Enter and the paste of a list in several lines; findPoints() — what a text finds among the points of the project;
-// listLine() — the line under the field on lists: how many are found, hidden by the filters, not in the list, missed (spec 11 § 4.4); missedLine() — «Не нашлись: …», for the plan too;
+// listLine() — the line under the field on lists: how many are found, hidden by the filters, not in the list, missed (spec 11 § 4.4); stepLine() — the same on a drawing with one list of points,
+// with «‹» «›» over the found ones (spec 12 § 7); missedLine() — «Не нашлись: …», for the plan too;
 // notrList() — names of points as elements the screen translation leaves alone (KI-34).
 import { h } from '../ui.js';
 import { state } from '../store.js';
 import { tr } from '../../i18n/index.js';
 import { buildPointIndex, searchPoints, pointFields, joinLines } from '../../domain/index.js';
+import { stepPoint } from '../../domain/pointsearch.js';
 
 const PAUSE = 300;   // ms after the last letter
 
@@ -50,17 +52,39 @@ export const namesOrCount = (points) => (points.length > NAMES ? [String(points.
 export const missedLine = (found) => (found.missed.length ? h('div', { class: 'sf-small' }, h('span', {}, 'Не нашлись: '), ...notrList(found.missed.slice(0, MISSED)),
   found.missed.length > MISSED ? h('span', {}, ` и ещё ${found.missed.length - MISSED}`) : null) : null);
 
+const line = (...kids) => h('div', { class: 'sf-line' }, ...kids);
+const nothing = () => h('div', { class: 'sf-answer' }, 'Ничего не нашлось');
+const foundCount = (found, n, ...more) => [h('span', {}, found.similar ? 'Похожие: ' : 'Найдено: '), h('b', {}, String(n)), ...more];
+// the frame of an answer; `head` — the row of what is shown, the lines after it are the same on a list and on a drawing
+const answerBlock = (found, a, onReset, head) => h('div', { class: 'sf-answer' }, [
+  found.similar ? h('div', {}, 'Точного названия нет.') : null,
+  head,
+  a.hidden.length ? line(h('div', { class: 'grow' }, a.shown.length ? `Ещё ${a.hidden.length} скрыто фильтрами` : `Найдено: ${a.hidden.length}, все скрыты фильтрами`),
+    h('button', { type: 'button', class: 'sec', onclick: onReset }, 'Сбросить фильтры')) : null,
+  a.outside.length ? h('div', {}, h('span', {}, 'Нет в этом списке: '), ...namesOrCount(a.outside)) : null,
+  missedLine(found),
+].filter(Boolean));
+
 /** Fills `box` under the field of a list. found — findPoints(), null without a text; a — listAnswer() of pointsearch.js; onReset — switches off every filter that hides found points */
 export function listLine(box, found, a, onReset) {
   if (!found) { box.replaceChildren(); return; }
-  if (!found.points.length) { box.replaceChildren(h('div', { class: 'sf-answer' }, 'Ничего не нашлось')); return; }
-  const n = a.shown.length; const line = (...kids) => h('div', { class: 'sf-line' }, ...kids);
-  const reset = () => h('button', { type: 'button', class: 'sec', onclick: onReset }, 'Сбросить фильтры');
-  box.replaceChildren(h('div', { class: 'sf-answer' }, [
-    found.similar ? h('div', {}, 'Точного названия нет.') : null,
-    n ? h('div', {}, h('span', {}, found.similar ? 'Похожие: ' : 'Найдено: '), h('b', {}, String(n))) : null,
-    a.hidden.length ? line(h('div', { class: 'grow' }, n ? `Ещё ${a.hidden.length} скрыто фильтрами` : `Найдено: ${a.hidden.length}, все скрыты фильтрами`), reset()) : null,
-    a.outside.length ? h('div', {}, h('span', {}, 'Нет в этом списке: '), ...namesOrCount(a.outside)) : null,
-    missedLine(found),
-  ].filter(Boolean)));
+  if (!found.points.length) { box.replaceChildren(nothing()); return; }
+  box.replaceChildren(answerBlock(found, a, onReset, a.shown.length ? h('div', {}, ...foundCount(found, a.shown.length)) : null));
+}
+
+const drawn = new WeakMap();   // box → what stepLine() shows: it is rebuilt only when that changes, so a data update does not take a button from under the finger
+/**
+ * Fills `box` under the field of a drawing with one list of points. found, a, onReset — as in listLine(); step — where «‹» «›» stand, { id, at } or null;
+ * onStep(next) — the screen keeps `next` as its step and shows the point next.id.
+ */
+export function stepLine(box, found, a, { step = null, onStep, onReset }) {
+  const sig = found ? JSON.stringify([step, found.similar, found.missed, found.points.length, a.shown.map((p) => [p.id, p.label]), a.hidden.length, a.outside.map((p) => p.label)]) : '';
+  if (drawn.get(box) === sig) return; drawn.set(box, sig);
+  if (!found) { box.replaceChildren(); return; }
+  if (!found.points.length) { box.replaceChildren(nothing()); return; }
+  const n = a.shown.length; const at = step ? a.shown.findIndex((p) => p.id === step.id) : -1;
+  const btn = (text, label, dir) => h('button', { type: 'button', class: 'sec sf-step', 'aria-label': label, onclick: () => onStep(stepPoint(a.shown, step, dir)) }, text);
+  box.replaceChildren(answerBlock(found, a, onReset, n ? line(
+    h('div', { class: 'grow' }, ...foundCount(found, n, ...(n === 1 ? [' · ', ...notrList([a.shown[0].label])] : at >= 0 ? [h('span', {}, ` · ${at + 1} из ${n}`)] : []))),
+    n > 1 ? [btn('‹', 'Предыдущая точка', -1), btn('›', 'Следующая точка', 1)] : null) : null));
 }
