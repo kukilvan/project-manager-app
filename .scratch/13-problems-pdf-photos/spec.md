@@ -25,6 +25,7 @@ Words: a **height** is the height of a caption on the drawing (§ 3.1), the unit
 | D13 | The space for the NAS copy goes from 20 GB to 60 GB. | Each photo is held 15 times: once in the data, 14 times in the nightly zips. § 7.5 |
 | D14 | The PDF in the folder is made anew every night while there are open problems. | «לפני 12 ימים» grows by itself. |
 | D15 | Nine tickets instead of eight: the list screen and the Drive copy are tickets of their own. | § 15. |
+| D16 | **A problem holds any number of photos**, and so does a point; each has its own arrows. They are added when the problem is marked and at any time later, several at once from the gallery. All of them go into the PDF. | The owner, 2026-12-26, at the check of this spec: one picture often does not show it all. |
 
 ## 1. «Кому решать»
 
@@ -142,7 +143,7 @@ Input: the problems with their points, for each point its region or none, the pi
 | its points | «❶ FA/D-03 · דלת», the type by its Hebrew name |
 | the solver | «לטיפול: חשמלאי, משה» and the number, blue and underlined, a `tel:` link. A part that has no Hebrew is left out (§ 5) |
 | the date | «נוסף: 23.12.2026, לפני 3 ימים»; «היום», «לפני יום», «לפני יומיים» |
-| photos (ticket 07) | under the picture, two in a row, 140 × 105 pt, with the numbers of their points |
+| photos (ticket 07) | all photos of the card's problems, under the picture, two in a row, 140 × 105 pt, with the numbers of their points |
 | the link | «הצג בתוכנית המלאה» |
 
 A card never crosses a page: what does not fit goes into the next card with «המשך». Without a place: «אין מיקום בתוכנית»; the drawing is not at hand: «התוכנית לא נטענה». Both have no picture and no link.
@@ -194,7 +195,7 @@ A project subcollection, written like everything else (history, delta reads, the
 | `arrows` | `[{ ax, ay, bx, by }]`, parts of the width and the height, 0…1; `b` is the tip |
 | `gone` | written by the night job when the file is erased; such a record is shown nowhere |
 
-An open problem shows the photos of every open mark of that problem on that point (two phones may have marked it twice). `photos` is listened to only where there is a file store. It is not in the app's own project file (`IMPORTABLE`), nor in «Удалённое».
+One photo — one record, so a problem has as many as were added (D16), in the order they were taken. An open problem shows the photos of every open mark of that problem on that point (two phones may have marked it twice). `photos` is listened to only where there is a file store. It is not in the app's own project file (`IMPORTABLE`), nor in «Удалённое».
 
 **Point merge:** photos go with their mark; when the mark is closed because the kept point has the same problem open, to that one; photos of a removed point — to the first kept one.
 
@@ -247,8 +248,8 @@ A photo of 0.4 MB takes 6 MB: once in the data, 14 times in the nightly zips. At
 
 ## 8. Photos and arrows on the screen
 
-- **The form «⚠ Проблема»:** «Фото» — small pictures with «✕» and «📷 Фото»; they are written with «Сохранить». Several points: «Фото будет у каждой из 4 точек.»
-- **The point card:** small pictures and «📷 Фото» under each open problem; solved ones show theirs without the button. The block «Фото точки»: «Как было», «как сделано». В PDF проблем не попадают.» A new photo opens on the full screen.
+- **The form «⚠ Проблема»:** «Фото» — small pictures with «✕» and «📷 Фото», which stays there after every photo: the camera gives one at a time, the gallery several. They are written with «Сохранить». Several points: «Фото будет у каждой из 4 точек.»
+- **The point card:** all small pictures of the problem, wrapped into rows, and «📷 Фото» after them under each open problem, so more can be added any day; solved ones show theirs without the button. The block «Фото точки»: «Как было», «как сделано». В PDF проблем не попадают.» A new photo opens on the full screen.
 - **The full screen — `src/app/views/photoview.js` (new):** the photo, the point, the date and who took it; left and right through the photos of the same problem or point; two fingers zoom.
 - **Arrows:** «➡️ Стрелка» puts one in the middle, a quarter of the width long, pointing up to the right. Red `#e11d2e`, the line 1.6 % of the long side, the head 5 %, a white edge. A tap chooses an arrow; an end stretches and turns it, the middle moves it (24 px around each), «Убрать стрелку». Not shorter than 6 %, always inside the photo. Written when the finger is lifted; of two people the later one wins.
 - **«Поделиться»** gives the photo with the arrows drawn in; **«Удалить»**: «Удалить фото? Вернуть можно 30 дней.» A photo shared by several points: «Оно убирается только у этой точки.»
@@ -287,6 +288,8 @@ A photo of 0.4 MB takes 6 MB: once in the data, 14 times in the nightly zips. At
 | The record came, the file did not, and the other way round | § 7.3; a file without a record is erased after 60 days |
 | «Откат записей» brings back a photo whose file is erased | `gone`: not shown |
 | A person is removed from the project | 403 for their waiting files, 404 for reading |
+| Many photos on one problem | All in the card and in the PDF; a card that grows past the page goes on in the next one with «המשך» |
+| One of several photos is refused or still waits | Only that one carries the mark; the others are shown, sent and printed |
 | Two points under one caption | One frame, one number, both names in the line |
 | A drawing without wall layers, a scan, glass without a layer | Fixed pieces |
 | The caption of a door stands outside | The fixed piece around it shows the door and a part of the room |
@@ -380,9 +383,9 @@ English and Hebrew of the main new strings; the tickets add the rest in the same
 - The test drawing (`testplan.js`) gets the layers `A-WALL`, `A-DOOR`, `A-AREA-IDEN`: rooms with doors, a corridor, a hall, two rooms without a wall between them, a door whose caption is outside. `rooms.test.js`: each of them, a drawing without layers, a layer switched off, a turned page, a caption on a wall. The checks of the plan stay as they are.
 - `problemcards.test.js`: grouping, the clip at the edge of the page, pieces by hand, shared marks, numbers. `sheetfit.test.js`: a piece moves with its point.
 - `hebrew.test.js`: the 33 lines with the browser's order as the expected one; wrapping; the legend of the management drawings changes only where KI-35 and KI-42 say.
-- `problempdf.test.js`: read back from the made file: every card leads to its frame and back, the `tel:` links, the number of pages, a card that continues, a point without a place, layers switched off, no problems.
+- `problempdf.test.js`: read back from the made file: every card leads to its frame and back, the `tel:` links, the number of pages, a problem with one, two and seven photos, a card that continues, a point without a place, layers switched off, no problems.
 - `tables` tests: the box off, the same day twice, the next day, a solved problem, an error of this file alone.
-- `pb-files.test.js`, a real PocketBase: every row of § 7.2; schema 5 on a server with data; both write rules and the record API closed (rule 14). `files-queue.test.js`, fakes: every answer of § 7.3, a cut in the middle, a restart, another person, the write queue first, room on the phone.
+- `pb-files.test.js`, a real PocketBase: every row of § 7.2; schema 5 on a server with data; both write rules and the record API closed (rule 14). `files-queue.test.js`, fakes: every answer of § 7.3, a cut in the middle, a restart, another person, the write queue first, room on the phone, five photos of one problem added at once offline.
 - `arrows.test.js`: ends, turning, the edge, the drawing points. `photocleanup.test.js`: 30 days, one of two records deleted, files without a record.
 - `photocopy.test.js`: months, an unchanged month, a missing file, a cut upload; the archive opens with `unzip`. `backup-check.test.js`: check 7. The restore with `--photos` against a real PocketBase.
 
@@ -390,7 +393,7 @@ English and Hebrew of the main new strings; the tickets add the rest in the same
 
 **Before the push of ticket 06:** the migration on a copy of the real data (`docs/workflow.md`), a word to the owner about the backup, a rollback branch.
 
-**The owner,** on the NAS copy on the iPhone: the checks of both ideas; in 03 the pieces on the real drawing.
+**The owner,** on the NAS copy on the iPhone: the checks of both ideas; in 03 the pieces on the real drawing; in 06 three photos on one problem: two at marking, one the next time.
 
 **Documents:**
 
