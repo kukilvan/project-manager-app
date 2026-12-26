@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-26 — Ticket 12.8: the three new searches
+
+- «Проверки/Шилют», step 3 «Метраж» of a pull and «Поставить точки в панель» got the search with «▽»; no screen has a filter row of its own any more, and rule 13 of the coding standards has no exceptions.
+- `stepLine` in `src/app/views/searchfield.js` is the answer line of a drawing with one list of points (`tests/stepline.test.js`).
+- Decided in the ticket: a text is acted on once, so Enter after the pause or a save in between does not bring the choice back (D18); «✖» and typing the name again goes to the point anew. A single similar name is chosen too, the line says «Точного названия нет». Step 3 of a pull is built once per open pull and now follows the data while open.
+- Accepted on build 2026-12-26 05:37. The owner also saw the 07:30 reminder (ticket 12.3) and the morning window of urgent to-dos (ticket 12.2).
+
 ## 2026-12-25 — Ticket 12.7: the funnel on the four screens that have a search
 
 - «Что осталось», the points of a work in the report, the point for a mark on the plan and step 1 of a pull show the search with «▽» beside it; «Работы» of «Что осталось» stays on the screen and survives the funnel's reset (`resetRemaining` in `src/domain/remaining.js`). «Только не протянутые» and «Только точки без места на чертеже» are boxes of the funnel.

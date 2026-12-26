@@ -1,10 +1,10 @@
 # Project context
 
-Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live in `docs/history.md`. Updated: 2026-12-25.
+Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live in `docs/history.md`. Updated: 2026-12-26.
 
 ## Next step
 
-«Тикет 12.8» — the search and the funnel «▽» on the three screens that have no search («Протяжки» step 3 «Метраж», the checks window, «Поставить точки в панель»): `.scratch/12-report-todos-contacts/issues/08-new-searches.md`. Model: Sonnet 5.6, effort high. After it: «Ревью 12».
+«Ревью 12» — stage 12 against `.scratch/12-report-todos-contacts/spec.md`, its eight tickets and `docs/coding-standards.md`. Model: Opus 5.6, effort xhigh (eight tickets, three complex).
 
 With the owner: `.scratch/12-report-todos-contacts/nas-message-10.md` goes to the NAS project (schema 3, R-PB-10: outgoing HTTPS to the push services); its answer is one line in its next report.
 
@@ -25,14 +25,15 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 - Stage 10 done 2026-12-23: «Ревью 10» accepted (5 findings, all fixed now; no fix round; the fixes not checked on the phone). Checks and labels, ideas 014 and 015 in eight tickets, each checked by the owner on the NAS copy 2026-12-22…23 (ADR 0025): the state and the faults of every cat7 cable (`cablefaults.js`, `cableFaults`), the checks window (`checkround.js`, `checkrecord.js`, `views/checkswindow.js`), the fault window and the list «Проверки с ошибками», reports that count checks by cable without results, the time keypad (`timepad.js`), the fault lines of the management sheet, the guide. Details: `docs/history.md`.
 - Stage 11 done 2026-12-25: «Ревью 11» accepted (5 findings: three fixed, KI-37 and KI-38 deferred; no fix round). Plan, search and rollback, ideas 017–020 in seven tickets, each checked by the owner 2026-12-24…25: two fingers on a drawing (`src/domain/gesture.js`), the plan screen in rows (`views/planmodal.js`, `planlayout.js`), one point search for every field (`pointsearch.js`, `views/searchfield.js`; coding standard 17), the funnel with the filters shared by «План» and «Точки» (`views/funnel.js`, `sharedfilters.js`; standard 13), works from «Точки» and the point card, «Откат записей» with the search (`historysearch.js`, `src/app/historyfind.js`) and «Удалённое» with «↩ Вернуть» (`deletedlist.js`, `mergedInto`). The time of a history search on the NAS is not known yet («Журнал событий»: «Поиск в истории (PocketBase): …»). Details: `docs/history.md`.
 - Stage 12, ticket 12.1 checked by the owner on the NAS copy 2026-12-25: «➡️ Отправить» opens the phone's share window (`src/app/share.js`), a report with a gap is checked first (`src/domain/reportcheck.js`, `views/reportcheck.js`), a deleted work keeps its name (KI-39, `workOf` in `context.js`).
-- Ticket 12.2 accepted by the owner on the NAS copy 2026-12-25 (build 2026-12-25 15:23): urgent to-dos (`src/domain/urgent.js`, `src/app/urgent.js`, `views/urgenttodos.js`), the circle on the tab, the end of the working day (`prefs.dayEnd`). The morning window is seen on the phone only the next morning (2026-12-26).
-- Ticket 12.3 accepted by the owner on the NAS copy 2026-12-25 (build 2026-12-25 16:58): reminders by PocketBase's hooks (`pb/pb_hooks/pm/push.js`, `webpush.js`; ADR 0028), this phone's subscription (`src/app/pb/push.js`, `src/push-sw.js`), «Время напоминаний», the number on the icon; migration `pm_schema_3`. The first real morning reminder comes 2026-12-26 07:30, after the acceptance: exactly one is expected.
+- Ticket 12.2 accepted by the owner on the NAS copy 2026-12-25 (build 2026-12-25 15:23): urgent to-dos (`src/domain/urgent.js`, `src/app/urgent.js`, `views/urgenttodos.js`), the circle on the tab, the end of the working day (`prefs.dayEnd`). The morning window came at the first opening on 2026-12-26 (the owner).
+- Ticket 12.3 accepted by the owner on the NAS copy 2026-12-25 (build 2026-12-25 16:58): reminders by PocketBase's hooks (`pb/pb_hooks/pm/push.js`, `webpush.js`; ADR 0028), this phone's subscription (`src/app/pb/push.js`, `src/push-sw.js`), «Время напоминаний», the number on the icon; migration `pm_schema_3`. The first real morning reminder came 2026-12-26 07:30 (the owner).
 - Quick fix checked by the owner on the iPhone 2026-12-25 (build 2026-12-25 17:25): «Время напоминаний» opens by «🔧» beside «➕ Добавить»; windows with a time or date field no longer scroll sideways.
 - Ticket 12.4 accepted by the owner on the NAS copy 2026-12-25 (build 2026-12-25 20:03): «Ещё» → «👤 Контакты» (`src/domain/contacts.js`, `views/contacts.js`, the subcollection `contacts`) and the shared list «Роли» (`pool_roles`, `views/roles.js`; schema 4 without a migration; never in the starter pool).
 - Ticket 12.5 accepted by the owner on the NAS copy 2026-12-25 (build 2026-12-25 20:48): on «Контакты» the address of the site, «🚗 Waze», a link to the point (project fields `address`, `place`, `mapLink`; `views/siteaddress.js`) and «Взять из другого проекта» (`views/contactcopy.js`).
 - Ticket 12.6 accepted by the owner on the NAS copy 2026-12-25 (build 2026-12-25 21:13): on «Точки» one button «➕ Добавить точки» (`views/points.js`, the window of `views/menuwindow.js`: a group, one point, from a drawing); the number of points with a length is under the table of «Проект» (`lengthTotals` in `src/domain/points.js`).
 - Ticket 12.7 accepted by the owner on the NAS copy 2026-12-25 (build 2026-12-25 21:29): the search with the funnel «▽» on «Что осталось», in the report's point picker, in «Какая это точка?» and on step 1 of a pull (`views/funnel.js`: `boxes` — ticks set from the start, never counted; rules `funnelState` in `src/domain/filters.js`); these lists follow the data while open; step 1 of a pull is built once.
-- Tests: 951 (76 of them against a real PocketBase), all pass on the owner's Windows PC and on the Linux deploy.
+- Ticket 12.8 accepted by the owner on the NAS copy 2026-12-26 (build 2026-12-26 05:37): the search with «▽» on «Проверки/Шилют», «Метраж» and «Поставить точки в панель» (`stepLine` in `views/searchfield.js`); a found point is chosen or framed only while typing (D18).
+- Tests: 956 (76 of them against a real PocketBase), all pass on the owner's Windows PC and on the Linux deploy.
 - The owner's NAS is set up by the NAS project, which builds from `docs/nas-requirements.md` (the owner gives it the file and says when the version line changes) and reports back after the move (R-MOVE-3).
 
 ## Stages
@@ -50,7 +51,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 9 | Field improvements 4 | done | 6 | 010 |
 | 10 | Checks and labels | done | 12 | 014, 015 |
 | 11 | Plan, search and rollback | done | 11 | 017, 018, 019, 020 |
-| 12 | Report, to-dos and contacts | tickets 7/8 | 12 | 021, 022, 023, 030, 031 |
+| 12 | Report, to-dos and contacts | review | 12 | 021, 022, 023, 030, 031 |
 | 13 | Problems: PDF and photos | not started | 11 | 024, 025 |
 | 14 | Live page for management (after stage 13) | not started | 10 | 026 |
 | 15 | Statement of devices and cable (its description begins with the check of the estimate) | not started | 9 | 027, 028 |
