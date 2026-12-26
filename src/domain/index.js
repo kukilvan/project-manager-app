@@ -43,6 +43,7 @@ export * from './shared.js';
 export * from './problems.js';
 export * from './contacts.js';
 export * from './solver.js';
+export * from './problemlist.js';
 export * from './pointsearch.js';
 export * from './reportcheck.js';
 export * from './urgent.js';

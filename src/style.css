@@ -389,4 +389,14 @@ button.here { display: block; width: 100%; margin-bottom: 8px; text-align: start
 .prob-who .contact-act { width: 42px; height: 42px; font-size: 18px; }
 .solver-pick { width: 100%; text-align: start; overflow-wrap: anywhere; }
 .prob-line { color: var(--err); font-size: 13px; font-weight: 600; }
+/* «Открытые проблемы» (src/app/views/problemlist.js): rows with a tick, the bar of the ticked ones stays at the bottom of the window */
+.pl-count { display: flex; align-items: center; gap: 8px; margin: 10px 0 8px; } .pl-count .grow { flex: 1; min-width: 0; } .pl-count button { flex: none; padding: 8px 10px; font-size: 14px; }
+.item.pl-row { align-items: flex-start; gap: 8px; } .pl-row:last-child { border-bottom: 0; }
+.pl-row .name { overflow-wrap: anywhere; }
+.pl-tick { flex: none; display: flex; padding: 2px 4px 14px 0; margin: 0; cursor: pointer; } .pl-tick input { width: 22px; height: 22px; margin: 0; }
+.pl-prob { color: var(--err); font-size: 14px; font-weight: 600; }
+.pl-row .contact-act { width: 42px; height: 42px; font-size: 18px; }
+/* the bar stands at the bottom of the window also under a short list */
+.sheet-body.pl-fill { flex: 1; display: flex; flex-direction: column; } .pl-body { flex: 1 0 auto; display: flex; flex-direction: column; } .pl-body > * { flex: none; }
+.pl-bar { position: sticky; bottom: -16px; background: var(--card); border-top: 1px solid var(--line); margin: auto 0 -16px; padding: 8px 0 16px; }
 .prob-link { color: var(--err); font-weight: 600; margin-top: 8px; cursor: pointer; text-decoration: underline dotted; }

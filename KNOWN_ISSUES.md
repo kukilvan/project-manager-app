@@ -392,7 +392,7 @@ Entry format:
 - What's wrong: own text that fits a pattern of the dictionary is rewritten on the English and Hebrew screens. Seen with a cable fault note «обрыв на 27 м»: «м» became «מ׳». The stored text is not changed.
 - How to reproduce: in Hebrew, a fault note «обрыв на 27 м» shown in an element without `data-notr`.
 - Likelihood / impact: the owner uses the Russian screen; only the look of the text.
-- Fix idea: mark the elements that show own text (point note, delay note, to-dos, problem descriptions) with `data-notr`. Done for the fault note in the list and the fault window (ticket 10.6); other places not checked.
+- Fix idea: mark the elements that show own text (point note, delay note, to-dos, problem descriptions) with `data-notr`. Done for the fault note in the list and the fault window (ticket 10.6); other places not checked. «Открытые проблемы» (ticket 13.2) marks own descriptions, point names and people; its ready descriptions, problem names and the lines of the filter «Кому решать» are translated as in the point card, so the same can happen there.
 - Status: open
 - Found: 2026-12-23, ticket 10.6, in the browser.
 
@@ -461,7 +461,7 @@ Entry format:
 - What's wrong: a contact keeps the role's name as of its own last save, and a deleted role is shown by that copy (spec 12 § 4.3). A role renamed after that save and then deleted goes back to the former name on the contact.
 - How to reproduce: a contact with «Электрик»; rename the role to «Главный электрик», then delete it: the contact says «Электрик».
 - Likelihood / impact: rare; only a name, corrected by choosing another role.
-- Fix idea: read the name of a deleted role from the pool while it is there, and the copy only after it is erased.
+- Fix idea: read the name of a deleted role from the pool while it is there, and the copy only after it is erased. «Открытые проблемы» (ticket 13.2) names a solver's role the same way, so it shows the same.
 - Status: open
 - Found: 2026-12-25, «Тикет 12.4», in the browser check.
 

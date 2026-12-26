@@ -140,6 +140,9 @@ test('rule 13: filters stand in the funnel; no screen has its own filter row or 
   // the one filter that stays on a screen: «Работы» of «Что осталось», it says what the record button records
   const bars = files.filter(([, s]) => /'mf-bar'/.test(s)).flatMap(([f, s]) => s.match(/h\('div', \{ class: 'mf-bar' \}[^\n]*/g).map((m) => `${f}: ${m.split('),')[0]}`));
   assert.deepEqual(bars, [`points.js: h('div', { class: 'mf-bar' }, workF.el`]);
+  // the list «Открытые проблемы» (spec 13 § 2) is under both rules: its filters stand in the funnel, its points are found by searchField
+  const list = fs.readFileSync(path.join(dir, 'problemlist.js'), 'utf8');
+  assert.ok(/\bfunnel\(/.test(list) && /\bsearchField\(/.test(list) && /\bfindPoints\(/.test(list));
 });
 
 // Rule 17 (docs/coding-standards.md): points are found by src/domain/pointsearch.js; no view compares the typed text with point names by itself.

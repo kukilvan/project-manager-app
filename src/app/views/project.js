@@ -1,5 +1,5 @@
 // «Проект» tab: the card of the current project, the readiness bars per rack and the Google Drive and Sheets actions of the project.
-// Under the bars, a red line of open problems on points opens «Точки» filtered to them (points.js).
+// Under the bars, a red line of open problems on points opens the list «Открытые проблемы» (problemlist.js).
 // Talks to Google Drive and Sheets through google.js, managers.js, drivefolders.js and drawings.js (a stub in test mode), to backup.js for backups and to repo.js for read and write counters; points come from store.js.
 import { withCreatorGuide, startTour } from '../tour/index.js';
 import { projectWizard } from './wizard.js';
@@ -128,11 +128,11 @@ function readiness() {
   }));
 }
 
-// Under the readiness bars: open problems of the project, a link to «Точки» filtered to them (nothing when there are none)
-function problemsLine(ui) {
+// Under the readiness bars: open problems of the project, a link to their list (nothing when there are none)
+function problemsLine() {
   const c = problemCounts([...state.ctx.points.values()], state.ctx);
   if (!c.marks) return null;
-  return h('div', { class: 'prob-link', onclick: () => import('./points.js').then((m) => m.showProblemPoints(ui)) }, `⚠ Открытых проблем: ${c.marks} (точек: ${c.points}) — показать`);
+  return h('div', { class: 'prob-link', onclick: () => import('./problemlist.js').then((m) => m.problemListModal()) }, `⚠ Открытых проблем: ${c.marks} (точек: ${c.points}) — показать`);
 }
 
 function summary(ui) {
@@ -197,7 +197,7 @@ export function projectView(ui) {
         go('🧾 Что осталось', () => import('./points.js').then((m) => m.remainingModal())),
         go('📊 Таблицы', () => ui.open('sheets')),
         go('🗄 Шкафы и шилют', () => ui.open('racks')))),
-    h('div', { class: 'card' }, h('b', {}, 'Точки'), readiness(), problemsLine(ui), h('div', { style: { marginTop: '8px' } }, summary(ui))),
+    h('div', { class: 'card' }, h('b', {}, 'Точки'), readiness(), problemsLine(), h('div', { style: { marginTop: '8px' } }, summary(ui))),
     h('div', { class: 'btns' },
       autoBackupLine(p),
       // the NAS copy has no daily limits to count

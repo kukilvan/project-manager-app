@@ -64,4 +64,15 @@
 "имя на иврите":["name in Hebrew", "שם בעברית"],
 "кому решать":["who must solve it", "לטיפול"],
 "«Кому решать»: в форме «⚠ Проблема» или в карточке точки под открытой проблемой («👤 Кому решать») выберите человека из «Контактов» или только роль. В карточке появится «Кому: …» с «📞» и «💬», а в таблице для руководства это пишется после проблемы, без номера телефона.":["“Who must solve it”: in the “⚠ Problem” form, or in the point card under an open problem (“👤 Who must solve it”), choose a person from “Contacts” or only a role. The card then shows “For: …” with “📞” and “💬”; the management sheet writes it after the problem, without the phone number.", "„לטיפול”: בטופס „⚠ בעיה” או בכרטיס הנקודה מתחת לבעיה פתוחה („👤 לטיפול”) בחרו אדם מ„אנשי קשר” או תפקיד בלבד. בכרטיס יופיע „לטיפול: …” עם „📞” ו„💬”, ובטבלה להנהלה זה נכתב אחרי הבעיה, בלי מספר טלפון."],
-"«Имя на иврите (для PDF)» — необязательное поле, без русских букв. В таблице для руководства на иврите человек пишется этим именем.":["“Name in Hebrew (for the PDF)” is an optional field with no Russian letters. The Hebrew management sheet writes the person with this name.", "„שם בעברית (ל-PDF)” הוא שדה רשות, בלי אותיות רוסיות. בטבלה להנהלה בעברית האדם נכתב בשם הזה."]}
+"«Имя на иврите (для PDF)» — необязательное поле, без русских букв. В таблице для руководства на иврите человек пишется этим именем.":["“Name in Hebrew (for the PDF)” is an optional field with no Russian letters. The Hebrew management sheet writes the person with this name.", "„שם בעברית (ל-PDF)” הוא שדה רשות, בלי אותיות רוסיות. בטבלה להנהלה בעברית האדם נכתב בשם הזה."],
+"Открытые проблемы":["Open problems", "תקלות פתוחות"],
+"Открытых проблем: {} · новые сверху":["Open problems: {} · newest first", "תקלות פתוחות: {} · החדשות למעלה"],
+"Открытых проблем: {} из {} · новые сверху":["Open problems: {} of {} · newest first", "תקלות פתוחות: {} מתוך {} · החדשות למעלה"],
+"Открытых проблем нет":["No open problems", "אין תקלות פתוחות"],
+"☑ Все показанные":["☑ All shown", "☑ כל המוצגות"],
+"Точка или проблема":["Point or problem", "נקודה או בעיה"],
+"Кому решать: все":["Who must solve it: all", "לטיפול: הכול"],
+"Кому решать: {}":["Who must solve it: {}", "לטיפול: {}"],
+"Отметить решёнными: {}?":["Mark as solved: {}?", "לסמן כפתורות: {}?"],
+"Записано. Проблем: {}":["Saved. Problems: {}", "נרשם. תקלות: {}"],
+"«Открытые проблемы»: «Проект» → «⚠ Открытых проблем: N — показать». Все открытые проблемы, новые сверху, с датой и сколько дней; есть поиск и «▽» (кому решать, проблема, шкаф, тип). Нажмите строку — откроется карточка точки. Отметьте строки галочками (или «☑ Все показанные») и выберите «👤 Кому решать» или «✔ Решено» сразу для всех.":["“Open problems”: “Project” → “⚠ Open problems: N — show”. All open problems, newest first, with the date and the number of days; there is a search and “▽” (who must solve it, problem, rack, type). Tap a row to open the point card. Tick rows (or “☑ All shown”) and choose “👤 Who must solve it” or “✔ Solved” for all of them at once.", "„תקלות פתוחות”: „פרויקט” ← „⚠ בעיות פתוחות: N — הצג”. כל התקלות הפתוחות, החדשות למעלה, עם תאריך ומספר הימים; יש חיפוש ו„▽” (לטיפול, בעיה, ארון, סוג). הקישו על שורה כדי לפתוח את כרטיס הנקודה. סמנו שורות (או „☑ כל המוצגות”) ובחרו „👤 לטיפול” או „✔ נפתר” לכולן בבת אחת."]}

@@ -13,7 +13,6 @@
 // - remainingModal() — «Что осталось»: works still waiting for points, the point search and several-value filters; pick points and record one or several works
 // - renameForm(), bulkEditForm() — mass rename and mass change of the selected points
 // - meterView() — the «Точки» tab: the list with the point search (searchfield.js), the filters behind the funnel (funnel.js; racks, types, door configurations, stages and problems shared with the plan, floors and «План» its own) and the selection with works and mass actions;
-//   showProblemPoints() opens it filtered to points with open problems
 import { h, formModal, openModal, closeAllModals, confirmDialog, toast, qtyList, attachShortcuts } from '../ui.js';
 import { nav, state, getRepo, pointsSorted, infoOf, currentProject, subscribe } from '../store.js';
 import { generateLabels, generatedTotal, MAX_GENERATED, parseSuffixes, comparePoints, renameLabel, renameIssue, sameLabelClash, labelKey, inheritedFromCables, usesConfig, leftTasks, remainingPreset, noRemainingFilters, resetRemaining, hasDeviceId, normalizeMac, findDuplicate , findSameGroups, cablesMismatch } from '../../domain/index.js';
@@ -691,11 +690,6 @@ const ownSet = (key, set) => { ownChange = true; try { setShared(key, set); } fi
 const ownClear = () => { ownChange = true; try { clearShared(); } finally { ownChange = false; } };
 onSharedChange(() => { if (ownChange || !liveMeter) return; if (liveMeter.alive()) liveMeter.refresh(); else liveMeter = null; });
 const countBy = (list, key) => { const n = new Map(); list.forEach((x) => { const k = key(x); n.set(k, (n.get(k) || 0) + 1); }); return n; };
-// «Проект» → «⚠ Открытых проблем … — показать»: the «Точки» list with only the points that have an open problem
-export function showProblemPoints(ui) {
-  searchText = ''; fPlan = ''; setFloor(new Set()); ownClear(); ownSet('prob', new Set(['__any']));
-  ui.go('meter');
-}
 export function meterView(ui) {
   const list = h('div', { class: 'card', style: { padding: 0 } });
   const total = pointsSorted();

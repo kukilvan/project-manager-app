@@ -63,6 +63,8 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 
 **Solver** (stage 13; code: `solverId` and the role copy on a problem mark, `src/domain/solver.js`, `src/app/views/solverwindow.js`; UI: «Кому решать») — who has to solve an open problem: a contact of the project, or only a role when there is no person; chosen on the problem mark; a person deleted from the contacts leaves the role. _Avoid_: culprit (who caused the downtime of a day entry).
 
+**Open problems** (code: `src/app/views/problemlist.js`, `src/domain/problemlist.js`; UI: «Открытые проблемы», Hebrew «תקלות פתוחות») — the screen with every open problem of the project, one row per problem of one point, the newest on top; opened from «Проект». _Avoid_: the list «Проблемы» (the shared reference list).
+
 **Problem list** (planned, stage 13; UI: «Список проблем», Hebrew «תקלות פתוחות») — a Hebrew PDF of open problems with the full plan and links; all of them, by solver, or picked by hand; the newest on top, each with the date it was added. It is made of **place cards**: one piece of the plan (a room, or a fixed piece around a point) with a numbered red frame per point and the problems of these points under their numbers. _Avoid_: the list «Проблемы» (the shared reference list).
 
 **Problem photo** (planned, stage 13, ADR 0027; UI: «Фото») — a picture attached to a problem mark, a file on the NAS; arrows are kept apart from the picture. A **point photo** belongs to a point without a problem and stays out of the problem list. «Фото проекта» is the place to delete both.
