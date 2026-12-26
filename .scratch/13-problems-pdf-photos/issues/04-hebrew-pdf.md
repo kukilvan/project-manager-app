@@ -40,6 +40,10 @@ On the NAS copy, on the iPhone from the icon:
 
 Wrong: the share window does not open, a link leads elsewhere, or the plan shows layers the drawing does not show.
 
+## Changed at the owner's check (2026-12-26)
+
+The owner's remark: a link sometimes left the point at the edge of the screen or outside it. The viewer of the iPhone keeps its zoom instead of the 200 % the link asked for. Two trial files were tried on the phone: the enlarged plan (taken) and a sheet of its own per point (refused: too much). A strong zoom before the tap still leaves the point just past the edge; a PDF has no command to zoom out first that this viewer carries out.
+
 ## Not verified before the owner
 
 The share window with a PDF from the icon; links of this file in WhatsApp's reader (tried only with a sample).

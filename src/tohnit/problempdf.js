@@ -6,13 +6,17 @@
 // - problemPdf(mupdf, input) → the bytes of the file
 // - linesOf(), layout() — the lines of a card and which part of a card stands on which page
 // - drawMarks() — frames, numbers, the icons and names the drawing does not have: on a picture and on the full plan
-// - graftPlan(), addLayers(), stampMarks() — the customer's page with its layers and the marks drawn into it
+// - addLayers(), buildPlan() — the customer's page with its layers, enlarged, and the marks over it
 import { drawHe, wrapHe, widthHe } from './hebrew.js';
 import { numberSpots, tagSpots } from '../domain/problemcards.js';
 
 const W = 595; const H = 842; const TOP = 36; const BOTTOM = H - 32;
 const CARD = { x0: 30, x1: W - 30, pad: 12, gap: 10 }; const RIGHT = CARD.x1 - 14; const LEFT = CARD.x0 + CARD.pad;
 const PIC = { w: 290, h: 210, caption: 7, px: 3, jpeg: 80 };   // the largest picture and caption in it, pt; pixels per pt
+// The full plan. The viewer of the iPhone does not carry out the zoom a link asks for: it keeps the zoom of the screen and puts the named place into the top left corner. So no zoom is asked for;
+// the plan itself is enlarged until a sheet as wide as a card holds `heights` caption heights, and the named place stands `dx`, `dy` before the mark. That is a third of a screen that shows a card at its full width, the middle
+// of one zoomed in one and a half times, and still on the screen at three times: the more a person has zoomed in before the tap, the farther the mark goes to the right and down. The white margins let a mark at the edge of the drawing stand there too; `most` — PDF allows sheets up to 14,400
+const PLAN = { heights: 36, dx: 190, dy: 330, mx: 300, my: 480, most: 13000 };
 const LINK = 'הצג בתוכנית המלאה'; const MORE = 'המשך'; const LINK_H = 22;
 const RED = [0.88, 0.07, 0.14]; const BLUE = [0.04, 0.33, 0.75]; const GREY = [0.35, 0.35, 0.4]; const INK = [0.1, 0.1, 0.12]; const WHITE = [1, 1, 1];
 
@@ -129,20 +133,23 @@ function addLayers(out, src, map) {
     each(from.get('OCGs'), (o) => { if (!on.has(o.asIndirect())) array(out, D, 'OFF').push(map.graftObject(o)); });
   } else copy(d.get('OFF'), 'OFF');
 }
-/** The marks were drawn as a page of the file; its drawing becomes an object laid over the customer's page. The page keeps its own turn and origin */
-function stampMarks(mupdf, out, plan, marks) {
-  const page = out.loadPage(plan); const [, , w, h] = page.getBounds(); const M = mupdf.Matrix;
-  const seen = marks.get('Contents').readStream();
-  const form = out.addStream(seen, { Type: out.newName('XObject'), Subtype: out.newName('Form'), BBox: [0, 0, w, h], Resources: marks.get('Resources') });
-  const m = M.concat([1, 0, 0, -1, 0, h], M.invert(page.getTransform()));   // from the marks, upwards, to the page as it is seen, to the page as it is written
-  const obj = page.getObject(); let res = obj.get('Resources'); if (res.isNull()) { obj.put('Resources', {}); res = obj.get('Resources'); }
-  if (res.get('XObject').isNull()) res.put('XObject', {});
-  res.get('XObject').put('PMMarks', form);
-  const old = obj.get('Contents'); const contents = out.newArray();
-  contents.push(out.addStream('q\n', {}));
-  if (old.isArray()) each(old, (c) => contents.push(c)); else if (!old.isNull()) contents.push(old);
-  contents.push(out.addStream(`\nQ\nq ${m.map((v) => +v.toFixed(5)).join(' ')} cm /PMMarks Do Q\n`, {}));
-  obj.put('Contents', contents);
+/**
+ * Makes the page of a full plan: the customer's page, enlarged, with white margins and the marks over it (they were drawn as a page of the file, `marks`). Both become objects laid on an upright page,
+ * so a turned page, its own origin and its patterns stay right. k — how much it is enlarged; size — of the customer's page as it is seen
+ */
+function buildPlan(mupdf, out, plan, marks, { k, size: [, , w, h] }) {
+  const M = mupdf.Matrix; const page = out.loadPage(plan); const seen = page.getTransform(); const obj = page.getObject();   // seen — from the page as it is written to the page as it is seen, y down
+  const parts = []; const old = obj.get('Contents');
+  if (old.isArray()) each(old, (c) => parts.push(c.readStream().asUint8Array().slice())); else if (!old.isNull()) parts.push(old.readStream().asUint8Array().slice());
+  const drawing = new Uint8Array(parts.reduce((n, c) => n + c.length + 1, 0)).fill(10); let at = 0; parts.forEach((c) => { drawing.set(c, at); at += c.length + 1; });
+  const form = (stream, box, resources, group) => out.addStream(stream, { Type: out.newName('XObject'), Subtype: out.newName('Form'), BBox: box, Resources: resources.isNull() ? {} : resources, ...(group.isNull() ? {} : { Group: group }) });
+  const from = form(drawing, mupdf.Rect.transform([0, 0, w, h], M.invert(seen)), obj.get('Resources'), obj.get('Group'));
+  const over = form(marks.get('Contents').readStream(), [0, 0, w, h], marks.get('Resources'), marks.get('Group'));
+  const paper = [k, 0, 0, -k, PLAN.mx, PLAN.my + h * k]; const cm = (m) => `${m.map((v) => +v.toFixed(5)).join(' ')} cm`;   // from the page as it is seen to the sheet
+  ['CropBox', 'BleedBox', 'TrimBox', 'ArtBox', 'UserUnit', 'Group'].forEach((key) => obj.delete(key));
+  obj.put('Rotate', 0); obj.put('MediaBox', [0, 0, w * k + 2 * PLAN.mx, h * k + 2 * PLAN.my]);
+  obj.put('Resources', { XObject: { PMPlan: from, PMMarks: over } });
+  obj.put('Contents', out.addStream(`q ${cm(M.concat(seen, paper))} /PMPlan Do Q\nq ${cm(M.concat([1, 0, 0, -1, 0, h], paper))} /PMMarks Do Q\n`, {}));
 }
 
 /**
@@ -219,8 +226,9 @@ export function problemPdf(mupdf, input) {
     const own = items.filter((c) => c.pic && keyOf(c) === p.key); const frames = own.flatMap((c) => c.frames);
     const dev = writer.beginPage(clip);
     p.taps = drawMarks(mupdf, dev, pen, frames, { at: (x, y) => [x, y], k: 1, clip, height: p.height, icons, line: Math.max(1, 0.28 * p.height) });
-    p.size = clip; p.at = pages.length + i; writer.endPage();
-    own.forEach((card) => card.frames.forEach((f) => links.push([p.at, p.taps[frames.indexOf(f)], { card }])));
+    p.size = clip; p.k = Math.min(W / (PLAN.heights * p.height), PLAN.most / Math.max(clip[2], clip[3])); p.at = pages.length + i; writer.endPage();
+    p.on = (x, y) => [x * p.k + PLAN.mx, y * p.k + PLAN.my];   // a place of the drawing on the sheet
+    own.forEach((card) => card.frames.forEach((f) => { const t = p.taps[frames.indexOf(f)]; links.push([p.at, [...p.on(t[0], t[1]), ...p.on(t[2], t[3])], { card }]); }));
   });
   writer.close();
 
@@ -231,14 +239,14 @@ export function problemPdf(mupdf, input) {
   plans.forEach((p, i) => {
     const src = docs.get(p.drawing); let map = maps.get(p.drawing);
     if (!map) { map = out.newGraftMap(); maps.set(p.drawing, map); map.graftPage(-1, src, p.page); addLayers(out, src, map); } else map.graftPage(-1, src, p.page);
-    stampMarks(mupdf, out, p.at, marks[i]);
+    buildPlan(mupdf, out, p.at, marks[i], p);
   });
   const planAt = new Map(plans.map((p) => [p.key, p])); const loaded = new Map(); const pageOf = (i) => loaded.get(i) || loaded.set(i, out.loadPage(i)).get(i);
-  const go = (page, x, y, zoom) => out.formatLinkURI({ type: 'XYZ', chapter: 0, page, x, y, width: 0, height: 0, zoom });
+  const go = (page, x, y) => out.formatLinkURI({ type: 'XYZ', chapter: 0, page, x, y, width: 0, height: 0, zoom: 0 });   // zoom 0 — as it is on the screen
   links.forEach(([page, box, to]) => {
     let uri = to.uri;
-    if (to.card) uri = go(starts.get(to.card).page, 0, Math.max(0, starts.get(to.card).y - 10), 0);
-    if (to.frame) uri = go(planAt.get(to.plan).at, Math.max(0, to.frame.x - 110), Math.max(0, to.frame.y - 120), 200);   // the frame in the middle of a phone
+    if (to.card) uri = go(starts.get(to.card).page, 0, Math.max(0, starts.get(to.card).y - 10));
+    if (to.frame) { const p = planAt.get(to.plan); const [x, y] = p.on(to.frame.x, to.frame.y); uri = go(p.at, x - PLAN.dx, y - PLAN.dy); }
     pageOf(page).createLink(box, uri);
   });
   out.setMetaData('info:Title', input.title);

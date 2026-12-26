@@ -2,6 +2,8 @@
 // The pages of a PDF are drawn by the tohnit worker of the caller: call(cmd, args) with the document already open in it.
 import { h, openModal } from '../ui.js';
 
+const WIDEST = 3000;   // px of a page: the full plan of the problem list is a sheet of 9,000 pt, too much memory for a phone
+
 /** → { bar, image(data, type), pages(call, sizes), fail(text), closed() }; until something is shown the window says «Загружаю…» */
 export function pagesWindow(title, { onClose } = {}) {
   let zoom = 1; let closed = false; const imgs = []; const blobs = [];
@@ -19,7 +21,7 @@ export function pagesWindow(title, { onClose } = {}) {
   async function pages(call, sizes) {
     for (let i = 0; i < sizes.length && !closed; i++) {
       const { w, h: hh } = sizes[i];
-      image(await call('crop', { page: i, clip: [0, 0, w, hh], zoom: Math.min(4, Math.max(1, 1600 / w)) }), 'image/png');
+      image(await call('crop', { page: i, clip: [0, 0, w, hh], zoom: Math.min(4, Math.max(1600 / w, Math.min(1, WIDEST / w))) }), 'image/png');
     }
   }
   return { bar, image, pages, closed: () => closed, fail: (text) => body.replaceChildren(h('div', { class: 'err' }, text)), say: (text) => body.replaceChildren(h('div', { class: 'mut' }, text)) };

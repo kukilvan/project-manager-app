@@ -35,7 +35,17 @@ const textOf = (doc, page) => {
   return [...rows].sort((a, b) => a[0] - b[0]).map(([, row]) => row.sort((a, b) => a[0] - b[0]).map((c) => c[1]).join('')).join('\n');
 };
 const backwards = (s) => [...s].reverse().join('');   // a Hebrew text as it is drawn, from left to right
+// the sheet of a full plan: the customer's page k times larger, 300 and 480 pt from the edges; on — a place of the drawing on the sheet, back — a box of the sheet on the drawing
+function sheetOf(doc, page, width = TEST_PAGE.w) {
+  const [, , w] = doc.loadPage(page).getBounds(); const k = (w - 600) / width;
+  return { k, on: (x, y) => [x * k + 300, y * k + 480], back: ([x0, y0, x1, y1]) => [(x0 - 300) / k, (y0 - 480) / k, (x1 - 300) / k, (y1 - 480) / k] };
+}
 const pixels = (doc, page) => { const p = doc.loadPage(page).toPixmap([2, 0, 0, 2, 0, 0], mupdf.ColorSpace.DeviceRGB, false); return { w: p.getWidth(), h: p.getHeight(), px: p.getPixels().slice() }; };
+// the drawing on the sheet of a full plan, as large as pixels() makes the customer's own page
+function planPixels(doc, page, { w, h } = TEST_PAGE) {
+  const { k } = sheetOf(doc, page, w); const z = 2 / k; const p = new mupdf.Pixmap(mupdf.ColorSpace.DeviceRGB, [0, 0, w * 2, h * 2], false); p.clear(255);
+  const dev = new mupdf.DrawDevice(mupdf.Matrix.identity, p); doc.loadPage(page).run(dev, [z, 0, 0, z, -300 * z, -480 * z]); dev.close(); return { w: w * 2, h: h * 2, px: p.getPixels().slice() };
+}
 const isRed = ({ w, px }, x, y) => { const i = (Math.round(y * 2) * w + Math.round(x * 2)) * 3; return px[i] > 180 && px[i + 1] < 90 && px[i + 2] < 100; };
 
 test('problem file: the words of the head and of a card, in Hebrew and by Israel\'s clock', () => {
@@ -67,16 +77,17 @@ test('problem file: what has no Hebrew is left out of the solver', () => {
 test('problem pdf: every picture leads to its frame on the full plan and every frame back to its card', () => {
   const { cards, doc, links, pages } = make([mark('FA_C_01', 0), mark('FA_C_02', 1), mark('FB_C_10', 2), mark('FA_C_07', 3), mark('FC_D_04', 4), mark('FC_B_09_10', 4)]);
   const plans = [pages - 2, pages - 1];
-  plans.forEach((p) => { const [, , w, h] = doc.loadPage(p).getBounds(); assert.deepEqual([w, h], [TEST_PAGE.w, TEST_PAGE.h]); });
+  plans.forEach((p) => { const { k } = sheetOf(doc, p); assert.ok(Math.abs(595 / k - 36 * 8) < 0.1, 'a sheet as wide as a card holds 36 caption heights'); });
   assert.ok(!doc.loadPage(0).getBounds().some((v) => v > 842));
   const order = [...new Set(cards.map((c) => c.drawing.id))]; const starts = [];
   cards.forEach((c) => {
     const plan = plans[order.indexOf(c.drawing.id)];
     c.frames.forEach((f) => {
-      const back = links.find((l) => l.page === plan && inside(l.box, f.pos.x, f.pos.y)); assert.ok(back, `frame ${f.n}`); assert.ok(back.to.page < plans[0]);
+      const back = links.find((l) => l.page === plan && inside(l.box, ...sheetOf(doc, plan).on(f.pos.x, f.pos.y))); assert.ok(back, `frame ${f.n}`); assert.ok(back.to.page < plans[0]);
       const there = links.filter((l) => l.page === back.to.page && l.to?.page === plan && l.box[1] > back.to.y && Math.abs(l.box[1] - back.to.y - 22) < 3);
       assert.equal(there.length, 1, `the picture of the card of frame ${f.n}`);
-      const first = c.frames[0].pos; assert.ok(Math.abs(there[0].to.x - Math.max(0, first.x - 110)) < 1 && Math.abs(there[0].to.y - Math.max(0, first.y - 120)) < 1); assert.equal(there[0].to.zoom, 200);
+      const [x, y] = sheetOf(doc, plan).on(c.frames[0].pos.x, c.frames[0].pos.y); assert.ok(Math.abs(there[0].to.x - (x - 190)) < 1 && Math.abs(there[0].to.y - (y - 330)) < 1);
+      assert.ok(there[0].to.x >= 0 && there[0].to.y >= 0, 'the margins hold it'); assert.ok(!there[0].to.zoom, 'no zoom is asked for');
       if (f === c.frames[0]) starts.push(`${back.to.page} ${Math.round(back.to.y)}`);
     });
   });
@@ -129,9 +140,9 @@ function strayPixels(a, b, boxes) {
   return n;
 }
 const layersOf = (doc) => Array.from({ length: doc.countLayers() }, (_, i) => `${doc.getLayerName(i)} ${doc.isLayerVisible(i)}`).sort();
-const planLooksLike = ({ doc, links }, page, bytes) => {
+const planLooksLike = ({ doc, links }, page, bytes, size = TEST_PAGE) => {
   const src = mupdf.Document.openDocument(bytes, 'application/pdf').asPDF();
-  assert.equal(strayPixels(pixels(src, 0), pixels(doc, page), links.filter((l) => l.page === page).map((l) => l.box)), 0);
+  const stray = strayPixels(pixels(src, 0), planPixels(doc, page, size), links.filter((l) => l.page === page).map((l) => sheetOf(doc, page, size.w).back(l.box))); assert.ok(stray <= 20, `${stray} pixels: more than edges of letters drawn at another scale`);
 };
 
 test('problem pdf: the full plan is the customer\'s page; the layers a drawing switches off stay off, also with two drawings in one file', () => {
@@ -154,9 +165,19 @@ test('problem pdf: a drawing that switches everything off but some layers, and o
 test('problem pdf: on a turned page the frames stand where the page is seen', () => {
   const bytes = testPlanPdf(TEST_SHEET, { rotate: 90 }); const turn = ({ pos, ...p }) => ({ ...p, pos: pos && { ...pos, x: TEST_PAGE.h - pos.y, y: pos.x, w: pos.h, h: pos.w } });
   const made = make([mark('FA_C_01', 0), mark('FB_D_01', 0)], { points: data.points.map(turn), list: [{ ...data.drawing, pages: [{ w: TEST_PAGE.h, h: TEST_PAGE.w }] }], files: { [data.drawing.id]: bytes } });
-  planLooksLike(made, made.pages - 1, bytes);
-  const shot = pixels(made.doc, made.pages - 1);
+  const size = { w: TEST_PAGE.h, h: TEST_PAGE.w }; planLooksLike(made, made.pages - 1, bytes, size);
+  const shot = planPixels(made.doc, made.pages - 1, size);
   made.cards.flatMap((c) => c.frames).forEach((f) => assert.ok(isRed(shot, f.box[0] - 1.5, (f.box[1] + f.box[3]) / 2) && isRed(shot, f.box[2] + 1.5, (f.box[1] + f.box[3]) / 2), `frame ${f.n}`));
+});
+
+test('problem pdf: a page that shows only a part of its sheet: the frames stand by what is seen, and nothing outside that part comes back', () => {
+  const src = mupdf.Document.openDocument(testPlanPdf(TEST_SHEET), 'application/pdf').asPDF(); src.findPage(0).put('CropBox', [40, 60, 600, 390]);
+  const bytes = src.saveToBuffer('').asUint8Array().slice(); const size = { w: 560, h: 330 }; const move = ({ pos, ...p }) => ({ ...p, pos: pos && { ...pos, x: pos.x - 40, y: pos.y - 10 } });
+  const made = make([mark('FA_C_01', 0)], { points: data.points.map(move), list: [{ ...data.drawing, pages: [size] }], files: { [data.drawing.id]: bytes } }); const page = made.pages - 1;
+  planLooksLike(made, page, bytes, size);
+  const whole = made.doc.loadPage(page).toPixmap([0.5, 0, 0, 0.5, 0, 0], mupdf.ColorSpace.DeviceRGB, false); const px = whole.getPixels(); const w = whole.getWidth(); const { on } = sheetOf(made.doc, page, size.w); const [x0, y0] = on(0, 0); const [x1, y1] = on(size.w, size.h);
+  let outside = 0; for (let i = 0; i < px.length; i += 3) { const x = ((i / 3) % w) * 2; const y = Math.floor(i / 3 / w) * 2; if (px[i] < 200 && (x < x0 - 4 || x > x1 + 4 || y < y0 - 4 || y > y1 + 4)) outside += 1; }
+  assert.equal(outside, 0);
 });
 
 test('problem pdf: a point added on site has its icon and its name on the full plan', () => {
@@ -164,6 +185,6 @@ test('problem pdf: a point added on site has its icon and its name on the full p
   const added = { id: 'new', label: 'FA/C-77', typeId: 'Камера', cabinet: 'FA', pos: { sheet: TEST_SHEET, page: 0, x: 80, y: 150, w: 12, h: 12, icon: true } };
   const made = make([mark('new', 0)], { points: [...data.points, added], icons: { Камера: { png, w: 12, h: 12 } } }); const page = made.pages - 1;
   assert.ok(textOf(made.doc, page).includes('FA/C-77')); assert.ok(!textOf(mupdf.Document.openDocument(FILES[data.drawing.id], 'application/pdf'), 0).includes('FA/C-77'));
-  const { w, px } = pixels(made.doc, page); const i = (300 * w + 160) * 3; assert.ok(px[i] < 40 && px[i + 1] < 40, 'the icon');
+  const { w, px } = planPixels(made.doc, page); const i = (300 * w + 160) * 3; assert.ok(px[i] < 40 && px[i + 1] < 40, 'the icon');
   assert.doesNotThrow(() => make([mark('new', 0)], { points: [added], icons: { Камера: { png: 'data:image/png;base64,AAAA' } } }), 'a broken picture');
 });

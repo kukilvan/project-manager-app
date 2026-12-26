@@ -153,7 +153,7 @@ A card never crosses a page: what does not fit goes into the next card with «ה
 
 **The full plan:** a page per drawing with a listed point, the customer's own page as it is (vector, its layers), with only the red frames and numbers drawn in. `newGraftMap` copies the page together with `OCProperties`; a plain `graftPage` shows the layers the drawing had switched off (§ 12).
 
-**Links:** a picture and «הצג…» → the plan at the frame, zoom 200; a frame → its card. **Photos** go in at 1,000 px, JPEG 70, with the arrows drawn; over 40 photos in one file — 700 px.
+**Links:** a picture and «הצג…» → the plan at the frame; a frame → its card. Changed at the owner's check of ticket 04 (2026-12-26): no zoom is asked for, because the viewer of the iPhone keeps the zoom of the screen and puts the named place into its top left corner. Instead the page of the plan is enlarged (36 caption heights in the width of a card), with white margins, and the link names a place a third of a screen before the frame. **Photos** go in at 1,000 px, JPEG 70, with the arrows drawn; over 40 photos in one file — 700 px.
 
 **No problems:** one page «אין תקלות פתוחות» with the date (only the folder needs it).
 
