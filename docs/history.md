@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-26 — «Тикет 13.10» checked by the owner (several problems of one kind, editing a problem)
+
+- One problem of a point is a kind and a description (ADR 0031, in place of a part of ADR 0017): `problemKey`, `openCopies`, `editOps`, `solveMarkOps` in `src/domain/problems.js`; the rows of «Открытые проблемы», «✔ Решено», the management sheet and the point merge follow it. No migration.
+- A tap on a problem in the point card (sign «✎») opens the marking window filled with it; who marked it and when stay; an edit that would make two equal problems is refused. «➕ Новая проблема» in the drop-down opens the form of the shared list with the types of the points ticked.
+- Added at the owner's check: «➕ Новое описание» in the drop-down «Описание» adds a ready description to the problem for good (`withDesc`); «Своё описание» stays for a case that happens once.
+- Commits `c4a351b`, `c0185e1`, build 2026-12-26 14:41. 985 tests.
+
 ## 2026-12-26 — «Тикет 13.2» checked by the owner (the screen «Открытые проблемы»)
 
 - `src/app/views/problemlist.js` with `src/domain/problemlist.js`: every open problem, newest on top, date and days, search, «▽», ticks for «Кому решать» and «Решено»; opened from «Проект» in place of the filtered «Точки» (`showProblemPoints` is gone).
