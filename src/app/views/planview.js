@@ -1,6 +1,7 @@
 // Viewer of one drawing sheet on a canvas: one finger drags, two fingers zoom or scroll the page around it, the wheel zooms; a sharp tile is re-rendered when zoomed in.
 // What two fingers do and the glide of the page are rules of src/domain/gesture.js; here they move the drawing or the nearest thing that scrolls.
 // Renders sheet images through the tohnit worker (wk.call('crop')); draws the caller's marks on top (overlay) and reports taps (onTap) and a frame (onRect, while rectMode() is true).
+// A screen may take the finger for something of its own (onGrab: the frame of «Какое место показать») and leave both fingers to the drawing (twoPan: no page to scroll).
 // Reports every change of the view (onView), gives the point at its centre (centre()), shows a remembered view (restore()) and keeps that centre and zoom when its size changes (the phone is turned, setHeight()).
 import { h } from '../ui.js';
 import { centreOf, cornerOf } from '../../domain/planmemory.js';
@@ -39,7 +40,7 @@ function pageScroll(el) {
   return { start, by, lift, stop };
 }
 
-export function createViewer({ wk, pages, height = '58vh', onTap, onRect, onView, rectMode = () => false, overlay, dim = () => 1 }) {  // dim — brightness of the drawing (0..1); onView() — the page, place or zoom changed (not a redraw alone)
+export function createViewer({ wk, pages, height = '58vh', onTap, onRect, onView, rectMode = () => false, onGrab, twoPan = false, overlay, dim = () => 1 }) {  // onGrab(x, y) — a finger came down on this place of the sheet: a function (dx, dy) that follows it, or null to drag the drawing; dim — brightness of the drawing (0..1); onView() — the page, place or zoom changed (not a redraw alone)
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   let page = 0; let base = null; let baseZ = 1; let tile = null; let tileTimer = null; let rectNow = null; let sz = null;  // sz — the measured size { w, h }
   const view = { s: 1, ox: 0, oy: 0 };
@@ -97,20 +98,21 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onRect, onView
 
   const fingers = createFingers(); const paper = pageScroll(wrap);
   // of one finger: where it came down, where it was last, whether it moved, whether it stopped a gliding page (then it is not a tap)
-  let downAt = null; let last = null; let moved = false; let caught = false;
+  let downAt = null; let last = null; let moved = false; let caught = false; let hold = null;
   const local = (e) => { const r = wrap.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   wrap.addEventListener('pointerdown', (e) => {
     try { wrap.setPointerCapture(e.pointerId); } catch { /* harmless: the finger is already up */ }
     const glided = paper.stop();
-    if (fingers.down(e.pointerId, e.clientX, e.clientY) === 1) { downAt = local(e); last = downAt; moved = false; caught = glided; }
+    if (fingers.down(e.pointerId, e.clientX, e.clientY) === 1) { downAt = local(e); last = downAt; moved = false; caught = glided; hold = onGrab?.(...toPt(...downAt)) || null; }
+    else if (hold) { hold(0, 0); hold = null; draw(); }   // a second finger: what the first one took goes back
     else if (rectNow) { rectNow = null; draw(); }   // a second finger drops the unfinished frame
   });
   wrap.addEventListener('pointermove', (e) => {
     const was = fingers.mode; const step = fingers.move(e.pointerId, e.clientX, e.clientY);
     if (fingers.two) {
-      if (!was && fingers.mode === 'scroll') paper.start(e.timeStamp);
-      if (step?.mode === 'scroll') paper.by(-step.dy, e.timeStamp);
-      if (step?.mode === 'zoom') {   // the place of the sheet under the middle of the fingers stays under it
+      if (!twoPan && !was && fingers.mode === 'scroll') paper.start(e.timeStamp);
+      if (!twoPan && step?.mode === 'scroll') paper.by(-step.dy, e.timeStamp);
+      if (step?.mode === 'zoom' || (twoPan && step)) {   // the place of the sheet under the middle of the fingers stays under it
         const r = wrap.getBoundingClientRect(); const mx = step.x - r.left; const my = step.y - r.top; const [px, py] = toPt(mx - step.dx, my - step.dy);
         view.s = Math.min(20, Math.max(0.05, view.s * step.k)); view.ox = px - mx / view.s; view.oy = py - my / view.s; draw(); onView?.();
       }
@@ -119,16 +121,17 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onRect, onView
     if (!last) return;
     const cur = local(e); const prev = last; last = cur;
     if (Math.hypot(cur[0] - downAt[0], cur[1] - downAt[1]) > 6) moved = true;
+    if (hold) { hold((cur[0] - downAt[0]) / view.s, (cur[1] - downAt[1]) / view.s); draw(); return; }
     if (rectMode()) { rectNow = [Math.min(downAt[0], cur[0]), Math.min(downAt[1], cur[1]), Math.max(downAt[0], cur[0]), Math.max(downAt[1], cur[1])]; draw(); return; }
     view.ox -= (cur[0] - prev[0]) / view.s; view.oy -= (cur[1] - prev[1]) / view.s; draw(); schedTile(); onView?.();
   });
   // a finger is lifted, or the phone took the gesture away (cancelled): then no tap, no frame and no glide
   const up = (e, cancelled) => {
     const g = fingers.up(e.pointerId); if (!g) return;
-    if (g.last) last = null;
+    if (g.last) { last = null; hold = null; }
     if (g.two) {
-      if (g.last && g.mode === 'scroll' && !cancelled) paper.lift(e.timeStamp);
-      if (g.last && g.mode === 'zoom') schedTile();
+      if (!twoPan && g.last && g.mode === 'scroll' && !cancelled) paper.lift(e.timeStamp);
+      if (g.last && (twoPan || g.mode === 'zoom')) schedTile();
       return;
     }
     if (rectNow) { const f = rectNow; rectNow = null; if (!cancelled) onRect?.([...toPt(f[0], f[1]), ...toPt(f[2], f[3])], page); draw(); return; }

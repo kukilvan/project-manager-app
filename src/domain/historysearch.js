@@ -27,7 +27,7 @@ const FIELDS = {
   points: {
     label: ['название', 'text'], cabinet: ['шкаф', 'text'], typeId: ['тип', 'ref:types'], length: ['длина', 'text'], planName: ['имя в плане заказчика', 'text'], floor: ['этаж', 'text'],
     configId: ['конфигурация двери', 'ref:configs'], panel: ['порт в панели', 'panel'], port: ['порт в свитче', 'text'], delayReasonId: ['причина задержки', 'ref:delayReasons'],
-    cableOverride: ['список кабелей'], cables: ['список кабелей'], devices: ['список устройств'], ownWorks: ['свои работы'], pos: ['место на чертеже'], note: ['примечание'],
+    cableOverride: ['список кабелей'], cables: ['список кабелей'], devices: ['список устройств'], ownWorks: ['свои работы'], pos: ['место на чертеже'], piece: ['место на картинке'], note: ['примечание'],
     serial: ['серийный номер', 'text'], mac: ['MAC', 'text'], shHave: ['напечатанный шилют'], shStuck: ['поклеенный шилют'],
   },
   days: {

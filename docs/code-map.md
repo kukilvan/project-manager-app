@@ -155,7 +155,8 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/points.js` — Points screens: the point form, the batch generator, the length input, the point card with history, the «Что осталось» list, mass actions and the «Точки» tab.
 - `src/app/views/pointsfile.js` — Preview and adding of points from drawing parsing (JSON format polevoy-points-1).
 - `src/app/views/poolview.js` — «🗂 Общий пул» browser inside every reference list (point types, devices, cables, works).
-- `src/app/views/problemlist.js` — «Открытые проблемы» (spec 13 § 2): every open problem of the project, newest on top, with a search, the funnel «▽» and ticks to set «Кому решать» or «Решено» for many at once; live while open.
+- `src/app/views/problemlist.js` — «Открытые проблемы» (spec 13 § 2): every open problem of the project, newest on top, with a search, the funnel «▽», ticks for «Кому решать» and «Решено», and «📄 PDF»; live while open.
+- `src/app/views/problempreview.js` — The preview of the problem list (spec 13 § 5): a card per place with a piece of the drawing, numbered red frames and the problems in the language of the app; and the window «Какое место показать».
 - `src/app/views/problems.js` — Problems on points (ADR 0017, 0031): the «Проблемы» reference screen and its form, the window «⚠ Проблема» (marking and editing), «✔ Решено» for selected points, the block of the point card.
 - `src/app/views/project.js` — «Проект» tab: the card of the current project, the readiness bars per rack and the Google Drive and Sheets actions of the project.
 - `src/app/views/projects.js` — All projects list plus the create and edit project forms.
@@ -221,6 +222,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/pointsearch.js` — The point search: one rule by which every search field finds points — names, lists and ranges, a single of a double point, racks, panel ports and words (spec 11 § 3).
 - `src/domain/pointsimport.js` — Adds points from a file (for example after a drawing is parsed): parses it, plans the import and builds the write operations.
 - `src/domain/pool.js` — Shared pool (one database for everyone): point types, devices, cables and works; fingerprints, dependencies, inbox candidates and change lists.
+- `src/domain/problemcards.js` — The place cards of the problem list: which problems share a piece of the plan (a room, a fixed one, one set by hand), its clip, the numbers of the marks and the frame moved by a finger (spec 13 § 3).
 - `src/domain/problemlist.js` — «Открытые проблемы»: one row per open problem of one point, their order and age, what the funnel and the search leave, which ticks stay and what «Кому решать» and «Решено» write (spec 13 § 2).
 - `src/domain/problems.js` — Problems on points (ADR 0017, 0031): which shared problems fit a point, its open and solved marks, the write operations for marking, editing and solving, labels and counts.
 - `src/domain/pull.js` — Cable pulls («Протяжки»): choose points on the plan → «до шкафа» (to the rack) → meters per point → checklist → finish (written into the daily report).
@@ -254,5 +256,6 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/tohnit/linking.js` — Matching project points to the captions on a drawing: exact pairs, similar ones (other separators, an extra beginning) and those without a pair.
 - `src/tohnit/numbered.js` — Builds «PDF с номерами»: the drawing PDF marked like the plan in the app, with a legend page at the end (in Russian or in Hebrew through legendhe.js).
 - `src/tohnit/pattern.js` — Caption pattern builder from examples: a caption is cut into parts (letters / digits / signs) and a person says what each part means.
+- `src/tohnit/rooms.js` — Rooms of a drawing page: the wall and door layers of the PDF are drawn into a grid, its empty regions are the rooms, and a point gets the one its caption stands in (ADR 0029, spec 13 § 3.2).
 - `src/tohnit/worker.js` — Background drawing parsing (a Web Worker): heavy PDF reading does not slow the screen down.
 <!-- code-map:end -->

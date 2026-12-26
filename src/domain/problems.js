@@ -48,12 +48,13 @@ export const marksOf = (point, ctx) => ctx.marksByPoint?.get(point?.id) || [];
 
 // Invisible direction marks the phone's keyboard puts into Hebrew text
 const MARKS = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
-const plain = (s) => String(s || '').replace(MARKS, '').replace(/\s+/g, ' ').trim();
+/** A text without invisible direction marks and double spaces */
+export const plainText = (s) => String(s || '').replace(MARKS, '').replace(/\s+/g, ' ').trim();
 /** Two descriptions are the same text: without invisible direction marks and double spaces */
-export const sameText = (a, b) => plain(a) === plain(b);
+export const sameText = (a, b) => plainText(a) === plainText(b);
 
 /** What makes two marks of a point one problem (ADR 0031): the kind and the description, ready or own; no description is a description of its own */
-export const problemKey = (mark) => `${mark.problemId}|${mark.text ? `t:${plain(mark.text)}` : `d:${mark.descId || ''}`}`;
+export const problemKey = (mark) => `${mark.problemId}|${mark.text ? `t:${plainText(mark.text)}` : `d:${mark.descId || ''}`}`;
 
 // The open problems of a point, several of one kind too; of duplicates (one problem marked offline by two members) only the newest mark
 export function openProblemsOf(point, ctx) {

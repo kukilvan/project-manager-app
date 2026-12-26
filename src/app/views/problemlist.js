@@ -1,4 +1,4 @@
-// «Открытые проблемы» (spec 13 § 2): every open problem of the project, newest on top, with a search, the funnel «▽» and ticks to set «Кому решать» or «Решено» for many at once; live while open.
+// «Открытые проблемы» (spec 13 § 2): every open problem of the project, newest on top, with a search, the funnel «▽», ticks for «Кому решать» and «Решено», and «📄 PDF»; live while open.
 // The rows, filters and ticks are src/domain/problemlist.js; a row opens the point card over the list (points.js), the solver is chosen in solverwindow.js. Opened from «Проект».
 // The filters are the list's own, not those of «Точки» and «План»: kept in memory per project while the app is open.
 //
@@ -19,6 +19,7 @@ import { searchField, findPoints, listLine } from './searchfield.js';
 import { solverNode, solverWindow } from './solverwindow.js';
 import { roleName } from './roles.js';
 import { pointCard } from './points.js';
+import { problemPreview } from './problempreview.js';
 
 const KEYS = ['solver', 'prob', 'cab', 'type'];
 const noFilters = (pid) => ({ pid, ...Object.fromEntries(KEYS.map((k) => [k, new Set()])) });
@@ -90,12 +91,14 @@ export function problemListModal() {
     if (ops.length) repo.save(pid, ops);
     toast(`Решено. Отметок: ${ops.length}`); fill();
   };
+  const pdf = (text, rows) => h('button', { type: 'button', class: ticks.size ? 'sec' : '', onclick: () => problemPreview(rows().map((r) => r.key)) }, text);
   function paintBar() {
-    const n = ticks.size; bar.style.display = n ? '' : 'none';
+    const n = ticks.size; bar.style.display = shown.length ? '' : 'none';
     // the bar is emptied too: replaceChildren writes null as a word (coding standards 9)
     bar.replaceChildren(...(n ? [h('div', { class: 'mut' }, `Выбрано: ${n}`),
       h('div', { class: 'btns', style: { marginTop: '6px' } }, h('button', { type: 'button', class: 'sec', onclick: assign }, '👤 Кому решать'),
-        h('button', { type: 'button', class: 'sec', onclick: solve }, '✔ Решено'))] : []));
+        h('button', { type: 'button', class: 'sec', onclick: solve }, '✔ Решено'), pdf(`📄 PDF (${n})`, chosen))]
+      : shown.length ? [h('div', { class: 'btns', style: { marginTop: 0 } }, pdf(`📄 PDF: все показанные (${shown.length})`, () => shown))] : []));
   }
 
   function rowEl(r) {

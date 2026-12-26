@@ -164,15 +164,16 @@ async function apply(ctx, plan) {
     const entry = await addDrawingVersion(r.buf, oldD, { name: sheet.name, title: oldD.title || '', floor: oldD.floor || '', pages: sN.pages, fileId: r.fileId || null,
       hidden, review, versionOf: { id: oldD.id, name: oldD.name, at: new Date().toISOString() } });
     // points go after the drawing (otherwise for a moment they would refer to a drawing that does not exist yet)
-    const ops = plan.filter((x) => x.pos).map((x) => ({ coll: 'points', id: x.id, data: { pos: x.pos } }));
+    const moved = plan.filter((x) => x.pos).length;
+    const ops = plan.filter((x) => x.pos || x.piece !== undefined).map((x) => ({ coll: 'points', id: x.id, data: { ...(x.pos ? { pos: x.pos } : {}), ...(x.piece !== undefined ? { piece: x.piece } : {}) } }));
     if (ops.length) getRepo().save(currentProject().id, ops);
     await new Promise((res) => { const t = setTimeout(res, 2000); const un = subscribe(() => { if (drawingsOf().some((d) => d.id === entry.id)) { clearTimeout(t); un(); res(); } }); });
     const c = moveSummary(plan);
-    info(`Новая версия чертежа сохранена: ${sheet.name}, перенесено ${ops.length}, проверить ${review.length}`);
+    info(`Новая версия чертежа сохранена: ${sheet.name}, перенесено ${moved}, проверить ${review.length}`);
     status.textContent = '';
     const next = () => { close(); const d = drawingsOf().find((x) => x.id === entry.id) || entry; pointsFromDrawing({ drawing: d, buf: r.buf, lockIcons: true, onDone: () => onDone?.(entry.id) }); };
     body.replaceChildren(h('div', { class: 'card' },
-      h('b', {}, `Готово: на новый чертёж перенесено точек — ${ops.length}.`),
+      h('b', {}, `Готово: на новый чертёж перенесено точек — ${moved}.`),
       h('div', { style: { margin: '6px 0' } }, `На месте: ${c.ok}, по пересчёту: ${c.plain}.`),
       review.length ? h('div', { style: { margin: '6px 0', color: '#ff9500' } }, `Проверить: ${review.length} (сдвинуты на новом чертеже: ${c.moved}, нет на новом: ${c.missing}, значок не на месте: ${c.lost}) — кнопка «⚠ Проверить» в плане.`) : null,
       c.nofit ? h('div', { style: { margin: '6px 0' } }, `Не перенесены (лист без пересчёта): ${c.nofit} — остались на старом чертеже.`) : null,

@@ -31,7 +31,7 @@ test('test plan PDF: every xref offset points at «N 0 obj», startxref at the t
   assert.equal(Number(/startxref\n(\d+)\n/.exec(text)[1]), x);
   const [, count] = /xref\n0 (\d+)\n/.exec(text);
   const rows = text.slice(x).split('\n').slice(2, 2 + Number(count));
-  assert.equal(rows.length, 6);
+  assert.equal(rows.length, 9, 'six and the three layers');
   rows.slice(1).forEach((r, i) => {
     assert.equal(r.length, 19, 'entry «offset gen n »');
     assert.equal(r.slice(11), '00000 n ');

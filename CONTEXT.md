@@ -69,7 +69,7 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 
 **Problem photo** (planned, stage 13, ADR 0027; UI: «Фото») — a picture attached to a problem mark, a file on the NAS; arrows are kept apart from the picture. A **point photo** belongs to a point without a problem and stays out of the problem list. «Фото проекта» is the place to delete both.
 
-**Piece** (planned, stage 13, ADR 0029; code: `point.piece`, `src/tohnit/rooms.js`) — the part of a drawing a place card shows: the room of its points, found by the wall layers, or a piece of a fixed size, or the one set by a finger. Its sizes are counted in caption **heights**. _Avoid_: crop (that is a command of the worker).
+**Piece** (stage 13, ADR 0029; code: `point.piece`, `src/tohnit/rooms.js`, `src/domain/problemcards.js`, `src/app/views/problempreview.js`; UI: «Какое место показать») — the part of a drawing a place card shows: the room of its points, found by the wall layers, or a piece of a fixed size, or the one set by a finger (`point.piece`, on every point of the card). Its sizes are counted in caption **heights**. _Avoid_: crop (that is a command of the worker).
 
 **File store** (planned, stage 13, ADR 0030; code: the PocketBase collection `files`, `src/app/pb/files.js`, `repo.files`) — the photos' files on the NAS copy, each under a key; on the phone a queue of its own beside the write queue, counted by «⬆ N» too. **Photo copy** (`photoCopy`; UI: «Копия на Диске») — the archives of photos on the owner's Google Drive, one per month. _Avoid_: backup (that is the JSON copy of the data).
 

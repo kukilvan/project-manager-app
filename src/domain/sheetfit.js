@@ -110,6 +110,20 @@ export function movePos(pos, fit, sheet, newPage) {
   return out;
 }
 
+/** A piece of the plan set by hand (`point.piece`) on the new sheet: the box around its four moved corners */
+export function movePiece(piece, fit, sheet, newPage) {
+  const [x0, y0, x1, y1] = piece.box; const at = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => applyFit(fit, x, y));
+  const xs = at.map((p) => p.x); const ys = at.map((p) => p.y);
+  return { sheet: sheet.name, page: newPage, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map((v) => +v.toFixed(1)) };
+}
+// what becomes of the piece of a moved point: it moves along when it was on this sheet; without a place on the new one, or left from another sheet, it is taken off
+function pieceAfter(p, moved, fits, sheet) {
+  if (!p.piece) return {};
+  const pg = p.pos.page || 0; const f = fits.get(pg);
+  const here = moved && p.piece.box?.length === 4 && p.piece.sheet === p.pos.sheet && (p.piece.page || 0) === pg;
+  return { piece: here ? movePiece(p.piece, f, sheet, f.newPage) : null };
+}
+
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 /** A caption of several labels in one line («FC/B13-14 FC/B15-16»): each one separately, the place — by the share of characters */
 export function withTokens(spans) {
@@ -138,6 +152,7 @@ const inside = (s, x, y, pad) => Math.abs(s.x - x) <= (s.w || 0) / 2 + pad && Ma
  *  lost    — the icon with a caption (CR, WIFI…) is not found at the recomputed place (to — the nearest identical free one, if any)
  *  plain   — there was no caption under the point on the old sheet (placed by hand, a vector icon): only the transform
  *  nofit   — there is no transform for its page (the point is not moved)
+ * `piece` stands only for a point that had a piece of the plan set by hand: the moved one, or null — it is taken off
  */
 export function planMove(points, fits, oldSpans0, newSpans0, sheet) {
   const oldSpans = withTokens(oldSpans0); const newSpans = withTokens(newSpans0);
@@ -191,7 +206,7 @@ export function planMove(points, fits, oldSpans0, newSpans0, sheet) {
   const list = [...groups.values()].map((g) => { const l = g.find(labelHere); return { g, l: l || g[0], lab: !!l }; });
   list.sort((a, b) => Number(b.lab) - Number(a.lab));
   const out = [];
-  for (const { g, l } of list) { const r = classify(l); for (const p of g) out.push({ id: p.id, label: p.label, ...r }); }
+  for (const { g, l } of list) { const r = classify(l); for (const p of g) out.push({ id: p.id, label: p.label, ...r, ...pieceAfter(p, !!r.pos, fits, sheet) }); }
   return out;
 }
 

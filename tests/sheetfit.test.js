@@ -1,7 +1,7 @@
 // Checks a new drawing version (src/domain/sheetfit.js): coordinates recalculated from the old sheet to the new one, every point checked.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { uniquePairs, fitSheets, fitManual, planMove, moveSummary, movePos, versionName, applyFit } from '../src/domain/sheetfit.js';
+import { uniquePairs, fitSheets, fitManual, planMove, moveSummary, movePos, movePiece, versionName, applyFit } from '../src/domain/sheetfit.js';
 
 // the old sheet is a piece of the new one at another scale: new = 0.48·old + (1200, 150)
 const T = (x, y) => ({ x: 0.48 * x + 1200, y: 0.48 * y + 150 });
@@ -113,4 +113,19 @@ test('новая версия чертежа: номер точки на нов�
   const s7 = old.find((x) => x.t === 'FA/C-07');
   const plan = planMove([{ id: 'p7', label: 'FA/C-07', pos: { page: 0, x: s7.x, y: s7.y, w: s7.w, h: s7.h } }], fits, old, neu, { name: 'n.pdf', pages: [{ w: 2863, h: 1757 }] });
   assert.equal(plan[0].kind, 'missing'); assert.equal(plan[0].newLabel, 'FC/C-07');
+});
+
+test('новая версия чертежа: кусочек плана, выбранный рукой, переезжает со своей точкой; без места на новом листе снимается', () => {
+  const { old, neu } = sheets(); const fits = fitSheets(uniquePairs(old, neu), [{ w: 2863, h: 1757 }]); const sheet = { name: 'new.pdf', pages: [{ w: 2863, h: 1757 }] };
+  const at = (t, page = 0) => { const s = old.find((x) => x.t === t); return { page, x: s.x, y: s.y, w: s.w, h: s.h, sheet: 'old.pdf' }; };
+  const box = [100, 200, 500, 400]; const piece = { sheet: 'old.pdf', page: 0, box };
+  const plan = planMove([{ id: 'a', label: 'FA/C-01', pos: at('FA/C-01'), piece }, { id: 'b', label: 'FA/C-02', pos: at('FA/C-02') },
+    { id: 'c', label: 'FA/C-03', pos: at('FA/C-03', 1), piece: { ...piece, page: 1 } }, { id: 'd', label: 'FA/C-04', pos: at('FA/C-04'), piece: { ...piece, sheet: 'other.pdf' } }], fits, old, neu, sheet);
+  const of = (id) => plan.find((x) => x.id === id);
+  assert.equal(of('a').piece.sheet, 'new.pdf'); assert.equal(of('a').piece.page, 0);
+  const [p, q] = [T(100, 200), T(500, 400)]; of('a').piece.box.forEach((v, i) => assert.ok(Math.abs(v - [p.x, p.y, q.x, q.y][i]) < 1, String(of('a').piece.box)));
+  assert.ok(!('piece' in of('b')), 'a point without a piece is left as it is');
+  assert.equal(of('c').kind, 'nofit'); assert.equal(of('c').piece, null); assert.equal(of('d').piece, null);
+  // a quarter turn: the box around the four corners
+  assert.deepEqual(movePiece(piece, { zr: 0, zi: 1, tx: 1000, ty: 0 }, sheet, 2), { sheet: 'new.pdf', page: 2, box: [600, 100, 800, 500] });
 });

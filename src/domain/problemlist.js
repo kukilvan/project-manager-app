@@ -18,10 +18,10 @@ export function problemRows(ctx) {
     .sort((a, b) => b.added - a.added || compareLabels(a.point.label, b.point.label) || compareLabels(a.point.cabinet ?? '', b.point.cabinet ?? '') || (a.key < b.key ? -1 : 1));
 }
 
-// the calendar day of a moment on this phone, as a number of days
-const dayOf = (ms) => { const d = new Date(ms); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
+/** The calendar day of a moment on this phone, as a number of days */
+export const calendarDay = (ms) => { const d = new Date(ms); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
 /** Calendar days from the day `ms` to the day `now`; a later `ms` (another phone's clock) counts as today */
-export const daysSince = (ms, now) => Math.max(0, dayOf(now) - dayOf(ms));
+export const daysSince = (ms, now) => Math.max(0, calendarDay(now) - calendarDay(ms));
 
 /** «сегодня», «1 день», «3 дня», «12 дней» in the language of the screen */
 export function ageText(days, lang = 'ru') {

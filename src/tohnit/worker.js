@@ -1,13 +1,16 @@
 // Background drawing parsing (a Web Worker): heavy PDF reading does not slow the screen down. Messages arrive from src/app/views/tohnitview.js and the plan screens; MuPDF is loaded here.
-// Commands (the main ones): open {data} → {pages, ms}; parse {catalog, opts} → the autoParse result; crop {page, clip, zoom} → PNG (Uint8Array); pick {page, x, y} → the same icons.
-// Uses extract.js, engine.js, icons.js and numbered.js.
+// Commands (the main ones): open {data} → {pages, ms}; parse {catalog, opts} → the autoParse result; crop {page, clip, zoom} → PNG (Uint8Array); pick {page, x, y} → the same icons;
+// rooms {page, height, marks: [pos]} → { found: [room or null], ms, count }: the rooms the captions stand in (rooms.js).
+// Uses extract.js, engine.js, icons.js, rooms.js and numbered.js.
 import { extractPdf, loadMupdf } from './extract.js';
 import { autoParse, scanPages, labelish } from './engine.js';
 import { pickSimilar, snapAt } from './icons.js';
 import { numberedPdf } from './numbered.js';
+import { prepareRooms, roomOf } from './rooms.js';
 
 let extracted = null; let doc = null; let hiddenSet = null; let scanned = null; let raw = null;
 const ensureExtracted = async () => { if (!extracted && raw) extracted = await extractPdf(raw.slice()); };  // the plan is open without parsing: text and lines are read on demand
+let rooms = new Map();  // page and height → the rooms of a page, made once for an open drawing
 let lists = new Map();  // page → a ready «display list» (drawing sheet pieces from it is 2–3 times faster)
 
 self.onmessage = async (e) => {
@@ -23,7 +26,7 @@ self.onmessage = async (e) => {
       doc = mupdf.Document.openDocument(bytes, 'application/pdf'); hiddenSet = null; scanned = null; lists = new Map();
       res = { pages: extracted.pages.map((p) => ({ w: p.w, h: p.h })), ms: Date.now() - t0 };
     } else if (cmd === 'openDoc') {  // display only (the plan): no text parsing
-      const mupdf = await loadMupdf(); raw = new Uint8Array(a.data); doc = mupdf.Document.openDocument(raw.slice(), 'application/pdf'); extracted = null; scanned = null; hiddenSet = null; lists = new Map();
+      const mupdf = await loadMupdf(); raw = new Uint8Array(a.data); doc = mupdf.Document.openDocument(raw.slice(), 'application/pdf'); extracted = null; scanned = null; hiddenSet = null; lists = new Map(); rooms = new Map();
       res = { pages: Array.from({ length: doc.countPages() }, (_, i) => { const b = doc.loadPage(i).getBounds(); return { w: b[2] - b[0], h: b[3] - b[1] }; }) };
     } else if (cmd === 'parse') {
       res = autoParse(extracted, a.catalog, a.opts);
@@ -71,6 +74,10 @@ self.onmessage = async (e) => {
       lists = new Map(); res = true;
     } else if (cmd === 'numbered') {  // «PDF с номерами»
       res = numberedPdf(await loadMupdf(), new Uint8Array(a.data), a.points, { title: a.title, icons: a.icons || {}, hidden: a.hidden || [], lang: a.lang || 'ru', typeNames: a.typeNames || {}, updated: a.updated || '', flat: !!a.flat });
+    } else if (cmd === 'rooms') {  // after openDoc: ms and count only when the page was looked through now, count 0 — no wall layers
+      const key = `${a.page}|${a.height}`; const fresh = !rooms.has(key);
+      if (fresh) rooms.set(key, prepareRooms(await loadMupdf(), raw, a.page, a.height));
+      const r = rooms.get(key); res = { found: a.marks.map((pos) => roomOf(r, pos)), ...(fresh ? { ms: r?.ms ?? 0, count: r?.count ?? 0 } : {}) };
     } else if (cmd === 'crop') {
       const mupdf = await loadMupdf(); const z = a.zoom || 4;
       if (!lists.has(a.page)) lists.set(a.page, doc.loadPage(a.page).toDisplayList());

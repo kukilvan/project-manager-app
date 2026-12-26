@@ -401,3 +401,9 @@ button.here { display: block; width: 100%; margin-bottom: 8px; text-align: start
 .sheet-body.pl-fill { flex: 1; display: flex; flex-direction: column; } .pl-body { flex: 1 0 auto; display: flex; flex-direction: column; } .pl-body > * { flex: none; }
 .pl-bar { position: sticky; bottom: -16px; background: var(--card); border-top: 1px solid var(--line); margin: auto 0 -16px; padding: 8px 0 16px; }
 .prob-link { color: var(--err); font-weight: 600; margin-top: 8px; cursor: pointer; text-decoration: underline dotted; }
+/* the preview of the problem list: place cards */
+.pc-line { display: flex; align-items: center; gap: 10px; border-inline-start: 4px solid var(--warn); background: var(--inset); border-radius: 8px; padding: 9px 10px; margin-bottom: 8px; } .pc-line span { flex: 1; min-width: 0; } .pc-line button { flex: none; padding: 8px 12px; font-size: 14px; }
+.pc-card { margin-top: 10px; } .pc-pic { display: block; max-width: 100%; margin: 0 auto 10px; border-radius: 8px; background: #fff; cursor: pointer; }
+.pc-room { display: block; margin-bottom: 4px; } .pc-group + .pc-group { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
+.pc-n { display: inline-block; min-width: 20px; padding: 0 4px; margin-inline-end: 6px; border-radius: 99px; background: #e11d2e; color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+.pc-missed { color: var(--warn); font-size: 14px; min-height: 22px; margin-top: 6px; }

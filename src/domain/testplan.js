@@ -1,4 +1,5 @@
 // The test drawings: two generated one-page PDFs and the points, journal rows, problem marks, a cable fault and door configuration that show every progress look of the plan.
+// The first one has the layers of a real drawing — walls, doors, room numbers — with every kind of room of spec 13 § 14; the second has none.
 // Five points of the lower room are ready for the checks window (spec 10 § 9).
 // «Test drawing 2» has three captions and points of its own, and four points stand on no drawing: for switching drawings and for the point search (spec 11 § 4).
 // Pure, no DOM and no network; built on seed.js (types, devices) and doorcfg.js (the standard «ЭМ» door). The app side is src/app/testplan.js, started by `?mem=1&memPlan=1` (spec 7 § 6).
@@ -18,7 +19,16 @@ const WIDTH = { ' ': 278, '-': 333, '/': 278, 0: 556, 1: 556, 2: 556, 3: 556, 4:
   A: 667, B: 667, C: 722, D: 722, E: 667, F: 611, G: 778, H: 722, I: 278, J: 500, K: 667, L: 556, M: 833, N: 722, O: 778, P: 667, Q: 778, R: 722, S: 667, T: 611, U: 722, V: 667, W: 944, X: 667, Y: 667, Z: 611 };
 export const captionWidth = (text) => [...String(text)].reduce((n, ch) => n + (WIDTH[ch] ?? 556), 0) * FONT / 1000;
 
-// [text, left x, baseline y] in PDF coordinates (origin bottom-left); rooms are grey rectangles [x, y, w, h]
+// The layers of the first drawing in PDF coordinates (origin bottom-left): lines [x, y, x, y], a filled pier [x, y, w, h], doors { hinge: [x, y], w, leaf } — the leaf goes up or down from the wall and its arc closes the opening.
+// Above: FA-01, FA-02 and one space with two numbers, FB-01 and FB-02; then a corridor; below a hall that is too long for a room
+const LAYERS = ['A-WALL', 'A-DOOR', 'A-AREA-IDEN'];
+const WALLS = [[30, 30, 570, 30], [30, 380, 570, 380], [30, 30, 30, 380], [570, 30, 570, 380], [130, 200, 130, 380], [500, 170, 500, 200],
+  [30, 200, 95, 200], [120, 200, 160, 200], [185, 200, 400, 200], [425, 200, 570, 200], [30, 170, 250, 170], [280, 170, 500, 170]];
+const PIERS = [[300, 200, 20, 180]];
+const DOORS = [{ hinge: [95, 200], w: 25, leaf: 25 }, { hinge: [160, 200], w: 25, leaf: 25 }, { hinge: [400, 200], w: 25, leaf: 25 }, { hinge: [250, 170], w: 30, leaf: -30 }];
+const NUMBERS = [['FA-01', 95, 362], ['FA-02', 250, 362], ['FB-01', 400, 362], ['FB-02', 530, 362], ['FA-10', 520, 120]];
+
+// [text, left x, baseline y] in PDF coordinates; the rooms of the second drawing are grey rectangles [x, y, w, h]
 const ROOMS = [[30, 200, 270, 180], [320, 200, 250, 180], [30, 30, 540, 140]];
 const CAPTIONS = [
   ['FA/C-01', 50, 340], ['FA/C-02', 150, 340], ['FA/C-03', 50, 300], ['FA/C-04', 150, 300], ['FA/C-05', 50, 260], ['FA/W-01', 150, 260], ['FA/B-01-02', 210, 225], ['FA/C-06', 50, 225],
@@ -33,20 +43,36 @@ const placeOn = (sheet) => ([text, x, y]) => {
 };
 const posByText = new Map([...CAPTIONS.map((c) => [c[0], placeOn(TEST_SHEET)(c)]), ...CAPTIONS_2.map((c) => [c[0], placeOn(TEST_SHEET_2)(c)])]);
 
-/** The PDF bytes of a sheet (`TEST_SHEET` or `TEST_SHEET_2`): one page, grey rooms, Helvetica captions, an xref table with true offsets and a true /Length */
-export function testPlanPdf(sheet = TEST_SHEET) {
+// What stands in the layers of the first drawing, layer by layer
+function layerContent() {
+  const k = 0.5523;   // a quarter of a circle as a Bezier curve
+  const door = ({ hinge: [x, y], w, leaf }) => `${x} ${y} m ${x} ${y + leaf} l S ${x} ${y + leaf} m ${x + w * k} ${y + leaf} ${x + w} ${y + leaf * k} ${x + w} ${y} c S`;
+  const parts = [
+    ['0.35 G 0.35 g 2 w', ...WALLS.map(([a, b, c, d]) => `${a} ${b} m ${c} ${d} l S`), ...PIERS.map((r) => `${r.join(' ')} re f`)],
+    ['0.6 G 0.8 w', ...DOORS.map(door)],
+    ['0.5 g', ...NUMBERS.map(([text, x, y]) => `BT /F1 7 Tf ${x} ${y} Td (${text}) Tj ET`)],
+  ];
+  return parts.flatMap((lines, i) => [`/OC /L${i} BDC`, ...lines, 'EMC']);
+}
+
+/**
+ * The PDF bytes of a sheet (`TEST_SHEET` or `TEST_SHEET_2`): one page, its rooms, Helvetica captions, an xref table with true offsets and a true /Length.
+ * For tests of the rooms: off — names of the layers the drawing itself switches off, rotate — the page is turned by so many degrees
+ */
+export function testPlanPdf(sheet = TEST_SHEET, { off = [], rotate = 0 } = {}) {
+  const layers = sheet === TEST_SHEET ? LAYERS : []; const ref = (name) => `${6 + layers.indexOf(name)} 0 R`;
   const content = [
-    '0.6 G 0.8 w',
-    ...ROOMS.map(([x, y, w, h]) => `${x} ${y} ${w} ${h} re S`),
+    ...(layers.length ? layerContent() : ['0.6 G 0.8 w', ...ROOMS.map(([x, y, w, h]) => `${x} ${y} ${w} ${h} re S`)]),
     '0 g',
     ...(sheet === TEST_SHEET_2 ? CAPTIONS_2 : CAPTIONS).map(([text, x, y]) => `BT /F1 ${FONT} Tf ${x} ${y} Td (${text}) Tj ET`),
   ].join('\n');
   const objects = [
-    '<< /Type /Catalog /Pages 2 0 R >>',
+    `<< /Type /Catalog /Pages 2 0 R${layers.length ? ` /OCProperties << /OCGs [${layers.map(ref).join(' ')}] /D << /Order [${layers.map(ref).join(' ')}] /OFF [${off.map(ref).join(' ')}] >> >>` : ''} >>`,
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${TEST_PAGE.w} ${TEST_PAGE.h}] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>`,
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${TEST_PAGE.w} ${TEST_PAGE.h}]${rotate ? ` /Rotate ${rotate}` : ''} /Resources << /Font << /F1 5 0 R >>${layers.length ? ` /Properties << ${layers.map((name, i) => `/L${i} ${ref(name)}`).join(' ')} >>` : ''} >> /Contents 4 0 R >>`,
     `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    ...layers.map((name) => `<< /Type /OCG /Name (${name}) >>`),
   ];
   let out = '%PDF-1.4\n'; const offsets = [];
   objects.forEach((body, i) => { offsets.push(out.length); out += `${i + 1} 0 obj\n${body}\nendobj\n`; });

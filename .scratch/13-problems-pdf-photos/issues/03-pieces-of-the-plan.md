@@ -1,4 +1,4 @@
-Status: accepted
+Status: in review
 Complexity: complex
 Blocked by: 02
 
@@ -48,3 +48,12 @@ Wrong: a picture of another room, the page scrolls instead of the frame, or the 
 ## Not verified before the owner
 
 The time and the memory of the rooms on the iPhone (§ 12).
+
+## Done in the session (2026-12-26)
+
+- On the owner's two drawings the module gives the same regions as the tried code for every point: «0» 428 rooms and 181 fixed pieces of 609, the 29 open problems 25 and 4, looked at one by one, no wrong room; the roof 22 and 87. 29 problems → 16 cards, 29 numbers; on the PC 0.26 s for the rooms, 1.3 s with all pictures.
+- The log line counts only regions of 40 square heights and more: «областей 118» on «0», where the spec's example says 418.
+- The regions are kept as runs of a row, not cell by cell, to spare the memory of the iPhone; the limits are those of § 3.2.
+- `piece.sheet` is the point's own `pos.sheet` (a point may carry an alias of the drawing's name). Two points under one caption always share a card, also when only one of them has a piece.
+- A frame wholly outside a piece set by hand has no number on the picture; the text of the card keeps it.
+- The test drawing has the layers and the rooms; it has no new points, so the door named from the corridor is a place in `tests/rooms.test.js`, not a point.
