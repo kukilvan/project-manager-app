@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-26 — «Тикет 13.5» accepted by the owner (the problem list in the folder «Для руководства»)
+
+- A box «Список проблем (PDF)» (`project.managers.problems`) keeps `תקלות פתוחות.pdf` in the folder. `src/domain/problemfolder.js` makes the input of the PDF and its fingerprint for both sides: «🔄 Обновить всё сейчас» (`views/managersfolder.js`, the tohnit worker) and `updateProjectProblems` of the night job. The fingerprint needs no drawing file and holds Israel's day while problems are open, so a project with the box on is read every night.
+- The server writes the file and reads every drawing of the project (`read` beside `server`); `ensureServerAccess` shares a drawing added later.
+- The groups of the problem cards are by Israel's day now, not by the clock of the process. No migration.
+- The text under the box has no «и фото» until ticket 07. A box taken off leaves the file in the folder, and the screen says so.
+- On the local PocketBase with Google stubbed: the app and the night code gave one fingerprint. The owner's «Работает» came before the first night run on the NAS.
+- Commit `240e910`, build 2026-12-26 20:23. 1033 tests.
+
 ## 2026-12-26 — «Тикет 13.4» checked by the owner (the Hebrew PDF of open problems)
 
 - `src/domain/problemfile.js` turns the place cards into Hebrew words (Israel's clock), `src/tohnit/problempdf.js` draws them: a card per place, «המשך» for a long one, then the customer's pages with their layers and the same numbers, links both ways, `tel:` links. The preview makes the file in the background; `shareFile` in `src/app/share.js`; the viewer of the manuals became `src/app/views/pdfview.js` and shows this file too; «📄 PDF» is the third button of `problemButtons`.
