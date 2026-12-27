@@ -1,14 +1,15 @@
 // Background drawing parsing (a Web Worker): heavy PDF reading does not slow the screen down. Messages arrive from src/app/views/tohnitview.js and the plan screens; MuPDF is loaded here.
 // Commands (the main ones): open {data} → {pages, ms}; parse {catalog, opts} → the autoParse result; crop {page, clip, zoom} → PNG (Uint8Array); pick {page, x, y} → the same icons;
 // rooms {page, height, marks: [pos]} → { found: [room or null], ms, count }: the rooms the captions stand in (rooms.js);
-// problems {input} → the Hebrew PDF of open problems (problempdf.js), whatever document is open.
-// Uses extract.js, engine.js, icons.js, rooms.js, numbered.js and problempdf.js.
+// photo {data, arrows, side} → a photo for it, shrunk and with its arrows (photojpeg.js), problems {input} → the Hebrew PDF of open problems (problempdf.js); both whatever document is open.
+// Uses extract.js, engine.js, icons.js, rooms.js, numbered.js, photojpeg.js and problempdf.js.
 import { extractPdf, loadMupdf } from './extract.js';
 import { autoParse, scanPages, labelish } from './engine.js';
 import { pickSimilar, snapAt } from './icons.js';
 import { numberedPdf } from './numbered.js';
 import { prepareRooms, roomOf } from './rooms.js';
 import { problemPdf } from './problempdf.js';
+import { photoJpeg } from './photojpeg.js';
 
 let extracted = null; let doc = null; let hiddenSet = null; let scanned = null; let raw = null;
 const ensureExtracted = async () => { if (!extracted && raw) extracted = await extractPdf(raw.slice()); };  // the plan is open without parsing: text and lines are read on demand
@@ -80,6 +81,8 @@ self.onmessage = async (e) => {
       const key = `${a.page}|${a.height}`; const fresh = !rooms.has(key);
       if (fresh) rooms.set(key, prepareRooms(await loadMupdf(), raw, a.page, a.height));
       const r = rooms.get(key); res = { found: a.marks.map((pos) => roomOf(r, pos)), ...(fresh ? { ms: r?.ms ?? 0, count: r?.count ?? 0 } : {}) };
+    } else if (cmd === 'photo') {
+      res = photoJpeg(await loadMupdf(), new Uint8Array(a.data), a.arrows, a.side);
     } else if (cmd === 'problems') {
       const out = problemPdf(await loadMupdf(), a.input);
       self.postMessage({ id, ok: true, res: out }, [out.buffer]); return;

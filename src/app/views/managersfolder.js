@@ -39,7 +39,7 @@ const unshared = (p, mp) => !!(mp?.on && mp.fileId) && (mp.server !== p.serverEm
 async function makeProblemList(p, mp) {
   const ctx = state.ctx; const now = Date.now(); const t0 = performance.now();
   const list = folderProblems(ctx, p); const hash = folderHash(list, { ctx, project: p, now });
-  const wk = makeWorker(); let open = null;
+  const wk = makeWorker(); let open = null; let lost = 0; const { files } = getRepo();
   try {
     const input = await folderInput(list, { ctx, project: p, now,
       // a drawing that was never sent to Drive and is not on this phone: its cards say so
@@ -48,11 +48,17 @@ async function makeProblemList(p, mp) {
         if (open !== d.id) { await wk.call('openDoc', { data: bytes }); open = d.id; }
         return (await wk.call('rooms', { page, height, marks })).found;
       },
+      // a photo that has not come from its phone yet is left out; the night makes the file anew
+      photoOf: async (ph, side) => {
+        const blob = await files?.get(ph.file).catch(() => null);
+        try { if (blob) return await wk.call('photo', { data: await blob.arrayBuffer(), arrows: ph.arrows, side }); } catch (e) { warn('Список проблем: фото не прочитано', e.message); }
+        lost += 1; return null;
+      },
       onError: (d, e) => warn('Список проблем: комнаты не найдены', `${drawingTitle(d)}: ${e.message}`) });
     const bytes = await wk.call('problems', { input });
     const id = await putNumbered(PROBLEMS_FILE, bytes, p, mp.fileId || '', 'managers');
     if (!id) return mp;
-    info(`Список проблем в папке: проблем ${list.rows.length}, ${Math.round(performance.now() - t0)} мс, ${Math.round(bytes.length / 1024)} КБ`);
+    info(`Список проблем в папке: проблем ${list.rows.length}, ${Math.round(performance.now() - t0)} мс, ${Math.round(bytes.length / 1024)} КБ${lost ? `, без фото: ${lost}` : ''}`);
     return { ...mp, fileId: id, hash, at: new Date().toISOString(), error: '', ...(id === mp.fileId ? {} : { server: '', read: [] }) };
   } finally { wk.stop(); }
 }
@@ -180,7 +186,7 @@ export function managersFolderCard(ui) {
     h('div', { class: 'card' },
       h('label', { class: 'pickrow', style: { margin: 0 } }, listBox, h('span', { style: { fontWeight: 700 } }, 'Список проблем (PDF)')),
       h('small', { class: mp.on && mp.error ? '' : 'mut', style: mp.on && mp.error ? { color: '#ff453a' } : {} }, listState),
-      h('div', { class: 'mut', style: { margin: '4px 0' } }, 'Со всеми открытыми проблемами, именами и телефонами. Видят все, у кого есть ссылка на папку.')),
+      h('div', { class: 'mut', style: { margin: '4px 0' } }, 'Со всеми открытыми проблемами, именами, телефонами и фото. Видят все, у кого есть ссылка на папку.')),
     p.rackTable?.fileId ? h('div', { class: 'card' }, h('div', { style: { fontWeight: 700 } }, `🗄 ${RACK_TITLE}`),
       h('div', { class: 'mut', style: { margin: '4px 0' } }, `Планы шкафов и шилют (создаётся в «Ещё → Шкафы и шилют»). ${p.rackTable.auto === false ? 'Автообновление выключено.' : 'Обновляется вместе с папкой и каждую ночь.'}${p.rackTable.at ? ` Обновлена ${when(p.rackTable.at)}.` : ''}`),
       p.rackTable.serverError ? h('div', { style: { color: '#ff453a', fontSize: '13px' } }, `Сервер: ${p.rackTable.serverError}`) : null,

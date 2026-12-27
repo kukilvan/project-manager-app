@@ -1,7 +1,8 @@
-// Makes the pictures of a photo on the phone: opens the camera or the gallery, turns and shrinks what was chosen into the full and the small JPEG, and keeps them in the file store (spec 13 § 7.4).
+// Makes the pictures of a photo on the phone: from the camera or the gallery into the full and the small JPEG of the file store, and the picture with its arrows for «Поделиться» (spec 13 § 7.4, § 8).
 // Drawing the photo anew drops the place and the camera data written in it. The records are made by src/domain/photos.js, the files kept by `repo.files`.
 import { getRepo } from './store.js';
 import { info, warn } from '../log.js';
+import { paintArrows } from './arrowdraw.js';
 
 const FULL = 1600; const SMALL = 320;       // the long side, px
 const HEAVY = 1024 * 1024;                  // a full picture over this is made once more, smaller
@@ -63,4 +64,14 @@ export async function keepPhotos(pid, shots) {
     try { kept.push({ file: await files.add(pid, { full, small }), w, h, size, takenAt }); } catch (e) { lost++; warn(`Фото: не сохранено на телефоне (${e?.name || ''} ${e?.message || e})`); }
   }
   return { kept, lost };
+}
+
+/** The photo with its arrows drawn in, as large as it is kept; without arrows — the photo as it is. blob — the full picture */
+export async function photoWithArrows(blob, arrows) {
+  if (!arrows.length) return blob;
+  const url = URL.createObjectURL(blob); const img = new Image();
+  try {
+    img.src = url; await img.decode(); const c = drawn(img, img.naturalWidth, img.naturalHeight, FULL);
+    try { paintArrows(c.getContext('2d'), arrows, { w: c.width, h: c.height }); return await jpeg(c, 0.85); } finally { free(c); }
+  } finally { img.src = ''; URL.revokeObjectURL(url); }
 }

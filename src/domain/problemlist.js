@@ -3,18 +3,19 @@
 //
 // Contents:
 // - problemRows(ctx) — the rows, newest on top; daysSince(), ageText(days, lang) — how old a problem is
-// - solverKey(), solverChoices(rows), problemCountsOf(rows) — the values of the filters; shownRows(rows, filters, found) — what stays on the screen
+// - solverKey(), solverChoices(rows), problemCountsOf(rows), photoChoices(rows) — the values of the filters; shownRows(rows, filters, found) — what stays on the screen
 // - keepTicks(ticks, rows) — a tick of a row that is not seen is taken off
 // - rowMarks(), commonChoice(), solveRowsOps() — the marks of ticked rows, the choice they share and the write of «Решено»
 import { openProblemsOf, openCopies, solveMarkOps } from './problems.js';
 import { solverOf, choiceOf, addedAt } from './solver.js';
 import { compareLabels } from './points.js';
 import { anyOf, rackMatch, typeSetMatch } from './filters.js';
+import { photosOfMark } from './photos.js';
 
-/** Every open problem of every point → [{ key, point, mark, solver, added }], the newest on top, ties by the point's name; key — the mark, a point may have several problems of one kind */
+/** Every open problem of every point → [{ key, point, mark, solver, added, photos }], the newest on top, ties by the point's name; key — the mark, a point may have several problems of one kind */
 export function problemRows(ctx) {
   return [...ctx.points.values()]
-    .flatMap((point) => openProblemsOf(point, ctx).map((mark) => ({ key: mark.id, point, mark, solver: solverOf(mark, ctx), added: addedAt(mark) })))
+    .flatMap((point) => openProblemsOf(point, ctx).map((mark) => ({ key: mark.id, point, mark, solver: solverOf(mark, ctx), added: addedAt(mark), photos: photosOfMark(mark, ctx) })))
     .sort((a, b) => b.added - a.added || compareLabels(a.point.label, b.point.label) || compareLabels(a.point.cabinet ?? '', b.point.cabinet ?? '') || (a.key < b.key ? -1 : 1));
 }
 
@@ -57,13 +58,19 @@ export function problemCountsOf(rows) {
   return { points: new Set(rows.map((r) => r.point.id)).size, marks: rows.length, byProblem };
 }
 
+/** The values of the filter «Фото», in the shape of the filter window; none when no row has a photo */
+export function photoChoices(rows) {
+  const n = rows.filter((r) => r.photos.length).length;
+  return n ? [{ value: 'yes', text: 'С фото', count: n }, { value: 'no', text: 'Без фото', count: rows.length - n }] : [];
+}
+
 /**
- * The rows left on the screen. filters — { solver, prob, cab, type }: sets, an empty one passes everything; found — the ids of the points the search found,
+ * The rows left on the screen. filters — { solver, prob, cab, type, photo }: sets, an empty one passes everything; found — the ids of the points the search found,
  * null — nothing is searched for
  */
 export const shownRows = (rows, filters, found = null) => rows.filter((r) => (!found || found.has(r.point.id))
   && anyOf(filters.solver, (v) => v === solverKey(r.solver)) && anyOf(filters.prob, (v) => v === r.mark.problemId)
-  && rackMatch(filters.cab, r.point) && typeSetMatch(filters.type, r.point));
+  && rackMatch(filters.cab, r.point) && typeSetMatch(filters.type, r.point) && anyOf(filters.photo, (v) => (v === 'yes') === r.photos.length > 0));
 
 /** What is seen is what is acted on: the ticks of the rows that are on the screen (spec 13 D5) */
 export const keepTicks = (ticks, rows) => new Set(rows.filter((r) => ticks.has(r.key)).map((r) => r.key));

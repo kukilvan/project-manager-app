@@ -3,6 +3,7 @@
 // src/domain/pbread.js; project fields are written through the write route POST /api/pm/save (superuser: no rules, nothing stamped), the night sheets'
 // list patches as `itemPatches` (src/domain/pbwrite.js), so the read-then-write transaction of Firestore is one request. Every read is a full read
 // (no read quota on PocketBase). Cleanup deletes through the record API: a project with its records, history and invitations (cascade), single records.
+// A photo's file is protected: it is asked for with a short pass of PocketBase (`/api/files/token`), the superuser's own token is not enough.
 // Used by scripts/job-source.mjs when PM_SOURCE=pocketbase; its HTTP client and superuser sign-in also by the restore tool scripts/pb-restore.mjs.
 // Checked against a real PocketBase by tests/pb-jobs.test.js and tests/pb-restore-live.test.js.
 import { PAGE_SIZE, pageFilter, nextAfter, quote, pbTime, exportProject, exportCommon, EXPORT_SOURCE } from '../src/domain/pbread.js';
@@ -50,9 +51,12 @@ export function createPocketBaseClient({ url, token }) {
 
 // The source over a PocketBase at `url` with a superuser `token`
 export function createPocketBaseSource({ url, token }) {
-  const { call, listAll } = createPocketBaseClient({ url, token });
+  const { url: base, call, listAll } = createPocketBaseClient({ url, token });
   const projectRec = async (id) => (await listAll('projects', `key = ${quote(id)}`, { max: 1 }))[0] || null;
   const save = (ops) => call('/api/pm/save', { method: 'POST', body: { schema: PB_SCHEMA, ops } });
+  // the pass to protected files lives three minutes; it is asked for anew after two, or when it is refused
+  let pass = { token: '', at: 0 };
+  const filePass = async (fresh) => { if (fresh || Date.now() - pass.at > 120e3) pass = { at: Date.now(), token: (await call('/api/files/token', { method: 'POST' })).token }; return pass.token; };
   const isEmpty = (o) => !o || !Object.keys(o).length;
 
   return {
@@ -74,6 +78,16 @@ export function createPocketBaseSource({ url, token }) {
       return exportCommon({ pool, inbox, allowed, admin, prefs });
     },
     async readPool(kind) { return (await listAll('pool', `kind = ${quote(kind)}`)).map((r) => r.data || {}); },
+    /** The full picture of a photo by its key (spec 13 § 7.2) → its bytes, or null when no phone has sent it yet */
+    async photoFile(key) {
+      const [row] = await listAll('files', `key = ${quote(key)}`, { max: 1, fields: 'id,full' }); if (!row?.full) return null;
+      for (const fresh of [false, true]) {
+        const res = await fetch(`${base}/api/files/files/${row.id}/${encodeURIComponent(row.full)}?token=${encodeURIComponent(await filePass(fresh))}`);
+        if (res.ok) return new Uint8Array(await res.arrayBuffer());
+        await res.arrayBuffer().catch(() => {}); if (res.status < 400 || res.status >= 500) throw new Error(`PocketBase: фото не отдано, HTTP ${res.status}`);
+      }
+      return null;
+    },
     async changedSince(id, colls, kinds, since) {
       const at = quote(pbTime(since));
       const rec = await projectRec(id);

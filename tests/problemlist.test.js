@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildContext, buildPointIndex, searchPoints, pointFields, problemRows, daysSince, ageText, solverKey, solverChoices, problemCountsOf,
-  shownRows, keepTicks, rowMarks, commonChoice, solveRowsOps, NO_SOLVER,
+  photoChoices, shownRows, keepTicks, rowMarks, commonChoice, solveRowsOps, NO_SOLVER,
 } from '../src/domain/index.js';
 
 const day = (d, h = 12) => new Date(2026, 11, d, h).getTime();
@@ -107,4 +107,13 @@ test('problem list: two problems of one kind on a point are two rows, each ticke
   const ticked = list.filter((r) => keepTicks(new Set(['a']), list).has(r.key));
   assert.deepEqual(rowMarks(ticked, two).map((m) => m.id), ['a']);
   assert.deepEqual(solveRowsOps(ticked, { uid: 'u', name: 'U' }, day(24), two).map((o) => o.id), ['a']);
+});
+
+test('problem list: the photos of a row and the filter «Фото»', () => {
+  assert.deepEqual(photoChoices(rows), [], 'no photos, no filter'); assert.ok(rows.every((r) => r.photos.length === 0));
+  const photo = (id, pointId, markId, takenAt) => ({ id, file: `ph_${id}`, pointId, markId, takenAt, arrows: [] });
+  const withPhotos = problemRows(buildContext({ points, problemMarks: marks, shared: {}, photos: [photo('b', 'p3', 'm6', 2), photo('a', 'p3', 'm5', 1), photo('c', 'p2', null, 1), photo('d', 'p9', 'm7', 1)] }));
+  assert.deepEqual(withPhotos.filter((r) => r.photos.length).map((r) => [r.point.label, r.mark.problemId, r.photos.map((p) => p.id)]), [['FA/D-03', 'pr_magnet', ['a', 'b']]], 'those of both marks of the problem; not the point\'s own');
+  assert.deepEqual(photoChoices(withPhotos), [{ value: 'yes', text: 'С фото', count: 1 }, { value: 'no', text: 'Без фото', count: 4 }]);
+  const by = (...v) => shownRows(withPhotos, { ...none(), photo: new Set(v) }).length; assert.deepEqual([by(), by('yes'), by('no'), by('yes', 'no')], [5, 1, 4, 5]);
 });

@@ -1,5 +1,5 @@
 // The problem list of the management folder: every open problem of a project made into the input of the Hebrew PDF, and the fingerprint that says whether the file must be made anew (spec 13 § 6).
-// Pure: the drawing files and their rooms are asked of the caller. Used by src/app/views/managersfolder.js («🔄 Обновить всё сейчас») and by the night job (scripts/server-tables-lib.mjs),
+// Pure: the drawing files, their rooms and the photos are asked of the caller. Used by src/app/views/managersfolder.js («🔄 Обновить всё сейчас») and by the night job (scripts/server-tables-lib.mjs),
 // so both make the same file; the cards are problemcards.js, their words problemfile.js, the file itself src/tohnit/problempdf.js.
 //
 // Contents:
@@ -8,14 +8,14 @@
 // - folderHash(list, …) — the fingerprint; folderInput(list, …) — the input of problemPdf()
 import { problemRows } from './problemlist.js';
 import { problemCards, pageHeights, pageKey, markKey, drawingOf } from './problemcards.js';
-import { problemFile } from './problemfile.js';
+import { problemFile, filePhotos, photoSide } from './problemfile.js';
 import { sortedDrawings } from './plan.js';
 import { israelNow } from './urgent.js';
 import { hashOf } from './managers.js';
 
 export const PROBLEMS_FILE = 'תקלות פתוחות.pdf';
 // +1 when the look of the file changes, so the files in the folders are made anew
-const LOOK = 1;
+const LOOK = 2;
 
 /** drawings — all of the project, used — those with a listed point */
 export function folderProblems(ctx, project) {
@@ -31,7 +31,7 @@ function iconsOf(cards, project) {
 }
 
 /**
- * The same hash — the file in the folder is still right. It needs no drawing file: the rooms follow from the files of the drawings and the places of the points, which are in it.
+ * The same hash — the file in the folder is still right. It needs no drawing file and no photo: the rooms follow from the files of the drawings and the places of the points, and a photo from its key and its arrows, which are in it.
  * While there are open problems it holds Israel's day, because «לפני N ימים» grows by itself; an empty list is not made again every night.
  */
 export function folderHash({ rows, drawings, used, heights }, { ctx, project, now }) {
@@ -48,8 +48,9 @@ export function folderHash({ rows, drawings, used, heights }, { ctx, project, no
 /**
  * The input of problemPdf(). bytesOf(drawing) → its PDF, or null: its cards then have no picture. roomsOf(drawing, bytes, page, height, marks) → the rooms of the marks, in their order;
  * when it fails the cards of that page get fixed pieces and onError(drawing, error) is told. The drawings are taken one after another.
+ * photoOf({ id, file, arrows }, side) → the photo as src/tohnit/photojpeg.js makes it, or null: it has not reached the server yet, so the file goes without it. One after another too.
  */
-export async function folderInput({ rows, drawings, used, heights }, { ctx, project, now, bytesOf, roomsOf, onError = () => {} }) {
+export async function folderInput({ rows, drawings, used, heights }, { ctx, project, now, bytesOf, roomsOf, photoOf = async () => null, onError = () => {} }) {
   const files = {}; const rooms = new Map();   // `page key|mark key` → room
   for (const d of used) {
     const bytes = await bytesOf(d); if (!bytes) continue;
@@ -68,5 +69,7 @@ export async function folderInput({ rows, drawings, used, heights }, { ctx, proj
   }
   const roomOf = (point, d) => rooms.get(`${pageKey(d, point.pos.page)}|${markKey(point.pos)}`) || null;
   const cards = problemCards(rows, { ctx, drawings, heights, roomOf });
-  return { ...problemFile(cards, { ctx, project, now }), files, icons: iconsOf(cards, project) };
+  const file = problemFile(cards, { ctx, project, now }); const photos = filePhotos(file); const pictures = {};
+  for (const p of photos) { const bytes = await photoOf(p, photoSide(photos.length)); if (bytes) pictures[p.id] = bytes; }
+  return { ...file, files, pictures, icons: iconsOf(cards, project) };
 }

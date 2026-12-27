@@ -1,10 +1,10 @@
-// The Hebrew PDF of open problems (spec 13 § 4): a card per place with a piece of the drawing, then the customer's own pages with the same numbered frames, linked there and back.
-// Takes the plain data of src/domain/problemfile.js and the bytes of the drawings; the lines are drawn by hebrew.js, the numbers and names stand where problemcards.js puts them, as in the preview.
+// The Hebrew PDF of open problems (spec 13 § 4): a card per place with a piece of the drawing and the photos, then the customer's own pages with the same numbered frames, linked there and back.
+// Takes the plain data of src/domain/problemfile.js and the bytes of the drawings; the lines are drawn by hebrew.js, the photos come ready from photojpeg.js, the numbers and names stand where problemcards.js puts them, as in the preview.
 // Works on the MuPDF module passed in: the worker's command `problems`, later the night job.
 //
 // Contents:
 // - problemPdf(mupdf, input) → the bytes of the file
-// - linesOf(), layout() — the lines of a card and which part of a card stands on which page
+// - linesOf(), photoRows(), layout() — the lines and the photos of a card and which part of a card stands on which page
 // - drawMarks() — frames, numbers, the icons and names the drawing does not have: on a picture and on the full plan
 // - addLayers(), buildPlan() — the customer's page with its layers, enlarged, and the marks over it
 import { drawHe, wrapHe, widthHe } from './hebrew.js';
@@ -13,6 +13,8 @@ import { numberSpots, tagSpots } from '../domain/problemcards.js';
 const W = 595; const H = 842; const TOP = 36; const BOTTOM = H - 32;
 const CARD = { x0: 30, x1: W - 30, pad: 12, gap: 10 }; const RIGHT = CARD.x1 - 14; const LEFT = CARD.x0 + CARD.pad;
 const PIC = { w: 290, h: 210, caption: 7, px: 3, jpeg: 80 };   // the largest picture and caption in it, pt; pixels per pt
+// the photos under the picture, two in a row: a cell, the box of a photo that lies (an upright one has it turned), under it the numbers of its points
+const PHOTO = { cell: 140, long: 140, short: 105, gap: 10, below: 8, badge: 6, step: 15 };
 // The full plan. The viewer of the iPhone does not carry out the zoom a link asks for: it keeps the zoom of the screen and puts the named place into the top left corner. So no zoom is asked for;
 // the plan itself is enlarged until a sheet as wide as a card holds `heights` caption heights, and the named place stands `dx`, `dy` before the mark. That is a third of a screen that shows a card at its full width, the middle
 // of one zoomed in one and a half times, and still on the screen at three times: the more a person has zoomed in before the tap, the farther the mark goes to the right and down. The white margins let a mark at the edge of the drawing stand there too; `most` — PDF allows sheets up to 14,400
@@ -90,26 +92,43 @@ function linesOf(mupdf, card, width, note) {
 }
 const heightOf = (lines) => lines.reduce((n, l) => n + l.h, 0);
 
-/** Which part of which card stands where → pages of parts [{ card, lines, y, h, first }]; a card that does not fit goes on in the next one with «המשך» */
+/** The photos of a card, two in a row → [{ h, cells: [{ image, w, h, ns, names: [lines] }] }]; a photo whose picture is not at hand is left out */
+function photoRows(mupdf, card, images) {
+  const cells = card.photos.filter((p) => images.has(p.id)).map((p) => {
+    const image = images.get(p.id); const [iw, ih] = [image.getWidth(), image.getHeight()]; const [bw, bh] = iw >= ih ? [PHOTO.long, PHOTO.short] : [PHOTO.short, PHOTO.long]; const s = Math.min(bw / iw, bh / ih);
+    const names = p.names.length ? wrapHe(mupdf, p.names.join(', '), 9, PHOTO.cell) : []; const perRow = Math.floor(PHOTO.cell / PHOTO.step);
+    return { image, w: iw * s, h: ih * s, ns: p.ns, names, below: 4 + Math.ceil(p.ns.length / perRow) * PHOTO.step + names.length * 12 };
+  });
+  const rows = []; for (let i = 0; i < cells.length; i += 2) { const two = cells.slice(i, i + 2); rows.push({ cells: two, h: Math.max(...two.map((c) => c.h + c.below)) + PHOTO.below }); }
+  return rows;
+}
+const rowsHeight = (rows) => rows.reduce((n, r) => n + r.h, 0);
+
+/** Which part of which card stands where → pages of parts [{ card, lines, rows, y, h, first }]; a card that does not fit goes on in the next one with «המשך», its lines and its photos each from where they stopped */
 function layout(cards, firstTop) {
   const pages = [[]]; let y = firstTop;
   const next = () => { pages.push([]); y = TOP; };
-  const partHeight = (c, lines, first) => Math.max(first && c.pic ? c.pic.h + 2 * CARD.pad : 0, CARD.pad + 6 + heightOf(lines) + (c.pic ? LINK_H : 4));
-  const put = (c, lines, first) => { const h = partHeight(c, lines, first); pages[pages.length - 1].push({ card: c, lines, y, h, first }); y += h + CARD.gap; };
+  // the left side: the picture and the photos under it; the right side: the lines and the link
+  const picHeight = (c, first) => (first && c.pic ? c.pic.h : 0);
+  const leftHeight = (c, rows, first) => { const pic = picHeight(c, first); return pic || rows.length ? 2 * CARD.pad + pic + (pic && rows.length ? PHOTO.gap : 0) + rowsHeight(rows) : 0; };
+  const partHeight = (c, lines, rows, first) => Math.max(leftHeight(c, rows, first), CARD.pad + 6 + heightOf(lines) + (c.pic ? LINK_H : 4));
+  const put = (c, lines, rows, first) => { const h = partHeight(c, lines, rows, first); pages[pages.length - 1].push({ card: c, lines, rows, y, h, first }); y += h + CARD.gap; };
   for (const c of cards) {
-    let lines = c.lines; let first = true;
+    let { lines, rows } = c; let first = true;
     for (;;) {
-      if (y + partHeight(c, lines, first) <= BOTTOM) { put(c, lines, first); break; }
+      if (y + partHeight(c, lines, rows, first) <= BOTTOM) { put(c, lines, rows, first); break; }
       const fresh = y === TOP;
-      if (!fresh && TOP + partHeight(c, lines, first) <= BOTTOM) { next(); continue; }
-      // longer than a page: as many lines as fit here, but not a card of two lines at the end of a page
-      const space = BOTTOM - y; let n = 0; let h = partHeight(c, [], false);
+      if (!fresh && TOP + partHeight(c, lines, rows, first) <= BOTTOM) { next(); continue; }
+      // longer than a page: as many lines and photos as fit here, but not a card of two lines at the end of a page
+      const space = BOTTOM - y; let n = 0; let h = partHeight(c, [], [], false);
       while (n < lines.length && h + lines[n].h <= space) { h += lines[n].h; n += 1; }
-      while (n > 0 && lines[n - 1].keep) n -= 1;
-      if (!fresh && (n < 6 || (first && c.pic && c.pic.h + 2 * CARD.pad > space))) { next(); continue; }
+      if (n < lines.length) while (n > 0 && lines[n - 1].keep) n -= 1;
+      if (!fresh && ((n < lines.length && n < 6) || leftHeight(c, rows.slice(0, 1), first) > space)) { next(); continue; }
       n = Math.max(1, n);
-      const rest = lines.slice(n); put(c, lines.slice(0, n), first); next(); first = false;
-      const again = rest[0].group === lines[n - 1].group ? c.lines.filter((l) => l.group === rest[0].group && l.head) : [];   // the problem is named once more
+      let m = 0; while (m < rows.length && leftHeight(c, rows.slice(0, m + 1), first) <= space) m += 1;
+      if (fresh && !m && n >= lines.length) m = 1;   // something goes on with every page
+      const rest = lines.slice(n); put(c, lines.slice(0, n), rows.slice(0, m), first); next(); first = false; rows = rows.slice(m);
+      const again = rest.length && rest[0].group === lines[n - 1].group ? c.lines.filter((l) => l.group === rest[0].group && l.head) : [];   // the problem is named once more
       lines = [{ s: [c.room, MORE].filter(Boolean).join(' · '), size: 14, h: 20, color: INK, keep: true }, ...again, ...rest];
     }
   }
@@ -153,7 +172,8 @@ function buildPlan(mupdf, out, plan, marks, { k, size: [, , w, h] }) {
 }
 
 /**
- * input — the data of problemFile() with files: { drawing id → bytes } and icons: { type → { png: data URL, w, h } }. A drawing without its bytes: its cards say so and have no picture.
+ * input — the data of problemFile() with files: { drawing id → bytes }, icons: { type → { png: data URL, w, h } } and pictures: { photo id → JPEG of photojpeg.js }.
+ * A drawing without its bytes: its cards say so and have no picture. A photo without its picture is left out.
  * → the PDF (Uint8Array)
  */
 export function problemPdf(mupdf, input) {
@@ -174,12 +194,15 @@ export function problemPdf(mupdf, input) {
     try { return [[type, { image: new mupdf.Image(Uint8Array.from(atob(String(ic.png).split(',')[1] || ''), (ch) => ch.charCodeAt(0))), w: ic.w || 12, h: ic.h || 12 }]]; } catch { return []; }
   }));
 
+  const images = new Map(Object.entries(input.pictures || {}).flatMap(([id, bytes]) => { try { return bytes ? [[id, new mupdf.Image(bytes)]] : []; } catch { return []; } }));
+
   // ---- where everything stands ----
   const items = cards.map((c) => {
     let pic = null;
     if (seen(c)) { const [x0, y0, x1, y1] = c.clip; const k = Math.min(PIC.w / (x1 - x0), PIC.h / (y1 - y0), PIC.caption / (c.height || 6)); pic = { k, w: (x1 - x0) * k, h: (y1 - y0) * k }; }
     const note = pic ? '' : c.drawing ? 'התוכנית לא נטענה' : 'אין מיקום בתוכנית';
-    return { ...c, pic, lines: linesOf(mupdf, c, RIGHT - LEFT - (pic ? pic.w + 18 : 0), note) };
+    const rows = photoRows(mupdf, c, images); const side = Math.max(pic ? pic.w : 0, rows.length ? (rows[0].cells.length > 1 ? 2 * PHOTO.cell + PHOTO.gap : PHOTO.cell) : 0);   // side — the width of the left side
+    return { ...c, pic, rows, side, lines: linesOf(mupdf, c, RIGHT - LEFT - (side ? side + 18 : 0), note) };
   });
   const plans = [...new Map(items.filter((c) => c.pic).map((c) => [keyOf(c), { key: keyOf(c), drawing: c.drawing, page: c.page, height: c.height }])).values()];
   const head = [];
@@ -194,7 +217,7 @@ export function problemPdf(mupdf, input) {
   pages.forEach((parts, page) => {
     const dev = writer.beginPage([0, 0, W, H]);
     if (!page) { let y = 28; head.forEach((l) => { y += l.h; pen.text(dev, l.s, { right: CARD.x1, y, size: l.size, color: l.color }); }); }
-    parts.forEach(({ card, lines, y, h, first }) => {
+    parts.forEach(({ card, lines, rows, y, h, first }) => {
       pen.stroke(dev, [CARD.x0, y, CARD.x1, y + h], [0.82, 0.82, 0.86], 0.8);
       if (first) starts.set(card, { page, y });
       if (first && card.pic) {
@@ -207,6 +230,16 @@ export function problemPdf(mupdf, input) {
         dev.popClip(); pen.stroke(dev, box, [0.7, 0.7, 0.74], 0.6);
         links.push([page, box, { frame: card.frames[0], plan: keyOf(card) }]);
       }
+      let py = y + CARD.pad + (first && card.pic ? card.pic.h + PHOTO.gap : 0);
+      rows.forEach((row) => {
+        row.cells.forEach((p, i) => {   // the first photo stands on the right
+          const mid = LEFT + card.side - PHOTO.cell / 2 - i * (PHOTO.cell + PHOTO.gap); dev.fillImage(p.image, [p.w, 0, 0, p.h, mid - p.w / 2, py], 1); pen.stroke(dev, [mid - p.w / 2, py, mid + p.w / 2, py + p.h], [0.7, 0.7, 0.74], 0.6);
+          const perRow = Math.floor(PHOTO.cell / PHOTO.step); let ty = py + p.h + 4;
+          for (let k = 0; k < p.ns.length; k += perRow) { const part = p.ns.slice(k, k + perRow); part.forEach((n, j) => pen.badge(dev, n, mid + ((part.length - 1) / 2 - j) * PHOTO.step, ty + PHOTO.badge, PHOTO.badge)); ty += PHOTO.step; }
+          p.names.forEach((s) => { pen.text(dev, s, { right: mid + widthHe(mupdf, s, 9) / 2, y: ty + 8, size: 9, color: GREY }); ty += 12; });
+        });
+        py += row.h;
+      });
       let ly = y + CARD.pad + 2;
       lines.forEach((l) => {
         const base = ly + l.size * 1.1; const right = RIGHT - (l.in || 0);
@@ -251,6 +284,6 @@ export function problemPdf(mupdf, input) {
   });
   out.setMetaData('info:Title', input.title);
   const bytes = out.saveToBuffer('garbage,compress').asUint8Array().slice();   // a copy: the view dies when MuPDF's memory grows
-  lists.forEach((l) => l.destroy()); docs.forEach((d) => d.destroy()); icons.forEach((ic) => ic.image.destroy()); out.destroy();
+  lists.forEach((l) => l.destroy()); docs.forEach((d) => d.destroy()); icons.forEach((ic) => ic.image.destroy()); images.forEach((im) => im.destroy()); out.destroy();
   return bytes;
 }

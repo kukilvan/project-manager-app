@@ -126,5 +126,61 @@
  "Приложение уменьшает фото перед отправкой и убирает из него место съёмки. Снимок, сделанный прямо из приложения, в галерею телефона не попадает.": [
   "The app makes a photo smaller before sending and removes the place where it was taken. A picture taken right from the app does not get into the phone's gallery.",
   "האפליקציה מקטינה את התמונה לפני השליחה ומסירה ממנה את מקום הצילום. תמונה שצולמה ישירות מהאפליקציה לא נשמרת בגלריה של הטלפון."
+ ],
+ "➡️ Стрелка": [
+  "➡️ Arrow",
+  "➡️ חץ"
+ ],
+ "Убрать стрелку": [
+  "Remove the arrow",
+  "להסיר את החץ"
+ ],
+ "Поделиться": [
+  "Share",
+  "שיתוף"
+ ],
+ "Тяните за концы, чтобы вытянуть и повернуть. За середину — передвинуть.": [
+  "Pull the ends to stretch and turn it. Pull the middle to move it.",
+  "משכו בקצוות כדי למתוח ולסובב. באמצע — כדי להזיז."
+ ],
+ "Нажмите на стрелку, чтобы изменить её.": [
+  "Tap an arrow to change it.",
+  "הקישו על חץ כדי לשנות אותו."
+ ],
+ "С фото": [
+  "With photos",
+  "עם תמונות"
+ ],
+ "Без фото": [
+  "Without photos",
+  "בלי תמונות"
+ ],
+ "Фото: все": [
+  "Photos: all",
+  "תמונות: הכול"
+ ],
+ "Фото: {}": [
+  "Photos: {}",
+  "תמונות: {}"
+ ],
+ "Загружаю фото: {} из {}…": [
+  "Loading photos: {} of {}…",
+  "טוען תמונות: {} מתוך {}…"
+ ],
+ "Фото ещё не на этом телефоне: {}. В PDF их нет.": [
+  "Photos not on this phone yet: {}. They are not in the PDF.",
+  "תמונות שעוד לא הגיעו לטלפון הזה: {}. הן לא נמצאות ב-PDF."
+ ],
+ "Стрелка на фото: откройте фото и нажмите «➡️ Стрелка». Потяните за конец, чтобы вытянуть и повернуть её, за середину — чтобы передвинуть. Стрелок может быть несколько: чтобы изменить другую, сначала нажмите на неё. «Убрать стрелку» удаляет выбранную. Всё сохраняется само, когда вы отпускаете палец; стрелки видят все.": [
+  "An arrow on a photo: open the photo and tap “➡️ Arrow”. Pull an end to stretch and turn it, the middle to move it. There may be several arrows: to change another one, tap it first. “Remove the arrow” deletes the chosen one. Everything is saved by itself when you lift the finger; everybody sees the arrows.",
+  "חץ על תמונה: פתחו את התמונה והקישו „➡️ חץ”. משכו בקצה כדי למתוח ולסובב אותו, באמצע כדי להזיז. אפשר לשים כמה חיצים: כדי לשנות חץ אחר, הקישו עליו קודם. „להסיר את החץ” מוחק את החץ שנבחר. הכול נשמר מעצמו כשמרימים את האצבע; את החיצים רואים כולם."
+ ],
+ "«Поделиться» под фото отправляет его вместе со стрелками в чат или в почту. На компьютере фото скачивается.": [
+  "“Share” under a photo sends it together with its arrows to a chat or by mail. On a computer the photo is downloaded.",
+  "„שיתוף” מתחת לתמונה שולח אותה יחד עם החיצים לצ'אט או למייל. במחשב התמונה יורדת כקובץ."
+ ],
+ "В «Открытых проблемах» в строке видно первое фото и сколько их всего; «▽» → «Фото» оставляет проблемы с фото или без них. В «📄 PDF» фото со стрелками стоят под кусочком чертежа, под каждым — номера его точек. Так же и в списке проблем из папки для руководства.": [
+  "In “Open problems” a row shows the first photo and how many there are; “▽” → “Photo” leaves the problems with photos or without them. In “📄 PDF” the photos with their arrows stand under the piece of the drawing, each with the numbers of its points. The same goes for the list of problems in the management folder.",
+  "ב„תקלות פתוחות” רואים בשורה את התמונה הראשונה וכמה תמונות יש; „▽” ← „תמונה” משאיר תקלות עם תמונות או בלעדיהן. ב„📄 PDF” התמונות עם החיצים נמצאות מתחת לקטע מהתוכנית, ומתחת לכל אחת המספרים של הנקודות שלה. כך גם ברשימת התקלות שבתיקייה להנהלה."
  ]
 }

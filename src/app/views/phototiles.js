@@ -1,15 +1,16 @@
 // Small pictures of photos: the row of a problem or a point with «📷 Фото» after it, and the tile that says where a photo is — waits, refused, on its way, no network (spec 13 § 7.3, § 8).
-// Used by the problem window and the point card (problems.js); the pictures come from `repo.files`, a tap opens photoview.js. Without a file store nothing here is drawn.
+// Used by the problem window and the point card (problems.js) and by «Открытые проблемы» (problemlist.js); the pictures come from `repo.files`, a tap opens photoview.js. Without a file store nothing here is drawn.
 //
 // Contents:
-// - photoTile(photo, onTap) — one small picture that repaints itself when the state of its file changes
+// - photoTile(photo, onTap, { count }) — one small picture with its arrows that repaints itself when the state of its file changes
 // - photoRow({ photos, target }) — the tiles and, with a target, «📷 Фото»
 // - photoDrafts() — the photos of a form that is not saved yet
 // - pointPhotos(point) — the block «Фото точки» of the point card
 import { h, toast } from '../ui.js';
 import { state, getRepo, currentProject, subscribe } from '../store.js';
-import { photoOps, photosOfPoint, missingText } from '../../domain/index.js';
+import { photoOps, photosOfPoint, missingText, photoArrows } from '../../domain/index.js';
 import { pickPhotos, makePhotos, keepPhotos } from '../photo.js';
+import { arrowNodes, svg } from '../arrowdraw.js';
 import { openPhotos } from './photoview.js';
 
 const UNREAD = 'Это фото не открылось. Попробуйте другое.'; const NO_ROOM = 'Фото не сохранено: на телефоне нет места';
@@ -31,11 +32,17 @@ function watch(files) {
   if (!timer) timer = setInterval(() => { const lost = onScreen().filter((el) => el.classList.contains('lost')); if (lost.length) lost.forEach((el) => el.look()); else { clearInterval(timer); timer = null; } }, LOOK_AGAIN);
 }
 
-/** onTap(photo) */
-export function photoTile(photo, onTap) {
+// the arrows over a small picture: the drawing is cut to the square exactly as the picture is
+function tileArrows(photo) {
+  const arrows = photoArrows(photo); const { w, h: hh } = photo; if (!arrows.length || !w || !hh) return null;
+  return svg('svg', { class: 'ph-arrows', viewBox: `0 0 ${w} ${hh}`, preserveAspectRatio: 'xMidYMid slice' }, ...arrowNodes(arrows, { w, h: hh }));
+}
+
+/** onTap(photo); count — how many photos stand behind the tile, a number in its corner */
+export function photoTile(photo, onTap, { count = 0 } = {}) {
   const { files } = getRepo(); const key = photo.file;
   const img = h('img', { alt: '', draggable: false }); const note = h('span', { class: 'ph-note' }); const mark = h('span', { class: 'ph-mark' });
-  const el = h('button', { type: 'button', class: 'ph-tile', 'aria-label': 'Фото', onclick: () => onTap(photo) }, img, note, mark);
+  const el = h('button', { type: 'button', class: 'ph-tile', 'aria-label': 'Фото', onclick: () => onTap(photo) }, img, tileArrows(photo), note, mark, count > 1 ? h('span', { class: 'ph-count', 'data-notr': '' }, String(count)) : null);
   const paint = () => {
     const s = files.state(key); const has = !!img.src; const text = has ? '' : missingText(photo, s);
     el.classList.toggle('lost', !has && !!text); note.replaceChildren(...(text ? [text] : []));

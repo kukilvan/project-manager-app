@@ -66,6 +66,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `scripts/starter-from-backup.mjs` — Starter set built from the latest server backup (the database is not read, so no Firestore daily quota is spent).
 - `scripts/tohnit-eval.mjs` — Checks the app's drawing parsing (JS) against reference data.
 - `scripts/zip-lib.mjs` — Zip writer and reader over Node's zlib: deterministic archives (entries sorted by name, fixed timestamps), no `zip` program needed.
+- `src/app/arrowdraw.js` — Draws the arrows of a photo from the points of src/domain/arrows.js: as SVG over a picture on the screen (phototiles.js, photoview.js) and on a canvas for the shared photo (photo.js).
 - `src/app/backup.js` — Backs a project up to Google Drive: one JSON file per project and day, in the format the «Импорт данных» screen reads (`polevoy-import-1`).
 - `src/app/cfgfilter.js` — Filter of points by door configuration for lists and the plan: «Без запирания», «Без конфигурации» and each configuration with its point count.
 - `src/app/doorpool.js` — The shared pool of door configurations (pool_doorcfg): a new kind of door gets there by itself (any member writes it), only the pool administrator deletes.
@@ -93,7 +94,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/pb/sender.js` — The sender of the NAS copy's write queue: one request at a time to `POST /api/pm/save`, every answer of spec 4 § 3.4, back-off and the state behind the banners.
 - `src/app/pb/signin.js` — Sign-in screens of the NAS copy: the sign-in screen with «База: домашний сервер · <host>», the sign-in panel (one Google button, the password form for local tests) and the «Вход истёк» banner card.
 - `src/app/pbstart.js` — NAS build start: the sign-in (src/app/pb/auth.js, src/app/pb/signin.js), then the real app on the PocketBase backend with the local copy, the write queue and the reader.
-- `src/app/photo.js` — Makes the pictures of a photo on the phone: opens the camera or the gallery, turns and shrinks what was chosen into the full and the small JPEG, and keeps them in the file store (spec 13 § 7.4).
+- `src/app/photo.js` — Makes the pictures of a photo on the phone: from the camera or the gallery into the full and the small JPEG of the file store, and the picture with its arrows for «Поделиться» (spec 13 § 7.4, § 8).
 - `src/app/pool.js` — The shared pool inside the app: listens to the pool (all users) and to the inbox (pool administrator only), and sends the administrator what is new or changed in the current project.
 - `src/app/racksheet.js` — Formats and writes the rack sheets into a Google Sheet (values go straight into cells, no links between sheets).
 - `src/app/racktablecore.js` — The «תכנון ארונות ושילוט» management sheet (rack plans + labels): the part shared by the app and the night server job.
@@ -146,7 +147,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/pdfpick.js` — Modal picker for a drawing PDF: from this project, from Google Drive (the «Чертежи» folders of the app's projects) or from the device.
 - `src/app/views/pdfview.js` — The window that shows pages inside the app: a picture or a PDF page by page, with «➖» and «➕»; for the manuals (manualsview.js) and for the problem list (problempreview.js).
 - `src/app/views/phototiles.js` — Small pictures of photos: the row of a problem or a point with «📷 Фото» after it, and the tile that says where a photo is — waits, refused, on its way, no network (spec 13 § 7.3, § 8).
-- `src/app/views/photoview.js` — A photo on the full screen: the point, the date and who took it; left and right through the photos of the same problem or point, two fingers zoom, «Удалить» (spec 13 § 8).
+- `src/app/views/photoview.js` — A photo on the full screen: the point, the date and who took it; left and right through the photos of the same problem or point, two fingers zoom, red arrows, «Поделиться», «Удалить» (spec 13 § 8).
 - `src/app/views/plananswer.js` — The answer of the point search on «🗺 План», the lines under the field: how many are found here, on the other drawings, without a place, hidden by filters, missed (spec 11 § 4.2).
 - `src/app/views/planassign.js` — «🗺 Распределить на плане»: a modal where the marks of a drawing whose rack is unclear (one number exists in several racks) are assigned to racks.
 - `src/app/views/plandraw.js` — Drawing a project sheet with its points, shared by «План», «Протяжки» and the checks window: opening the PDF, the frames, tags and pull circles of the points, and which point a tap hits.
@@ -161,8 +162,8 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/points.js` — Points screens: the point form, the batch generator, the length input, the point card with history, the «Что осталось» list, mass actions and the «Точки» tab.
 - `src/app/views/pointsfile.js` — Preview and adding of points from drawing parsing (JSON format polevoy-points-1).
 - `src/app/views/poolview.js` — «🗂 Общий пул» browser inside every reference list (point types, devices, cables, works).
-- `src/app/views/problemlist.js` — «Открытые проблемы» (spec 13 § 2): every open problem of the project, newest on top, with a search, the funnel «▽», ticks for «Кому решать» and «Решено», and «📄 PDF»; live while open.
-- `src/app/views/problempreview.js` — The preview of the problem list (spec 13 § 5): a card per place with a piece of the drawing and its problems, the Hebrew PDF made of them, and the window «Какое место показать».
+- `src/app/views/problemlist.js` — «Открытые проблемы» (spec 13 § 2): every open problem of the project, newest on top, with a search, the funnel «▽», the photos, ticks for «Кому решать» and «Решено», and «📄 PDF»; live while open.
+- `src/app/views/problempreview.js` — The preview of the problem list (spec 13 § 5): a card per place with a piece of the drawing and its problems, the Hebrew PDF made of them with their photos, and the window «Какое место показать».
 - `src/app/views/problems.js` — Problems on points (ADR 0017, 0031): the «Проблемы» reference screen and its form, the window «⚠ Проблема» (marking and editing), «✔ Решено» for selected points, the block of the point card.
 - `src/app/views/project.js` — «Проект» tab: the card of the current project, the readiness bars per rack and the Google Drive and Sheets actions of the project.
 - `src/app/views/projects.js` — All projects list plus the create and edit project forms.
@@ -183,6 +184,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/tohnitview.js` — «📐 Из чертежа»: parses a drawing (PDF) right in the app, without AI, by the caption catalog, and turns the captions into points.
 - `src/app/views/urgenttodos.js` — Urgent to-dos on the screen: the block of «Дела и заметки», the form with the deadline, «🔔 Напомнить», the window «Срочные дела» of all projects and «Время напоминаний» (spec 12 § 2.3–2.5, § 3).
 - `src/app/views/wizard.js` — New project wizard: the required steps from the project data to the «Создать проект» summary, then optional steps after the project is created.
+- `src/domain/arrows.js` — Arrows on a photo: a new one, which part of an arrow is under the finger, pulling an end or the whole arrow, and the points it is drawn from (spec 13 § 8).
 - `src/domain/backupcheck.js` — Rules of the copy check: the six weekly checks of the off-site copies in `polevoy-backups` and their Russian summary (stage 5 spec § 2.2, § 2.3).
 - `src/domain/batchworks.js` — Several works at once: the works the chosen points wait for, grouped by work type, the «all» box of a group and the entries to write.
 - `src/domain/cablefaults.js` — Cables of a point as separate things: the state of every cat7 cable (checked, faulty, unknown), its faults, and which works check and label it (ADR 0025).
@@ -232,7 +234,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/pointsimport.js` — Adds points from a file (for example after a drawing is parsed): parses it, plans the import and builds the write operations.
 - `src/domain/pool.js` — Shared pool (one database for everyone): point types, devices, cables and works; fingerprints, dependencies, inbox candidates and change lists.
 - `src/domain/problemcards.js` — The place cards of the problem list: which problems share a piece of the plan (a room, a fixed one, one set by hand), its clip, the numbers of the marks and the frame moved by a finger (spec 13 § 3).
-- `src/domain/problemfile.js` — The words of the Hebrew problem list: from the place cards to the plain data the PDF is drawn from — the head, the lines of every card, dates and solvers in Hebrew (spec 13 § 4.2).
+- `src/domain/problemfile.js` — The words of the Hebrew problem list: from the place cards to the plain data the PDF is drawn from — the head, the lines and the photos of every card, dates and solvers in Hebrew (spec 13 § 4.2).
 - `src/domain/problemfolder.js` — The problem list of the management folder: every open problem of a project made into the input of the Hebrew PDF, and the fingerprint that says whether the file must be made anew (spec 13 § 6).
 - `src/domain/problemlist.js` — «Открытые проблемы»: one row per open problem of one point, their order and age, what the funnel and the search leave, which ticks stay and what «Кому решать» and «Решено» write (spec 13 § 2).
 - `src/domain/problems.js` — Problems on points (ADR 0017, 0031): which shared problems fit a point, its open and solved marks, the write operations for marking, editing and solving, labels and counts.
@@ -268,7 +270,8 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/tohnit/linking.js` — Matching project points to the captions on a drawing: exact pairs, similar ones (other separators, an extra beginning) and those without a pair.
 - `src/tohnit/numbered.js` — Builds «PDF с номерами»: the drawing PDF marked like the plan in the app, with a legend page at the end (in Russian or in Hebrew through legendhe.js).
 - `src/tohnit/pattern.js` — Caption pattern builder from examples: a caption is cut into parts (letters / digits / signs) and a person says what each part means.
-- `src/tohnit/problempdf.js` — The Hebrew PDF of open problems (spec 13 § 4): a card per place with a piece of the drawing, then the customer's own pages with the same numbered frames, linked there and back.
+- `src/tohnit/photojpeg.js` — A photo made ready for the problem list: shrunk, with its arrows drawn in, as a JPEG (spec 13 § 4.2, § 8).
+- `src/tohnit/problempdf.js` — The Hebrew PDF of open problems (spec 13 § 4): a card per place with a piece of the drawing and the photos, then the customer's own pages with the same numbered frames, linked there and back.
 - `src/tohnit/rooms.js` — Rooms of a drawing page: the wall and door layers of the PDF are drawn into a grid, its empty regions are the rooms, and a point gets the one its caption stands in (ADR 0029, spec 13 § 3.2).
 - `src/tohnit/worker.js` — Background drawing parsing (a Web Worker): heavy PDF reading does not slow the screen down.
 <!-- code-map:end -->

@@ -1,4 +1,4 @@
-// The preview of the problem list (spec 13 § 5): a card per place with a piece of the drawing and its problems, the Hebrew PDF made of them, and the window «Какое место показать».
+// The preview of the problem list (spec 13 § 5): a card per place with a piece of the drawing and its problems, the Hebrew PDF made of them with their photos, and the window «Какое место показать».
 // The cards are src/domain/problemcards.js, the rooms and the pictures come from the tohnit worker, one drawing at a time; a piece set by a finger is written to the points (`point.piece`).
 // The file is made in the background by the worker (src/tohnit/problempdf.js from the data of src/domain/problemfile.js) and is ready before «➡️ Отправить» is tapped: the iPhone opens the share window only right inside a tap.
 // Opened from «Открытые проблемы» (problemlist.js) and from the selection bars (problemButtons of problems.js); follows the data while it is open.
@@ -17,7 +17,7 @@ import { info, warn } from '../../log.js';
 import {
   problemRows, daysSince, ageText, markName, markDesc, pdfName, problemCards, pageHeights, pageKey, markKey, numberSpots, tagSpots,
   moveBox, resizeBox, cornerAt, leastPiece, holds, pieceOps, onDrawing,
-  problemFile, problemFileName,
+  problemFile, problemFileName, filePhotos, photoSide,
 } from '../../domain/index.js';
 import { makeWorker } from './tohnitview.js';
 import { createViewer } from './planview.js';
@@ -30,6 +30,8 @@ const RED = '#e11d2e'; const BLUE = '#0a84ff';
 const PIC = { w: 460, h: 340 };   // the largest picture on the screen, px
 const LAZY = 100;                 // with more problems a picture is drawn when it comes into view and dropped when it is far
 const CALM = 500;                 // ms without a change before the file is made
+const PATIENCE = 45000;           // ms of waiting for photos that did not come, after which the file is made without the rest
+const AGAIN = 20000;              // ms between two looks for the photos that are not here yet
 const CORNER = 24;                // px around a corner of the blue frame that take the finger
 
 const two = (n) => String(n).padStart(2, '0');
@@ -179,12 +181,13 @@ export function problemPreview(keys) {
 
   // ---- the file ----
   let wantedFile = '';   // what the file has to hold; '' — the cards are not ready
-  let made = null; let failed = ''; let making = false; let placing = false; let timer = 0; let opened = 0;
+  let made = null; let failed = ''; let making = false; let placing = false; let timer = 0; let opened = 0; let getting = null; let later = 0;   // getting — the photos on their way: { done, all }
   function paintBar() {
     const wait = !made && !failed;
     bar.style.display = cards.length && shownOnce ? '' : 'none';
-    bar.replaceChildren(...[failed ? h('div', { class: 'err' }, `PDF не получился: ${failed}`) : null,
-      h('div', { class: 'btns', style: { marginTop: failed ? '6px' : 0 } },
+    const photos = getting ? `Загружаю фото: ${getting.done} из ${getting.all}…` : made?.lost ? `Фото ещё не на этом телефоне: ${made.lost}. В PDF их нет.` : '';
+    bar.replaceChildren(...[failed ? h('div', { class: 'err' }, `PDF не получился: ${failed}`) : null, photos ? h('div', { class: getting ? 'mut' : 'pc-missed' }, photos) : null,
+      h('div', { class: 'btns', style: { marginTop: failed || photos ? '6px' : 0 } },
         h('button', { type: 'button', disabled: !made, onclick: () => made && shareFile(made.file) }, wait ? 'Готовлю PDF…' : '➡️ Отправить'),
         h('button', { type: 'button', class: 'sec', disabled: !made, onclick: openFile }, '👁 Открыть PDF'))].filter(Boolean));
   }
@@ -196,19 +199,50 @@ export function problemPreview(keys) {
     // the time of making is not a change
     const now = ready && cards.length ? JSON.stringify([{ ...fileData(), updated: '' }, drawingsInFile().map((d) => [d.id, d.addedAt, d.size]), iconsInFile()]) : '';
     if (now && now === wantedFile) return;
-    wantedFile = now; made = null; failed = ''; clearTimeout(timer);
+    wantedFile = now; made = null; failed = ''; clearTimeout(timer); clearTimeout(later);
     if (now) timer = setTimeout(makeFile, CALM);
     paintBar();
+  }
+  // The photos made ready for the file, kept while the window is open: a changed text or arrow does not make them all again
+  const pictures = new Map(); const pictureKey = (p, side) => `${side}|${p.id}`;
+  async function photoReady(p, side) {
+    const key = pictureKey(p, side); if (pictures.has(key)) return true;
+    const blob = await getRepo().files?.get(p.file).catch(() => null); if (!blob || closed) return false;
+    try { pictures.set(key, await desk.call(null, 'photo', async () => ({ data: await blob.arrayBuffer(), arrows: p.arrows, side }))); return true; } catch (e) { if (!closed) warn('PDF проблем: фото не прочитано', e.message); return false; }
+  }
+  // goal — of wantedFile: a change while the photos are on their way stops it → how many are not on this phone
+  async function getPhotos(photos, side, goal) {
+    let lost = 0; let wasted = 0; const todo = photos.filter((p) => !pictures.has(pictureKey(p, side)));
+    for (const [i, p] of todo.entries()) {
+      getting = { done: i, all: todo.length }; paintBar(); const t0 = performance.now();
+      if (!(await photoReady(p, side))) { lost += 1; wasted += performance.now() - t0; }
+      if (closed || goal !== wantedFile) break;
+      if (wasted > PATIENCE) { lost += todo.length - i - 1; break; }   // a bad network: the file is made without the rest, lookAgain() goes on asking
+    }
+    getting = null; return lost;
+  }
+  // the photos of another phone may come while the window is open: then the file is made once more
+  function lookAgain(photos, side, goal) {
+    clearTimeout(later);
+    later = setTimeout(async () => {
+      let came = false; for (const p of photos) { if (closed || goal !== wantedFile) return; if (!pictures.has(pictureKey(p, side)) && await photoReady(p, side)) came = true; }
+      if (closed || goal !== wantedFile) return;
+      if (came) { made = null; paintBar(); makeFile(); } else lookAgain(photos, side, goal);
+    }, AGAIN);
   }
   async function makeFile() {
     if (closed || making || placing || made || failed || !wantedFile) return;   // while a place is being chosen the worker draws the drawing for it
     const goal = wantedFile; const t0 = performance.now(); making = true;
     try {
-      const out = await desk.call(null, 'problems', async () => {
+      const photos = filePhotos(fileData()); const side = photoSide(photos.length); const lost = await getPhotos(photos, side, goal);
+      const out = closed || goal !== wantedFile ? null : await desk.call(null, 'problems', async () => {
         const bytes = {}; for (const d of drawingsInFile()) { const buf = await cacheGet(d.id); if (buf) bytes[d.id] = buf; }
-        return { input: { ...fileData(), files: bytes, icons: iconsInFile() } };
+        return { input: { ...fileData(), files: bytes, icons: iconsInFile(), pictures: Object.fromEntries(photos.map((p) => [p.id, pictures.get(pictureKey(p, side))])) } };
       });
-      if (goal === wantedFile) { made = { bytes: out, file: new File([out], problemFileName(Date.now()), { type: 'application/pdf' }) }; info(`PDF проблем: ${Math.round(performance.now() - t0)} мс, ${Math.round(out.length / 1024)} КБ`); }
+      if (out && goal === wantedFile) {
+        made = { lost, bytes: out, file: new File([out], problemFileName(Date.now()), { type: 'application/pdf' }) };
+        info(`PDF проблем: ${Math.round(performance.now() - t0)} мс, ${Math.round(out.length / 1024)} КБ${photos.length ? `, фото ${photos.length - lost} из ${photos.length}` : ''}`); if (lost) lookAgain(photos, side, goal);
+      }
     } catch (e) { if (goal === wantedFile) failed = e.message; warn('PDF проблем: не получился', e.message); }
     making = false;
     if (closed) return;
@@ -279,7 +313,7 @@ export function problemPreview(keys) {
     if (currentProject()?.id !== pid) { close(); return; }
     if (state.ctx && !looking) fill();
   });
-  const close = openModal('PDF', body, { wide: true, onClose: () => { closed = true; clearTimeout(timer); off(); watcher?.disconnect(); desk.stop(); } });
+  const close = openModal('PDF', body, { wide: true, onClose: () => { closed = true; clearTimeout(timer); clearTimeout(later); off(); watcher?.disconnect(); desk.stop(); } });
   const sheet = body.closest('.sheet'); sheet.classList.add('tall'); body.parentElement.classList.add('pl-fill');
   const title = sheet.querySelector('.sheet-head b');
   fill();

@@ -1,5 +1,5 @@
 // Checks the problem list of the management folder in the night run (src/domain/problemfolder.js, scripts/server-tables-lib.mjs, spec 13 § 6) with a source in memory and a fake Drive:
-// the file is made from a project with a drawing, left alone the same day, made anew the next day and after a change; the box off, no open problems, an error of this file alone.
+// the file is made from a project with a drawing, left alone the same day, made anew the next day and after a change; the photos and their arrows; the box off, no open problems, an error of this file alone.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as mupdf from 'mupdf';
@@ -23,12 +23,13 @@ function world({ marks = [mark('FA_C_01', 3), mark('FB_D_01', 0)], problems = { 
   const project = { id: 'P', name: 'P', nameHe: 'בדיקה', updatedAt: NIGHT - 40 * DAY, serverTablesAt: new Date(NIGHT - HOUR).toISOString(), serverEmail: 'sa@test.iam',
     drawings: [{ ...plan.drawing, fileId: 'DRAWING', size: pdf.length, addedAt: '2026-12-01T00:00:00Z' }], tables: [{ ...defaultTables()[0], fileId: 'SHEET', auto: true }], managers: { problems } };
   const data = { points: structuredClone(plan.points), problemMarks: marks, types: composedTypes(POINT_TYPES), catalog: CATALOG, cables: CABLES, devices: DEVICES, units: UNITS, configs: plan.configs };
-  const w = { project, data, changed: false, reads: 0, uploads: [], sheets: 0, downloads: 0, lines: [], fail: {} };
+  const w = { project, data, photos: new Map(), asked: [], changed: false, reads: 0, uploads: [], sheets: 0, downloads: 0, lines: [], fail: {} };
   const source = {
     projectIds: async () => ['P'], head: async () => project,
     readPool: async (kind) => (kind === 'problems' ? PROBLEMS : []),
     readProject: async (id, need) => { w.reads += 1; return { project: structuredClone(project), data: Object.fromEntries(need.map((c) => [c, structuredClone(data[c] || [])])) }; },
-    changedSince: async () => w.changed,
+    changedSince: async (id, colls) => { assert.ok(!colls.includes('photos'), 'a photo alone does not touch the sheets'); return w.changed; },
+    photoFile: async (key) => { w.asked.push(key); const p = w.photos.get(key) ?? null; if (p instanceof Error) throw p; return p; },
     setProject: async (id, fields) => deep(project, structuredClone(fields)),
     patchProject: async (id, patch) => { if (patch.tables) project.tables = applyPatches(project, patch.tables); },
   };
@@ -50,6 +51,8 @@ function read(bytes) {
   doc.loadPage(0).toStructuredText('preserve-whitespace').walk({ onChar: (c, [x, y]) => { const k = Math.round(y * 10); rows.set(k, [...(rows.get(k) || []), [x, c]]); } });
   return { pages: doc.countPages(), text: [...rows.values()].map((row) => row.sort((a, b) => a[0] - b[0]).map((c) => c[1]).join('')).join('\n') };
 }
+const jpeg = (() => { const p = new mupdf.Pixmap(mupdf.ColorSpace.DeviceRGB, [0, 0, 1600, 1200], false); p.clear(120); return p.asJPEG(70); })();
+const photosOn = (bytes) => { const sizes = []; const dev = new mupdf.Device({ fillImage: (im) => sizes.push(im.getWidth()) }); mupdf.Document.openDocument(bytes, 'application/pdf').loadPage(0).run(dev, mupdf.Matrix.identity); dev.close(); return sizes.filter((v) => v === 1000).length; };
 const listLines = (w) => w.lines.filter((l) => l.includes('список проблем (PDF)')).join('\n');
 
 test('night problem list: made from a project with a drawing, left alone the same day, made anew the next day', async () => {
@@ -128,4 +131,16 @@ test('folder list: the app and the night give one fingerprint and one file for t
   // the rooms cannot be found: a fixed piece, and the caller is told
   const told = []; const fixed = await folderInput(a.list, { ctx: a.c, project, now: NIGHT, bytesOf: async () => pdf, roomsOf: async () => { throw new Error('broken'); }, onError: (d, e) => told.push(e.message) });
   assert.equal(fixed.cards[0].room, ''); assert.ok(fixed.cards[0].clip); assert.deepEqual(told, ['broken']);
+});
+
+test('night problem list: photos stand in the file; a new photo and a new arrow make it anew, one that is not on the server does not stop it', async () => {
+  const w = world(); const photo = (n, more = {}) => ({ id: `p${n}`, file: `ph_${n}`, pointId: 'FA_C_01', markId: 'FA_C_01_m', w: 1600, h: 1200, takenAt: n, arrows: [], ...more });
+  await w.run(NIGHT); assert.equal(photosOn(w.uploads[0].bytes), 0);
+  w.photos.set('ph_1', jpeg); w.data.photos = [photo(1)];
+  await w.run(NIGHT + HOUR); assert.equal(w.uploads.length, 1, 'a new photo'); assert.equal(photosOn(w.uploads[0].bytes), 1); assert.match(listLines(w), /проблем 2, фото 1\)/);
+  w.asked = []; await w.run(NIGHT + 2 * HOUR); assert.equal(w.uploads.length, 0); assert.deepEqual(w.asked, [], 'the fingerprint needs no photo');
+  w.data.photos = [photo(1, { arrows: [{ ax: 0.2, ay: 0.2, bx: 0.6, by: 0.6 }] })];
+  await w.run(NIGHT + 3 * HOUR); assert.equal(w.uploads.length, 1, 'a new arrow');
+  w.photos.set('ph_3', new Error('HTTP 500')); w.data.photos = [photo(1), photo(2), photo(3)];
+  assert.equal(await w.run(NIGHT + 4 * HOUR), 0); assert.equal(photosOn(w.uploads[0].bytes), 1); assert.match(listLines(w), /без фото, которых нет на сервере: 2/); assert.match(listLines(w), /HTTP 500/); assert.equal(w.project.managers.problems.error, '');
 });

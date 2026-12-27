@@ -1,9 +1,10 @@
-// The words of the Hebrew problem list: from the place cards to the plain data the PDF is drawn from — the head, the lines of every card, dates and solvers in Hebrew (spec 13 § 4.2).
+// The words of the Hebrew problem list: from the place cards to the plain data the PDF is drawn from — the head, the lines and the photos of every card, dates and solvers in Hebrew (spec 13 § 4.2).
 // Pure; reached through src/domain/index.js. The cards come from problemcards.js; src/tohnit/problempdf.js draws the result, in the worker of the preview and in the night job, so it holds only plain values.
 // Days and times are Israel's, whatever the clock of the phone or the server says.
 //
 // Contents:
 // - problemFile(cards, { ctx, project, now }) → the data of the file; the same data without `updated` means the same file
+// - filePhotos(file) — the pictures the file needs, each once, and photoSide() — how large they go in
 // - problemFileName(now) — «תקלות פתוחות 2026-12-26.pdf»
 // - solverHe(solver) — a solver as a Hebrew file may name it
 import { markName, markDesc, plainText, hasCyrillic } from './problems.js';
@@ -11,6 +12,7 @@ import { pdfName } from './solver.js';
 import { solverKey, NO_SOLVER } from './problemlist.js';
 import { phoneOf } from './contacts.js';
 import { israelNow, daysBetween } from './urgent.js';
+import { photoArrows } from './arrows.js';
 
 const TITLE = 'תקלות פתוחות';
 const dayHe = (day) => day.split('-').reverse().join('.');
@@ -39,9 +41,27 @@ function pointLines(points, numberOf, ctx) {
   });
 }
 
+// The photos of a card in the order of its problems: one picture once, with the numbers of all its points (several points marked at once share the file); with other arrows it is another picture.
+// names — the points without a number: the drawing does not have them
+function photosOf(card, numberOf) {
+  const by = new Map();
+  card.groups.flatMap((g) => g.rows).forEach(({ point, photos }) => (photos || []).forEach((p) => {
+    const arrows = photoArrows(p); const id = `${p.file}|${arrows.map((a) => [a.ax, a.ay, a.bx, a.by].join()).join(';')}`;
+    const at = by.get(id) || by.set(id, { id, file: p.file, w: p.w || 4, h: p.h || 3, arrows, ns: new Set(), names: new Set() }).get(id);
+    const n = numberOf.get(point.id); if (n) at.ns.add(n); else at.names.add(point.label);
+  }));
+  return [...by.values()].map((p) => ({ ...p, ns: [...p.ns].sort((a, b) => a - b), names: [...p.names] }));
+}
+
+/** The pictures the file needs → [{ id, file, arrows }], each once */
+export const filePhotos = (file) => [...new Map(file.cards.flatMap((c) => c.photos).map(({ id, file: key, arrows }) => [id, { id, file: key, arrows }])).values()];
+/** The long side of a photo in the file, px: with many photos they are smaller, so the file can still be sent */
+export const photoSide = (count) => (count > 40 ? 700 : 1000);
+
 /**
  * cards — of problemCards(); now — a moment.
- * → { title, project, solver, updated, cards: [{ room, drawing: id or null, page, height, clip, frames: [{ n, box, x, y, tag, icon }], groups: [{ problem, points: [{ n, text }], solver, added }] }] };
+ * → { title, project, solver, updated, cards: [{ room, drawing: id or null, page, height, clip, frames: [{ n, box, x, y, tag, icon }], groups: [{ problem, points: [{ n, text }], solver, added }],
+ *   photos: [{ id, file, w, h, arrows, ns: [numbers], names: [labels of the points without a number] }] }] };
  * solver of the head — when one stands on every problem of the list
  */
 export function problemFile(cards, { ctx, project, now }) {
@@ -60,6 +80,7 @@ export function problemFile(cards, { ctx, project, now }) {
         room: c.numbers.length ? `חדר ${c.numbers.join(' / ')}` : '',
         drawing: c.drawing?.id || null, page: c.page || 0, height: c.height || 0, clip: c.clip,
         frames: c.frames.map((f) => ({ n: f.n, box: f.box, x: f.pos.x, y: f.pos.y, tag: f.tag, icon: f.icon })),
+        photos: photosOf(c, numberOf),
         groups: c.groups.map((g) => {
           const added = g.added ? israelNow(g.added).day : '';
           return {

@@ -1,4 +1,4 @@
-// «Открытые проблемы» (spec 13 § 2): every open problem of the project, newest on top, with a search, the funnel «▽», ticks for «Кому решать» and «Решено», and «📄 PDF»; live while open.
+// «Открытые проблемы» (spec 13 § 2): every open problem of the project, newest on top, with a search, the funnel «▽», the photos, ticks for «Кому решать» and «Решено», and «📄 PDF»; live while open.
 // The rows, filters and ticks are src/domain/problemlist.js; a row opens the point card over the list (points.js), the solver is chosen in solverwindow.js. Opened from «Проект».
 // The filters are the list's own, not those of «Точки» and «План»: kept in memory per project while the app is open.
 //
@@ -8,7 +8,7 @@ import { h, openModal, confirmDialog, toast } from '../ui.js';
 import { state, getRepo, currentProject, subscribe } from '../store.js';
 import { lang } from '../../i18n/index.js';
 import {
-  problemRows, daysSince, ageText, solverChoices, problemCountsOf, shownRows, keepTicks, rowMarks, commonChoice, solveRowsOps, NO_SOLVER,
+  problemRows, daysSince, ageText, solverChoices, problemCountsOf, photoChoices, shownRows, keepTicks, rowMarks, commonChoice, solveRowsOps, NO_SOLVER,
   markName, markDesc, phoneOf, solverOps, solverText, listAnswer,
 } from '../../domain/index.js';
 import { problemOptions, rackOptions, prune, normalize } from '../../domain/filters.js';
@@ -20,8 +20,10 @@ import { solverNode, solverWindow } from './solverwindow.js';
 import { roleName } from './roles.js';
 import { pointCard } from './points.js';
 import { problemPreview } from './problempreview.js';
+import { photoTile } from './phototiles.js';
+import { openPhotos } from './photoview.js';
 
-const KEYS = ['solver', 'prob', 'cab', 'type'];
+const KEYS = ['solver', 'prob', 'cab', 'type', 'photo'];
 const noFilters = (pid) => ({ pid, ...Object.fromEntries(KEYS.map((k) => [k, new Set()])) });
 let kept = noFilters(null);
 
@@ -45,8 +47,9 @@ export function problemListModal() {
     prob: () => problemOptions(problemCountsOf(all), problemText).filter((o) => o.kind !== 'any').map((o) => ({ ...o, text: o.label })),
     cab: () => rackOptions(all.map((r) => r.point)),
     type: () => { const types = all.map((r) => r.point.typeId); return typeOptions(types, countOf(types)); },
+    photo: () => photoChoices(all),
   };
-  const covering = { cab: true, type: true };
+  const covering = { cab: true, type: true, photo: true };
   // a value no row has any more is dropped, as on «Точки»: after «Кому решать» for all «Не указано» the list shows everything again
   const dropVanished = () => KEYS.forEach((k) => {
     if (!own[k].size) return;
@@ -60,6 +63,7 @@ export function problemListModal() {
     filter('prob', 'Проблемы', 'Проблемы: все', 'Проблемы'),
     filter('cab', 'Шкафы', 'Все шкафы', 'Шкафы'),
     filter('type', 'Типы', 'Все типы', 'Типы'),
+    ...(getRepo().files ? [filter('photo', 'Фото', 'Фото: все', 'Фото')] : []),   // only where photos can be taken
   ] });
 
   // ---- the screen ----
@@ -101,6 +105,8 @@ export function problemListModal() {
       : shown.length ? [h('div', { class: 'btns', style: { marginTop: 0 } }, pdf(`📄 PDF: все показанные (${shown.length})`, () => shown))] : []));
   }
 
+  // the photos of a row as they are at the moment, for the full screen
+  const photosOf = (key) => problemRows(state.ctx).find((r) => r.key === key)?.photos || [];
   function rowEl(r) {
     const cb = h('input', { type: 'checkbox', checked: ticks.has(r.key), onchange: () => { if (cb.checked) ticks.add(r.key); else ticks.delete(r.key); paintBar(); } });
     const desc = markDesc(r.mark, state.ctx, L());
@@ -115,6 +121,7 @@ export function problemListModal() {
           desc ? [': ', h('bdi', { dir: 'auto', 'data-notr': r.mark.text ? '' : undefined }, desc)] : null),
         h('div', { class: 'sub' }, h('span', {}, 'Кому: '), solverNode(r.solver)),
         days ? h('div', { class: 'sub' }, days) : null),
+      r.photos.length ? h('span', { onclick: stop }, photoTile(r.photos[0], (p) => openPhotos(() => photosOf(r.key), p.id), { count: r.photos.length })) : null,
       call ? h('a', { class: 'contact-act', href: `tel:${call}`, 'aria-label': 'Позвонить', onclick: stop }, '📞') : null,
       wa ? h('a', { class: 'contact-act', href: `https://wa.me/${wa}`, target: '_blank', rel: 'noopener', 'aria-label': 'WhatsApp', onclick: stop }, '💬') : null);
   }

@@ -146,7 +146,7 @@ Input: the problems with their points, for each point its region or none, the pi
 | its points | «❶ FA/D-03 · דלת», the type by its Hebrew name |
 | the solver | «לטיפול: חשמלאי, משה» and the number, blue and underlined, a `tel:` link. A part that has no Hebrew is left out (§ 5) |
 | the date | «נוסף: 23.12.2026, לפני 3 ימים»; «היום», «לפני יום», «לפני יומיים» |
-| photos (ticket 07) | all photos of the card's problems, under the picture, two in a row, 140 × 105 pt, with the numbers of their points |
+| photos (ticket 07) | all photos of the card's problems, under the picture, two in a row, 140 × 105 pt (an upright one 105 × 140), with the numbers of their points; one picture of several points stands once in a card, with all their numbers |
 | the link | «הצג בתוכנית המלאה» |
 
 A card never crosses a page: what does not fit goes into the next card with «המשך». Without a place: «אין מיקום בתוכנית»; the drawing is not at hand: «התוכנית לא נטענה». Both have no picture and no link.

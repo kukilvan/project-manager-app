@@ -1,11 +1,12 @@
 // Server-side logic of the nightly auto-update of the management sheets, the rack table, the «PDF с номерами» drawings and the problem list of the management folder.
 // It makes no network calls itself: Drive and Sheets go through the `api` object and the project data through a job source (scripts/fs-source.mjs, scripts/pb-source.mjs),
 // so tests can check it. `shared` — the pool's shared lists read once per run (ADR 0016). Called by server-tables.mjs (runTables) and the job sources (the list patches);
-// uses src/domain, src/app/managers.js, src/app/racktablecore.js and src/tohnit/ (numbered.js, rooms.js, problempdf.js).
+// uses src/domain, src/app/managers.js, src/app/racktablecore.js and src/tohnit/ (numbered.js, rooms.js, photojpeg.js, problempdf.js).
 import { buildContext, tablesOf, numberedInput, numberedHash, nightlyOn, rowLinks, withRowLinks, managerExtra, folderProblems, folderHash, folderInput } from '../src/domain/index.js';
 import { numberedPdf } from '../src/tohnit/numbered.js';
 import { prepareRooms, roomOf } from '../src/tohnit/rooms.js';
 import { problemPdf } from '../src/tohnit/problempdf.js';
+import { photoJpeg } from '../src/tohnit/photojpeg.js';
 import { syncTable } from '../src/app/managers.js';
 import { syncRackTable, rackAuto } from '../src/app/racktablecore.js';
 import { isDeleted } from './server-backup-lib.mjs';
@@ -89,8 +90,8 @@ export async function updateProjectNumbered(api, mupdf, project, data, now = new
 export const problemsOn = (project) => !!(project.managers?.problems?.on && project.managers.problems.fileId);
 
 // «תקלות פתוחות.pdf» of the management folder (spec 13 § 6): made anew when its fingerprint changed, so every night while problems are open. → { patch of managers.problems|null, report }.
-// loadMupdf() → MuPDF, called only when the file is made
-export async function updateProjectProblems(api, loadMupdf, project, data, now = new Date(), shared = {}) {
+// loadMupdf() → MuPDF, called only when the file is made; photoFile(key) → the bytes of a photo or null (a source without a file store has none). A photo that is not there does not stop the file: it goes without it and the log says so
+export async function updateProjectProblems(api, loadMupdf, project, data, now = new Date(), shared = {}, photoFile = async () => null) {
   if (!problemsOn(project)) return { patch: null, report: [] };
   const m = project.managers.problems; const what = 'список проблем (PDF)';
   try {
@@ -98,17 +99,24 @@ export async function updateProjectProblems(api, loadMupdf, project, data, now =
     const list = folderProblems(ctx, project); const hash = folderHash(list, { ctx, project, now: at });
     if (hash === m.hash) return { patch: m.error ? { error: '' } : null, report: [`${what}: без изменений`] };
     if (!(await api.fileInfo(m.fileId))) throw new Error('файла нет на Диске или он не открыт серверу — нажмите «🔄 Обновить всё сейчас» в «Для руководства»');
-    const mupdf = await loadMupdf(); const notes = []; const rooms = new Map();   // page → its rooms
+    const mupdf = await loadMupdf(); const notes = []; const rooms = new Map(); let photos = 0; let lost = 0;   // rooms — page → its rooms
     const input = await folderInput(list, { ctx, project, now: at,
       bytesOf: async (d) => (d.fileId ? api.download(d.fileId) : null),   // a drawing never sent to Drive: its cards say so
       roomsOf: async (d, bytes, page, height, marks) => {
         const key = `${d.id}|${page}`; if (!rooms.has(key)) rooms.set(key, prepareRooms(mupdf, bytes, page, height));
         return marks.map((pos) => roomOf(rooms.get(key), pos));
       },
+      photoOf: async (p, side) => {   // one at a time: only the small picture for the file is kept
+        photos += 1; let bytes = null;
+        try { const full = await photoFile(p.file); bytes = full && photoJpeg(mupdf, full, p.arrows, side); } catch (e) { notes.push(`${what}: фото не прочитано (${e.message})`); }
+        if (!bytes) lost += 1;
+        return bytes;
+      },
       onError: (d, e) => notes.push(`${what}: комнаты чертежа «${d.title || d.name}» не найдены (${e.message})`) });
     await api.upload(m.fileId, problemPdf(mupdf, input));
+    if (lost) notes.push(`${what}: без фото, которых нет на сервере: ${lost}`);
     list.used.filter((d) => !input.files[d.id]).forEach((d) => notes.push(`${what}: чертёж «${d.title || d.name}» не на Диске, карточки без картинок`));
-    return { patch: { hash, at: now.toISOString(), error: '' }, report: [`${what}: обновлён (проблем ${list.rows.length})`, ...notes] };
+    return { patch: { hash, at: now.toISOString(), error: '' }, report: [`${what}: обновлён (проблем ${list.rows.length}${photos ? `, фото ${photos - lost}` : ''})`, ...notes] };
   } catch (e) {
     return { patch: { error: String(e.message || e).slice(0, 300) }, report: [`${what}: ОШИБКА — ${e.message}`] };
   }
@@ -154,11 +162,12 @@ export async function runTables(source, api, { now = new Date(), full = false, s
       if (isDeleted(head) || head.archived) continue;
       const changed = await changedSince(id, head);
       if (!changed && !problemsOn(head)) { log(`  - ${head.name}: без изменений с прошлого раза — пропущен`); continue; }
-      const { project, data } = await source.readProject(id, NEED);
+      // the photos are read for the problem list only, where there is a file store; a new one alone does not touch the sheets, so they are not in NEED
+      const { project, data } = await source.readProject(id, source.photoFile && problemsOn(head) ? [...NEED, 'photos'] : NEED);
       if (isDeleted(project) || project.archived) continue; // archived projects are not updated
       // the problem list of the management folder has its own fingerprint and its own result
       const problemList = async () => {
-        const { patch, report } = await updateProjectProblems(api, async () => (mupdf ??= await loadMupdf()), project, data, now, shared);
+        const { patch, report } = await updateProjectProblems(api, async () => (mupdf ??= await loadMupdf()), project, data, now, shared, source.photoFile);
         if (patch) await source.setProject(id, { managers: { problems: patch } });
         say(project, report);
       };

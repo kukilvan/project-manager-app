@@ -1,5 +1,5 @@
 // Checks the file store of the NAS copy against a real PocketBase (spec 13 § 7.2, ADR 0030): a photo sent, sent again and twice at once, every refusal of the two routes, who may read it,
-// the record API closed (coding-standards rule 14), files erased with their project, absent from the export; schema 5 on a server that already holds data of schema 3.
+// the record API closed (coding-standards rule 14), files erased with their project, absent from the export; the night job's way to a photo and its problem list with one; schema 5 on a server that already holds data of schema 3.
 // Needs `node tools/pb-dev.mjs fetch`; skipped without the binary, and fails then in CI (PB_TESTS_REQUIRED=1).
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,6 +8,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { createPocketBaseSource } from '../scripts/pb-source.mjs';
 import { missingBinary, REQUIRED, startServer } from './pb-helper.js';
+import * as mupdf from 'mupdf';
+import { runTables } from '../scripts/server-tables-lib.mjs';
+import { testPlanData, testPlanPdf } from '../src/domain/testplan.js';
 import { stopPocketBase } from '../tools/pb-dev.mjs';
 
 const missing = missingBinary();
@@ -60,6 +63,20 @@ describe('the file store on a real PocketBase', { skip: missing || false }, () =
     assert.ok((await get(srv, A, key)).bytes.equals(FULL), 'the first one stays');
     const twice = newKey(); const rs = await Promise.all([1, 2, 3].map(() => send(srv, A, { key: twice })));
     assert.deepEqual(rs.map((r) => r.status), [200, 200, 200]); assert.equal((await srv.all('files', `key = "${twice}"`)).length, 1);
+  });
+
+  test('the night job reads a photo as the superuser and puts it with its arrow into the problem list', async () => {
+    const source = createPocketBaseSource({ url: srv.url, token: srv.superToken }); const pix = new mupdf.Pixmap(mupdf.ColorSpace.DeviceRGB, [0, 0, 1600, 1200], false); pix.clear(120); const real = Buffer.from(pix.asJPEG(80));
+    const key = newKey(); assert.equal((await send(srv, A, { key, pid: 'night', full: real })).status, 404); assert.equal((await project(srv, 'night', [A])).status, 200); assert.equal((await send(srv, A, { key, pid: 'night', full: real })).status, 200);
+    assert.ok(Buffer.from(await source.photoFile(key)).equals(real)); assert.equal(await source.photoFile('ph_nothingnothing'), null);
+    const plan = testPlanData(); const pdf = testPlanPdf(); const rec = (coll, data) => ({ t: 'rec', pid: 'night', coll, key: data.id, data, mode: 'fields' }); const at = Date.now();
+    const mark = { id: 'm1', pointId: 'FA_C_01', problemId: 'x', createdAt: at, markedAt: at, solvedAt: null }; const photo = { id: 'p1', file: key, pointId: 'FA_C_01', markId: 'm1', w: 1600, h: 1200, takenAt: at, arrows: [{ ax: 0.2, ay: 0.5, bx: 0.8, by: 0.5 }] };
+    const saved = await srv.save(A.token, [{ t: 'project', key: 'night', data: { drawings: [{ ...plan.drawing, fileId: 'DRAWING' }], managers: { problems: { on: true, fileId: 'LIST' } } }, mode: 'deep' }, ...plan.points.slice(0, 5).map((p) => rec('points', p)), rec('problemMarks', mark), rec('photos', photo), rec('photos', { ...photo, id: 'p2', file: 'ph_nothingnothing' })]);
+    assert.equal(saved.status, 200, saved.text); const files = []; const lines = [];
+    const api = { fileInfo: async (id) => ({ id }), download: async () => pdf.slice(), upload: async (id, bytes) => files.push([id, bytes]) };
+    assert.equal(await runTables({ ...source, projectIds: async () => ['night'] }, api, { loadMupdf: async () => mupdf, log: (l) => lines.push(l) }), 0); assert.equal(files.length, 1, lines.join('\n')); assert.match(lines.join('\n'), /проблем 1, фото 1\)[^]*нет на сервере: 1/);
+    let seen = null; const dev = new mupdf.Device({ fillImage: (im) => { if (im.getWidth() === 1000) seen = im.toPixmap().getPixels().slice((375 * 1000 + 500) * 3, (375 * 1000 + 500) * 3 + 3); } }); mupdf.Document.openDocument(files[0][1], 'application/pdf').loadPage(0).run(dev, mupdf.Matrix.identity); dev.close();
+    assert.ok(seen && seen[0] > 200 && seen[1] < 60, 'the photo with its red arrow');
   });
 
   test('refusals: not signed in, a stranger, a key of another project, no project', async () => {
