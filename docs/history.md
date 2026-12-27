@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-27 — The NAS project's report 9 taken in
+
+- `.scratch/13-problems-pdf-photos/nas-report-9.md` answers messages 10 (it reached that project only on 2026-12-27) and 11: schema 5 installed at 16:22 UTC, the budget 60 GB with a warning from 48 GB, at most 359 MiB of the agent's memory with the night of the problem list (33 problems) in it, all four push services answer from the container, no limit on `/api/pm/file` but Cloudflare's 100 MB a request.
+- Its warning: a restore from the JSON export loses the photos → KI-43, `ВОССТАНОВЛЕНИЕ.md` § 3.7, 3.12, 3.14, 6, 7. Its question, how the files come back from the Drive and under which keys, is answered with ticket 13.9.
+- Not seen yet: a nightly zip with photos (due 2026-12-28, the NAS project looks), an upload of two minutes over a weak network.
+
 ## 2026-12-27 — «Тикет 13.6» checked by the owner (the file store and «📷 Фото»)
 
 - Migration `1764000003_pm_schema_5.js` adds the collection `files`; `pb/pb_hooks/pm/files.js` holds `POST /api/pm/file` and `GET /api/pm/file/{key}`. On a copy of the export of 2026-12-27 every record (5667), history entry (13652) and rule of the other collections stayed the same; a second start changed nothing. The owner was asked before the push. Rollback branch `rollback-2026-12-27`.

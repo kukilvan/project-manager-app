@@ -55,6 +55,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-40 | Israel's summer time is a rule in the code: if the law changes, reminders and deadlines are an hour off until an update | `israelOffset` in `src/domain/urgent.js` (and its copy for the hooks) | open | when the law changes |
 | KI-41 | a role renamed and then deleted shows its former name on contacts not saved in between | `roleOf` in `src/domain/contacts.js` | open | — |
 | KI-42 | an invisible direction mark (U+200E, U+200F) in a Hebrew text is drawn in a PDF as a gap or a box | `visualOrder`, `drawHe` in `src/tohnit/hebrew.js` | fixed | ticket 13.4 |
+| KI-43 | a restore from the JSON export brings back the records of photos, not their files | `scripts/pb-restore.mjs`, the collection `files` | open | ticket 13.9 |
 
 ## Entries
 
@@ -476,3 +477,13 @@ Entry format:
 - Fix: `src/tohnit/hebrew.js` drops the marks before the order is counted and leaves out a character neither font has.
 - Status: fixed (ticket 13.4, 2026-12-26)
 - Found: 2026-12-26, «Описание 13», on the backup.
+
+## KI-43. A restore from the JSON export loses the photos
+
+- Where: `scripts/pb-restore.mjs`; the collection `files` (`files.project` deletes with its project).
+- What's wrong: the export to GitHub and Drive holds the records `photos`, not the files. A restore into an emptied PocketBase first deletes the projects, and their files with them, so every photo says «Ещё не пришло с телефона …» and later «Файл так и не пришёл».
+- How to reproduce: restore any folder of `polevoy-backups` that has `photos` into an emptied server.
+- Likelihood / impact: rare; all photos. Until the fix the NAS project restores from PocketBase's zips, which hold the files, and uses the export only when no zip is left (`.scratch/13-problems-pdf-photos/nas-report-9.md` § 4). When the whole NAS is lost, the photos are left only in the weekly copy on the owner's PC.
+- Fix idea: ticket 13.9 — monthly archives on Drive, `pb-restore.mjs --photos`; every file goes back under the key its records name. Tell the NAS project so in `nas-message-12.md`.
+- Status: open
+- Found: 2026-12-27, the NAS project's report 9.
