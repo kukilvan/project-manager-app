@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-27 — «Тикет 13.8» checked by the owner («Фото проекта»: size, deleting, returning)
+
+- `src/app/views/photos.js` under «Ещё» (only with a file store), rules in `src/domain/photolist.js`; the night rules in `src/domain/photocleanup.js`, run by `runPhotoCleanup` (`scripts/server-backup-lib.mjs`) after the copy is pushed to GitHub; `DRY_RUN=1` only reports. No migration, no hook change.
+- The three buttons add up (spec § 9): a photo stays when any pressed one holds; the mockup narrowed instead — the owner was told and may ask for that. «Проблема решена» and «Точка удалена» hold only when they hold for every record of a file; a deleted problem reads «Проблема удалена».
+- Records are marked `gone` before the file is removed, so a stopped run is finished the next night. `repo.revertTo` and the undo of a deletion keep `gone`; the undo of an erased photo is refused. A point merge copied deleted photos to the second point (since ticket 13.6); fixed.
+- A photo taken off one point while others keep the file is its own row of «↩ Вернуть удалённые».
+- Checked on the local PocketBase: the job erased a file deleted 31 days before and kept a fresh one. On the NAS no file can go before 2027-01-26.
+- Commit `c6c7417`, build 2026-12-27 17:45. 1093 tests.
+
 ## 2026-12-27 — «Тикет 13.7» checked by the owner (arrows, «Поделиться», photos in the list and in the PDF)
 
 - `src/domain/arrows.js` holds the rules and the drawing points of an arrow; `src/app/arrowdraw.js` draws them on the screen, on the small pictures and on the shared photo, `src/tohnit/photojpeg.js` with MuPDF on the picture for the PDF. No migration: `arrows` was in the record since ticket 13.6.
