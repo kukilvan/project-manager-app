@@ -2,6 +2,16 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-27 — «Тикет 13.7» checked by the owner (arrows, «Поделиться», photos in the list and in the PDF)
+
+- `src/domain/arrows.js` holds the rules and the drawing points of an arrow; `src/app/arrowdraw.js` draws them on the screen, on the small pictures and on the shared photo, `src/tohnit/photojpeg.js` with MuPDF on the picture for the PDF. No migration: `arrows` was in the record since ticket 13.6.
+- On the full screen only a chosen arrow is pulled; another one is tapped first, so turning the photos over does not move it. With a chosen arrow a finger beside it does not go to the next photo. A second finger puts the arrow back and zooms. A refused photo can only be deleted. The shared picture is made beforehand, because the iPhone opens the share window only inside a tap.
+- The PDF: an upright photo takes 105 × 140 pt (spec § 4.2 said 140 × 105 for all, changed there); one picture of several points stands once in a card with all their numbers, with other arrows it is another picture; a point without a place is named under its photo. Lines and photos of a long card go on apart. A photo that has not come yet is left out of the file.
+- The preview says «Загружаю фото: N из M…», gives up after 45 s of failed waiting, says how many are missing and looks for them again every 20 s.
+- The night job reads `photos` only for the problem list (not in `NEED`, so a new photo alone does not touch the sheets). Tried on the local PocketBase: a protected file needs the pass of `POST /api/files/token` (180 s); the superuser's own token gives 404. `LOOK` of the folder file is 2.
+- Not measured: the time of a PDF with many photos on the iPhone.
+- Commit `81c7add`, build 2026-12-27 17:22. 1081 tests.
+
 ## 2026-12-27 — The NAS project's report 9 taken in
 
 - `.scratch/13-problems-pdf-photos/nas-report-9.md` answers messages 10 (it reached that project only on 2026-12-27) and 11: schema 5 installed at 16:22 UTC, the budget 60 GB with a warning from 48 GB, at most 359 MiB of the agent's memory with the night of the problem list (33 problems) in it, all four push services answer from the container, no limit on `/api/pm/file` but Cloudflare's 100 MB a request.
