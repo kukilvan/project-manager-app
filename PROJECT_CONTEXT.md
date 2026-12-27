@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-«Тикет 13.9» — `.scratch/13-problems-pdf-photos/issues/09-photo-copy-on-drive.md`: the copy of the photos on the owner's Drive, check 7 of «Проверка копий», restoring with the photos, `nas-message-12.md`. Model: Opus 5.6, effort high. Then «Ревью 13».
+«Тикет 13.9» — `.scratch/13-problems-pdf-photos/issues/09-photo-copy-on-drive.md`: the copy of the photos on the owner's Drive, check 7 of «Проверка копий», restoring with the photos, `nas-message-12.md`. Model: Opus 5.6, effort high. Then «Тикет 13.11», 13.12, 13.13, 13.14 (idea 033: photos on the plan), then «Ревью 13».
 
 The NAS project's report 9 is taken in (`.scratch/13-problems-pdf-photos/nas-report-9.md`, the answer to messages 10 and 11): schema 5 installed, the budget 60 GB with a warning from 80 %, the push services answer. Owed to it in the next message (`nas-message-12.md`, ticket 13.9): how the restore from the Drive puts the photos' files back and under which keys — until then a restore from the JSON export loses the photos (KI-43). It looks into the first nightly zip with photos (2026-12-28) by itself.
 
@@ -45,7 +45,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 10 | Checks and labels | done | 12 | 014, 015 |
 | 11 | Plan, search and rollback | done | 11 | 017, 018, 019, 020 |
 | 12 | Report, to-dos and contacts | done | 12 | 021, 022, 023, 030, 031 |
-| 13 | Problems: PDF and photos | tickets 9/10 | 14 | 024, 025, 032 |
+| 13 | Problems: PDF and photos | tickets 9/14 | 18 | 024, 025, 032, 033 |
 | 14 | Live page for management (after stage 13) | not started | 10 | 026 |
 | 15 | Statement of devices and cable (its description begins with the check of the estimate) | not started | 9 | 027, 028 |
 | 16 | Uzbek (last; ask the owner first) | not started | 7 | 029 |
