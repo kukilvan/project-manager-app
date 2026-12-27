@@ -41,6 +41,7 @@ export * from './ownworks.js';
 export * from './ownnames.js';
 export * from './shared.js';
 export * from './problems.js';
+export * from './photos.js';
 export * from './contacts.js';
 export * from './solver.js';
 export * from './problemlist.js';

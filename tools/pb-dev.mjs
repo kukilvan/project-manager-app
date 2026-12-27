@@ -144,7 +144,7 @@ export function hooksWithExtra(root, dir, source) {
 }
 
 // Starts PocketBase and prepares it. Options: dataDir (a new temp folder when omitted), port (a free one when omitted),
-// serve (folder served as pb_public), hooks / migrations (false = start without the repo's folder), users (create TEST_USERS),
+// serve (folder served as pb_public), hooks / migrations (false = start without the repo's folder; migrations may name another folder), users (create TEST_USERS),
 // detached (keep running after this process exits; output into <dataDir>/../pocketbase.log), root, schema (hooksWithSchema), extraHook (hooksWithExtra), env.
 // Returns { url, port, dataDir, child, superToken, users: [{id, email, name, token}] } — tokens only when users is on.
 export async function startPocketBase(opts = {}) {
@@ -159,7 +159,7 @@ export async function startPocketBase(opts = {}) {
     : opts.schema !== undefined ? hooksWithSchema(root, path.join(dataDir, '..', `.pm-hooks-${path.basename(dataDir)}`), opts.schema)
       : opts.extraHook ? hooksWithExtra(root, path.join(dataDir, '..', `.pm-hooks-${path.basename(dataDir)}`), opts.extraHook)
         : path.join(root, 'pb', 'pb_hooks');
-  const migrationsDir = opts.migrations === false ? empty : path.join(root, 'pb', 'pb_migrations');
+  const migrationsDir = opts.migrations === false ? empty : opts.migrations || path.join(root, 'pb', 'pb_migrations');
   fs.mkdirSync(dataDir, { recursive: true });
   if (opts.hooks === false || opts.migrations === false) fs.mkdirSync(empty, { recursive: true });
 

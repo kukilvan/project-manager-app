@@ -17,8 +17,8 @@ const BANNERS = {
 };
 const TONES = { ok: 'var(--ok)', warn: 'var(--warn)', err: 'var(--err)' };
 
-// opts: { sender — syncState(), onSyncState(fn); reader — readState(), onReadState(fn), rereadAll() }
-export function createNasScreens({ sender, reader }) {
+// opts: { sender — syncState(), onSyncState(fn); reader — readState(), onReadState(fn), rereadAll(); files — waiting(), onChange(fn) }
+export function createNasScreens({ sender, reader, files }) {
   const since = Date.now();
   const flags = () => serverFlags({ auth, sync: sender.syncState(), read: reader.readState() });
 
@@ -46,11 +46,11 @@ export function createNasScreens({ sender, reader }) {
       now.replaceChildren(c.text); now.style.color = TONES[c.tone];
       const w = whenParts(lastServerTime({ read, sync }));
       last.replaceChildren(...(!w ? ['ещё не было'] : w.today ? [h('span', {}, 'сегодня'), ` ${w.time}`] : [`${w.date} ${w.time}`]));
-      waiting.replaceChildren(String(sync.queue));
+      waiting.replaceChildren(String(sync.queue + files.waiting()));
       refused.replaceChildren(String(ownRejected(rejectedList(), auth.user?.uid).length));
     };
     update();
-    const offs = [onChange(update), sender.onSyncState(update), reader.onReadState(update), onRejectedChange(update)];
+    const offs = [onChange(update), sender.onSyncState(update), reader.onReadState(update), onRejectedChange(update), files.onChange(update)];
     window.addEventListener('online', update); window.addEventListener('offline', update);
     const address = location.origin;
     openModal('Подключение к базе', h('div', {},

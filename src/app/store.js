@@ -3,7 +3,7 @@
 // Also listens to `days` and `todos` of every living project: «Месяц» and the urgent to-dos (urgent.js) cover them all.
 // The shared lists of the pool (delay reasons, culprits, problems, roles) come in from shared.js through `setShared` and go into every context.
 // The current project id is remembered in localStorage `pz.currentProject.<uid>`.
-import { COLLECTIONS, ownPendingCount } from './repo.js';
+import { COLLECTIONS, collectionsOf, ownPendingCount } from './repo.js';
 import { buildContext, pointInfo, comparePoints, sharedFrom } from '../domain/index.js';
 import { info } from '../log.js';
 
@@ -20,9 +20,12 @@ const allDaysByProject = new Map();
 let unsubAllTodos = new Map(); // to-dos of all projects (the urgent ones, urgent.js)
 const allTodosByProject = new Map();
 
+// `photos` stay empty where the repo has no file store: nobody listens to them there
+function emptyData() { return Object.fromEntries([...COLLECTIONS, 'photos'].map((c) => [c, []])); }
+
 export const state = {
   projects: [], currentProjectId: null, projectsLoaded: false,
-  data: Object.fromEntries(COLLECTIONS.map((c) => [c, []])), loaded: new Set(),
+  data: emptyData(), loaded: new Set(),
   ctx: null, online: navigator.onLine, pendingProjectId: null, invitations: [],
   shared: sharedFrom(),   // pool documents of the shared lists, deleted ones included (shared.js)
 };
@@ -46,10 +49,10 @@ function rebuild() {
 export function setShared(kind, docs) { state.shared = { ...state.shared, [kind]: docs }; rebuild(); }
 
 // How many records are not sent to the server yet: the largest of the live writes, the documents marked `_pending` (Firestore's hasPendingWrites)
-// and the backend's own queue (the PocketBase write queue, which survives a restart; spec 4 § 3.6)
+// and the backend's own queue (the PocketBase write queue, which survives a restart; spec 4 § 3.6); on top of them the photos waiting to go (spec 13 § 7.3)
 export const pendingCount = () => Math.max(ownPendingCount(),
   Object.values(state.data).reduce((n, arr) => n + arr.filter((d) => d._pending).length, 0) + (currentProject()?._pending ? 1 : 0),
-  Number(repo?.backend?.queueCount?.()) || 0);
+  Number(repo?.backend?.queueCount?.()) || 0) + (repo?.files?.waiting() || 0);
 
 export const liveProjects = () => state.projects.filter((p) => !p.deleted && !p.archived);
 export const archivedProjects = () => state.projects.filter((p) => !p.deleted && p.archived);
@@ -58,9 +61,9 @@ export const currentProject = () => state.projects.find((p) => p.id === state.cu
 
 function openProjectData(pid) {
   unsubColls.forEach((u) => u()); unsubColls = [];
-  state.data = Object.fromEntries(COLLECTIONS.map((c) => [c, []])); state.loaded = new Set();
+  state.data = emptyData(); state.loaded = new Set();
   if (!pid) return;
-  COLLECTIONS.forEach((name) => {
+  collectionsOf(repo).forEach((name) => {
     unsubColls.push(repo.listenColl(pid, name, (docs) => { state.data[name] = docs; state.loaded.add(name); rebuild(); }));
   });
 }
@@ -125,11 +128,11 @@ export function stop() {
   unsubAllDays.forEach((u) => u()); unsubAllDays = new Map(); allDaysByProject.clear();
   unsubAllTodos.forEach((u) => u()); unsubAllTodos = new Map(); allTodosByProject.clear();
   repo = null; state.projects = []; state.currentProjectId = null; state.projectsLoaded = false; state.ctx = null;
-  state.data = Object.fromEntries(COLLECTIONS.map((c) => [c, []])); state.loaded = new Set();
+  state.data = emptyData(); state.loaded = new Set();
 }
 
 export const getRepo = () => repo;
-export const ready = () => !!state.ctx && COLLECTIONS.every((c) => state.loaded.has(c));
+export const ready = () => !!state.ctx && collectionsOf(repo).every((c) => state.loaded.has(c));
 
 // Calculations for a point (cached for the lifetime of the context)
 export function infoOf(point) {

@@ -1,13 +1,13 @@
 // NAS build start: the sign-in (src/app/pb/auth.js, src/app/pb/signin.js), then the real app on the PocketBase backend with the local copy, the write queue and the reader.
 // Loaded lazily by src/main.js only when isPocketBase() (the NAS build); absent from the GitHub Pages build (tests/pb-import.test.js). Spec 4 § 3.1–3.4.
 // Opens the local copy (src/app/pb/localcopy.js) for the signed-in user, builds the reader (src/app/pb/reader.js), the backend (src/app/pb/backend.js) and the sender
-// (src/app/pb/sender.js), then starts store.js and the shell as main.js does for Firestore, with the server screens of src/app/pb/screens.js;
+// (src/app/pb/sender.js), the file store of the photos (src/app/pb/files.js), then starts store.js and the shell as main.js does for Firestore, with the server screens of src/app/pb/screens.js;
 // plugs the NAS client of Google Drive (src/app/pb/drive.js) into src/app/google.js and this phone's reminders (src/app/pb/push.js) into src/app/urgent.js.
 // A tap on a reminder starts the app at `/?open=urgent`: the parameter leaves the address and «Дела и заметки» opens.
-// `window.__pmPb` gives browser checks the sign-in state, the copy, the sender, the reader and the backend.
+// `window.__pmPb` gives browser checks the sign-in state, the copy, the sender, the reader, the backend and the files.
 import { h, toast, confirmDialog, openModal } from './ui.js';
 import { info, error } from '../log.js';
-import { createRepo } from './repo.js';
+import { createRepo, notifyPending } from './repo.js';
 import * as store from './store.js';
 import { createShell } from './shell.js';
 import { auth, onChange, onSignIn, startSession, resolveAdmin, signOut, setUnsentCounter, authRefresh, markExpired, loadMethods } from './pb/auth.js';
@@ -20,6 +20,7 @@ import { openLocalCopy } from './pb/localcopy.js';
 import { createPocketBaseBackend } from './pb/backend.js';
 import { createSender } from './pb/sender.js';
 import { createReader } from './pb/reader.js';
+import { openFiles } from './pb/files.js';
 import { createPush, onNotificationTap } from './pb/push.js';
 import { setReminders } from './urgent.js';
 import { lang } from '../i18n/index.js';
@@ -62,7 +63,7 @@ async function enter(app, diag, message = '') {
   const reader = createReader({
     pb: getPb(), copy, uid: () => user.uid, isAdmin: () => isAdminEmail(user.email),
     auth: { isExpired: () => auth.expired, isRefreshed: () => auth.refreshed, refresh: authRefresh, markExpired, onChange },
-    sender: { wake: () => sender?.wake() },
+    sender: { wake: () => { sender?.wake(); backend?.files?.kick(); } },
     onRefused: (part, e) => { if (part === 'pool') backend?.poolRefused(e); },
     onAdmin: (email) => { setAdminEmail(email); try { localStorage.setItem('pm.admin.pb', String(email).toLowerCase()); } catch { /* ok */ } },
   });
@@ -78,24 +79,33 @@ async function enter(app, diag, message = '') {
     // the user was removed from the project, which the project list of that read shows (spec 4 § 10 case 3)
     onRejected: (seq, code, message) => { backend.itemRejected(seq, code, message); reader.readNow('full'); },
   });
-  setUnsentCounter(() => backend.queueCount());
+  // the photos' files go after the write queue: the server must know the project first
+  const files = await openFiles({
+    uid: () => user.uid, token: () => getPb().authStore.token, isExpired: () => auth.expired, onExpired: markExpired,
+    queueEmpty: () => !copy.queueItems().some((it) => it.uid === user.uid),
+  });
+  backend.files = files;
+  files.onChange(notifyPending);
+  let queued = sender.syncState().queue;
+  sender.onSyncState((s) => { if (queued && !s.queue) files.kick(); queued = s.queue; });
+  setUnsentCounter(() => backend.queueCount() + files.waiting());
   // a sign-in after «Вход истёк»: the same user — sending resumes; another user — the start replaces the local copy (spec 4 § 3.3)
-  onSignIn((ev) => { if (ev.previousId && !ev.sameUser) location.reload(); else sender.kick(0); });
+  onSignIn((ev) => { if (ev.previousId && !ev.sameUser) location.reload(); else { sender.kick(0); files.kick(); } });
   let wasExpired = auth.expired;
-  onChange(() => { if (wasExpired && !auth.expired) sender.kick(0); wasExpired = auth.expired; });
+  onChange(() => { if (wasExpired && !auth.expired) { sender.kick(0); files.kick(); } wasExpired = auth.expired; });
 
   // the reader saw that the server was updated: the held queue goes at once, not at the next probe
   let wasOlder = reader.readState().serverOlder;
-  reader.onReadState((s) => { if (wasOlder && !s.serverOlder) sender.wake(); wasOlder = s.serverOlder; });
+  reader.onReadState((s) => { if (wasOlder && !s.serverOlder) { sender.wake(); files.kick(); } wasOlder = s.serverOlder; });
 
   const repo = createRepo(backend, user);
   const push = createPush({ uid: () => auth.user?.uid || user.uid, lang, call: (method, path, body) => getPb().send(path, { method, body }) });
   setReminders(push);
-  window.__pmPb = { ...window.__pmPb, copy, sender, reader, backend, repo, google, push };
+  window.__pmPb = { ...window.__pmPb, copy, sender, reader, backend, repo, files, google, push };
   store.start(repo);
   createShell({
     user,
-    server: createNasScreens({ sender, reader }),
+    server: createNasScreens({ sender, reader, files }),
     onLogout: async () => { if (await signOut({ confirm: (q) => confirmDialog(q), before: push.signOut })) location.reload(); },
     diag: {
       build: diag.build || 'dev', device: diag.device || '', standalone: !!diag.standalone, userEmail: user.email,
@@ -103,6 +113,7 @@ async function enter(app, diag, message = '') {
     },
   });
   sender.start();
+  files.start();
   reader.start();
   const showUrgent = () => { if (!store.demo.on) store.nav.ui.go('todos'); };
   onNotificationTap(showUrgent);
@@ -111,7 +122,7 @@ async function enter(app, diag, message = '') {
   push.repair();
   onSignIn((ev) => { if (ev.sameUser) push.repair(); });
   window.addEventListener('online', () => push.repair());
-  const notice = switched ? otherAccountNotice(switched.count) : null;
+  const notice = switched ? otherAccountNotice(switched.count + files.waiting(switched.from)) : null;
   if (notice) openModal('👤', h('div', {}, notice));
   if (message) toast(message);
 }

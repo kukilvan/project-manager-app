@@ -33,6 +33,7 @@ import { drawingFor, drawingsOf } from '../drawings.js';
 import { typeOptions as typeFilterItems } from '../typegroups.js';
 import { choiceList, openKindsOf, problemCounts, markName, waitingWorks, listAnswer, workOf } from '../../domain/index.js';
 import { problemsBlock, problemButtons } from './problems.js';
+import { pointPhotos } from './phototiles.js';
 import { lang, tr } from '../../i18n/index.js';
 import { cfgOptions, cfgSetMatch } from '../cfgfilter.js';
 import { rackMatch, typeSetMatch, problemMatch, problemOptions, floorMatch, floorOptions, prune, normalize, rackOptions, worksMatch } from '../../domain/filters.js';
@@ -400,6 +401,7 @@ export function pointCard(startPoint, { fromPlan = false } = {}) {
       h('div', { style: { display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px', fontSize: '14px' } },
         facts.flatMap(([k, v]) => [h('span', { class: 'mut' }, k), h('span', { style: { fontWeight: 600 } }, v instanceof Node ? v : String(v))])),
       problemsBlock(p),
+      pointPhotos(p),
       faults.length ? h('div', {}, h('div', { class: 'group', style: { padding: '12px 0 2px' } }, 'Ошибки кабелей'), faults.map((r) => faultRowEl(r, { fromCard: true }))) : null,
       h('div', { class: 'btns' },
         h('button', { onclick: () => addWorksForPoints([p.id]) }, '➕ Добавить работу на эту точку')),

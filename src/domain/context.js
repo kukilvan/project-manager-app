@@ -1,10 +1,11 @@
 // Builds the calculation context: lookup indexes over a project's data. Softly deleted records (deleted: true) are skipped.
 // Pure; reached through src/domain/index.js. `data.shared` holds the pool's shared lists (shared.js); without it only the project's old lists are seen.
-// Problem marks (`data.problemMarks`, ADR 0017) and cable faults (`data.cableFaults`, ADR 0025) are indexed by point in the order of problems.js and cablefaults.js;
+// Problem marks (`data.problemMarks`, ADR 0017) and cable faults (`data.cableFaults`, ADR 0025) are indexed by point in the order of problems.js and cablefaults.js, photos (`data.photos`, ADR 0030) in that of photos.js;
 // those of deleted points are left out.
 import { sharedView } from './shared.js';
 import { sortMarks } from './problems.js';
 import { sortFaults } from './cablefaults.js';
+import { sortPhotos, isShownPhoto } from './photos.js';
 const live = (arr) => (arr || []).filter((x) => !x.deleted);
 const byId = (arr) => new Map(live(arr).map((x) => [x.id, x]));
 // Live records with a `pointId` → Map point id → its records in the given order; only points that exist
@@ -48,6 +49,7 @@ export function buildContext(data) {
     roles: new Map((data.shared?.roles || []).filter((x) => x?.id != null).map((x) => [x.id, x])),
     marksByPoint: null,
     faultsByPoint: null,
+    photosByPoint: null,
     todos: byId(data.todos),
     notes: byId(data.notes),
     contacts: byId(data.contacts),
@@ -82,5 +84,7 @@ export function buildContext(data) {
   ctx.marksByPoint = byPoint(data.problemMarks, ctx.points, sortMarks);
   // Cable faults: the same, open first (newest marked), then closed (newest closed)
   ctx.faultsByPoint = byPoint(data.cableFaults, ctx.points, sortFaults);
+  // Photos of the points and of their problems, in the order they were taken
+  ctx.photosByPoint = byPoint((data.photos || []).filter(isShownPhoto), ctx.points, sortPhotos);
   return ctx;
 }

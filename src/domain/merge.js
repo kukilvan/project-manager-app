@@ -173,6 +173,7 @@ export function previewMerge(group, mode, data, ctx) {
  * Write operations for the merge (after the person has looked at the preview and maybe changed transfer/keepCount).
  * data.problemMarks (optional): the open marks of the removed points move to the kept point; a problem the kept point already has open with the same description
  * is solved by the merge in the name of `by` ({ uid, name }) at `now`.
+ * data.photos (optional): the photos of a problem follow its mark, to the open one of the same problem when the merge closes it; the photos of a removed point itself go to the first kept one (spec 13 § 7.1).
  * data.cableFaults (optional): the faults of the removed points, closed ones too, move to their cable of the kept point; of two open faults on one cable
  * the newer stays open, the merge closes the other.
  * → { ops: [{ coll, id, data }], remove: [{ coll, id, data }] }; data of a removed point — its mark `mergedInto`: the ids of the kept points, read by the deleted list (deletedlist.js)
@@ -265,20 +266,28 @@ export function mergeOps(group, mode, pv, data, ctx, { by = {}, now = Date.now()
   }
   // problem marks (ADR 0017, 0031): the first kept point takes the mark itself, other kept points get a copy; the same problem already open there is solved
   const marks = (data.problemMarks || []).filter(isOpenMark);
-  const openOn = new Map(kept.map((k) => [k, new Set(marks.filter((m) => m.pointId === k).map(problemKey))]));
+  const openOn = new Map(kept.map((k) => [k, new Map(marks.filter((m) => m.pointId === k).map((m) => [problemKey(m), m.id]))]));   // kept point → problem → its open mark
+  const photosOf = new Map(); (data.photos || []).forEach((p) => { const key = p.markId || ''; photosOf.set(key, [...(photosOf.get(key) || []), p]); });
+  const movePhotos = (list, pointId, markId) => (list || []).filter((p) => rem.has(p.pointId)).forEach((p) => ops.push({ coll: 'photos', id: p.id, data: { pointId, ...(markId === p.markId ? {} : { markId }) } }));
   marks.filter((m) => rem.has(m.pointId)).sort((a, b) => (b.markedAt || 0) - (a.markedAt || 0)).forEach((m) => {
     let moved = false;
     kept.forEach((k) => {
       if (openOn.get(k).has(problemKey(m))) return;
-      openOn.get(k).add(problemKey(m));
-      if (!moved) { moved = true; ops.push({ coll: 'problemMarks', id: m.id, data: { pointId: k } }); return; }
+      openOn.get(k).set(problemKey(m), moved ? `${m.id}_${k}` : m.id);
+      if (!moved) { moved = true; ops.push({ coll: 'problemMarks', id: m.id, data: { pointId: k } }); movePhotos(photosOf.get(m.id), k, m.id); return; }
       // the copy is a new record, so it carries the day of the problem and «Кому решать» with it
       ops.push({ coll: 'problemMarks', id: `${m.id}_${k}`, data: { pointId: k, problemId: m.problemId, descId: m.descId ?? null, text: m.text ?? null,
         solverId: m.solverId ?? null, solverRoleId: m.solverRoleId ?? null, solverRole: m.solverRole ?? null, solverRoleHe: m.solverRoleHe ?? null, addedAt: addedAt(m) || null,
         markedAt: m.markedAt ?? null, markedBy: m.markedBy ?? null, markedByName: m.markedByName ?? null, solvedAt: null, solvedBy: null, solvedByName: null, deleted: false } });
+      // its photos too: records of their own over the same files
+      (photosOf.get(m.id) || []).forEach((p) => ops.push({ coll: 'photos', id: `${p.id}_${k}`, data: { file: p.file, pointId: k, markId: `${m.id}_${k}`, w: p.w ?? null, h: p.h ?? null, size: p.size ?? null, takenAt: p.takenAt ?? null, arrows: p.arrows || [], deleted: false } }));
     });
-    if (!moved) ops.push({ coll: 'problemMarks', id: m.id, data: { solvedAt: now, solvedBy: by.uid || '', solvedByName: by.name || '' } });
+    if (!moved) {
+      ops.push({ coll: 'problemMarks', id: m.id, data: { solvedAt: now, solvedBy: by.uid || '', solvedByName: by.name || '' } });
+      movePhotos(photosOf.get(m.id), kept[0], openOn.get(kept[0]).get(problemKey(m)));
+    }
   });
+  movePhotos(photosOf.get(''), kept[0], null);
   // cable faults (ADR 0025): each goes to its cable of the kept point; two open ones on a cable — the newer stays open
   const moved = new Map(); const openAt = new Map();
   mover.faults.forEach((f) => {

@@ -1,6 +1,6 @@
 // App entry point: starts the language, theme and device helpers, decides what to show (the first-launch screens, the on-device mode or the Firebase sign-in) and starts the shell.
 // The NAS build (isPocketBase()) starts through src/app/pbstart.js instead: no first-launch screen, wizard or Firebase; `?mem=1` works in both builds.
-// Builds the repo on the right backend (Firestore, on-device IndexedDB or memory for `?mem=1` test mode; `&memPlan=1` also creates the test drawing project, `&memPoolDenied=1` refuses the pool read), resolves the database administrator and offers the project migration.
+// Builds the repo on the right backend (Firestore, on-device IndexedDB or memory for `?mem=1` test mode; `&memPlan=1` also creates the test drawing project, `&memPoolDenied=1` refuses the pool read, `&memFiles=wait` keeps the photos waiting), resolves the database administrator and offers the project migration.
 // Loads the heavy screens (start.js, setup.js, firebase.js, localdb.js, migrate.js) lazily; keeps `pz.deviceId` and `pm.admin.<projectId>` in localStorage.
 import './style.css';
 import './app/theme.js';
@@ -77,6 +77,8 @@ function showLogin(message = '', busy = false) {
 async function startSession(user) {
   // `&memPoolDenied=1` (test mode): the shared pool cannot be read, as with old database rules
   const backend = memoryMode ? createMemoryBackend({ poolDenied: new URLSearchParams(location.search).has('memPoolDenied') }) : createFirestoreBackend(fb.db, user.uid);
+  // the test mode has the photos too, in memory; `&memFiles=wait` keeps them waiting
+  if (memoryMode) { const { createMemFiles } = await import('./app/memfiles.js'); backend.files = createMemFiles({ wait: new URLSearchParams(location.search).get('memFiles') === 'wait' }); }
   const repo = createRepo(backend, user);
   if (!memoryMode) {
     // The database administrator is remembered on the device: start-up does not wait for the network. The check runs in the background and refreshes the screen on a mismatch.

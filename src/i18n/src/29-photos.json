@@ -1,0 +1,130 @@
+{
+ "Фото": [
+  "Photo",
+  "תמונה"
+ ],
+ "Фото точки": [
+  "Photos of the point",
+  "תמונות של הנקודה"
+ ],
+ "📷 Фото": [
+  "📷 Photo",
+  "📷 תמונה"
+ ],
+ "Это фото не открылось. Попробуйте другое.": [
+  "This photo did not open. Try another one.",
+  "התמונה הזו לא נפתחה. נסו תמונה אחרת."
+ ],
+ "Фото не сохранено: на телефоне нет места": [
+  "The photo is not saved: the phone is full",
+  "התמונה לא נשמרה: אין מקום בטלפון"
+ ],
+ "Готовлю фото…": [
+  "Preparing the photo…",
+  "מכין את התמונה…"
+ ],
+ "Как было, как сделано. В PDF проблем не попадают.": [
+  "How it was, how it was done. They do not go into the PDF of problems.",
+  "איך היה, איך נעשה. לא נכנסות ל-PDF של התקלות."
+ ],
+ "Предыдущее фото": [
+  "Previous photo",
+  "התמונה הקודמת"
+ ],
+ "Следующее фото": [
+  "Next photo",
+  "התמונה הבאה"
+ ],
+ "⚠ не принято сервером": [
+  "⚠ refused by the server",
+  "⚠ השרת לא קיבל"
+ ],
+ "⬆ Ждёт отправки": [
+  "⬆ Waiting to be sent",
+  "⬆ ממתינה לשליחה"
+ ],
+ "Удалить фото? Вернуть можно 30 дней.": [
+  "Delete the photo? It can be returned for 30 days.",
+  "למחוק את התמונה? אפשר להחזיר במשך 30 יום."
+ ],
+ "Оно убирается только у этой точки.": [
+  "It is removed from this point only.",
+  "היא תוסר רק מהנקודה הזו."
+ ],
+ "Фото удалено": [
+  "The photo is deleted",
+  "התמונה נמחקה"
+ ],
+ "Закрыть без сохранения? Снятые фото пропадут.": [
+  "Close without saving? The photos taken here will be lost.",
+  "לסגור בלי לשמור? התמונות שצולמו כאן יאבדו."
+ ],
+ "Фото будет у каждой из {} точек.": [
+  "Each of the {} points will have the photo.",
+  "התמונה תופיע בכל אחת מ-{} הנקודות."
+ ],
+ "стрелки": [
+  "arrows",
+  "חיצים"
+ ],
+ "файл стёрт": [
+  "file erased",
+  "הקובץ נמחק"
+ ],
+ "файл есть": [
+  "file is there",
+  "הקובץ קיים"
+ ],
+ "нет сети": [
+  "no network",
+  "אין רשת"
+ ],
+ "Файл так и не пришёл": [
+  "The file never came",
+  "הקובץ לא הגיע"
+ ],
+ "Ещё не пришло с телефона {}": [
+  "Not here yet from the phone of {}",
+  "עוד לא הגיעה מהטלפון של {}"
+ ],
+ "Фото проблем и точек": [
+  "Photos of problems and points",
+  "תמונות של תקלות ונקודות"
+ ],
+ "Фото можно приложить к проблеме и к самой точке: снять камерой или выбрать из галереи. Их видят все участники проекта, на телефоне и на компьютере. Без интернета фото ждёт на телефоне и уходит само.": [
+  "A photo can be added to a problem and to the point itself: take it with the camera or choose it from the gallery. Every member of the project sees it, on the phone and on the computer. Without the internet the photo waits on the phone and goes by itself.",
+  "אפשר לצרף תמונה לתקלה ולנקודה עצמה: לצלם במצלמה או לבחור מהגלריה. כל חברי הפרויקט רואים אותה, בטלפון ובמחשב. בלי אינטרנט התמונה ממתינה בטלפון ונשלחת לבד."
+ ],
+ "К новой проблеме: «⚠ Проблема» → «📷 Фото» → камера или галерея. Камера даёт по одному снимку, поэтому нажмите «📷 Фото» ещё раз; из галереи можно выбрать сразу несколько. Лишнее уберите крестиком, затем «Сохранить».": [
+  "For a new problem: “⚠ Problem” → “📷 Photo” → camera or gallery. The camera gives one picture at a time, so tap “📷 Photo” again; from the gallery you can choose several at once. Remove an extra one with the cross, then “Save”.",
+  "לתקלה חדשה: „⚠ בעיה” ← „📷 תמונה” ← מצלמה או גלריה. המצלמה נותנת תמונה אחת בכל פעם, לכן הקישו שוב על „📷 תמונה”; מהגלריה אפשר לבחור כמה בבת אחת. הסירו מיותרת באיקס, ואז „שמירה”."
+ ],
+ "Если выбрано несколько точек, фото будет у каждой из них.": [
+  "If several points are chosen, each of them will have the photo.",
+  "אם נבחרו כמה נקודות, התמונה תופיע בכל אחת מהן."
+ ],
+ "Добавить фото к проблеме можно в любой день: карточка точки → «📷 Фото» под открытой проблемой. У решённой проблемы фото остаются, новые к ней не добавляют.": [
+  "You can add a photo to a problem any day: the point card → “📷 Photo” under an open problem. A solved problem keeps its photos, new ones are not added to it.",
+  "אפשר להוסיף תמונה לתקלה בכל יום: כרטיס הנקודה ← „📷 תמונה” מתחת לתקלה פתוחה. לתקלה שנפתרה התמונות נשארות, וחדשות לא מוסיפים."
+ ],
+ "«Фото точки» в карточке — снимки без проблемы: как было, как сделано. В PDF проблем они не попадают.": [
+  "“Photos of the point” in the card are pictures without a problem: how it was, how it was done. They do not go into the PDF of problems.",
+  "„תמונות של הנקודה” בכרטיס הן תמונות בלי תקלה: איך היה, איך נעשה. הן לא נכנסות ל-PDF של התקלות."
+ ],
+ "Нажмите на маленькое фото — оно откроется на весь экран. Влево и вправо — другие фото той же проблемы, двумя пальцами — увеличить.": [
+  "Tap a small photo and it opens on the full screen. Left and right: the other photos of the same problem; two fingers: zoom.",
+  "הקישו על תמונה קטנה והיא תיפתח על כל המסך. שמאלה וימינה: שאר התמונות של אותה תקלה; בשתי אצבעות: הגדלה."
+ ],
+ "«Удалить» убирает фото у всех. Если фото общее для нескольких точек, оно убирается только у этой точки.": [
+  "“Delete” removes the photo for everybody. If several points share the photo, it is removed from this point only.",
+  "„מחיקה” מסירה את התמונה אצל כולם. אם התמונה משותפת לכמה נקודות, היא תוסר רק מהנקודה הזו."
+ ],
+ "Значок ⬆ на фото — ещё не отправлено, число «⬆ N» вверху считает и такие фото. ⚠ — сервер не принял фото: другие его не увидят, снимите заново. Серая клетка — фото ещё не пришло с другого телефона или нет сети.": [
+  "The ⬆ mark on a photo: not sent yet; the number “⬆ N” on top counts such photos too. ⚠: the server refused the photo, others will not see it, take it again. A grey square: the photo has not come from the other phone yet, or there is no network.",
+  "הסימן ⬆ על תמונה: עוד לא נשלחה; המספר „⬆ N” למעלה סופר גם תמונות כאלה. ⚠: השרת לא קיבל את התמונה, אחרים לא יראו אותה, צלמו שוב. ריבוע אפור: התמונה עוד לא הגיעה מהטלפון האחר או שאין רשת."
+ ],
+ "Приложение уменьшает фото перед отправкой и убирает из него место съёмки. Снимок, сделанный прямо из приложения, в галерею телефона не попадает.": [
+  "The app makes a photo smaller before sending and removes the place where it was taken. A picture taken right from the app does not get into the phone's gallery.",
+  "האפליקציה מקטינה את התמונה לפני השליחה ומסירה ממנה את מקום הצילום. תמונה שצולמה ישירות מהאפליקציה לא נשמרת בגלריה של הטלפון."
+ ]
+}

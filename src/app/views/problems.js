@@ -1,6 +1,6 @@
 // Problems on points (ADR 0017, 0031): the «Проблемы» reference screen and its form, the window «⚠ Проблема» (marking and editing), «✔ Решено» for selected points, the block of the point card.
 // The list lives in the shared pool `pool_problems` (written with repo.savePool; only the pool administrator deletes), marks in the project subcollection
-// `problemMarks` (written with repo.save). Fit, labels and write operations come from src/domain/problems.js, «Кому решать» from src/domain/solver.js and solverwindow.js; the selection bars of «Точки», the plan and the rack screen use problemButtons().
+// `problemMarks` (written with repo.save), photos of a problem in `photos` (phototiles.js; ADR 0030). Fit, labels and write operations come from src/domain/problems.js, «Кому решать» from src/domain/solver.js and solverwindow.js; the selection bars of «Точки», the plan and the rack screen use problemButtons().
 //
 // Contents:
 // - problemsRefView() — the reference screen: rows with «N открыто», «➕ Добавить проблему»; problemForm(existing, { types, onSaved }) — add and edit one problem of the list
@@ -16,9 +16,12 @@ import { lang } from '../../i18n/index.js';
 import {
   liveProblems, problemsForPoints, openProblemsOf, marksOf, markOps, editOps, solveOps, solveMarkOps, openCopies, problemKey, withDesc, problemName, descText, markName, markDesc,
   problemCounts, hasCyrillic, isOpenMark, isSystemType, nameEnPatch,
+  photosOfMark, photoOps,
   choiceOf, phoneOf, solverFields, solverOf, solverOfChoice, solverOps, problemRows,
 } from '../../domain/index.js';
 import { solverNode, solverWindow } from './solverwindow.js';
+import { photoRow, photoDrafts, NOT_KEPT } from './phototiles.js';
+import { keepPhotos } from '../photo.js';
 import { problemPreview } from './problempreview.js';
 
 // Names and descriptions in the UI language (Hebrew UI — Hebrew, otherwise Russian)
@@ -207,7 +210,10 @@ function problemWindow({ pts, mark = null, done }) {
   };
   choose(mark ? mark.problemId : list.length === 1 ? list[0].id : '');
 
-  const save = () => {
+  // photos taken in this window: written with «Сохранить»; a problem that is already there gets them in the point card
+  const drafts = !mark && getRepo().files ? photoDrafts() : null; let saving = false;
+  const save = async () => {
+    if (saving) return;
     let choice = chosen();
     if (!choice.problemId) { toast('Выберите проблему'); return; }
     if (descSel.value === OWN) {
@@ -222,17 +228,24 @@ function problemWindow({ pts, mark = null, done }) {
       if (refuse) toast('Эта проблема уже решена или удалена');
       else if (ops.length) { repo.save(pid, ops); toast('Проблема изменена'); }
     } else {
-      repo.save(pid, markOps(pts.map((p) => p.id), choice, repo.by, Date.now(), ctx()));
-      toast(`Проблема отмечена. Точек: ${pts.length}`);
+      const taken = drafts?.count(); let kept = []; let lost = 0;
+      if (taken) { saving = true; saveBtn.disabled = true; ({ kept, lost } = await keepPhotos(pid, await drafts.ready())); }
+      // the photos name their marks, so the marks get their ids here
+      const marks = markOps(pts.map((p) => p.id), choice, repo.by, Date.now(), ctx()).map((op) => ({ ...op, id: op.id || newId() }));
+      repo.save(pid, [...marks, ...photoOps(kept, marks.map((op, i) => ({ pointId: pts[i].id, markId: op.id })))]);
+      if (lost) toast(NOT_KEPT, 5000); else toast(`Проблема отмечена. Точек: ${pts.length}`);
     }
     close(); done?.();
   };
   const title = mark ? `✏️ Проблема — ${pts[0].label}` : pts.length === 1 ? `⚠ Проблема — ${pts[0].label}` : `⚠ Проблема — выбрано точек: ${pts.length}`;
+  const saveBtn = h('button', { class: 'grow', onclick: save }, 'Сохранить');
+  const mayClose = () => !drafts?.count() || confirmDialog('Закрыть без сохранения? Снятые фото пропадут.', { yes: 'Закрыть', danger: true });
   const close = openModal(title, h('div', {},
     field('Проблема', prSel, partial ? 'Показаны проблемы, подходящие всем выбранным точкам.' : '', true),
     field('Описание', descSel), ownRow,
     h('div', { class: 'field' }, h('span', {}, 'Кому решать'), solverBtn),
-    h('div', { class: 'row' }, h('button', { class: 'grow', onclick: save }, 'Сохранить'))));
+    drafts ? h('div', { class: 'field' }, h('span', {}, 'Фото'), drafts.el, pts.length > 1 ? h('small', {}, `Фото будет у каждой из ${pts.length} точек.`) : null) : null,
+    h('div', { class: 'row' }, saveBtn)), { mayClose, onClose: () => drafts?.free() });
 }
 
 export function solveForm(ids, done) {
@@ -296,7 +309,9 @@ export function problemsBlock(point) {
         if (ops.length) repo.save(currentProject().id, ops);
         toast(`Решено. Отметок: ${ops.length}`);
       } }, '✔ Решено') : null,
-      isOpen ? solverRow(m) : null);
+      isOpen ? solverRow(m) : null,
+      // an open problem takes photos any day, a solved one only shows its own
+      photoRow(() => photosOfMark(ctx().marksByPoint.get(point.id)?.find((x) => x.id === m.id) || m, ctx()), isOpen ? { pointId: point.id, markId: m.id } : null));
   };
   return h('div', {},
     h('div', { class: 'group', style: { padding: '12px 0 6px' } }, 'Проблемы'),

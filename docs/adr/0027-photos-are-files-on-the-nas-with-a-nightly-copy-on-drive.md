@@ -1,6 +1,6 @@
 # Photos are files on the NAS, with a nightly copy on Google Drive
 
-Status: accepted (planned, stage 13)
+Status: accepted (photos on the NAS built in ticket 13.6; the nightly copy on Google Drive is planned, ticket 13.9)
 
 Decided with the owner on 2026-12-24 (idea 025). The app has kept files only on Google Drive (drawings, sheets, PDF copies) and on the phone. Photos are taken on a site, often without a network, and must reach the server without the person thinking about it. The owner first leaned to Drive as the steadier place. On the iPhone Google's permission lasts less than an hour, and renewing it takes the person to Google's page, so photos would wait until somebody remembers them. On the NAS they go out through the same background queue as all other data. The owner agreed: photos on the NAS, a copy on Drive every night.
 

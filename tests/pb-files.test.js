@@ -1,0 +1,138 @@
+// Checks the file store of the NAS copy against a real PocketBase (spec 13 § 7.2, ADR 0030): a photo sent, sent again and twice at once, every refusal of the two routes, who may read it,
+// the record API closed (coding-standards rule 14), files erased with their project, absent from the export; schema 5 on a server that already holds data of schema 3.
+// Needs `node tools/pb-dev.mjs fetch`; skipped without the binary, and fails then in CI (PB_TESTS_REQUIRED=1).
+import { describe, test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createPocketBaseSource } from '../scripts/pb-source.mjs';
+import { missingBinary, REQUIRED, startServer } from './pb-helper.js';
+import { stopPocketBase } from '../tools/pb-dev.mjs';
+
+const missing = missingBinary();
+if (missing && REQUIRED) test('PocketBase binary is present (PB_TESTS_REQUIRED=1)', () => assert.fail(missing));
+
+// Bytes PocketBase takes for a JPEG: its first marks, then filling
+const jpeg = (size, fill = 7) => { const b = Buffer.alloc(size, fill); Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0]).copy(b); return b; };
+const FULL = jpeg(300 * 1024, 1); const SMALL = jpeg(12 * 1024, 2);
+let n = 0; const newKey = () => `ph_${String(++n).padStart(16, 'a')}`;
+
+async function send(srv, user, { key, pid = 'site', full = FULL, small = SMALL, name = 'photo.jpg' }) {
+  const f = new FormData(); f.set('key', key); f.set('pid', pid);
+  if (full) f.set('full', new Blob([full], { type: 'image/jpeg' }), name);
+  if (small) f.set('small', new Blob([small], { type: 'image/jpeg' }), name);
+  const r = await fetch(`${srv.url}/api/pm/file`, { method: 'POST', body: f, headers: user ? { Authorization: user.token } : {} });
+  const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { /* not JSON */ }
+  return { status: r.status, json, text };
+}
+async function get(srv, user, key, q = '') {
+  const r = await fetch(`${srv.url}/api/pm/file/${key}${q}`, { headers: user ? { Authorization: user.token } : {} });
+  return { status: r.status, headers: r.headers, bytes: Buffer.from(await r.arrayBuffer()) };
+}
+const filesOnDisk = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile() && !d.name.endsWith('.attrs')).length : 0);
+const project = (srv, id, members) => srv.save(members[0].token, [{ t: 'project', key: id, data: { id, name: id, memberUids: members.map((m) => m.id), memberEmails: members.map((m) => m.email), createdBy: members[0].id }, mode: 'deep' }]);
+
+describe('the file store on a real PocketBase', { skip: missing || false }, () => {
+  let srv; let A; let B; let C; let dir;
+  before(async () => {
+    dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pm-files-')), 'data');
+    srv = await startServer({ dataDir: dir }); [A, B, C] = srv.users;
+    await srv.su('/api/pm/save', { method: 'POST', body: { schema: 1, ops: ['a', 'b', 'c'].map((x) => ({ t: 'allowed', email: `${x}@pm.test` })) } });
+    for (const [id, m] of [['site', [A, B]], ['foreign', [C]], ['gone', [A]]]) assert.equal((await project(srv, id, m)).status, 200);
+  });
+  after(async () => { await srv?.stop(); if (dir) fs.rmSync(path.dirname(dir), { recursive: true, force: true }); });
+
+  test('a photo goes in once and both members get both pictures; the answer may be kept for a year', async () => {
+    const key = newKey();
+    const r = await send(srv, A, { key }); assert.equal(r.status, 200, r.text); assert.deepEqual(r.json, { ok: true });
+    for (const u of [A, B]) {
+      const full = await get(srv, u, key); const small = await get(srv, u, key, '?small=1');
+      assert.deepEqual([full.status, small.status], [200, 200]); assert.ok(full.bytes.equals(FULL)); assert.ok(small.bytes.equals(SMALL));
+      assert.equal(full.headers.get('cache-control'), 'private, max-age=31536000, immutable'); assert.equal(full.headers.get('content-type'), 'image/jpeg');
+    }
+    const [row] = await srv.all('files', `key = "${key}"`); assert.equal(row.by, A.id);
+  });
+
+  test('the same key again, by another member too, and twice at once: one file', async () => {
+    const key = newKey(); await send(srv, A, { key });
+    assert.deepEqual((await send(srv, B, { key, full: jpeg(1000) })).json, { ok: true, there: true });
+    assert.ok((await get(srv, A, key)).bytes.equals(FULL), 'the first one stays');
+    const twice = newKey(); const rs = await Promise.all([1, 2, 3].map(() => send(srv, A, { key: twice })));
+    assert.deepEqual(rs.map((r) => r.status), [200, 200, 200]); assert.equal((await srv.all('files', `key = "${twice}"`)).length, 1);
+  });
+
+  test('refusals: not signed in, a stranger, a key of another project, no project', async () => {
+    const key = newKey(); await send(srv, C, { key, pid: 'foreign' });
+    const code = async (u, o) => { const r = await send(srv, u, o); return [r.status, r.json?.code]; };
+    assert.equal((await send(srv, null, { key: newKey() })).status, 401);
+    assert.deepEqual(await code(C, { key: newKey() }), [403, 'forbidden']);
+    assert.deepEqual(await code(A, { key }), [403, 'forbidden']);
+    assert.deepEqual(await code(A, { key: newKey(), pid: 'nothing' }), [404, 'no_project']);
+  });
+
+  test('refusals: a wrong key, a missing picture, a page called .jpg, too large', async () => {
+    const before = (await srv.all('files')).length;
+    const code = async (o) => { const r = await send(srv, A, { key: newKey(), ...o }); return [r.status, r.json?.code]; };
+    assert.deepEqual(await code({ key: 'short' }), [422, 'invalid']); assert.deepEqual(await code({ key: 'ph_../../etc/passwd' }), [422, 'invalid']);
+    assert.deepEqual(await code({ small: null }), [422, 'invalid']); assert.deepEqual(await code({ full: null }), [422, 'invalid']);
+    assert.deepEqual(await code({ full: Buffer.from('<!doctype html><script>alert(1)</script>') }), [422, 'invalid']);
+    assert.deepEqual(await code({ full: jpeg(3.5 * 1024 * 1024) }), [422, 'invalid']); assert.deepEqual(await code({ small: jpeg(300 * 1024) }), [422, 'invalid']);
+    assert.equal((await send(srv, A, { key: newKey(), full: jpeg(5 * 1024 * 1024) })).status, 413);
+    assert.equal((await srv.all('files')).length, before);
+  });
+
+  test('reading: a stranger and an unknown key get the same 404, a guest 401; a member removed from the project loses the photos', async () => {
+    const key = newKey(); await send(srv, A, { key });
+    for (const [u, k] of [[C, key], [A, 'ph_unknownunknown1']]) { const r = await get(srv, u, k); assert.equal(r.status, 404); assert.equal(JSON.parse(r.bytes).code, 'no_file'); }
+    assert.equal((await get(srv, null, key)).status, 401);
+    await srv.save(A.token, [{ t: 'project', key: 'site', data: {}, mode: 'deep', arrayOps: { memberUids: { remove: [B.id] } } }]);
+    assert.equal((await get(srv, B, key)).status, 404); assert.equal((await send(srv, B, { key: newKey() })).status, 403);
+    await srv.save(A.token, [{ t: 'project', key: 'site', data: {}, mode: 'deep', arrayOps: { memberUids: { union: [B.id] } } }]);
+    assert.equal((await get(srv, B, key)).status, 200);
+  });
+
+  test('the record API is closed for users, and PocketBase’s own address gives no file (rule 14)', async () => {
+    const key = newKey(); await send(srv, A, { key }); const [row] = await srv.all('files', `key = "${key}"`);
+    const cols = (await srv.su('/api/collections/files')).json; for (const r of ['listRule', 'viewRule', 'createRule', 'updateRule', 'deleteRule']) assert.equal(cols[r], null, r);
+    for (const token of [A.token, undefined]) {
+      assert.equal((await srv.call('/api/collections/files/records', { token })).status, 403);
+      for (const method of ['GET', 'PATCH', 'DELETE']) assert.equal((await srv.call(`/api/collections/files/records/${row.id}`, { method, token, ...(method === 'PATCH' ? { body: {} } : {}) })).status, 403, method);
+      assert.equal((await srv.call('/api/collections/files/records', { method: 'POST', token, body: { key: newKey() } })).status, 403);
+      assert.equal((await srv.call(`/api/files/files/${row.id}/${row.full}`, { token })).status, 404);
+    }
+  });
+
+  test('a project erased for good takes its files off the disk; the export has the records of photos, not the files', async () => {
+    const storage = path.join(dir, 'storage'); const key = newKey(); const start = filesOnDisk(storage);
+    await send(srv, A, { key, pid: 'gone' }); assert.equal(filesOnDisk(storage), start + 2);
+    await srv.save(A.token, [{ t: 'rec', pid: 'gone', coll: 'photos', key: 'r1', data: { id: 'r1', file: key, pointId: 'x', markId: null }, mode: 'deep' }]);
+    const source = createPocketBaseSource({ url: srv.url, token: srv.superToken }); const { data } = await source.readProject('gone');
+    assert.deepEqual(data.photos.map((p) => p.file), [key]); assert.equal(data.files, undefined);
+    await source.deleteProject('gone');
+    assert.equal((await srv.all('files', `key = "${key}"`)).length, 0); assert.equal(filesOnDisk(storage), start);
+  });
+});
+
+test('schema 5 on a server with data: nothing else changes, a second start changes nothing', { skip: missing || false }, async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-schema5-')); const dataDir = path.join(root, 'data'); const old = path.join(root, 'migrations');
+  fs.mkdirSync(old); const from = new URL('../pb/pb_migrations/', import.meta.url);
+  for (const f of fs.readdirSync(from)) if (!f.includes('schema_5')) fs.copyFileSync(new URL(f, from), path.join(old, f));
+  const look = async (srv) => {
+    const cols = (await srv.su('/api/collections?perPage=200')).json.items.filter((c) => c.name !== 'files').sort((a, b) => (a.name < b.name ? -1 : 1))
+      .map((c) => ({ ...c, updated: undefined }));   // the start of the test server switches the password sign-in on anew
+    const rows = {}; for (const c of ['projects', 'records', 'history', 'allowed']) rows[c] = await srv.all(c);
+    return JSON.stringify([cols, rows]);
+  };
+  let srv = await startServer({ dataDir, migrations: old });
+  try {
+    const [A] = srv.users; await srv.su('/api/pm/save', { method: 'POST', body: { schema: 1, ops: [{ t: 'allowed', email: 'a@pm.test' }] } });
+    await project(srv, 'site', [A]); await srv.save(A.token, [{ t: 'rec', pid: 'site', coll: 'points', key: 'p', data: { id: 'p', label: 'C1' }, mode: 'fields' }, { t: 'history', pid: 'site', key: 'h', data: { id: 'h', at: 1 } }]);
+    assert.equal((await srv.su('/api/collections/files')).status, 404); const was = await look(srv);
+    for (let i = 0; i < 2; i++) {
+      await stopPocketBase(srv); srv = await startServer({ dataDir });
+      assert.equal(await look(srv), was); assert.equal((await srv.su('/api/collections/files')).status, 200);
+    }
+    const key = newKey(); assert.equal((await send(srv, srv.users[0], { key })).status, 200); assert.equal((await get(srv, srv.users[0], key)).status, 200);
+  } finally { await srv.stop(); fs.rmSync(root, { recursive: true, force: true }); }
+});

@@ -48,6 +48,7 @@ const FIELDS = {
     meters: ['метраж'], kept: ['метраж'], drawingId: ['чертёж'], checked: ['отмечено точек', 'count'],
   },
   problemMarks: { ...SOLVED, problemId: ['вид проблемы'], descId: ['описание'], text: ['описание'], solverId: ['кому решать'], solverRoleId: ['кому решать'], solverRole: ['кому решать'] },
+  photos: { arrows: ['стрелки'], pointId: ['точка'], markId: ['проблема'], gone: ['', 'flag', 'файл стёрт', 'файл есть'] },
   cableFaults: { ...SOLVED, side: ['сторона'], cut: ['жилы'], pin: ['жилы'], shorts: ['жилы'], std: ['текен', 'text'], note: ['примечание'] },
   catalog: { ...OWN_NAMES, workType: ['тип работы', 'text'], unit: ['единица измерения', 'text'], forTypes: ['типы точек'], planColour: ['учёт в готовности точки', 'setting'], multiplier: ['множитель', 'text'] },
   types: { ...OWN_NAMES, ...PARTS, group: ['группа', 'text'], color: ['цвет'], stages: ['этапы'], installMode: ['работы установки'], installWorkIds: ['работы установки'] },

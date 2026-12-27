@@ -7,7 +7,7 @@
 // (`pz.sync.*`, `pz.reads`, `pz.writes`, `pz.rejected`, `pz.allowed.<uid>`), and takes sync decisions from src/domain/sync.js.
 //
 // Contents:
-// - COLLECTIONS, docKey, newId — the project subcollections, document-id safety, id generator
+// - COLLECTIONS, collectionsOf, docKey, newId — the project subcollections, document-id safety, id generator
 // - createMemoryBackend() — the in-memory backend (tests, on-device storage through `persist`)
 // - delta reads — `deltaListen` (cache + changed documents only), the daily read and write counters
 // - rejected writes and read-state tracking — the data behind the «⚠» and «⬇» badges
@@ -27,6 +27,8 @@ import {
 // Project subcollections the app reads in full (the change history is read separately); `problemMarks` — problems on points (ADR 0017), `cableFaults` — faults of cat7 cables (ADR 0025)
 export const COLLECTIONS = ['points', 'days', 'entries', 'journal', 'catalog', 'types', 'cables', 'devices', 'configs',
   'units', 'culprits', 'delayReasons', 'cabinetSettings', 'todos', 'notes', 'contacts', 'pulls', 'problemMarks', 'cableFaults'];
+/** What a repo's project screens read: with a file store (`repo.files`: the NAS copy, the test mode) the photos too (ADR 0030) */
+export const collectionsOf = (repo) => (repo?.files ? [...COLLECTIONS, 'photos'] : COLLECTIONS);
 
 // A Firestore document id cannot contain '/', and in catalogs id = name («Поставка / склад»)
 export const docKey = (id) => String(id).replace(/\//g, '_');
@@ -390,6 +392,8 @@ export function createRepo(backend, user) {
 
   const api = {
     backend, user, by,
+    /** The file store of the photos (src/app/pb/files.js), null where there is none: no photo button is drawn */
+    files: backend.files || null,
     /** Retry this account's writes that were not accepted (after the cause is removed); those sent successfully leave the list */
     retryRejected(ids = null) {
       const list = ownRejected(rejected, user.uid).filter((x) => !ids || ids.includes(x.id));

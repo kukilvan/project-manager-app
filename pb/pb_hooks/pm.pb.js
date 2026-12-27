@@ -1,14 +1,14 @@
 /// <reference path="../pb_data/types.d.ts" />
-// The app's server routes on the NAS copy: the write route POST /api/pm/save, GET /api/pm/info, POST /api/pm/admin, the phones of the reminders /api/pm/push, and two crons.
+// The app's server routes on the NAS copy: the write route POST /api/pm/save, GET /api/pm/info, POST /api/pm/admin, the phones of the reminders /api/pm/push, the photos' files /api/pm/file, and two crons.
 // Spec 4 § 2.4–2.6, ADR 0020. The route runs runSave of the generated pm/pbwrite.js (src/domain/pbwrite.js, coding-standards rule 15)
 // over the PocketBase store of pm/pbstore.js in one transaction, and answers with its own JSON (200, 409, 422, 426).
-// The reminders of urgent to-dos (spec 12 § 3.3, ADR 0028) are in pm/push.js.
+// The reminders of urgent to-dos (spec 12 § 3.3, ADR 0028) are in pm/push.js, the file store (spec 13 § 7.2, ADR 0030) in pm/files.js.
 // Top-level names of a hook file are not visible inside handlers, so every handler loads its modules with require() itself;
 // PM_SCHEMA below states the version this file serves and a test keeps it equal to PB_SCHEMA, which the handlers read from pbwrite.js.
-// Checked by tests/pb-server.test.js and tests/pb-push.test.js against a real PocketBase.
+// Checked by tests/pb-server.test.js, tests/pb-push.test.js and tests/pb-files.test.js against a real PocketBase.
 
 // The server's schema version (CONTEXT.md «Schema version»); equals PB_SCHEMA of src/domain/pbwrite.js
-const PM_SCHEMA = 4;
+const PM_SCHEMA = 5;
 
 // Users write only here (coding-standards rule 14). Body { schema, ops }: at most 500 ops (runSave) and 4 MB (413 above).
 // A refused op rolls back the whole request: runSave's answer is kept, the transaction is aborted by a throw, the answer is sent.
@@ -100,3 +100,16 @@ routerAdd('POST', '/api/pm/push/test', (e) => {
 
 // Every minute: the phones whose hour has come
 cronAdd('pm_remind', '* * * * *', () => { require(`${__hooks}/pm/push.js`).remind($app, Date.now()); });
+
+// ---------- the file store ----------
+
+// A photo from a phone, a form: `key`, `pid`, the pictures `full` and `small`; at most 4 MB (413 above)
+routerAdd('POST', '/api/pm/file', (e) => {
+  const r = require(`${__hooks}/pm/files.js`).take($app, e);
+  return e.json(r.status, r.body);
+}, $apis.requireAuth('users'), $apis.bodyLimit(4 * 1024 * 1024));
+
+// The picture for a member of its project, `?small=1` — the small one; for anybody else it is not there
+routerAdd('GET', '/api/pm/file/{key}', (e) => {
+  if (!require(`${__hooks}/pm/files.js`).give($app, e)) return e.json(404, { status: 404, code: 'no_file' });
+}, $apis.requireAuth('users'));

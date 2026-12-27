@@ -220,6 +220,7 @@ Entry format:
 - Where: `recordState` in `scripts/nas-jobs.mjs` (writes a temporary file and renames it over `state.json`), the test «state.json: …» of `tests/nas-jobs.test.js`.
 - What's wrong: `fs.renameSync` over an existing file threw `EPERM` once in a full run of `npm test`; the next run passed. Probably another program (an antivirus) held the file for a moment.
 - Seen again: 2026-12-26, ticket 13.4, twice in 10 runs of `tests/nas-jobs.test.js` on that ticket's branch, both while other work kept the PC busy: once in «state.json: …», once in «backup with no clone and GitHub down», where the test itself renames the folder `remote.git`. Six runs in a row passed on the branch and six on `main`.
+- Seen again: 2026-12-27, ticket 13.6, twice in 10 runs, both while other tests ran beside it: the same two tests. Six runs one after another passed.
 - How to reproduce: not at will.
 - Likelihood / impact: rare, on the owner's PC only; the jobs run on Linux (the NAS), where a rename over an open file works.
 - Status: open

@@ -18,7 +18,7 @@ import { todayIso, syncJournal, releaseChecks } from './doh.js';
 const COLL_NAMES = {
   points: 'Точка', days: 'День', entries: 'Запись дня', journal: 'Журнал', catalog: 'Каталог', types: 'Тип точек', cables: 'Кабель',
   configs: 'Конфигурация', units: 'Единица', culprits: 'Виновник', delayReasons: 'Причина задержки', cabinetSettings: 'Настройка шкафа',
-  todos: 'Дело', notes: 'Заметка', contacts: 'Контакт', devices: 'Устройство', pulls: 'Протяжка', problemMarks: 'Проблема на точке', cableFaults: 'Ошибка кабеля',
+  todos: 'Дело', notes: 'Заметка', contacts: 'Контакт', devices: 'Устройство', pulls: 'Протяжка', problemMarks: 'Проблема на точке', cableFaults: 'Ошибка кабеля', photos: 'Фото',
 };
 const ACTIONS = { create: 'создал', update: 'изменил', delete: 'удалил', restore: 'вернул', rollback: 'откатил', import: 'импортировал' };
 
@@ -42,6 +42,7 @@ export function describe(coll, data) {
       case 'contacts': return data.name;
       case 'cabinetSettings': return `шкаф ${data.cabinet} · ${data.typeId}`;
       case 'problemMarks': return `${pointName(data.pointId)} · ${problemLabel(data, ctx, uiLang() === 'he' ? 'he' : 'ru')}`;
+      case 'photos': { const m = data.markId && state.data.problemMarks.find((x) => x.id === data.markId); return `${pointName(data.pointId)} · ${m ? problemLabel(m, ctx, uiLang() === 'he' ? 'he' : 'ru') : tr('Фото точки')}`; }
       case 'cableFaults': return [data.name || pointName(data.pointId), data.note].filter(Boolean).join(' · ');
       default: return data.name || data.id;
     }

@@ -81,6 +81,21 @@ export function openModal(title, content, { onClose, mayClose, sticky = false, w
   return close;
 }
 
+/** Something over the whole screen (a photo), above the windows; dialogs opened from it lie on top. onKey(e) — a key pressed while it is the top one; Escape closes it. Returns close() */
+export function openFull(content, { className = '', onClose, onKey } = {}) {
+  const el = h('div', { class: `full ${className}`, role: 'dialog' }, content);
+  const key = (e) => { if (root().lastElementChild !== el) return; if (e.key === 'Escape') close(); else onKey?.(e); };
+  const leave = async () => { close(); return true; };
+  root().appendChild(el); opened.push(leave); document.body.classList.add('noscroll'); document.addEventListener('keydown', key);
+  function close() {
+    if (!el.isConnected) return;
+    el.remove(); opened.splice(opened.indexOf(leave), 1); document.removeEventListener('keydown', key);
+    if (!root().children.length) document.body.classList.remove('noscroll');
+    onClose?.();
+  }
+  return close;
+}
+
 // ---- a form built from a description of fields ----
 // fields: [{key,label,type: text|tel|number|textarea|select|checkbox|date|time, options:[{value,label}], required, hint, placeholder, visible(values)}]; a select with noEmpty has no empty option, a text field may give `dir`
 export function formModal({ title, fields, values = {}, submitLabel = 'Сохранить', extra = [], preview, onSubmit }) {
