@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-27 — Idea 033 accepted (photos on any place of the plan)
+
+- `docs/ideas/033-photo-on-plan.md`, sliced by the idea session into tickets 13.11–13.14, done after 13.9; the Next step stays «Тикет 13.9». ADR 0032: photos reach management inside the PDF of the drawing.
+- Owner's decisions: the phone's menu after the tap on the plan, not the camera at once; «💾 В галерею» as a button under a photo (not every photo is needed there); cameras by points too, with a switch; photos of places, points and open problems in the management drawings (one box) and in the own «PDF с номерами».
+- Not checked yet, first in their tickets: «Сохранить изображение» in the iPhone's share window (13.12); links inside a PDF in Google Drive's viewer and the space of old file versions (13.14).
+
 ## 2026-12-27 — «Тикет 13.8» checked by the owner («Фото проекта»: size, deleting, returning)
 
 - `src/app/views/photos.js` under «Ещё» (only with a file store), rules in `src/domain/photolist.js`; the night rules in `src/domain/photocleanup.js`, run by `runPhotoCleanup` (`scripts/server-backup-lib.mjs`) after the copy is pushed to GitHub; `DRY_RUN=1` only reports. No migration, no hook change.
