@@ -5,6 +5,7 @@ import { buildBackup } from '../src/app/backup.js';
 import { isExpiredDeleted, historyCutoff, RETENTION_DAYS } from '../src/domain/sync.js';
 import { mapIds, mapInboxKey, usersOf } from '../src/domain/pbrestore.js';
 import { EXPORT_SOURCE } from '../src/domain/pbread.js';
+import { cleanupPlan } from '../src/domain/photocleanup.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -167,6 +168,28 @@ export async function runCleanup(source, { now = Date.now(), dry = false, max = 
     }
   }
   log(`${tag}Очистка (срок хранения ${RETENTION_DAYS} дн.): проектов ${total.projects}, записей ${total.records}, записей истории ${total.history}.`);
+  return total;
+}
+
+// The files of photos nobody can bring back any more (src/domain/photocleanup.js): the records are marked `gone`, then the file is erased. The job runs it
+// only after the new copy has left the NAS. A source without a file store (Firestore) has nothing to do. dry: only reports.
+export async function runPhotoCleanup(source, { now = Date.now(), dry = false, log = console.log } = {}) {
+  const total = { files: 0, records: 0 };
+  if (!source.photoFiles) return total;
+  const tag = dry ? '[проба] ' : '';
+  for (const id of await source.projectIds()) {
+    const files = await source.photoFiles(id);
+    if (!files.length) continue;
+    const { project, data } = await source.readProject(id, ['photos']);
+    const { erase, mark } = cleanupPlan(files, data.photos || [], now);
+    if (!erase.length) continue;
+    log(`${tag}${project.name || id}: стираю файлы фото — ${erase.length}`);
+    total.files += erase.length; total.records += mark.length;
+    if (dry) continue;
+    await source.markGone(id, mark);
+    for (const f of erase) await source.removeFile(f.ref);
+  }
+  log(`${tag}Фото: стёрто файлов ${total.files}, отмечено записей ${total.records}.`);
   return total;
 }
 

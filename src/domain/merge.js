@@ -7,6 +7,7 @@ import { itogShtuk, pullFigures } from './doh.js';
 import { taskQty, compositionOf, isPortCable } from './compose.js';
 import { cableListOf } from './points.js';
 import { isOpenMark, problemKey } from './problems.js';
+import { isShownPhoto } from './photos.js';
 import { addedAt } from './solver.js';
 import { pointInfo } from './status.js';
 import { BAD_RESULT, isOpenFault } from './cablefaults.js';
@@ -280,7 +281,7 @@ export function mergeOps(group, mode, pv, data, ctx, { by = {}, now = Date.now()
         solverId: m.solverId ?? null, solverRoleId: m.solverRoleId ?? null, solverRole: m.solverRole ?? null, solverRoleHe: m.solverRoleHe ?? null, addedAt: addedAt(m) || null,
         markedAt: m.markedAt ?? null, markedBy: m.markedBy ?? null, markedByName: m.markedByName ?? null, solvedAt: null, solvedBy: null, solvedByName: null, deleted: false } });
       // its photos too: records of their own over the same files
-      (photosOf.get(m.id) || []).forEach((p) => ops.push({ coll: 'photos', id: `${p.id}_${k}`, data: { file: p.file, pointId: k, markId: `${m.id}_${k}`, w: p.w ?? null, h: p.h ?? null, size: p.size ?? null, takenAt: p.takenAt ?? null, arrows: p.arrows || [], deleted: false } }));
+      (photosOf.get(m.id) || []).filter(isShownPhoto).forEach((p) => ops.push({ coll: 'photos', id: `${p.id}_${k}`, data: { file: p.file, pointId: k, markId: `${m.id}_${k}`, w: p.w ?? null, h: p.h ?? null, size: p.size ?? null, takenAt: p.takenAt ?? null, arrows: p.arrows || [], deleted: false } }));
     });
     if (!moved) {
       ops.push({ coll: 'problemMarks', id: m.id, data: { solvedAt: now, solvedBy: by.uid || '', solvedByName: by.name || '' } });

@@ -20,7 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openSource, googleCredentials, secret } from './job-source.mjs';
-import { runServerBackup, runCleanup } from './server-backup-lib.mjs';
+import { runServerBackup, runCleanup, runPhotoCleanup } from './server-backup-lib.mjs';
 import { runTables } from './server-tables-lib.mjs';
 import { createTablesApi, TABLES_SCOPES } from './google-api.mjs';
 import { zipBackup, uploadDriveBackup } from './drive-backup-lib.mjs';
@@ -173,6 +173,7 @@ async function runBackup({ cfg, deps, log }) {
   if (pushed) {
     log(`Копия ${folder} отправлена на GitHub`);
     await attempt('очистка', () => runCleanup(source, { now: deps.now().getTime(), dry: cfg.dry, max: MAX_PER_COLLECTION, log }));
+    await attempt('стирание фото', () => runPhotoCleanup(source, { now: deps.now().getTime(), dry: cfg.dry, log }));
   } else log('Очистка пропущена: копия не отправлена на GitHub');
   await attempt('копия на Google Диск', async () => {
     const cred = googleCredentials(cfg.jobEnv);

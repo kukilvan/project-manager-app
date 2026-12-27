@@ -161,6 +161,8 @@ export function returnPlan({ coll, record }, data, env) {
   if (coll === 'points') return plan(returnPoint(record, data, env.ctx));
   if (coll === 'entries') return plan(returnEntry(record, data, env));
   if (coll === 'days') return plan(returnDay(record, data, env));
+  // a photo is not in the list; this is the undo of its deletion, after the night job has erased the file (spec 13 § 11)
+  if (coll === 'photos' && record.gone) return { refuse: { text: 'Файл этого фото уже стёрт — вернуть его нельзя' } };
   if (['problemMarks', 'cableFaults'].includes(coll) && !env.ctx.points.has(record.pointId)) {
     const point = (data.points || []).find((p) => p.id === record.pointId);
     return { refuse: { text: point ? `Сначала верните точку ${point.label}` : 'Точка этой записи уже стёрта — вернуть её некуда' } };

@@ -90,8 +90,8 @@ const entriesGone = (list) => entriesUndone(list, state.data.entries);
 
 // The record a deletion is undone to, for returnPlan(): as it was before the event, with the marks of the deletion that stands now; a field that came later is emptied, as in repo.revertTo
 function undoneDeletion(r, now) {
-  const marks = now || r.after || {}; const own = ['id', 'projectId', 'updatedAt', 'updatedBy', 'updatedByName'];
-  return { ...Object.fromEntries(Object.keys(now || {}).filter((k) => !own.includes(k) && k !== '_pending').map((k) => [k, null])), ...r.before, id: now?.id ?? r.before.id ?? r.docId,
+  const marks = now || r.after || {}; const own = ['id', 'projectId', 'updatedAt', 'updatedBy', 'updatedByName', 'gone'];
+  return { ...Object.fromEntries(Object.keys(now || {}).filter((k) => !own.includes(k) && k !== '_pending').map((k) => [k, null])), ...r.before, ...(now?.gone ? { gone: true } : {}), id: now?.id ?? r.before.id ?? r.docId,
     deleted: true, deletedAt: marks.deletedAt ?? r.at, ...(marks.mergedInto ? { mergedInto: marks.mergedInto } : {}) };
 }
 

@@ -44,6 +44,7 @@ import { historyView } from './views/history.js';
 import { monthView } from './views/month.js';
 import { tablesView } from './views/tables.js';
 import { contactsView } from './views/contacts.js';
+import { photosView } from './views/photos.js';
 import { maybeOfferTour, withCreatorGuide, startTour } from './tour/index.js';
 import { guideView, guideTitle, openGuide, maybeWelcome } from './views/guide.js';
 import { exportExcel } from './excel.js';
@@ -52,7 +53,7 @@ import { mainTable } from '../domain/index.js';
 const TABS = [
   ['project', 'Проект', '🏗'], ['meter', 'Точки', '📏'], ['todos', 'Дела и заметки', '✅'], ['doh', 'Отчёты', '📝'], ['settings', 'Ещё', '⚙️'],
 ];
-const SCREEN_TITLES = { projects: 'Все проекты', month: 'Отчёт за месяц', journal: 'История', history: 'Откат записей', import: 'Импорт', ref: 'Справочник', members: 'Участники', tables: 'Для руководства', contacts: 'Контакты', racks: 'Шкафы и шилют', sheets: 'Таблицы', guide: 'Как пользоваться', log: 'Журнал событий' };
+const SCREEN_TITLES = { projects: 'Все проекты', month: 'Отчёт за месяц', journal: 'История', history: 'Откат записей', import: 'Импорт', ref: 'Справочник', members: 'Участники', tables: 'Для руководства', contacts: 'Контакты', photos: 'Фото проекта', racks: 'Шкафы и шилют', sheets: 'Таблицы', guide: 'Как пользоваться', log: 'Журнал событий' };
 
 // server (the NAS copy only, src/app/pb/screens.js): { banner — an element shown under the top bar on every screen, openConnection(),
 // readStatus(), onReadChange(fn) }; without it the Firestore texts, counters and read state are used
@@ -133,6 +134,7 @@ export function createShell({ user, onLogout, diag, server = null }) {
     if (ui.screen === 'members') return membersView(ui);
     if (ui.screen === 'tables') return tablesView(ui);
     if (ui.screen === 'contacts') return contactsView();
+    if (ui.screen === 'photos') return photosView();
     if (ui.screen === 'racks') return racksView(ui);
     if (ui.screen === 'month') return monthView(ui);
     if (ui.screen === 'history') return historyView(ui);

@@ -42,6 +42,7 @@ export * from './ownnames.js';
 export * from './shared.js';
 export * from './problems.js';
 export * from './photos.js';
+export * from './photolist.js';
 export * from './arrows.js';
 export * from './contacts.js';
 export * from './solver.js';

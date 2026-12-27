@@ -371,11 +371,11 @@ test('backup: one folder committed and pushed, then the cleanup, then the Drive 
   const box = nas();
   try {
     const events = [];
-    const source = () => fakeSource({ cleanupCandidates: async () => { events.push(`cleanup after ${box.commits().length} commit(s)`); return []; } });
+    const source = () => fakeSource({ cleanupCandidates: async () => { events.push(`cleanup after ${box.commits().length} commit(s)`); return []; }, photoFiles: async () => { events.push('photos'); return []; } });
     const first = await run(box, 'backup', { deps: { now: () => new Date('2026-11-27T01:30:00Z'), openSource: async () => source(), uploadDrive: async (cred, bytes, folder) => { events.push(`drive ${folder} ${cred.client_email} ${Object.keys(unzip(bytes)).length}`); return { name: DRIVE_FILE_NAME, notes: [] }; } } });
     assert.equal(first.code, 0, first.text);
     assert.deepEqual(box.commits(), ['Копия 2026-11-27_0130 (NAS)']);
-    assert.deepEqual(events, ['cleanup after 1 commit(s)', 'drive 2026-11-27_0130 sa@test.iam 4']);
+    assert.deepEqual(events.filter((e, i) => events.indexOf(e) === i), ['cleanup after 1 commit(s)', 'photos', 'drive 2026-11-27_0130 sa@test.iam 4']);
     assert.equal(first.lines.at(-1), 'backup: ok');
     assert.ok(!first.text.includes('::'), first.text);
     assert.deepEqual(box.state_().backup, { ok: true, at: '2026-11-27T01:30:00.000Z', error: '', okAt: '2026-11-27T01:30:00.000Z' });
@@ -406,13 +406,13 @@ test('backup with GitHub down: no cleanup, the Drive copy is still made, the fai
   const box = nas();
   try {
     const cleaned = [];
-    const source = () => fakeSource({ cleanupCandidates: async () => { cleaned.push(1); return []; } });
+    const source = () => fakeSource({ cleanupCandidates: async () => { cleaned.push(1); return []; }, photoFiles: async () => { cleaned.push(2); return []; } });
     assert.equal((await run(box, 'backup', { deps: { now: () => new Date('2026-11-27T01:30:00Z'), openSource: async () => source() } })).code, 0);
     fs.renameSync(box.remote, `${box.remote}.away`);
     const r = await run(box, 'backup', { deps: { now: () => new Date('2026-11-28T01:30:00Z'), openSource: async () => source() } });
     assert.equal(r.code, 1, r.text);
     assert.deepEqual(r.uploads.map((u) => u.folder), ['2026-11-28_0130']);
-    assert.equal(cleaned.length, 1, 'only the first run cleaned');
+    assert.deepEqual(cleaned, [1, 2], 'only the first run cleaned and looked at the photos');
     assert.match(box.state_().backup.error, /^отправка на GitHub: git push: /);
     assert.equal(box.state_().backup.okAt, '2026-11-27T01:30:00.000Z');
     assert.match(r.lines.at(-1), /^backup: failed — /);

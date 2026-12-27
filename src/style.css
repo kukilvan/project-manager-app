@@ -424,6 +424,15 @@ button.here { display: block; width: 100%; margin-bottom: 8px; text-align: start
 button.ph-x { position: absolute; inset-inline-end: 0; top: 0; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 0 0 0 10px; background: rgba(2,6,23,.72); color: #fff; }
 [dir="rtl"] button.ph-x { border-radius: 0 0 10px 0; }
 .ph-row button.ph-add { flex: none; min-height: 48px; padding: 8px 14px; }
+/* «Фото проекта» (src/app/views/photos.js): rows like «Открытые проблемы», the button of the ticked ones stays above the tabs */
+.ph-reasons { margin-top: 8px; } .ph-space { margin-top: 8px; cursor: default; }
+.ph-later { display: block; }
+.ph-lostpoint { color: var(--warn) !important; }
+button.ph-bin { width: 100%; }
+button.ph-return { flex: none; align-self: center; padding: 8px 10px; font-size: 14px; }
+.ph-gap { height: 56px; }
+.ph-bar { position: fixed; z-index: 29; left: 0; right: 0; bottom: calc(96px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; padding: 8px 14px; background: var(--bg); border-top: 1px solid var(--line); }
+.ph-bar button { display: block; width: 100%; }
 .full { position: fixed; inset: 0; height: 100dvh; z-index: 50; overscroll-behavior: contain; }
 .phv { display: flex; flex-direction: column; background: #000; color: #f1f5f9; --txt: #f1f5f9; --mut: #a8b3c4; --line: #475569; --err: #f87171; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .phv-top { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; } .phv-name { flex: 1; min-width: 0; overflow-wrap: anywhere; } .phv-who { color: var(--mut); font-size: 13px; }

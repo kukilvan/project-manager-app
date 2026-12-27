@@ -10,6 +10,7 @@ import { createPocketBaseSource } from '../scripts/pb-source.mjs';
 import { missingBinary, REQUIRED, startServer } from './pb-helper.js';
 import * as mupdf from 'mupdf';
 import { runTables } from '../scripts/server-tables-lib.mjs';
+import { runPhotoCleanup } from '../scripts/server-backup-lib.mjs';
 import { testPlanData, testPlanPdf } from '../src/domain/testplan.js';
 import { stopPocketBase } from '../tools/pb-dev.mjs';
 
@@ -34,6 +35,11 @@ async function get(srv, user, key, q = '') {
   return { status: r.status, headers: r.headers, bytes: Buffer.from(await r.arrayBuffer()) };
 }
 const filesOnDisk = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile() && !d.name.endsWith('.attrs')).length : 0);
+// PocketBase takes a deleted record's files off the disk a moment after it answers: wait for that number of files
+async function filesBecome(d, n) {
+  for (let i = 0; i < 100; i++) { try { if (filesOnDisk(d) === n) break; } catch (e) { if (e.code !== 'ENOENT') throw e; } await new Promise((r) => setTimeout(r, 50)); }
+  assert.equal(filesOnDisk(d), n);
+}
 const project = (srv, id, members) => srv.save(members[0].token, [{ t: 'project', key: id, data: { id, name: id, memberUids: members.map((m) => m.id), memberEmails: members.map((m) => m.email), createdBy: members[0].id }, mode: 'deep' }]);
 
 describe('the file store on a real PocketBase', { skip: missing || false }, () => {
@@ -118,6 +124,26 @@ describe('the file store on a real PocketBase', { skip: missing || false }, () =
       assert.equal((await srv.call('/api/collections/files/records', { method: 'POST', token, body: { key: newKey() } })).status, 403);
       assert.equal((await srv.call(`/api/files/files/${row.id}/${row.full}`, { token })).status, 404);
     }
+  });
+
+  test('the job erases from the disk a photo deleted over 30 days ago and a file without a record after 60; a returnable and a shared one stay', async () => {
+    const source = createPocketBaseSource({ url: srv.url, token: srv.superToken }); const storage = path.join(dir, 'storage'); const DAY = 86400000; const now = Date.now();
+    assert.equal((await project(srv, 'clean', [A])).status, 200);
+    const [old, young, shared, lonely] = [newKey(), newKey(), newKey(), newKey()];
+    for (const key of [old, young, shared, lonely]) assert.equal((await send(srv, A, { key, pid: 'clean' })).status, 200);
+    const rec = (id, file, days) => ({ t: 'rec', pid: 'clean', coll: 'photos', key: id, data: { id, file, pointId: 'x', markId: null, ...(days ? { deleted: true, deletedAt: now - days * DAY } : {}) }, mode: 'deep' });
+    assert.equal((await srv.save(A.token, [rec('o', old, 31), rec('y', young, 29), rec('s1', shared, 90), rec('s2', shared)])).status, 200);
+    const only = { ...source, projectIds: async () => ['clean'] }; const start = filesOnDisk(storage); const lines = [];
+    const records = async () => Object.fromEntries((await source.readProject('clean', ['photos'])).data.photos.map((p) => [p.id, !!p.gone]));
+
+    assert.deepEqual(await runPhotoCleanup(only, { now, dry: true, log: (l) => lines.push(l) }), { files: 1, records: 1 });
+    assert.equal(filesOnDisk(storage), start); assert.deepEqual(await records(), { o: false, s1: false, s2: false, y: false });
+    assert.deepEqual(await runPhotoCleanup(only, { now, log: (l) => lines.push(l) }), { files: 1, records: 1 });
+    await filesBecome(storage, start - 2); assert.equal((await get(srv, A, old)).status, 404); assert.deepEqual(await records(), { o: true, s1: false, s2: false, y: false });
+    // the file without a record is young by the server's clock: seen from two months later it goes, with the one whose 30 days have passed by then
+    assert.deepEqual(await runPhotoCleanup(only, { now: now + 61 * DAY, log: (l) => lines.push(l) }), { files: 2, records: 1 });
+    assert.deepEqual([(await get(srv, A, lonely)).status, (await get(srv, A, young)).status, (await get(srv, A, shared)).status], [404, 404, 200]);
+    assert.match(lines.join('\n'), /стираю файлы фото — 2/);
   });
 
   test('a project erased for good takes its files off the disk; the export has the records of photos, not the files', async () => {

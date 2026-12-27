@@ -11,7 +11,7 @@
 // - groupModal() — a shared group for several point types at once (for example all doors)
 // - refView() — the screen of one reference list; refreshApp() — reset the service worker and cache and reload
 // - settingsView() — the tab itself
-import { POOL_KINDS, usesOf, usesText, DOOR_PARTS, doorPartOf, DOOR_PART_NAMES, doorColorOf, choiceList, liveProblems, liveRoles, contactList, nameEnPatch, planColourPatch } from '../../domain/index.js';
+import { POOL_KINDS, usesOf, usesText, DOOR_PARTS, doorPartOf, DOOR_PART_NAMES, doorColorOf, choiceList, liveProblems, liveRoles, contactList, nameEnPatch, planColourPatch, photoFiles, totalSize, sizeText } from '../../domain/index.js';
 import { poolButton } from './poolview.js';
 import { isPoolAdmin } from '../pool.js';
 import { allGroups } from '../typegroups.js';
@@ -356,13 +356,14 @@ export async function refreshApp() {
 
 let refsOpen = false;   // the reference lists in Settings are collapsed by default
 export function settingsView(ui) {
-  const p = currentProject();
+  const p = currentProject(); const photos = getRepo().files ? photoFiles(state.data, state.ctx) : [];
   const row = (icon, title, sub, fn) => h('div', { class: 'item', onclick: fn }, h('div', { class: 'name' }, `${icon} ${title}`, sub ? h('div', { class: 'sub' }, sub) : null));
   const ref = (k) => { const n = REFS[k].items().length; return row('📋', REFS[k].title, REFS[k].shared ? `Общий для всех проектов · ${n} пунктов` : `${n} пунктов`, () => { state.settingsRef = k; ui.open('ref'); }); };
   return h('div', {},
     h('div', { class: 'card', style: { padding: 0 } },
       h('div', { class: 'group', style: { padding: '10px 14px 4px' } }, `Проект «${p.name}»`),
       row('👤', 'Контакты', `Людей: ${contactList(state.ctx.contacts).length} · адрес и Waze`, () => ui.open('contacts')),
+      getRepo().files ? row('🖼', 'Фото проекта', `Фото: ${photos.length}, занимают ${sizeText(totalSize(photos))}`, () => ui.open('photos')) : null,
       row('👔', 'Для руководства', `Папка со ссылкой · таблиц: ${tablesOf(p).length} · основная: ${mainTable(p).name}`, () => ui.open('tables')),
       row('🗄', 'Шкафы и шилют', `План шкафа: точки cat7 по панелям и портам${Object.keys(p.racks || {}).length ? ` · планов: ${Object.keys(p.racks).length}` : ''}`, () => ui.open('racks')),
       row('📊', 'Таблицы', `Google Таблицы проекта «${p.name}»${(p.sheetLinks || []).length ? ` · добавлено: ${p.sheetLinks.length}` : ''}`, () => ui.open('sheets'))),

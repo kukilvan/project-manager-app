@@ -3,11 +3,12 @@
 // src/domain/pbread.js; project fields are written through the write route POST /api/pm/save (superuser: no rules, nothing stamped), the night sheets'
 // list patches as `itemPatches` (src/domain/pbwrite.js), so the read-then-write transaction of Firestore is one request. Every read is a full read
 // (no read quota on PocketBase). Cleanup deletes through the record API: a project with its records, history and invitations (cascade), single records.
+// The files of photos deleted long ago are erased through the record API of `files` after their records are marked `gone`.
 // A photo's file is protected: it is asked for with a short pass of PocketBase (`/api/files/token`), the superuser's own token is not enough.
 // Used by scripts/job-source.mjs when PM_SOURCE=pocketbase; its HTTP client and superuser sign-in also by the restore tool scripts/pb-restore.mjs.
 // Checked against a real PocketBase by tests/pb-jobs.test.js and tests/pb-restore-live.test.js.
-import { PAGE_SIZE, pageFilter, nextAfter, quote, pbTime, exportProject, exportCommon, EXPORT_SOURCE } from '../src/domain/pbread.js';
-import { PB_SCHEMA } from '../src/domain/pbwrite.js';
+import { PAGE_SIZE, pageFilter, nextAfter, quote, pbTime, pbMs, exportProject, exportCommon, EXPORT_SOURCE } from '../src/domain/pbread.js';
+import { PB_SCHEMA, MAX_OPS } from '../src/domain/pbwrite.js';
 import { applyPatches } from './server-tables-lib.mjs';
 
 const anyOf = (field, values) => `(${values.map((v) => `${field} = ${quote(v)}`).join(' || ')})`;
@@ -87,6 +88,20 @@ export function createPocketBaseSource({ url, token }) {
         await res.arrayBuffer().catch(() => {}); if (res.status < 400 || res.status >= 500) throw new Error(`PocketBase: фото не отдано, HTTP ${res.status}`);
       }
       return null;
+    },
+    /** The files of a project's file store → [{ ref, key, created }] */
+    async photoFiles(id) {
+      const rec = await projectRec(id);
+      if (!rec) return [];
+      return (await listAll('files', `project = ${quote(rec.id)}`, { fields: 'id,key,created,updated' })).map((r) => ({ ref: r.id, key: r.key, created: pbMs(r.created) }));
+    },
+    /** Marks the photo records whose file is about to be erased: they are shown nowhere, also after a rollback */
+    async markGone(id, records) {
+      for (let i = 0; i < records.length; i += MAX_OPS) await save(records.slice(i, i + MAX_OPS).map((r) => ({ t: 'rec', pid: id, coll: 'photos', key: r.id, data: { gone: true }, mode: 'deep' })));
+    },
+    /** Erases one file of the file store, its two pictures with it */
+    async removeFile(ref) {
+      try { await call(`/api/collections/files/records/${ref}`, { method: 'DELETE' }); } catch (e) { if (e.status !== 404) throw e; }
     },
     async changedSince(id, colls, kinds, since) {
       const at = quote(pbTime(since));

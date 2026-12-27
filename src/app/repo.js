@@ -494,7 +494,8 @@ export function createRepo(backend, user) {
       if (!before) { api.remove(pid, coll, docId); return; }
       const now = api.cacheGet(pid, coll, docId) || {};
       const data = { ...before };
-      Object.keys(now).forEach((k) => { if (!(k in before) && !['id', 'projectId', 'updatedAt', 'updatedBy', 'updatedByName'].includes(k)) data[k] = null; });
+      // `gone` is the night job's (the file of a photo is erased): no rollback takes it off
+      Object.keys(now).forEach((k) => { if (!(k in before) && !['id', 'projectId', 'updatedAt', 'updatedBy', 'updatedByName', 'gone'].includes(k)) data[k] = null; });
       delete data._pending;
       api.save(pid, [{ coll, id: docId, action: 'rollback', data }]);
     },

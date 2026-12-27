@@ -146,6 +146,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/ownworks.js` — Form field «Работы на точках» of the «Изменить» dialog (one point or a group, from «Точки», the plan or a rack): the works required now (from type, devices, cables) and an own set on top of them.
 - `src/app/views/pdfpick.js` — Modal picker for a drawing PDF: from this project, from Google Drive (the «Чертежи» folders of the app's projects) or from the device.
 - `src/app/views/pdfview.js` — The window that shows pages inside the app: a picture or a PDF page by page, with «➖» and «➕»; for the manuals (manualsview.js) and for the problem list (problempreview.js).
+- `src/app/views/photos.js` — «Фото проекта» (spec 13 § 9): every photo of the project and the space they take, ticks to delete the ones not needed, and «↩ Вернуть» for 30 days.
 - `src/app/views/phototiles.js` — Small pictures of photos: the row of a problem or a point with «📷 Фото» after it, and the tile that says where a photo is — waits, refused, on its way, no network (spec 13 § 7.3, § 8).
 - `src/app/views/photoview.js` — A photo on the full screen: the point, the date and who took it; left and right through the photos of the same problem or point, two fingers zoom, red arrows, «Поделиться», «Удалить» (spec 13 § 8).
 - `src/app/views/plananswer.js` — The answer of the point search on «🗺 План», the lines under the field: how many are found here, on the other drawings, without a place, hidden by filters, missed (spec 11 § 4.2).
@@ -223,6 +224,8 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/pbrestore.js` — Restore rules of the NAS copy: a full server backup (Firebase or a PocketBase export) → the users, records and checks of a restore into PocketBase.
 - `src/domain/pbstate.js` — What the NAS copy's screens show about the server: which one banner is under the top bar, the «Сейчас» line of «Подключение к базе», the last update and the «⬇» parts.
 - `src/domain/pbwrite.js` — Write semantics and rules of the NAS copy's write route: app writes → ops, Firestore-like merges, a copy of the Firestore rules, and the whole route logic over a small store.
+- `src/domain/photocleanup.js` — Which photo files the night job erases: those whose every record was deleted over 30 days ago, and those that no record ever named for 60 days (spec 13 § 9, ticket 13.8).
+- `src/domain/photolist.js` — «Фото проекта» (spec 13 § 9): one row per photo file with its points and problem, the three reasons a photo can go, the space taken, the deleted ones of 30 days and what both buttons write.
 - `src/domain/photos.js` — Photos of problems and points (spec 13 § 7.1, § 8; ADR 0030): which photos a problem and a point show, the records of new photos, the points sharing a file, what a missing photo says.
 - `src/domain/photozoom.js` — A photo on the full screen: its size on the screen, zooming around the fingers, how far it may be moved, and what a swipe means (spec 13 § 8).
 - `src/domain/plan.js` — Drawing plan, shared by the app and the server: the color of a point (planColor), readiness by rack, the legend, the drawing's points for the «PDF с номерами» and its fingerprint.

@@ -63,7 +63,7 @@ export function openPhotos(photosNow, id) {
   const closed = () => !stage.isConnected;
   function paint() {
     const p = now(); const n = list.length;
-    title.textContent = state.ctx?.points.get(p.pointId)?.label || ''; title.setAttribute('data-notr', '');
+    title.textContent = (state.ctx?.points.get(p.pointId) || state.data.points.find((x) => x.id === p.pointId))?.label || ''; title.setAttribute('data-notr', '');
     who.replaceChildren(h('bdi', { dir: 'ltr', 'data-notr': '' }, when(p.takenAt || p.createdAt)), ...(p.createdByName ? [' · ', h('bdi', { 'data-notr': '' }, p.createdByName)] : []));
     count.textContent = `${at + 1} / ${n}`; count.parentElement.style.display = n > 1 ? '' : 'none'; prev.disabled = at === 0; next.disabled = at === n - 1;
     if (shown !== p.id) { shown = p.id; sharp = false; full = null; chosen = -1; pull = null; view = WHOLE; if (url) URL.revokeObjectURL(url); url = null; img.removeAttribute('src'); img.style.visibility = 'hidden'; }
