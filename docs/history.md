@@ -2,6 +2,17 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2026-12-27 — «Тикет 13.6» checked by the owner (the file store and «📷 Фото»)
+
+- Migration `1764000003_pm_schema_5.js` adds the collection `files`; `pb/pb_hooks/pm/files.js` holds `POST /api/pm/file` and `GET /api/pm/file/{key}`. On a copy of the export of 2026-12-27 every record (5667), history entry (13652) and rule of the other collections stayed the same; a second start changed nothing. The owner was asked before the push. Rollback branch `rollback-2026-12-27`.
+- `src/app/pb/files.js` (IndexedDB `pm-files`, stores `rows` and `pics`; rules in `src/domain/filestore.js`) sends one file at a time after the write queue; a file that does not go lets the others pass. `src/app/memfiles.js` stands in for it in `?mem=1`. `photos` is read only where the repo has a file store (`collectionsOf`).
+- Differs from spec § 7.3: a 403 or 404 without our code (a block page, an older server) is tried again, only our own refusal is for good. The state of a file is kept apart from its pictures, so the start does not read 260 MB into memory.
+- `src/app/photo.js` makes both pictures, one photo at a time; `views/phototiles.js` the small ones, `views/photoview.js` the full screen (`openFull` in `ui.js`, gestures in `src/domain/photozoom.js`). The window that edits a problem has no «Фото» field: the button is in the card under the problem. The window «⚠ Проблема» asks before it closes with photos not saved.
+- A point merge moves the photos with their problems; into singles, a copied problem gets records of its own over the same files.
+- On the local PocketBase, two people: seen by the other at once; two photos added with the server down and the app started again went out once each. The owner's iPhone check passed.
+- `docs/nas-requirements.md` asks for 60 GB; `nas-message-11.md` waits with the owner. KI-17 was seen again.
+- Commit `52bf7a7`, build 2026-12-27 16:19. 1066 tests.
+
 ## 2026-12-26 — «Тикет 13.5» accepted by the owner (the problem list in the folder «Для руководства»)
 
 - A box «Список проблем (PDF)» (`project.managers.problems`) keeps `תקלות פתוחות.pdf` in the folder. `src/domain/problemfolder.js` makes the input of the PDF and its fingerprint for both sides: «🔄 Обновить всё сейчас» (`views/managersfolder.js`, the tohnit worker) and `updateProjectProblems` of the night job. The fingerprint needs no drawing file and holds Israel's day while problems are open, so a project with the box on is read every night.
