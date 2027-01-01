@@ -1,5 +1,5 @@
-// Fingers on a drawing: one finger is left to the viewer, two fingers either zoom the drawing or scroll the page, decided once per gesture; and the glide of the page after the fingers are lifted.
-// Pure, no DOM and no clock: src/app/views/planview.js hands over the fingers, their places on the screen (px) and the times (ms), and moves the drawing or the page (spec 11 § 1).
+// Fingers on a drawing: two zoom it or scroll the page, decided once per gesture; the glide of that page; and one held finger that takes a thing along, with the place of its magnifier.
+// Pure, no DOM and no clock: src/app/views/planview.js hands over the fingers, their places on the screen (px) and the times (ms), and moves the drawing, the page or the thing (spec 11 § 1, idea 033).
 
 // The numbers to tune on the owner's phone
 export const TWO_FINGERS = { move: 14, ratio: 1.5 };                // px of a movement that decides; how many times the way up or down must exceed the change of the distance to scroll
@@ -68,4 +68,40 @@ export function glideSpeed(places, now) {
 export function glideAt(v, t) {
   const left = Math.exp(-Math.max(0, t) / GLIDE.slow);
   return { by: v * GLIDE.slow * (1 - left), done: Math.abs(v) * left < GLIDE.stop };
+}
+
+// ---------- one finger held on a thing of the drawing (the camera of a place) ----------
+export const HOLD = { time: 600, move: 6, grow: 1.35 };   // ms before the thing is taken; px the finger may shake meanwhile (a tap's own); how much larger it is while held
+export const LENS = { r: 62, zoom: 2, gap: 40 };          // the magnifier: its radius, px; how much larger it shows; px from the finger to its edge
+
+/**
+ * A finger that came down at x, y at the time t on a thing that can be taken. It waits, then takes the thing, or goes off and stays an ordinary finger.
+ * `move(x, y)` → once taken, the way `[dx, dy]` from where it was taken, else `null`; `due(now)` → whether the thing is taken; `second()` — another finger came down.
+ * `state` is `'waiting'`, `'taken'` or `'off'`; `moved` — after the take the finger went further than a tap shakes, so the thing is to be put elsewhere.
+ */
+export function createHold(x, y, t) {
+  let state = 'waiting'; let moved = false; let from = [x, y]; let at = [x, y];
+  return {
+    get state() { return state; },
+    get moved() { return moved; },
+    move(nx, ny) {
+      at = [nx, ny]; const far = Math.hypot(nx - from[0], ny - from[1]) > HOLD.move;
+      if (far && state === 'waiting') state = 'off';
+      if (far && state === 'taken') moved = true;
+      return state === 'taken' ? [nx - from[0], ny - from[1]] : null;
+    },
+    due(now) { if (state === 'waiting' && now - t >= HOLD.time) { state = 'taken'; from = at; } return state === 'taken'; },   // from where the finger is now, so the thing does not jump to it
+    second() { state = 'off'; },
+  };
+}
+
+/** A place of the sheet that does not go past its edges; w, h — the size of the sheet */
+export const keepOnSheet = (x, y, w, h) => [Math.max(0, Math.min(w, x)), Math.max(0, Math.min(h, y))];
+
+/** The centre of the magnifier for a finger at x, y (px of the viewer, w px wide): above it; no room under the upper edge `top` of what is seen — at its side, towards the middle */
+export function lensSpot(x, y, w, top = 0) {
+  const { r, gap } = LENS; const edge = r + 4;
+  const above = y - gap - r;
+  if (above >= top + edge) return [Math.max(edge, Math.min(w - edge, x)), above];
+  return [x < w / 2 ? x + gap + r : x - gap - r, Math.max(y, top + edge)];
 }

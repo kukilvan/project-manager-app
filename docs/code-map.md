@@ -212,7 +212,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/filestore.js` — Rules of the phone's file store on the NAS copy: what an answer to a sent file means, and which pictures and originals leave the phone when they are old or take too much room (spec 13 § 7.3).
 - `src/domain/filters.js` — Pure rules of the several-value point filter: ticking, group lines, special lines, «all ticked = off», button text; options and matching of each filter (spec 7 § 1.6, spec 11 § 5).
 - `src/domain/generator.js` — Batch point generator (section 2.4): prefix + number (+ «-» and the next number for a pair) (+ suffix).
-- `src/domain/gesture.js` — Fingers on a drawing: one finger is left to the viewer, two fingers either zoom the drawing or scroll the page, decided once per gesture; and the glide of the page after the fingers are lifted.
+- `src/domain/gesture.js` — Fingers on a drawing: two zoom it or scroll the page, decided once per gesture; the glide of that page; and one held finger that takes a thing along, with the place of its magnifier.
 - `src/domain/googleauth.js` — Rules of the Google Drive and Sheets sign-in: which OAuth client and scopes, the authorization address, the return address and telling this flow's return from any other.
 - `src/domain/historysearch.js` — The search in the change history: which events belong to a point, the old names of points, the words of an event, and what a change changed (spec 11 § 7.2, § 7.3).
 - `src/domain/iconset.js` — The pictures of works (idea 035): 192 line icons of the trade by groups, each with an id that never changes, a Russian name and a path in a 24 × 24 box.

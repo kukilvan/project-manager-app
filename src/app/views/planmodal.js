@@ -14,7 +14,8 @@
 // - tap handling and addCard(), existingCard(), pickGroup() — «➕ Точка на плане»: add a point, link a place to a point, draw or remove a type icon
 // - markCard(), moveMark(), chooseFor(), hideArea() — an unlinked caption («Не размеченная»): hide it or link it to a project point
 // - the type-icons tool «📌 Значки типов» and the drawing layers (AutoCAD) switcher
-// - «📷» under the drawing and the cameras of photos («Значки фото», src/domain/photoplaces.js): a tap adds a photo to a place, a point or a camera; a tap on a camera opens its photos
+// - «📷» under the drawing and the cameras of photos («Значки фото», src/domain/photoplaces.js): a tap adds a photo to a place, a point or a camera; a tap on a camera opens its photos;
+//   a camera of a free place held for a moment is dragged to another place
 // - namesModal() — the user's own drawing names and their order
 import { pickPdf } from './pdfpick.js';
 import { menuWindow } from './menuwindow.js';
@@ -22,7 +23,7 @@ import { h, openModal, toast, confirmDialog, mousePc } from '../ui.js';
 import { info } from '../../log.js';
 import { state, currentProject, infoOf, getRepo, subscribe } from '../store.js';
 import { drawingsOf, drawingTitle, drawingFor, addDrawing, pushDrawing, removeDrawing, updateDrawing, patchDrawings, posKey } from '../drawings.js';
-import { comparePoints, nextLabel, combineLabels, sameLabelClash, placesOn, photosOfPlace, cameraPhotos, isOnSheet, layoutCameras, cameraAt, boxGap } from '../../domain/index.js';
+import { comparePoints, nextLabel, combineLabels, sameLabelClash, placesOn, photosOfPlace, cameraPhotos, isOnSheet, layoutCameras, cameraAt, boxGap, placeMove } from '../../domain/index.js';
 import { newId } from '../repo.js';
 import { typePicker } from './tohnitview.js';
 import { cablesPicker } from './cablespick.js';
@@ -229,18 +230,37 @@ export function planModal({ point = null, placeFor = null } = {}) {
       const marks = () => (fMode === UNL ? unl() : fMode === HID ? hid() : []);
       const nearest = (list, getPos, x, y, page) => nearestMark(viewer.view.s, list, getPos, x, y, page);
       // ---- the cameras of the photos: as they were drawn last, so a tap means what is seen; while a photo is being placed they are shown even when they are switched off ----
-      let cams = [];
+      let cams = []; let held = null; let justMoved = null;   // the camera under a finger; a move just saved, until the records say the same
       const camerasNow = (api) => {
         if (!store || !(showCams || tool === 'photo')) return [];
         const by = new Map(); pts().filter((p) => (p.pos.page || 0) === api.page).forEach((p) => { const k = posKey(p.pos); by.set(k, [...(by.get(k) || []), p]); });
         // a pale mark has no camera, as it has no tag
         const spots = [...by.values()].map((points) => { const photos = cameraPhotos(points, state.ctx); return { points, box: markBox(api, points[0].pos), photos: photos.length && points.some(lit) ? photos : [] }; });
-        const places = placesOn(state.ctx, cur()).filter((p) => (p.pos.page || 0) === api.page).map((p) => { const [sx, sy] = api.toScr(p.pos.x, p.pos.y); return { ...p, x: sx, y: sy }; });
+        const places = placesOn(state.ctx, cur()).filter((p) => (p.pos.page || 0) === api.page && p.id !== held?.item.id)
+          .map((p) => (justMoved?.id === p.id && (Number(p.movedAt) || 0) < justMoved.movedAt ? { ...p, ...justMoved } : p))
+          .map((p) => { const [sx, sy] = api.toScr(p.pos.x, p.pos.y); return { ...p, x: sx, y: sy }; });
         return layoutCameras({ s: api.view.s, places, marks: spots });
       };
       // the camera under the tap, unless the mark the tap would hit otherwise is nearer
       const cameraUnder = (sx, sy, point) => cameraAt(cams, sx, sy, point ? boxGap(markBox(viewer, point.pos), sx, sy) : Infinity);
       const photosBehind = (c) => (c.kind === 'place' ? () => photosOfPlace(c.item.id, state.ctx) : () => cameraPhotos(c.item.points, state.ctx));
+      // a camera of a free place is dragged (planview.js: held still for a moment); one by a point stands where the point is
+      const cameraHold = (x, y, page, sx, sy) => {
+        if (selMode || fMode || (tool && tool !== 'photo')) return null;
+        const cam = cameraUnder(sx, sy, nearest(tool ? pts() : pts().filter(lit), (p) => p.pos, x, y, page)); if (cam?.kind !== 'place') return null;
+        const { id, pos, movedAt } = cam.item;
+        return {
+          x: pos.x, y: pos.y,
+          take: () => { held = cam; },
+          paint: (g, px, py, k) => drawCameras(g, [{ ...cam, x: px, y: py, w: cam.w * k, h: cam.h * k }]),
+          top: () => Math.max(0, sheetBody.getBoundingClientRect().top - viewer.el.getBoundingClientRect().top),
+          end: (at) => {
+            held = null; if (!at) return;
+            const move = placeMove(state.data.photos || [], { id, pos, movedAt }, at[0], at[1], Date.now()); if (!move.ops.length) return;
+            justMoved = move.place; getRepo().save(currentProject().id, move.ops);
+          },
+        };
+      };
       // «📷»: one tap — one place. The phone opens its menu only right inside the click, so nothing is awaited before pickPhotos()
       const photoTap = (x, y, page, sx, sy) => {
         const take = (target, photosNow) => {
@@ -260,6 +280,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
         onView: () => { if (current !== d || !settled) return; const c = viewer?.centre(); if (c) queueView(d.id, c); },
         onRect: (b, page) => { pts().filter((p) => lit(p) && (p.pos.page || 0) === page && p.pos.x >= b[0] && p.pos.x <= b[2] && p.pos.y >= b[1] && p.pos.y <= b[3]).forEach((p) => sel.add(p.id)); selBar(); viewer.draw(); },
         onClick: (...at) => { if (tool === 'photo') photoTap(...at); },
+        onHold: cameraHold,
         onTap: (x, y, page, sx, sy) => {
           if (tool === 'photo') return;   // waits for the click
           if (tool === 'doors') { const p = nearest(doorPts(), (q) => q.pos, x, y, page); if (p) (doorMode === 'brush' ? brushTap(p) : goDoor(p)); else if (nearest(sheetPts(d), (q) => q.pos, x, y, page)) toast('Это не дверь'); return; }
@@ -281,7 +302,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
           // hidden captions and icons are painted white so they do not get in the way
           for (const m of hid()) { if ((m.pos.page || 0) === api.page) outline(g, api, m.pos, '#ffffff', { width: 2, pad: 2, fill: '#ffffff' }); }
           // on a computer the colored lines are twice as thick: on a big screen without zooming in the color is hard to tell (the owner's wish); on a phone every point frame is a quarter thinner (ticket 6.8)
-          drawPoints(g, api, pts(), { lit, look: (grp) => markColor(grp, state.ctx, infoOf), selected: (q) => sel.has(q.id), lineK: mousePc() ? 2 : 0.75, room: cams.map((c) => c.box), redraw: () => viewer?.draw() });
+          drawPoints(g, api, pts(), { lit, look: (grp) => markColor(grp, state.ctx, infoOf), selected: (q) => sel.has(q.id), lineK: mousePc() ? 2 : 0.75, room: [...cams, ...(held ? [held] : [])].map((c) => c.box), redraw: () => viewer?.draw() });
           const rv = reviewOf(cur()); if (rv.length) { g.setLineDash([4, 3]); for (const x of rv) { const p = state.ctx.points.get(x.id); if (p?.pos && (p.pos.page || 0) === api.page) outline(g, api, p.pos, '#ff9500', { width: 2.5, pad: 3 + 4 / api.view.s }); } g.setLineDash([]); }
           const f = focusId && state.ctx.points.get(focusId);
           if (f?.pos && (f.pos.page || 0) === api.page && drawingFor(f)?.id === d.id) { outline(g, api, f.pos, '#e0007a', { width: 3, pad: 1.5 + 4 / api.view.s }); }

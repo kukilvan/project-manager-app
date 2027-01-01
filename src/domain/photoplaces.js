@@ -6,6 +6,7 @@
 // - photosPlace(photos), placesOn(ctx, drawing), photosOfPlace(id, ctx), placeNow(place, ctx), isOnSheet(pos), placeTitle(photo, drawings)
 // - cameraPhotos(points, ctx) — the photos behind the camera of a mark: of the points themselves and of their open problems
 // - layoutCameras(), cameraAt(), boxGap() — where the cameras stand on the screen and which one a tap means
+// - placeMove() — the writes of a camera dragged to another place of its sheet
 // - movePlaces() — the writes that take the places along to a new version of the drawing
 import { isPlacePhoto, sortPhotos } from './photos.js';
 import { isOpenMark } from './problems.js';
@@ -73,6 +74,17 @@ export function cameraAt(cameras, x, y, markGap = Infinity) {
   let best = null; let least = Math.min(REACH, markGap);
   cameras.forEach((c) => { const gap = boxGap(c.box, x, y); if (gap <= least) { best = c; least = gap; } });
   return best;
+}
+
+// ---------- a camera moved by a finger ----------
+/**
+ * The camera of `place` (as it is on the screen) is put at x, y of its sheet. photos — every photo record of the project: the deleted ones of the place move too, so that they
+ * come back to it. → { place, ops }: the place with its new position and the writes of one save. The move is later than every one known here, whatever the clock of this phone says.
+ */
+export function placeMove(photos, place, x, y, now) {
+  const list = photos.filter((p) => isPlacePhoto(p) && !p.gone && p.place.id === place.id);
+  const moved = { id: place.id, pos: { ...place.pos, x: +x.toFixed(1), y: +y.toFixed(1) }, movedAt: Math.max(now, ...list.map((p) => movedAt(p) + 1)) };
+  return { place: moved, ops: list.map((p) => ({ coll: 'photos', id: p.id, data: { place: moved } })) };
 }
 
 // ---------- a new version of the drawing ----------

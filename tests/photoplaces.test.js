@@ -1,10 +1,10 @@
-// Checks photos on the plan (src/domain/photoplaces.js, idea 033): the places of a drawing, where a camera stands, the photos behind it, what a tap hits,
+// Checks photos on the plan (src/domain/photoplaces.js, idea 033): the places of a drawing, where a camera stands and how it is moved, the photos behind it, what a tap hits,
 // and that everything that used to expect a point in a photo leaves the photos of places alone.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildContext, photoOps, photosPlace, placesOn, photosOfPlace, placeNow, placeTitle, cameraPhotos, layoutCameras, cameraAt, boxGap, movePlaces, photosOfPoint,
-  photoFiles, shownFiles, deletedPhotos, deletePhotoOps, returnPhotoOps, findSameGroups, previewMerge, mergeOps,
+  photoFiles, shownFiles, deletedPhotos, deletePhotoOps, returnPhotoOps, placeMove, findSameGroups, previewMerge, mergeOps,
 } from '../src/domain/index.js';
 import { cleanupPlan } from '../src/domain/photocleanup.js';
 import { returnPlan } from '../src/domain/deletedlist.js';
@@ -125,4 +125,21 @@ test('the history: a moved place is named, a search by a point does not find it,
   assert.equal(inPoints(e, new Set(['a'])), false); assert.equal(fitsQuery(e, { words: true }), true);
   const d = project([a]); const plan = returnPlan({ coll: 'photos', record: { ...a, deleted: true, deletedAt: 5 } }, d, { ctx: buildContext(d), days: [], projects: [], projectId: 'P' });
   assert.deepEqual(plan.ops[0].data.place, a.place); assert.equal(plan.ops[0].data.deleted, false);
+});
+
+test('a camera dragged to another place: every photo of the place in one save, the deleted ones too, the erased not', () => {
+  const list = [shot('1', 'x', at(10, 10), 5), shot('2', 'x', at(10, 10), 5, { deleted: true }), shot('3', 'x', at(10, 10), 5, { gone: true }), shot('4', 'y', at(20, 20), 5), { id: '5', file: 'q', pointId: 'a' }];
+  const move = placeMove(list, photosPlace([list[0]]), 300.04, 200.06, 1000);
+  assert.deepEqual(move.place, { id: 'x', pos: at(300, 200.1), movedAt: 1000 });
+  assert.deepEqual(move.ops.map((o) => [o.coll, o.id, o.data.place]), [['photos', '1', move.place], ['photos', '2', move.place]]);
+  assert.equal(placeMove(list, photosPlace([list[0]]), 1, 1, 2).place.movedAt, 6, 'later than every move known here, even with a clock that is behind');
+  assert.deepEqual(placeMove(list, { id: 'nobody', pos: at(1, 1) }, 2, 2, 1000).ops, []);
+});
+
+test('one person moves a camera while another adds a photo to it offline: one camera where it was moved, with all photos', () => {
+  const list = [shot('1', 'x', at(10, 10), 5, { takenAt: 1 })];
+  const added = shot('2', 'x', at(10, 10), 5, { takenAt: 2 });   // made on the other phone, which has not heard of the move
+  placeMove(list, photosPlace(list), 400, 300, 1000).ops.forEach((o) => Object.assign(list.find((p) => p.id === o.id), o.data));
+  const places = placesOn(buildContext(project([...list, added])), D1);
+  assert.deepEqual(places.map((p) => [p.id, p.pos.x, p.pos.y, ids(p.photos)]), [['x', 400, 300, ['1', '2']]]);
 });

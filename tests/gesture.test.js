@@ -1,8 +1,9 @@
 // Checks the two-finger gesture on a drawing (src/domain/gesture.js, spec 11 § 1 and § 10): what decides between zooming and scrolling with both sides of every threshold,
-// the mode kept until the last finger is lifted, the third finger, the start taken anew at the decision, the glide of the page and its stop.
+// the mode kept until the last finger is lifted, the third finger, the start taken anew at the decision, the glide of the page and its stop;
+// and the held finger of idea 033: when it takes a thing, when it stays a drag, the edge of the sheet and the place of the magnifier.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { twoFingerMode, createFingers, glideSpeed, glideAt, TWO_FINGERS, GLIDE } from '../src/domain/index.js';
+import { twoFingerMode, createFingers, glideSpeed, glideAt, createHold, keepOnSheet, lensSpot, TWO_FINGERS, GLIDE, HOLD, LENS } from '../src/domain/index.js';
 
 const S = { d: 100, x: 200, y: 300 };
 const after = (d, x, y) => twoFingerMode(S, { d: S.d + d, x: S.x + x, y: S.y + y });
@@ -132,4 +133,44 @@ test('the glide slows down with the time constant of 325 ms and stops below 0.02
 
 test('a lift slower than 0.02 px/ms does not glide', () => {
   assert.equal(glideAt(0.019, 0).done, true); assert.equal(glideAt(0.02, 0).done, false); assert.equal(glideAt(0, 0).done, true);
+});
+
+// ---------- one finger held on a thing (idea 033) ----------
+test('a finger held still takes the thing after 0.6 s, and not before', () => {
+  assert.deepEqual(HOLD, { time: 600, move: 6, grow: 1.35 });
+  const h = createHold(100, 100, 1000);
+  assert.equal(h.due(1599), false); assert.equal(h.state, 'waiting'); assert.equal(h.move(100, 100), null);
+  assert.equal(h.due(1600), true); assert.equal(h.state, 'taken'); assert.equal(h.moved, false);
+});
+
+test('a finger that shakes no more than a tap still takes it; one that moves further drags the drawing', () => {
+  const still = createHold(100, 100, 0); still.move(106, 100); assert.equal(still.state, 'waiting'); assert.equal(still.due(600), true);
+  const away = createHold(100, 100, 0); away.move(106.1, 100); assert.equal(away.state, 'off'); assert.equal(away.due(600), false);
+  away.move(100, 100); assert.equal(away.state, 'off', 'coming back does not take it either');
+});
+
+test('a second finger before the time: nothing is taken', () => {
+  const h = createHold(0, 0, 0); h.second(); assert.equal(h.due(700), false); assert.equal(h.state, 'off'); assert.equal(h.move(0, 0), null);
+});
+
+test('once taken: the way is counted from where the finger was then, and a shake alone is not a move', () => {
+  const h = createHold(100, 100, 0); h.move(104, 103); h.due(600);
+  assert.deepEqual(h.move(104, 103), [0, 0], 'the thing does not jump to the finger');
+  assert.deepEqual(h.move(108, 103), [4, 0]); assert.equal(h.moved, false);
+  assert.deepEqual(h.move(130, 103), [26, 0]); assert.equal(h.moved, true);
+  assert.deepEqual(h.move(105, 103), [1, 0]); assert.equal(h.moved, true, 'brought back close: it is still put where the finger left it');
+});
+
+test('a thing dragged past the edge of the sheet stops at it', () => {
+  assert.deepEqual([[-5, 10], [10, -5], [1200, 10], [10, 700], [1000, 500], [3, 4]].map(([x, y]) => keepOnSheet(x, y, 1000, 500)),
+    [[0, 10], [10, 0], [1000, 10], [10, 500], [1000, 500], [3, 4]]);
+});
+
+test('the magnifier stands above the finger; at the upper edge at its side, towards the middle', () => {
+  const edge = LENS.r + 4; const off = LENS.gap + LENS.r;
+  assert.deepEqual(lensSpot(180, 400, 360), [180, 400 - off]);
+  assert.deepEqual(lensSpot(5, 400, 360), [edge, 400 - off], 'kept inside the left side'); assert.deepEqual(lensSpot(358, 400, 360), [360 - edge, 400 - off]);
+  assert.deepEqual(lensSpot(100, off + edge, 360), [100, edge], 'just room enough above');
+  assert.deepEqual(lensSpot(100, off + edge - 1, 360), [100 + off, off + edge - 1]); assert.deepEqual(lensSpot(300, 30, 360), [300 - off, edge]);
+  assert.deepEqual(lensSpot(100, 250, 360, 200), [100 + off, 200 + edge], 'the upper part of the drawing is scrolled out of sight');
 });

@@ -3,10 +3,11 @@
 // Renders sheet images through the tohnit worker (wk.call('crop')); draws the caller's marks on top (overlay) and reports taps (onTap) and a frame (onRect, while rectMode() is true).
 // What needs the phone's own menu (the camera) waits for the click of a tap (onClick): only there may a page open it.
 // A screen may take the finger for something of its own (onGrab: the frame of «Какое место показать») and leave both fingers to the drawing (twoPan: no page to scroll).
+// A finger held still may take a thing of the drawing along instead (onHold: a camera of the plan), which is then seen in a magnifier above the finger; the drawing stands still.
 // Reports every change of the view (onView), gives the point at its centre (centre()), shows a remembered view (restore()) and keeps that centre and zoom when its size changes (it watches its own box).
 import { h } from '../ui.js';
 import { centreOf, cornerOf } from '../../domain/planmemory.js';
-import { createFingers, glideSpeed, glideAt, GLIDE } from '../../domain/gesture.js';
+import { createFingers, glideSpeed, glideAt, createHold, keepOnSheet, lensSpot, GLIDE, HOLD, LENS } from '../../domain/gesture.js';
 
 // What scrolls under two fingers: the nearest ancestor that can, else the page; null — nothing to scroll, or the drawing is in a window (the page behind it stays)
 function scrollerOf(el) {
@@ -41,11 +42,14 @@ function pageScroll(el) {
   return { start, by, lift, stop };
 }
 
-export function createViewer({ wk, pages, height = '58vh', onTap, onClick, onRect, onView, rectMode = () => false, onGrab, twoPan = false, overlay, dim = () => 1 }) {  // onClick — as onTap, a moment later, right inside the browser's click; onGrab(x, y) — a finger came down on this place of the sheet: a function (dx, dy) that follows it, or null to drag the drawing; dim — brightness of the drawing (0..1); onView() — the page, place or zoom changed (not a redraw alone)
+// onHold(x, y, page, sx, sy) — as onTap, when a finger comes down: null, or the thing to take if it stays still: { x, y — its place on the sheet; take() — it is taken, overlay no longer draws it;
+// paint(g, sx, sy, k) — draws it at a place of the viewer, k times its size; top() — from where down the viewer is on the screen; end(at) — let go: at = [x, y] of its new place, null — where it was }
+export function createViewer({ wk, pages, height = '58vh', onTap, onClick, onRect, onView, rectMode = () => false, onGrab, onHold, twoPan = false, overlay, dim = () => 1 }) {  // onClick — as onTap, a moment later, right inside the browser's click; onGrab(x, y) — a finger came down on this place of the sheet: a function (dx, dy) that follows it, or null to drag the drawing; dim — brightness of the drawing (0..1); onView() — the page, place or zoom changed (not a redraw alone)
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   let page = 0; let base = null; let baseZ = 1; let tile = null; let tileTimer = null; let rectNow = null; let sz = null;  // sz — the measured size { w, h }
   const view = { s: 1, ox: 0, oy: 0 };
-  const wrap = h('div', { style: { position: 'relative', height, overflow: 'hidden', background: '#fff', borderRadius: '8px', touchAction: 'none', userSelect: 'none' } });
+  const wrap = h('div', { style: { position: 'relative', height, overflow: 'hidden', background: '#fff', borderRadius: '8px', touchAction: 'none', userSelect: 'none', webkitUserSelect: 'none', webkitTouchCallout: 'none' } });
+  wrap.addEventListener('contextmenu', (e) => e.preventDefault());   // a held finger is not a question for the phone's menu
   const cv = h('canvas', { style: { position: 'absolute', inset: 0, width: '100%', height: '100%' } }); wrap.append(cv);
   const g = cv.getContext('2d');
   const msg = h('div', { style: { position: 'absolute', left: '8px', top: '8px', color: '#555', font: '13px system-ui' } }, 'Загружаю лист…'); wrap.append(msg);
@@ -53,15 +57,53 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onClick, onRec
   const toScr = (x, y) => [(x - view.ox) * view.s, (y - view.oy) * view.s];
   const toPt = (sx, sy) => [sx / view.s + view.ox, sy / view.s + view.oy];
   function size() { const r = wrap.getBoundingClientRect(); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); sz = { w: r.width, h: r.height }; return r; }
+  // the drawing and the caller's marks on a canvas; k — its pixels per px of the viewer
+  function scene(c, k) {
+    c.setTransform(k, 0, 0, k, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+    c.globalAlpha = dim();
+    if (base) c.drawImage(base, -view.ox * view.s, -view.oy * view.s, (base.width / baseZ) * view.s, (base.height / baseZ) * view.s);
+    if (tile && tile.page === page) { const [x0, y0] = toScr(tile.clip[0], tile.clip[1]); c.drawImage(tile.img, x0, y0, (tile.clip[2] - tile.clip[0]) * view.s, (tile.clip[3] - tile.clip[1]) * view.s); }
+    c.globalAlpha = 1;
+    overlay?.(c, api);
+  }
   function draw() {
     if (!cv.width) size();
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
-    g.globalAlpha = dim();
-    if (base) g.drawImage(base, -view.ox * view.s, -view.oy * view.s, (base.width / baseZ) * view.s, (base.height / baseZ) * view.s);
-    if (tile && tile.page === page) { const [x0, y0] = toScr(tile.clip[0], tile.clip[1]); g.drawImage(tile.img, x0, y0, (tile.clip[2] - tile.clip[0]) * view.s, (tile.clip[3] - tile.clip[1]) * view.s); }
-    g.globalAlpha = 1;
-    overlay?.(g, api);
+    if (holding?.taken) { drawHeld(); return; }
+    scene(g, dpr);
     if (rectNow) { g.strokeStyle = '#ff453a'; g.setLineDash([6, 4]); g.lineWidth = 2; g.strokeRect(rectNow[0], rectNow[1], rectNow[2] - rectNow[0], rectNow[3] - rectNow[1]); g.setLineDash([]); }
+  }
+
+  // ---- a thing taken by a held finger ----
+  let holding = null;   // { grip, press, at — its place on the sheet, finger — px, timer, taken, still, big, sharp — how many times the size of the screen `big` is }
+  // The drawing stands still, so the scene without the thing is drawn once — as large as the screen and for the magnifier — and every move of the finger only copies from the two
+  const layer = (m) => { const c = document.createElement('canvas'); c.width = cv.width * m; c.height = cv.height * m; scene(c.getContext('2d'), dpr * m); return c; };
+  const stale = () => { if (holding) { holding.still = null; holding.big = null; } };   // the picture under the thing has changed
+  function drawHeld() {
+    const held = holding; const { r, zoom } = LENS;
+    held.still ||= layer(1);
+    if (!held.big) { held.sharp = Math.min(zoom, Math.sqrt(15e6 / (cv.width * cv.height))); held.big = layer(held.sharp); }   // a canvas of an iPad holds some 16 million pixels
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(held.still, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const [x, y] = toScr(...held.at); held.grip.paint(g, x, y, HOLD.grow);
+    const [cx, cy] = lensSpot(...held.finger, sz.w, held.grip.top?.() || 0); const k = dpr * held.sharp;
+    const ring = () => { g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); };
+    g.save(); ring(); g.fillStyle = '#fff'; g.fill(); g.clip();
+    g.drawImage(held.big, (x - r / zoom) * k, (y - r / zoom) * k, (2 * r / zoom) * k, (2 * r / zoom) * k, cx - r, cy - r, 2 * r, 2 * r);
+    g.translate(cx, cy); g.scale(zoom, zoom); g.globalAlpha = 0.7; held.grip.paint(g, 0, 0, 1); g.restore();   // a little clear: the exact place is under its middle
+    ring(); g.lineWidth = 5; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 2; g.strokeStyle = '#333'; g.stroke();
+  }
+  // a finger came down at sx, sy: if the screen has something there, it is taken after a while without a move
+  function waitHold(sx, sy) {
+    const [x, y] = toPt(sx, sy); const grip = onHold?.(x, y, page, sx, sy); if (!grip) return;
+    const held = { grip, press: createHold(sx, sy, performance.now()), at: [grip.x, grip.y], finger: [sx, sy], taken: false, still: null, big: null };
+    held.timer = setTimeout(() => { if (holding !== held || !wrap.isConnected || !held.press.due(performance.now())) return; held.taken = true; grip.take(); draw(); }, HOLD.time + 10);
+    holding = held;
+  }
+  // at — where the thing was put, null — it goes back (or was never taken)
+  function letGo(at = null) {
+    const held = holding; if (!held) return;
+    holding = null; clearTimeout(held.timer); if (!held.taken) return;
+    [held.still, held.big].forEach((c) => { if (c) c.width = 0; });   // the iPhone counts the memory of canvases
+    held.grip.end(at); draw();
   }
   async function render(p, clip, zoom) { const r = await wk.call('crop', { page: p, clip, zoom, raw: true }); return createImageBitmap(new ImageData(r.data, r.w, r.h)); }
   function fit() { const r = wrap.getBoundingClientRect(); const pg = pages[page]; view.s = Math.min(r.width / pg.w, r.height / pg.h); view.ox = -(r.width / view.s - pg.w) / 2; view.oy = -(r.height / view.s - pg.h) / 2; draw(); schedTile(); onView?.(); }
@@ -82,7 +124,7 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onClick, onRec
     const mx = (x1 - x0) * 0.25; const my = (y1 - y0) * 0.25;
     const clip = [Math.max(0, x0 - mx), Math.max(0, y0 - my), Math.min(pg.w, x1 + mx), Math.min(pg.h, y1 + my)]; if (clip[2] <= clip[0] || clip[3] <= clip[1]) return;
     busy = true;
-    try { const img = await render(page, clip, z); tile = { page, clip, img, z }; draw(); } catch { /* harmless: the base image stays */ }
+    try { const img = await render(page, clip, z); tile = { page, clip, img, z }; stale(); draw(); } catch { /* harmless: the base image stays */ }
     busy = false; if (again) { again = false; renderTile(); }
   }
   function zoomAt(sx, sy, f) { const [px, py] = toPt(sx, sy); view.s = Math.min(20, Math.max(0.05, view.s * f)); view.ox = px - sx / view.s; view.oy = py - sy / view.s; draw(); schedTile(); onView?.(); }
@@ -104,9 +146,11 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onClick, onRec
   wrap.addEventListener('pointerdown', (e) => {
     try { wrap.setPointerCapture(e.pointerId); } catch { /* harmless: the finger is already up */ }
     const glided = paper.stop(); tapped = null;
-    if (fingers.down(e.pointerId, e.clientX, e.clientY) === 1) { downAt = local(e); last = downAt; moved = false; caught = glided; hold = onGrab?.(...toPt(...downAt)) || null; }
+    const count = fingers.down(e.pointerId, e.clientX, e.clientY);
+    if (count === 1) { downAt = local(e); last = downAt; moved = false; caught = glided; hold = onGrab?.(...toPt(...downAt)) || null; letGo(); if (!hold && !glided && e.button === 0) waitHold(...downAt); }
     else if (hold) { hold(0, 0); hold = null; draw(); }   // a second finger: what the first one took goes back
     else if (rectNow) { rectNow = null; draw(); }   // a second finger drops the unfinished frame
+    if (count > 1 && holding) { holding.press.second(); letGo(); }   // and so does a thing held still
   });
   wrap.addEventListener('pointermove', (e) => {
     const was = fingers.mode; const step = fingers.move(e.pointerId, e.clientX, e.clientY);
@@ -122,6 +166,11 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onClick, onRec
     if (!last) return;
     const cur = local(e); const prev = last; last = cur;
     if (Math.hypot(cur[0] - downAt[0], cur[1] - downAt[1]) > 6) moved = true;
+    if (holding) {
+      const way = holding.press.move(...cur);
+      if (holding.press.state === 'off') letGo();   // it moved too soon: an ordinary drag
+      else if (way) { const pg = pages[page]; holding.at = keepOnSheet(holding.grip.x + way[0] / view.s, holding.grip.y + way[1] / view.s, pg.w, pg.h); holding.finger = cur; draw(); return; }
+    }
     if (hold) { hold((cur[0] - downAt[0]) / view.s, (cur[1] - downAt[1]) / view.s); draw(); return; }
     if (rectMode()) { rectNow = [Math.min(downAt[0], cur[0]), Math.min(downAt[1], cur[1]), Math.max(downAt[0], cur[0]), Math.max(downAt[1], cur[1])]; draw(); return; }
     view.ox -= (cur[0] - prev[0]) / view.s; view.oy -= (cur[1] - prev[1]) / view.s; draw(); schedTile(); onView?.();
@@ -130,6 +179,7 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onClick, onRec
   const up = (e, cancelled) => {
     const g = fingers.up(e.pointerId); if (!g) return;
     if (g.last) { last = null; hold = null; }
+    if (holding) { const { taken, press, at } = holding; letGo(!cancelled && press.moved ? at : null); if (taken) return; }   // a thing that was taken is no tap
     if (g.two) {
       if (!twoPan && g.last && g.mode === 'scroll' && !cancelled) paper.lift(e.timeStamp);
       if (g.last && (twoPan || g.mode === 'zoom')) schedTile();
@@ -147,7 +197,7 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onClick, onRec
   const remeasure = () => {
     const c = centre(); const r = size();
     if (c && r.width && r.height) { const k = cornerOf(c, r.width, r.height); view.ox = k.ox; view.oy = k.oy; }
-    draw(); if (c) schedTile();
+    stale(); draw(); if (c) schedTile();
   };
   // The box changes for more reasons than the window's `resize`: the keyboard, a scrollbar, a screen that puts the viewer back (KI-44). The viewer watches
   // its own box; out of the page or hidden it has no size and is measured when it is back. An observer of a node that left the page keeps nothing alive
@@ -166,7 +216,7 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onClick, onRec
     h('button', { type: 'button', class: 'sec', style: { padding: '6px 12px' }, onclick: () => zoomBy(1 / 1.5) }, '－'),
     h('button', { type: 'button', class: 'sec', style: { padding: '6px 10px' }, onclick: () => fit() }, '⤢ Весь лист')];
   // re-render the sheet image keeping the view (e.g. after drawing layers are switched on or off)
-  async function refreshImage() { const pg = pages[page]; base = await render(page, [0, 0, pg.w, pg.h], baseZ); tile = null; draw(); schedTile(); }
+  async function refreshImage() { const pg = pages[page]; base = await render(page, [0, 0, pg.w, pg.h], baseZ); tile = null; stale(); draw(); schedTile(); }
   const api = { el: wrap, view, toScr, toPt, draw, fit, load, focus, centre, restore, zoomBy, zoomBtns, refreshImage, setHeight, get page() { return page; }, start: () => new Promise((res) => requestAnimationFrame(() => { size(); res(load(page)); })) };
   return api;
 }
