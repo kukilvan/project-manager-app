@@ -1,6 +1,7 @@
-// Rules of the phone's file store on the NAS copy: what an answer to a sent file means, and which pictures leave the phone when they take too much room (spec 13 § 7.3).
+// Rules of the phone's file store on the NAS copy: what an answer to a sent file means, and which pictures and originals leave the phone when they are old or take too much room (spec 13 § 7.3).
 // Pure; src/app/pb/files.js runs them. A row: { key, pid, uid, state: 'wait' | 'here' | 'refused', full, small, at, used } — full and small are bytes on this phone, 0 when the picture is not here.
 export const ROOM = { full: 200 * 1024 * 1024, small: 60 * 1024 * 1024 };
+export const ORIGINALS = { bytes: 500 * 1024 * 1024, ms: 7 * 86400000 };   // the untouched shots for «💾 В галерею» (idea 033)
 export const FILE_TIMEOUT_MS = 120000;
 
 /**
@@ -15,6 +16,12 @@ export function fileAnswer(res) {
   if (s === 404 && !code) return { kind: 'server-older', code: '404' };
   if (s === 413 || s === 422 || ((s === 403 || s === 404) && code)) return { kind: 'refused', code: code || String(s) };
   return { kind: 'retry', code: code || String(s) };
+}
+
+/** The originals to remove, as keys: those over 7 days old, then the oldest until the rest fits. rows: { key, bytes, at } */
+export function oldOriginals(rows, now, limits = ORIGINALS) {
+  let total = rows.reduce((n, r) => n + r.bytes, 0);
+  return [...rows].sort((a, b) => a.at - b.at).filter((r) => (now - r.at > limits.ms || total > limits.bytes) && ((total -= r.bytes), true)).map((r) => r.key);
 }
 
 /** The pictures to remove so that the rest fits: [{ key, part }], those not looked at longest first; a photo that has not reached the server never goes */

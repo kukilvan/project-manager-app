@@ -1,5 +1,5 @@
 // Makes the pictures of a photo on the phone: from the camera or the gallery into the full and the small JPEG of the file store, and the picture with its arrows for «Поделиться» (spec 13 § 7.4, § 8).
-// Drawing the photo anew drops the place and the camera data written in it. The records are made by src/domain/photos.js, the files kept by `repo.files`;
+// Drawing the photo anew drops the place and the camera data written in it; the chosen file itself goes untouched to the originals of this phone («💾 В галерею») and is never sent. The records are made by src/domain/photos.js, the files kept by `repo.files`;
 // addPhotos() does all of it for a point, a problem or a place of the plan (phototiles.js, photoview.js, planmodal.js).
 import { state, getRepo, currentProject, subscribe } from './store.js';
 import { toast } from './ui.js';
@@ -34,7 +34,7 @@ function drawn(source, w, h, side) {
 }
 const free = (c) => { c.width = 0; c.height = 0; };   // the iPhone counts the memory of canvases until they are empty
 
-// One chosen file → { full, small, w, h, size, takenAt }; rejects when it cannot be read
+// One chosen file → { full, small, original, w, h, size, takenAt }; rejects when it cannot be read
 async function shrink(file) {
   const url = URL.createObjectURL(file); const img = new Image();
   try {
@@ -45,7 +45,7 @@ async function shrink(file) {
       let full = await jpeg(big, 0.8); if (full.size > HEAVY) full = await jpeg(big, 0.65);
       const small = await jpeg(little, 0.7); const at = Number(file.lastModified);
       info(`Фото: ${w}×${h}, ${Math.round(file.size / 1024)} КБ → ${big.width}×${big.height}, ${Math.round(full.size / 1024)} + ${Math.round(small.size / 1024)} КБ`);
-      return { full, small, w: big.width, h: big.height, size: full.size + small.size, takenAt: at > 0 && at <= Date.now() ? at : Date.now() };
+      return { full, small, original: file, w: big.width, h: big.height, size: full.size + small.size, takenAt: at > 0 && at <= Date.now() ? at : Date.now() };
     } finally { free(big); free(little); }
   } finally { img.src = ''; URL.revokeObjectURL(url); }
 }
@@ -65,8 +65,8 @@ export function makePhotos(files) {
 /** Puts the photos into the file store → { kept: what photoOps() takes, lost: how many the phone had no room for } */
 export async function keepPhotos(pid, shots) {
   const kept = []; let lost = 0; const { files } = getRepo();
-  for (const { full, small, w, h, size, takenAt } of shots) {
-    try { kept.push({ file: await files.add(pid, { full, small }), w, h, size, takenAt }); } catch (e) { lost++; warn(`Фото: не сохранено на телефоне (${e?.name || ''} ${e?.message || e})`); }
+  for (const { full, small, original, w, h, size, takenAt } of shots) {
+    try { kept.push({ file: await files.add(pid, { full, small, original }), w, h, size, takenAt }); } catch (e) { lost++; warn(`Фото: не сохранено на телефоне (${e?.name || ''} ${e?.message || e})`); }
   }
   return { kept, lost };
 }

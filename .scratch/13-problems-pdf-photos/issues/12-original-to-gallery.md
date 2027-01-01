@@ -1,4 +1,4 @@
-Status: accepted
+Status: in review
 Complexity: medium
 Blocked by: 06
 
@@ -19,6 +19,12 @@ Idea `docs/ideas/033-photo-on-plan.md` («💾 В галерею», data, edge c
 5. No original here: the compressed picture, and a line above the buttons: «Оригинала на этом телефоне нет — сохранится сжатое фото». On a computer the button is not shown.
 6. The lower rows must fit 375 px in the three languages.
 7. Guide, translations, header comments, `node tools/code-map.mjs`. Self-check, push to `main`.
+
+## As built (2027-01-01)
+
+Step 1: the owner's iPhone offers «Сохранить изображение», and the window opens a second time.
+
+Step 2 differs: the originals are a database of their own, `pm-originals`, not a new store in `pm-files`. A raised version of `pm-files` would shut an older build (after a rollback) out of the waiting photos.
 
 ## Done when
 

@@ -1,12 +1,14 @@
 // The phone's side of the file store on the NAS copy: photos kept in IndexedDB `pm-files`, sent one by one after the write queue, fetched from the server when not here (spec 13 § 7.3, ADR 0030).
 // A database of its own beside `pm-pb`: an older build could not open that one after its version went up. Two stores: `rows` (what is known of a file, read into memory at the start) and `pics` (the pictures, read one at a time).
+// A third database, `pm-originals`, holds the untouched shots of this phone for «💾 В галерею» (7 days, 500 MB, never sent: they hold the place and the camera data). Apart, so that `pm-files` keeps its version and an older build still opens it after a rollback.
 // Rules are pure in src/domain/filestore.js; the server side is pb/pb_hooks/pm/files.js. Created by src/app/pbstart.js, reached by the screens as `repo.files`; src/app/memfiles.js is its stand-in for `?mem=1`.
-import { fileAnswer, overRoom, ROOM, FILE_TIMEOUT_MS } from '../../domain/filestore.js';
+import { fileAnswer, overRoom, oldOriginals, ROOM, ORIGINALS, FILE_TIMEOUT_MS } from '../../domain/filestore.js';
 import { backoffDelay, BACKOFF_MS, SEND_DELAY_MS } from '../../domain/pbqueue.js';
 import { newId } from '../repo.js';
 import { info, warn, error } from '../../log.js';
 
 const DB_NAME = 'pm-files';
+const ORIGINALS_DB = 'pm-originals';
 const TOUCH_MS = 10 * 60000;   // «looked at» is written no more often than this
 const GET_TIMEOUT_MS = 30000;
 const JPEG = 'image/jpeg';
@@ -30,26 +32,28 @@ function memoryDisk() {
   const m = { rows: new Map(), pics: new Map() };
   return { rows: async () => [...m.rows.values()], row: async (k) => m.rows.get(k), pic: async (k) => m.pics.get(k), write: async (list) => list.forEach(([s, k, v]) => (v === undefined ? m[s].delete(k) : m[s].set(k, v))) };
 }
-const openDb = (idb) => new Promise((res, rej) => {
-  const r = idb.open(DB_NAME, 1);
+const openDb = (idb, name) => new Promise((res, rej) => {
+  const r = idb.open(name, 1);
   r.onupgradeneeded = () => { r.result.createObjectStore('rows'); r.result.createObjectStore('pics'); };
   r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
 });
 
 /**
- * opts: { uid(), token(), queueEmpty() — nothing of this person waits in the write queue, isExpired(), onExpired(), and for the tests idb, fetchFn, online(), now(), timers, limits }.
- * → { add, get, state, waiting, drop, onChange, kick, start }
+ * opts: { uid(), token(), queueEmpty() — nothing of this person waits in the write queue, isExpired(), onExpired(), and for the tests idb, fetchFn, online(), now(), timers, limits, originalLimits }.
+ * → { add, get, original, state, waiting, drop, onChange, kick, start }
  */
 export async function openFiles(opts) {
   const {
     uid, token = () => '', queueEmpty = () => true, isExpired = () => false, onExpired = () => {}, idb = globalThis.indexedDB, fetchFn = (...a) => globalThis.fetch(...a),
-    online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false), now = () => Date.now(), limits = ROOM,
+    online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false), now = () => Date.now(), limits = ROOM, originalLimits = ORIGINALS,
     timers = { setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (t) => clearTimeout(t) },
   } = opts;
   let disk = memoryDisk(); const index = new Map();   // key → row
   if (idb) {
-    try { disk = idbDisk(await openDb(idb)); (await disk.rows()).forEach((r) => index.set(r.key, r)); } catch (e) { index.clear(); disk = memoryDisk(); warn(`Файлы: IndexedDB не открылась (${e?.message || e}), фото только в памяти`); }
+    try { disk = idbDisk(await openDb(idb, DB_NAME)); (await disk.rows()).forEach((r) => index.set(r.key, r)); } catch (e) { index.clear(); disk = memoryDisk(); warn(`Файлы: IndexedDB не открылась (${e?.message || e}), фото только в памяти`); }
   }
+  let shots = null;   // the disk of the originals: rows { key, bytes, type, at }, pics — the bytes. Without it no original is kept: half a gigabyte is not held in memory
+  if (idb) { try { shots = idbDisk(await openDb(idb, ORIGINALS_DB)); } catch (e) { warn(`Файлы: база оригиналов не открылась (${e?.message || e})`); } }
   const missing = new Map();   // key → 'absent' | 'offline': why the last look for it found nothing
   const listeners = new Set();
   const changed = () => listeners.forEach((fn) => { try { fn(); } catch (e) { error('Файлы: подписчик', e); } });
@@ -65,6 +69,20 @@ export async function openFiles(opts) {
     await disk.write([...list.map(({ key, part }) => ['pics', `${key}|${part}`, undefined]), ...[...touched.keys()].map((key) => ['rows', key, index.get(key)])]);
   }
   const trim = () => remove(overRoom([...index.values()], limits)).catch((e) => warn(`Файлы: место не освобождено (${e?.message || e})`));
+
+  // ---------- the originals ----------
+  // their rows are read each time: they are few and small, and another window of the app writes them too
+  const forget = (keys) => (shots && keys.length ? shots.write(keys.flatMap((k) => [['rows', k, undefined], ['pics', k, undefined]])) : Promise.resolve());
+  const sweep = async () => { if (shots) await forget(oldOriginals(await shots.rows(), now(), originalLimits)); };
+  const sweepQuietly = () => sweep().catch((e) => warn(`Файлы: старые оригиналы не убраны (${e?.message || e})`));
+  async function keepOriginal(key, blob) {
+    if (!shots || !blob || blob.size > originalLimits.bytes) return;
+    try {
+      const buf = await blob.arrayBuffer(); const row = { key, bytes: buf.byteLength, type: blob.type || JPEG, at: now() };
+      await forget(oldOriginals([...await shots.rows(), row], now(), originalLimits));
+      await shots.write([['pics', key, buf], ['rows', key, row]]);
+    } catch (e) { warn(`Файлы: оригинал не сохранён (${e?.name || ''} ${e?.message || e})`); }   // the photo is kept without it
+  }
 
   // ---------- sending ----------
   let busy = false; let again = false; let timer = null; let due = Infinity; let failures = 0;
@@ -148,17 +166,20 @@ export async function openFiles(opts) {
   }
 
   return {
-    /** Keeps a photo on the phone and sends it when it can → its key. Rejects when the phone has no room; full, small — JPEG blobs */
-    async add(pid, { full, small }) {
+    /** Keeps a photo on the phone and sends it when it can → its key. Rejects when the phone has no room; full, small — JPEG blobs, original — the chosen file, kept if there is room */
+    async add(pid, { full, small, original }) {
       const key = `ph_${newId(16)}`; const [f, s] = await Promise.all([full.arrayBuffer(), small.arrayBuffer()]);
       const row = { key, pid, uid: uid(), state: 'wait', full: f.byteLength, small: s.byteLength, at: now(), used: now() };
       const put = () => disk.write([['pics', `${key}|full`, f], ['pics', `${key}|small`, s], ['rows', key, row]]);
       try { await put(); } catch (e) {
         warn(`Файлы: фото не записано (${e?.name || e}), освобождаю место`);
         await remove(overRoom([...index.values()], { full: 0, small: Infinity }));   // the large pictures the server has
-        await put();
+        try { await put(); } catch {
+          if (shots) await forget((await shots.rows()).map((r) => r.key));   // a photo that waits comes before any original
+          await put();
+        }
       }
-      index.set(key, row); changed(); kick(SEND_DELAY_MS); trim();
+      index.set(key, row); await keepOriginal(key, original); changed(); kick(SEND_DELAY_MS); trim();
       return key;
     },
     /** A picture (a Blob), or null: state(key) then says why */
@@ -167,17 +188,25 @@ export async function openFiles(opts) {
       if (!loading.has(id)) loading.set(id, look(key, part).finally(() => loading.delete(id)));
       return loading.get(id);
     },
+    /** The untouched shot as a Blob, or null: added on another phone, over 7 days ago, or there was no room */
+    async original(key) {
+      if (!shots) return null;
+      const row = await shots.row(key).catch(() => null); if (!row) return null;
+      if (now() - row.at > originalLimits.ms) { await sweepQuietly(); return null; }
+      const buf = await shots.pic(key).catch(() => null);
+      return buf ? new Blob([buf], { type: row.type }) : null;
+    },
     /** 'wait' — not on the server yet, 'refused', 'absent' — the server does not have it, 'offline', 'here', '' — not looked for yet */
     state(key) { const s = index.get(key)?.state; return s === 'wait' || s === 'refused' ? s : missing.get(key) || s || ''; },
     waiting: (who) => waitingRows(who).length,
     /** A refused photo the person has deleted: it is nowhere else, so nothing is left to keep */
-    async drop(key) { if (index.get(key)?.state === 'refused') { await remove(['full', 'small'].map((part) => ({ key, part }))); changed(); } },
+    async drop(key) { if (index.get(key)?.state === 'refused') { await remove(['full', 'small'].map((part) => ({ key, part }))); await forget([key]); changed(); } },
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     kick,
     start(win = globalThis.window, doc = globalThis.document) {
       win?.addEventListener?.('online', () => { missing.clear(); changed(); kick(0); });
-      doc?.addEventListener?.('visibilitychange', () => { if (doc.visibilityState === 'visible') kick(0); });
-      kick(0);
+      doc?.addEventListener?.('visibilitychange', () => { if (doc.visibilityState === 'visible') { sweepQuietly(); kick(0); } });
+      sweepQuietly(); kick(0);
     },
   };
 }

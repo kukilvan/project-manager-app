@@ -1,22 +1,24 @@
 // Checks the phone's file store (src/app/pb/files.js, src/domain/filestore.js; spec 13 § 7.3) over a fake IndexedDB, clock and network: what every answer of the server does to a photo,
-// a cut in the middle, a restart, another person on the phone, the write queue first, five photos added at once without a network, room on the phone, a full phone, reading and what a missing picture says.
+// a cut in the middle, a restart, another person on the phone, the write queue first, five photos added at once without a network, room on the phone, a full phone, reading and what a missing picture says,
+// and the originals for «💾 В галерею»: kept, dropped after 7 days and over the limit, never sent, never at the cost of a waiting photo, in a database of their own.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.window ??= { addEventListener() {} };
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
 const { openFiles } = await import('../src/app/pb/files.js');
-const { fileAnswer, overRoom } = await import('../src/domain/filestore.js');
+const { fileAnswer, overRoom, oldOriginals, ORIGINALS } = await import('../src/domain/filestore.js');
 
 // ---------- fakes ----------
 const tick = () => new Promise((r) => setImmediate(r));
 const calm = async (n = 25) => { for (let i = 0; i < n; i++) await tick(); };
 
-// IndexedDB as files.js uses it: a transaction is written whole at its end or not at all. `limit` — bytes of pictures the «phone» takes
+// IndexedDB as files.js uses it: a transaction is written whole at its end or not at all. `limit` — bytes of pictures the «phone» takes, over all its databases
 function fakeIdb({ limit = Infinity } = {}) {
-  const stores = { rows: new Map(), pics: new Map() }; const idb = { stores, limit, made: false };
+  const dbs = new Map(); const idb = { limit, dbs };
   const answer = (value) => { const r = {}; setImmediate(() => { r.result = value; r.onsuccess?.(); }); return r; };
-  const db = {
+  const held = (pics) => [...pics.values()].reduce((n, b) => n + b.byteLength, 0);
+  const database = (stores) => ({
     createObjectStore() {},
     transaction() {
       const ops = []; const tx = { objectStore: (s) => ({
@@ -25,14 +27,16 @@ function fakeIdb({ limit = Infinity } = {}) {
       }), abort() {} };
       setImmediate(() => {
         const next = { rows: new Map(stores.rows), pics: new Map(stores.pics) }; ops.forEach(([s, k, v]) => (v === undefined ? next[s].delete(k) : next[s].set(k, v)));
-        const size = [...next.pics.values()].reduce((n, b) => n + b.byteLength, 0);
+        const size = held(next.pics) + [...dbs.values()].filter((d) => d !== stores).reduce((n, d) => n + held(d.pics), 0);
         if (size > idb.limit && ops.some(([s, , v]) => s === 'pics' && v)) { tx.error = Object.assign(new Error('full'), { name: 'QuotaExceededError' }); tx.onabort?.(); return; }
         Object.assign(stores, next); tx.oncomplete?.();
       });
       return tx;
     },
-  };
-  idb.open = () => { const r = {}; setImmediate(() => { r.result = db; if (!idb.made) { idb.made = true; r.onupgradeneeded?.(); } r.onsuccess(); }); return r; };
+  });
+  const named = (name) => { if (!dbs.has(name)) dbs.set(name, { rows: new Map(), pics: new Map() }); return dbs.get(name); };
+  idb.stores = named('pm-files'); idb.shots = named('pm-originals');
+  idb.open = (name, version) => { const r = {}; setImmediate(() => { const d = named(name); r.result = database(d); (idb.versions ??= {})[name] = version; if (!d.made) { d.made = true; r.onupgradeneeded?.(); } r.onsuccess(); }); return r; };
   return idb;
 }
 function fakeTimers() {
@@ -48,10 +52,10 @@ const respond = (a) => { if (a === 'network') throw new TypeError('Failed to fet
 const picture = (size = 100, fill = 1) => new Blob([new Uint8Array(size).fill(fill)], { type: 'image/jpeg' });
 const shot = (size = 100) => ({ full: picture(size), small: picture(10, 2) });
 
-async function phone({ idb = fakeIdb(), uid = 'u1', answer = () => OK, limits } = {}) {
+async function phone({ idb = fakeIdb(), uid = 'u1', answer = () => OK, limits, originalLimits } = {}) {
   const s = { idb, timers: fakeTimers(), sent: [], got: [], online: true, queue: 0, expired: false, time: 1000, answer };
   s.files = await openFiles({
-    uid: () => uid, token: () => 'tok', idb, timers: s.timers, limits, now: () => s.time, online: () => s.online, queueEmpty: () => !s.queue, isExpired: () => s.expired, onExpired: () => { s.expired = true; },
+    uid: () => uid, token: () => 'tok', idb, timers: s.timers, limits, originalLimits, now: () => s.time, online: () => s.online, queueEmpty: () => !s.queue, isExpired: () => s.expired, onExpired: () => { s.expired = true; },
     fetchFn: async (url, init) => {
       if (init.method !== 'POST') { s.got.push(url); return respond(s.answer(url)); }
       const call = { url, auth: init.headers.Authorization, key: init.body.get('key'), pid: init.body.get('pid'), full: init.body.get('full').size, small: init.body.get('small').size }; s.sent.push(call);
@@ -175,6 +179,50 @@ test('a missing picture: no network, not there yet, a sign-in page instead of a 
   s.online = false; assert.equal(await s.files.get('ph_x'), null); assert.equal(s.files.state('ph_x'), 'offline');
   s.online = true; s.answer = () => ({ status: 200, headers: { 'content-type': 'text/html' }, buf: new ArrayBuffer(5) }); assert.equal(await s.files.get('ph_x'), null); assert.equal(s.files.state('ph_x'), 'offline');
   s.answer = () => ({ status: 200, headers: { 'content-type': 'image/jpeg' }, buf: new ArrayBuffer(5) }); assert.ok(await s.files.get('ph_x')); assert.equal(s.files.state('ph_x'), 'here');
+});
+
+// ---------- the originals ----------
+const original = (size = 1000, type = 'image/jpeg') => new Blob([new Uint8Array(size).fill(7)], { type });
+
+test('originals: over 7 days old first, then the oldest until the rest fits 500 MB', () => {
+  const day = 86400000; const row = (key, bytes, at) => ({ key, bytes, at });
+  assert.deepEqual(ORIGINALS, { bytes: 500 * 1024 * 1024, ms: 7 * day });
+  const rows = [row('new', 100, 9 * day), row('week', 100, 3 * day), row('old', 100, 2 * day - 1)];
+  assert.deepEqual(oldOriginals(rows, 9 * day, { bytes: 1000, ms: 7 * day }), ['old']);
+  assert.deepEqual(oldOriginals(rows, 9 * day, { bytes: 150, ms: 7 * day }), ['old', 'week']);
+  assert.deepEqual(oldOriginals(rows, 9 * day, { bytes: 1000, ms: 100 * day }), []);
+});
+
+test('the original is kept untouched beside the photo and never sent', async () => {
+  const s = await phone(); const key = await s.files.add('p1', { ...shot(300), original: original(5000, 'image/heic') }); await s.timers.run();
+  assert.deepEqual(s.sent.map((c) => [c.full, c.small]), [[300, 10]]);
+  const got = await s.files.original(key); assert.equal(got.size, 5000); assert.equal(got.type, 'image/heic');
+  assert.equal(await s.files.original('ph_other'), null, 'a photo of another phone');
+  const next = await phone({ idb: s.idb }); assert.equal((await next.files.original(key)).size, 5000, 'after a restart');
+});
+
+test('originals leave after 7 days and over the limit; the photo stays', async () => {
+  const s = await phone({ originalLimits: { bytes: 2500, ms: 7 * 86400000 } });
+  const a = await s.files.add('p1', { ...shot(), original: original() }); s.time += 10; const b = await s.files.add('p1', { ...shot(), original: original() }); s.time += 10;
+  const c = await s.files.add('p1', { ...shot(), original: original() });
+  assert.equal(await s.files.original(a), null, 'the oldest made room'); assert.ok(await s.files.original(b)); assert.ok(await s.files.original(c));
+  const big = await s.files.add('p1', { ...shot(), original: original(3000) }); assert.equal(await s.files.original(big), null); assert.ok(await s.files.original(b), 'one too large for the limit drops nothing');
+  s.time += 7 * 86400000 + 1; assert.equal(await s.files.original(b), null); assert.equal(s.idb.shots.pics.size, 0); assert.equal(s.idb.shots.rows.size, 0);
+  assert.equal(s.files.waiting(), 4); assert.ok(await s.files.get(a));
+});
+
+test('no room for an original: the photo is kept without it; a waiting photo comes before the originals', async () => {
+  const idb = fakeIdb({ limit: 1000 }); const s = await phone({ idb }); s.online = false;
+  const first = await s.files.add('p1', { ...shot(200), original: original(2000) }); assert.equal(s.files.state(first), 'wait'); assert.equal(await s.files.original(first), null);
+  const second = await s.files.add('p1', { ...shot(200), original: original(500) }); assert.ok(await s.files.original(second));
+  const third = await s.files.add('p1', shot(300)); assert.equal(s.files.state(third), 'wait'); assert.equal(await s.files.original(second), null, 'gave way'); assert.equal(s.files.waiting(), 3);
+  assert.equal((await s.files.get(second)).size, 200);
+});
+
+test('the originals have their own database: photos that waited from the build before are sent', async () => {
+  const idb = fakeIdb(); const before = await phone({ idb }); before.online = false; const key = await before.files.add('p1', shot(222)); idb.dbs.get('pm-originals').made = false;
+  const after = await phone({ idb }); after.files.start(null, null); await after.timers.run();
+  assert.deepEqual(idb.versions, { 'pm-files': 1, 'pm-originals': 1 }); assert.deepEqual(after.sent.map((c) => [c.key, c.full]), [[key, 222]]); assert.equal(await after.files.original(key), null);
 });
 
 test('without IndexedDB the photos live in memory and still go out', async () => {

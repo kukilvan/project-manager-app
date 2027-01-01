@@ -241,6 +241,8 @@ IndexedDB `pm-files`, a database of its own: an older build could not open `pm-p
 - **Room on the phone:** full pictures up to 200 MB, small ones up to 60 MB; over that the ones not looked at longest go, never a waiting one.
 - **Showing:** the small one first; the full one on a tap. Not here and no network: a grey tile «нет сети». 404: «Ещё не пришло с телефона Ивана», after 7 days «Файл так и не пришёл».
 
+- **Originals (ticket 13.12):** the chosen file as it is, in IndexedDB `pm-originals` (apart from `pm-files`, so that an older build still opens that one), on the phone that added the photo only: 7 days, at most 500 MB, the oldest go first, before any waiting photo is given up. Never sent. «💾 В галерею» hands it to the share window; without it, the compressed picture and a line that says so.
+
 ### 7.4 Making the picture — `src/app/photo.js` (new)
 
 The input `image/*`, several at once. Turned as the camera says, the long side 1,600 px, JPEG 0.8 (over 1 MB — 0.65); small — 320 px, JPEG 0.7. Drawing it anew drops the place and the camera data. Cannot be read: «Это фото не открылось. Попробуйте другое.» No room: «Фото не сохранено: на телефоне нет места». The problem is saved in both cases.

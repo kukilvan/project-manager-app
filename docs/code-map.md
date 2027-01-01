@@ -152,7 +152,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/pdfview.js` — The window that shows pages inside the app: a picture or a PDF page by page, with «➖» and «➕»; for the manuals (manualsview.js) and for the problem list (problempreview.js).
 - `src/app/views/photos.js` — «Фото проекта» (spec 13 § 9): every photo of the project and the space they take, ticks to delete the ones not needed, and «↩ Вернуть» for 30 days.
 - `src/app/views/phototiles.js` — Small pictures of photos: the row of a problem or a point with «📷 Фото» after it, and the tile that says where a photo is — waits, refused, on its way, no network (spec 13 § 7.3, § 8).
-- `src/app/views/photoview.js` — A photo on the full screen: the point, the date and who took it; left and right through the photos of the same problem or point, zoom, red arrows, «📷 Ещё фото», «Поделиться», «Удалить» (spec 13 § 8).
+- `src/app/views/photoview.js` — A photo on the full screen: the point, date and author; left and right through the photos of a problem or point, zoom, red arrows, «📷 Ещё фото», «💾 В галерею», «Поделиться», «Удалить» (spec 13 § 8).
 - `src/app/views/plananswer.js` — The answer of the point search on «🗺 План», the lines under the field: how many are found here, on the other drawings, without a place, hidden by filters, missed (spec 11 § 4.2).
 - `src/app/views/planassign.js` — «🗺 Распределить на плане»: a modal where the marks of a drawing whose rack is unclear (one number exists in several racks) are assigned to racks.
 - `src/app/views/plandraw.js` — Drawing a project sheet with its points, shared by «План», «Протяжки» and the checks window: opening the PDF, the frames, tags and pull circles of the points, and which point a tap hits.
@@ -209,7 +209,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/export.js` — Export of a whole project to Excel: sheets with values only (no formulas).
 - `src/domain/extrahours.js` — Extra hours of a working day «шаот носафот» (idea 012): the day's value, the word by the number, the report addition and the input rules.
 - `src/domain/fbcheck.js` — Checks of the own-database setup wizard: no sign-in, only public Google endpoints with the key from the settings (apiKey).
-- `src/domain/filestore.js` — Rules of the phone's file store on the NAS copy: what an answer to a sent file means, and which pictures leave the phone when they take too much room (spec 13 § 7.3).
+- `src/domain/filestore.js` — Rules of the phone's file store on the NAS copy: what an answer to a sent file means, and which pictures and originals leave the phone when they are old or take too much room (spec 13 § 7.3).
 - `src/domain/filters.js` — Pure rules of the several-value point filter: ticking, group lines, special lines, «all ticked = off», button text; options and matching of each filter (spec 7 § 1.6, spec 11 § 5).
 - `src/domain/generator.js` — Batch point generator (section 2.4): prefix + number (+ «-» and the next number for a pair) (+ suffix).
 - `src/domain/gesture.js` — Fingers on a drawing: one finger is left to the viewer, two fingers either zoom the drawing or scroll the page, decided once per gesture; and the glide of the page after the fingers are lifted.

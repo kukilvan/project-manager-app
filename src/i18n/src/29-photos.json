@@ -123,9 +123,9 @@
   "The ⬆ mark on a photo: not sent yet; the number “⬆ N” on top counts such photos too. ⚠: the server refused the photo, others will not see it, take it again. A grey square: the photo has not come from the other phone yet, or there is no network.",
   "הסימן ⬆ על תמונה: עוד לא נשלחה; המספר „⬆ N” למעלה סופר גם תמונות כאלה. ⚠: השרת לא קיבל את התמונה, אחרים לא יראו אותה, צלמו שוב. ריבוע אפור: התמונה עוד לא הגיעה מהטלפון האחר או שאין רשת."
  ],
- "Приложение уменьшает фото перед отправкой и убирает из него место съёмки. Снимок, сделанный прямо из приложения, в галерею телефона не попадает.": [
-  "The app makes a photo smaller before sending and removes the place where it was taken. A picture taken right from the app does not get into the phone's gallery.",
-  "האפליקציה מקטינה את התמונה לפני השליחה ומסירה ממנה את מקום הצילום. תמונה שצולמה ישירות מהאפליקציה לא נשמרת בגלריה של הטלפון."
+ "Приложение уменьшает фото перед отправкой и убирает из него место съёмки. Снимок, сделанный прямо из приложения, сам в галерею телефона не попадает: нажмите «💾 В галерею».": [
+  "The app makes a photo smaller before sending and removes the place where it was taken. A picture taken right from the app does not get into the phone's gallery by itself: tap “💾 To gallery”.",
+  "האפליקציה מקטינה את התמונה לפני השליחה ומסירה ממנה את מקום הצילום. תמונה שצולמה ישירות מהאפליקציה לא נשמרת בגלריה של הטלפון מעצמה: לחצו על „💾 לגלריה”."
  ],
  "➡️ Стрелка": [
   "➡️ Arrow",
