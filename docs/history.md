@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-01 — Ticket 13.19: the icons of works
+
+- Checked by the owner on the iPhone, build `2027-01-01 12:35` (commit 3682923). Idea 035 done, ADR 0033 built. The owner saw the whole set before the push and took it as it was.
+- 192 pictures in 10 groups (`src/domain/iconset.js`): 140 copied from Tabler Icons 3.65.0 (MIT, the license in the module and in the built site), 52 our own in the same style. No package at run time; about 39 KB minified (11 KB compressed) in the main chunk.
+- A work's record in `workLooks` gained `icon` and `color`, no schema change. `START_ICONS` of `worklook.js` gives the starting ones; `icon: ''` is «Без иконки»; an id this build lacks shows the letter. The ids of the pictures are never renamed or reused.
+- The window «Иконка» and the field are `src/app/views/workicon.js`; a long press on a picture names it (a phone shows no hover hint).
+
 ## 2027-01-01 — Ticket 13.18: the list of works — a window of its own, sections, the order
 
 - Checked by the owner on the iPhone, build `2027-01-01 11:10` (commit 27a87c2). Idea 035 without the icons, ADR 0033.

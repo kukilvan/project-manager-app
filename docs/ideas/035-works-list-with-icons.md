@@ -1,6 +1,6 @@
 # Idea 035: The list of works with icons, sections and an order of its own
 
-Status: planned — sliced into `.scratch/13-problems-pdf-photos/issues/18-works-list-order-sections.md`, `19-work-icons.md`; the window, the sections and the order done 2027-01-01 (ticket 13.18), the icons built (ticket 13.19)
+Status: done — sliced into `.scratch/13-problems-pdf-photos/issues/18-works-list-order-sections.md`, `19-work-icons.md`; the window, the sections and the order done 2027-01-01 (ticket 13.18), the icons 2027-01-01 (ticket 13.19), both checked by the owner
 Added: 2027-01-01
 
 ## Why
