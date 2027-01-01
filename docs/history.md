@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-01 — Ticket 13.18: the list of works — a window of its own, sections, the order
+
+- Checked by the owner on the iPhone, build `2027-01-01 11:10` (commit 27a87c2). Idea 035 without the icons, ADR 0033.
+- A new shared list, the pool kind `workLooks`: a record per work (`sectionId`, `order`) and per section. `PB_SCHEMA` 6 without a migration; the NAS's updater took it by itself, as it took 4. `OPTIONAL_KINDS` of `src/domain/shared.js` (roles, looks of works): refused by older rules, each costs only itself; `&memPoolDenied=<kind>` shows it in test mode.
+- Rules in `src/domain/worklook.js`, screens in `src/app/views/worklist.js`. A moved work gets a number between its neighbors, one write, so two people at once keep both moves. A section is taken away by an empty name: the `deleted` mark stays the administrator's.
+- The field type `choice` of `formModal` (a dependent list that opens a window of the app), `moveArrows` shared with «Контакты», `redrawWhileOpen` in the store.
+- Without a place works stand by name, in «Несколько работ» too, and its entries are written in that order (before: as the works were added to the catalog).
+
 ## 2027-01-01 — Ticket 13.17: «− 1 +» for quantities, capital letters in the fields
 
 - Checked by the owner on the iPhone, build `2027-01-01 08:29` (commit c9caf1f). Idea 036, done (with ticket 13.15).
