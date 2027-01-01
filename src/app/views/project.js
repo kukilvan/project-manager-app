@@ -1,5 +1,5 @@
 // «Проект» tab: the card of the current project, the readiness bars per rack and the Google Drive and Sheets actions of the project.
-// Under the bars, a red line of open problems on points opens the list «Открытые проблемы» (problemlist.js).
+// Under the bars, a red button with the number of open problems on points opens the list «Открытые проблемы» (problemlist.js).
 // Talks to Google Drive and Sheets through google.js, managers.js, drivefolders.js and drawings.js (a stub in test mode), to backup.js for backups and to repo.js for read and write counters; points come from store.js.
 import { withCreatorGuide, startTour } from '../tour/index.js';
 import { projectWizard } from './wizard.js';
@@ -128,11 +128,13 @@ function readiness() {
   }));
 }
 
-// Under the readiness bars: open problems of the project, a link to their list (nothing when there are none)
+// Under the readiness bars: a button with the number of open problems of the project that opens their list (nothing when there are none)
 function problemsLine() {
   const c = problemCounts([...state.ctx.points.values()], state.ctx);
   if (!c.marks) return null;
-  return h('div', { class: 'prob-link', onclick: () => import('./problemlist.js').then((m) => m.problemListModal()) }, `⚠ Открытых проблем: ${c.marks} (точек: ${c.points}) — показать`);
+  return h('button', { type: 'button', class: 'prob-btn', onclick: () => import('./problemlist.js').then((m) => m.problemListModal()) },
+    h('span', { class: 'grow' }, h('span', {}, '⚠ Открытые проблемы'), c.points < c.marks ? h('small', {}, `точек: ${c.points}`) : null),
+    h('b', {}, c.marks), h('b', { 'aria-hidden': 'true' }, '›'));
 }
 
 function summary(ui) {

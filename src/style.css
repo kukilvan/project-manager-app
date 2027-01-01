@@ -400,7 +400,9 @@ button.here { display: block; width: 100%; margin-bottom: 8px; text-align: start
 /* the bar stands at the bottom of the window also under a short list */
 .sheet-body.pl-fill { flex: 1; display: flex; flex-direction: column; } .pl-body { flex: 1 0 auto; display: flex; flex-direction: column; } .pl-body > * { flex: none; }
 .pl-bar { position: sticky; bottom: -16px; background: var(--card); border-top: 1px solid var(--line); margin: auto 0 -16px; padding: 8px 0 16px; }
-.prob-link { color: var(--err); font-weight: 600; margin-top: 8px; cursor: pointer; text-decoration: underline dotted; }
+button.prob-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin-top: 8px; padding: 8px 14px; text-align: start; color: var(--err); border-color: var(--err); background: color-mix(in srgb, var(--err) 12%, transparent); }
+.prob-btn .grow { flex: 1; min-width: 0; }
+.prob-btn small { display: block; font-size: 12px; font-weight: 400; }
 /* the preview of the problem list: place cards */
 .pc-line { display: flex; align-items: center; gap: 10px; border-inline-start: 4px solid var(--warn); background: var(--inset); border-radius: 8px; padding: 9px 10px; margin-bottom: 8px; } .pc-line span { flex: 1; min-width: 0; } .pc-line button { flex: none; padding: 8px 12px; font-size: 14px; }
 .pc-card { margin-top: 10px; } .pc-pic { display: block; max-width: 100%; margin: 0 auto 10px; border-radius: 8px; background: #fff; cursor: pointer; }

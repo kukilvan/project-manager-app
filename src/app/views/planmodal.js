@@ -183,8 +183,10 @@ export function planModal({ point = null, placeFor = null } = {}) {
     const frame = (p, s) => { framed = p.id; focusId = p.id; viewer.focus(p.pos.x, p.pos.y, p.pos.page || 0, s, () => visibleMiddle(viewer.el.getBoundingClientRect(), sheetBody.getBoundingClientRect())); };
     // captions, not points, are shown by «❔ Не размеченные» and «🙈 Скрытые»: points found here switch the mode off
     const modeOff = () => { if (fMode && hereIds.size) fMode = ''; };
+    // the screen scrolls so that `el` stands at the top of the window (after the rows above it have taken their place)
+    const toTop = (el) => setTimeout(() => sheetBody.scrollTo({ top: sheetBody.scrollTop + el.getBoundingClientRect().top - sheetBody.getBoundingClientRect().top, behavior: 'smooth' }), 50);
     const goStep = (dir) => { step = stepPoint(answer.here, step, dir); const p = answer.here.find((x) => x.id === step?.id); if (!p) return; modeOff(); refreshFilters(); frame(p, Math.max(viewer.view.s, 1.2)); };
-    const pickFound = () => { modeOff(); if (!selMode) { selMode = true; rectSel = false; tool = null; temp = null; } hereIds.forEach((id) => sel.add(id)); refreshFilters(); toolBar(); selBar(); viewer.draw(); };
+    const pickFound = () => { modeOff(); const on = !selMode; if (on) { selMode = true; rectSel = false; tool = null; temp = null; } hereIds.forEach((id) => sel.add(id)); refreshFilters(); toolBar(); selBar(); viewer.draw(); if (on) toTop(viewer.el); };
     const paintAnswer = () => {
       answer = found && answerOf(found.points, d, (p) => pass(p) && bright(p)); hereIds = new Set(answer?.here.map((p) => p.id));
       answerView(answerBox, found, answer, { ready: settled, step, onStep: goStep, onPick: pickFound, onOpen: (id) => draw(id) });
@@ -252,7 +254,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
       // one tool at a time: the same one again switches it off, a tool ends the choice of points
       const toggleTool = (name) => { tool = tool === name ? null : name; doorCur = null; temp = null; if (tool) endSel(); toolBar(); viewer.draw(); };
       const toolOff = () => { tool = null; temp = null; doorCur = null; pipette = false; toolBar(); viewer.draw(); };
-      const selBtn = h('button', { class: 'sec', onclick: () => { selMode = !selMode; rectSel = false; if (!selMode) sel.clear(); if (selMode) tool = null; toolBar(); selBar(); viewer.draw(); } });
+      const selBtn = h('button', { class: 'sec', onclick: () => { selMode = !selMode; rectSel = false; if (!selMode) sel.clear(); if (selMode) tool = null; toolBar(); selBar(); viewer.draw(); if (selMode) toTop(viewer.el); } });
       const addBtn = h('button', { class: 'sec', onclick: () => toggleTool('add') });
       const row3 = h('div', { class: 'plan-two' }, addBtn, selBtn);
       const tbar = h('div', { class: 'card plan-strip', style: { display: 'none' } });
@@ -359,8 +361,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
             ...problemButtons([...sel], done)));
       };
       const bar = h('div', { class: 'card plan-strip', style: { display: 'none' } });
-      const toRow3 = () => setTimeout(() => sheetBody.scrollTo({ top: sheetBody.scrollTop + row3.getBoundingClientRect().top - sheetBody.getBoundingClientRect().top, behavior: 'smooth' }), 50);
-      const pickTool = (name) => { toggleTool(name); if (tool) toRow3(); };
+      const pickTool = (name) => { toggleTool(name); if (tool) toTop(row3); };
       const removeThis = async () => { if (await confirmDialog(`Убрать чертёж «${drawingTitle(d)}» из проекта? Точки останутся, файл на Диске — тоже.`, { yes: 'Убрать', danger: true })) { removeDrawing(d); setTimeout(() => draw(), 300); } };
       const toolsMenu = () => menuWindow('⚙️ Инструменты чертежа', [
         { text: tool === 'doors' ? '✔ Двери' : '🚪 Двери', note: 'Отметить конфигурации дверей одну за другой', run: () => pickTool('doors') },
@@ -390,12 +391,12 @@ export function planModal({ point = null, placeFor = null } = {}) {
           h('button', { class: 'sec', onclick: toolsMenu }, '⚙️ Инструменты'),
           h('button', { class: 'sec', onclick: cloudMenu }, '☁️ PDF и Диск')));
       selBar(); toolBar();
-      // the drawing is as high as the screen allows; computed again when the strip or the panel of the choice comes, changes or goes, and with the window
+      // the drawing is as high as the screen allows; computed again when the strip comes, changes or goes, and with the window (the panel of the choice does not count)
       const fitHeight = () => {
         if (document.documentElement.classList.contains('kb')) return;   // the keyboard is open: computed again when it closes
-        viewer.setHeight(drawingHeight({ visible: sheetBody.clientHeight, row: row3.offsetHeight, strip: tbar.offsetHeight, panel: bar.offsetHeight }));
+        viewer.setHeight(drawingHeight({ visible: sheetBody.clientHeight, row: row3.offsetHeight, strip: tbar.offsetHeight }));
       };
-      fitHeight(); sizes = new ResizeObserver(fitHeight); [sheetBody, row3, tbar, bar].forEach((el) => sizes.observe(el));
+      fitHeight(); sizes = new ResizeObserver(fitHeight); [sheetBody, row3, tbar].forEach((el) => sizes.observe(el));
       await viewer.start(); const t3 = performance.now();
       const sec = (a, b) => `${((b - a) / 1000).toFixed(1)} с`;
       info(`Открытие плана: ${sec(t0, t3)} · файл чертежа с ${from} ${sec(t0, t1)} (${(buf.byteLength / 1048576).toFixed(1)} МБ) · модуль PDF ${(tw / 1000).toFixed(1)} с · открытие ${sec(t1, t2)} · лист ${sec(t2, t3)}`);

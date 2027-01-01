@@ -12,7 +12,7 @@ import { state, getRepo, currentProject, infoOf, subscribe } from '../store.js';
 import { newId } from '../repo.js';
 import { drawingsOf, drawingTitle, drawingFor, loadDrawing, posKey } from '../drawings.js';
 import { comparePoints, statusColor, workFits, hasCablesOf } from '../../domain/index.js';
-import { pullStatus, pullColor, pullTotal, reconcilePull, isMeasured, nearestPoint, pullTitle, canDeletePull, mergeRemote, pairsToMap, mapToPairs } from '../../domain/pull.js';
+import { pullStatus, pullColor, pullTotal, reconcilePull, isMeasured, nearestPoint, pullTitle, canDeletePull, mergeRemote, pairsToMap, mapToPairs, takenElsewhere } from '../../domain/pull.js';
 import { createViewer } from './planview.js';
 import { makeWorker } from './tohnitview.js';
 import { outline, placeTags, tagOf, shOf, isText, nearestMark } from './plandraw.js';
@@ -150,8 +150,12 @@ export async function openPull(id) {
 
   // selection filters
   let fType = new Set(); let fCab = new Set(); let fCfg = new Set(); let onlyOpen = true; let rectSel = false; let focusId = P.curId || null;   // «Только не протянутые» is on by default
-  const visible = () => sheetPts().filter((p) => typeSetMatch(fType, p) && cfgSetMatch(fCfg, p) && rackMatch(fCab, p) && (!onlyOpen || !infoOf(p).pulled));
+  let hideTaken = true;   // «Скрыть точки из других протяжек», on by default: a point chosen there and not pulled yet is not on the plan (a point of this pull always is)
+  let taken = new Map();   // point id → the other pull that holds it; read again when step 1 is painted or the data changes, not on every redraw
+  const readTaken = () => { taken = takenElsewhere(allPulls(), P.id, (x) => ctx().points.has(x), (x) => { const pt = ctx().points.get(x); return !pt || needsLen(pt); }); };
   const selSet = () => new Set(P.pointIds || []);
+  const passes = (p) => typeSetMatch(fType, p) && cfgSetMatch(fCfg, p) && rackMatch(fCab, p) && (!onlyOpen || !infoOf(p).pulled);
+  const visible = () => { const s = selSet(); return sheetPts().filter((p) => passes(p) && (!hideTaken || !taken.has(p.id) || s.has(p.id))); };
   // chosen points whose card already has a length get it as «kept from the card» (reconcilePull)
   const toggle = (list, on) => {
     const s = selSet(); list.forEach((p) => (on ? s.add(p.id) : s.delete(p.id)));
@@ -196,7 +200,7 @@ export async function openPull(id) {
     if (!body.isConnected) { unsub?.(); return; }
     // on steps 1 and 3 only the counters and the search line are repainted, the screen stays
     const step1 = body.firstChild === selectNodes[0] && !!state.ctx; const step3 = body.firstChild === measureNodes[0] && !!state.ctx;
-    if (step1) pruneFilters();
+    if (step1) { pruneFilters(); readTaken(); }
     if (step3) paintMeasure();
     viewer.draw();
     if (step1) paintSelect();
@@ -207,12 +211,17 @@ export async function openPull(id) {
     const found = findPoints(text); if (!found) return;
     const onSheet = new Set(sheetPts().map((p) => p.id)); const here = found.points.filter((p) => onSheet.has(p.id)); const n = here.length;
     if (!n) { toast('Такой точки на этом чертеже нет'); return; }
+    readTaken(); const mine = selSet(); const others = here.filter((p) => taken.has(p.id) && !mine.has(p.id));   // chosen in another pull: asked about
     if (n > 1 || found.similar) {
       const again = here.filter(pulledBefore).length;
       const ok = await confirmDialog([
         found.similar ? h('span', {}, 'Точного названия нет.') : null, h('b', { style: { display: 'block' } }, `Добавить точек: ${n}?`),
         h('span', {}, ...notrList(here.slice(0, 40).map((p) => p.label)), n > 40 ? h('span', {}, ` и ещё ${n - 40}`) : null),
-        again ? h('span', { class: 'sf-small', style: { display: 'block' } }, `Из них уже протянуты: ${again}`) : null, missedLine(found)], { yes: 'Добавить' });
+        again ? h('span', { class: 'sf-small', style: { display: 'block' } }, `Из них уже протянуты: ${again}`) : null,
+        others.length ? h('span', { class: 'sf-small', style: { display: 'block' } }, `Из них уже в других протяжках: ${others.length}`) : null, missedLine(found)], { yes: 'Добавить' });
+      if (!ok || !body.isConnected) return;
+    } else if (others.length) {
+      const ok = await confirmDialog(`${others[0].label} уже в протяжке «${taken.get(others[0].id).name || 'Протяжка'}». Добавить и сюда?`, { yes: 'Добавить' });
       if (!ok || !body.isConnected) return;
     }
     const p = here[0]; toggle(here, true);
@@ -235,7 +244,8 @@ export async function openPull(id) {
   const filtersChanged = () => { viewer.draw(); paintSelect(); };
   const mf = (title, allText, prefix, options, get, set, covering) => multiFilter({ title, allText, prefix, options, covering, get, set, lazy: true, onChange: filtersChanged });
   const fun = funnel({ onReset: () => { fType = new Set(); fCfg = new Set(); fCab = new Set(); filtersChanged(); },
-    boxes: [{ text: 'Только не протянутые', start: true, on: () => onlyOpen, set: (v) => { onlyOpen = v; filtersChanged(); } }],
+    boxes: [{ text: 'Только не протянутые', start: true, on: () => onlyOpen, set: (v) => { onlyOpen = v; filtersChanged(); } },
+      { text: 'Скрыть точки из других протяжек', start: true, on: () => hideTaken, set: (v) => { hideTaken = v; filtersChanged(); } }],
     filters: [
       mf('Типы', 'Все типы', 'Типы', sheetTypeOptions, () => fType, (s) => { fType = s; }, true),
       mf('Конфигурации дверей', 'Все конфигурации дверей', 'Двери', sheetCfgOptions, () => fCfg, (s) => { fCfg = s; }, false),
@@ -248,9 +258,11 @@ export async function openPull(id) {
   const clearBtn = h('button', { class: 'sec', onclick: async () => { if (await confirmDialog('Снять все выбранные точки?', { yes: 'Снять' })) { set({ pointIds: [] }); screen(); } } }, 'Снять все');
   const nextBtn = h('button', { style: { marginInlineStart: 'auto' }, onclick: () => { set({ screen: 'base' }); screen(); } }, 'Далее →');
   const viewerSlot = h('div', {});
+  const takenLine = h('div', { class: 'mut' });
   const selectNodes = [
     h('div', { class: 'mut', style: { fontSize: '13px' } }, h('b', {}, 'Шаг 1. Выберите точки'), ' — нажатием, рамкой, поиском или «Все видимые» после фильтров. Серые — уже протянуты.'),
     h('div', { class: 'plan-row', style: { margin: '6px 0' } }, field.el, fun.el),
+    takenLine,
     h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', margin: '4px 0' } }, rectBtn, allBtn),
     viewerSlot,
     h('div', { class: 'card', style: { position: 'sticky', bottom: 0, display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', margin: '6px 0', padding: '8px' } }, chosenText, clearBtn, nextBtn),
@@ -260,10 +272,12 @@ export async function openPull(id) {
     allBtn.textContent = `☑ Все видимые (${visible().length})`;
     const n = (P.pointIds || []).length;
     chosenText.textContent = `Выбрано: ${n}`; clearBtn.style.display = n ? '' : 'none'; nextBtn.disabled = !n;
+    const s = selSet(); const hidden = hideTaken ? sheetPts().filter((p) => passes(p) && taken.has(p.id) && !s.has(p.id)).length : 0;
+    takenLine.style.display = hidden ? '' : 'none'; takenLine.textContent = `Скрыто, уже в других протяжках: ${hidden}`;
     fun.refresh();
   }
   function selectScreen() {
-    pruneFilters(); paintSelect();
+    pruneFilters(); readTaken(); paintSelect();
     if (viewer.el.parentNode !== viewerSlot) viewerSlot.append(viewer.el);   // step 3 shows the same drawing and takes it over
     return selectNodes;
   }

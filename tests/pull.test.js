@@ -1,7 +1,7 @@
 // Checks cable pulls and small domain helpers (src/domain/pull.js, latin.js, manuals.js, index.js): pull status, Latin look-alikes, manuals, batches and renaming.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pullStatus, pullTotal, nearestPoint, canDeletePull, isMeasured } from '../src/domain/pull.js';
+import { pullStatus, pullTotal, nearestPoint, canDeletePull, isMeasured, takenElsewhere } from '../src/domain/pull.js';
 
 test('протяжка: статусы и метраж', () => {
   const p = { pointIds: [], meters: [], kept: [] };
@@ -14,6 +14,26 @@ test('протяжка: статусы и метраж', () => {
   p.finished = ['a']; assert.equal(pullStatus(p), 'Завершена частично'); assert.ok(canDeletePull(p));
   p.finished = ['a', 'b', 'c']; assert.equal(pullStatus(p), 'Завершена'); assert.ok(!canDeletePull(p));
 });
+test('points taken by other pulls: chosen and not pulled, in a pull that is not deleted and not this one', () => {
+  const pulls = [
+    { id: 'me', pointIds: ['a', 'x'] },
+    { id: 'part', name: 'B', pointIds: ['a', 'b', 'c'], finished: ['c'] },   // «Завершена частично»: only what is still to be pulled
+    { id: 'done', pointIds: ['d', 'e'], finished: ['d', 'e'] },
+    { id: 'gone', pointIds: ['f'], deleted: true },
+    { id: 'old', name: 'C', pointIds: ['b', 'g'] },
+  ];
+  const taken = takenElsewhere(pulls, 'me');
+  assert.deepEqual([...taken.keys()].sort(), ['a', 'b', 'g']);
+  assert.equal(taken.get('b').name, 'B', 'a point of two pulls: the first of the list is named');
+  assert.equal(takenElsewhere(pulls, 'part').has('a'), true, 'this pull does not count, another one that holds the point does');
+  assert.equal(takenElsewhere(pulls, 'x').has('c'), false);
+});
+
+test('a finished pull gives back its points without a cable; a point of a removed card does not keep it open', () => {
+  const done = [{ id: 'p', pointIds: ['a', 'nocable', 'deleted'], finished: ['a'] }];
+  assert.equal(takenElsewhere(done, 'me', (id) => id !== 'deleted', (id) => id !== 'nocable').size, 0);
+});
+
 test('протяжка: ближайшая точка', () => {
   const from = { pos: { x: 0, y: 0, page: 0 } };
   const a = { id: 'a', pos: { x: 100, y: 0, page: 0 } }; const b = { id: 'b', pos: { x: 10, y: 10, page: 0 } }; const c = { id: 'c', pos: { x: 1, y: 1, page: 1 } };

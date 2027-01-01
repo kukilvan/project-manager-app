@@ -56,7 +56,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-41 | a role renamed and then deleted shows its former name on contacts not saved in between | `roleOf` in `src/domain/contacts.js` | open | — |
 | KI-42 | an invisible direction mark (U+200E, U+200F) in a Hebrew text is drawn in a PDF as a gap or a box | `visualOrder`, `drawHe` in `src/tohnit/hebrew.js` | fixed | ticket 13.4 |
 | KI-43 | a restore from the JSON export brings back the records of photos, not their files | `scripts/pb-restore.mjs`, the collection `files` | fixed | ticket 13.9 |
-| KI-44 | the drawing is squeezed out of shape when something opens over it or its window changes | `createViewer` in `src/app/views/planview.js` | open | stage 13, ticket 13.15 |
+| KI-44 | the drawing is squeezed out of shape when something opens over it or its window changes | `createViewer` in `src/app/views/planview.js` | fixed | stage 13, ticket 13.15 |
 | KI-45 | when only the archives of photos fail, the whole `backup` counts as failed: after 26 hours the NAS tells the owner there is no copy outside the home, which is not true | `runBackup`, `recordState` in `scripts/nas-jobs.mjs` | open | — (owner, 2027-01-01: left for now) |
 
 ## Entries
@@ -497,7 +497,7 @@ Entry format:
 - How to reproduce: not reproduced yet. The owner's screenshot is «Проверки/Шилют» on the iPhone with a point chosen; they also see it on «План» after opening the card of a point. Suspects, by reading: the box changes while no `resize` comes (the keyboard, the window under another one); the `resize` listener removes itself for good when it fires while the viewer is out of the page (`wrap.isConnected`; «Протяжки» take the viewer out on steps 2 and 4); `fitHeight` of `planmodal.js` does nothing while the keyboard is open.
 - Likelihood / impact: seen often in the field; the drawing is hard to read until the window is opened again. No data is touched.
 - Fix idea: the viewer watches its own size with a `ResizeObserver`.
-- Status: open
+- Status: fixed (ticket 13.15, 2027-01-01): `createViewer` watches its own box and measures again; a box with no size is skipped. Reproduced first: a narrower box with no `resize` squeezed the letters to 0.65 of their width, and in «Протяжки» step 2 followed by a `resize` dropped the listener for good (0.79 after turning the window). Which of these the owner's iPhone met is not known.
 - Found: 2027-01-01, by the owner.
 
 ## KI-45. A failed photo copy makes the whole `backup` look failed

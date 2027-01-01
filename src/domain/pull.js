@@ -54,6 +54,18 @@ export function pullStatus(pull, exists, needs) {
 }
 export const canDeletePull = (pull) => pullStatus(pull) !== 'Завершена';
 
+/** The points taken by other pulls: chosen in a pull that is not this one (`selfId`), not deleted and not finished, and not pulled yet in it.
+ *  Point id → the first such pull of the list; exists(id) and needs(id) as in pullStatus */
+export function takenElsewhere(pulls, selfId, exists, needs) {
+  const taken = new Map();
+  for (const p of pulls || []) {
+    if (p.id === selfId || p.deleted || pullStatus(p, exists, needs) === 'Завершена') continue;
+    const fin = new Set(p.finished || []);
+    for (const id of ids(p)) if (!fin.has(id) && !taken.has(id)) taken.set(id, p);
+  }
+  return taken;
+}
+
 /** The point of the list nearest to from (one drawing page — the nearest first; then the others) */
 export function nearestPoint(from, list) {
   if (!list.length) return null;

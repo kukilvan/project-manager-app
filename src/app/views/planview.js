@@ -2,7 +2,7 @@
 // What two fingers do and the glide of the page are rules of src/domain/gesture.js; here they move the drawing or the nearest thing that scrolls.
 // Renders sheet images through the tohnit worker (wk.call('crop')); draws the caller's marks on top (overlay) and reports taps (onTap) and a frame (onRect, while rectMode() is true).
 // A screen may take the finger for something of its own (onGrab: the frame of «Какое место показать») and leave both fingers to the drawing (twoPan: no page to scroll).
-// Reports every change of the view (onView), gives the point at its centre (centre()), shows a remembered view (restore()) and keeps that centre and zoom when its size changes (the phone is turned, setHeight()).
+// Reports every change of the view (onView), gives the point at its centre (centre()), shows a remembered view (restore()) and keeps that centre and zoom when its size changes (it watches its own box).
 import { h } from '../ui.js';
 import { centreOf, cornerOf } from '../../domain/planmemory.js';
 import { createFingers, glideSpeed, glideAt, GLIDE } from '../../domain/gesture.js';
@@ -147,10 +147,17 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onRect, onView
     if (c && r.width && r.height) { const k = cornerOf(c, r.width, r.height); view.ox = k.ox; view.oy = k.oy; }
     draw(); if (c) schedTile();
   };
-  const onResize = () => { if (!wrap.isConnected) { window.removeEventListener('resize', onResize); return; } remeasure(); };
-  // another height, in px (the screen around the viewer changed): nothing is measured before start()
-  const setHeight = (px) => { const v = `${px}px`; if (wrap.style.height === v) return; wrap.style.height = v; if (sz) remeasure(); };
-  window.addEventListener('resize', onResize);
+  // The box changes for more reasons than the window's `resize`: the keyboard, a scrollbar, a screen that puts the viewer back (KI-44). The viewer watches
+  // its own box; out of the page or hidden it has no size and is measured when it is back. An observer of a node that left the page keeps nothing alive
+  const onSize = () => {
+    if (!sz) return;   // nothing is measured before start()
+    const r = wrap.getBoundingClientRect(); if (!r.width || !r.height) return;
+    if (Math.abs(r.width - sz.w) < 0.5 && Math.abs(r.height - sz.h) < 0.5) return;
+    remeasure();
+  };
+  new ResizeObserver(onSize).observe(wrap);
+  // another height, in px (the screen around the viewer changed)
+  const setHeight = (px) => { const v = `${px}px`; if (wrap.style.height === v) return; wrap.style.height = v; onSize(); };
 
   const zoomBtns = () => [
     h('button', { type: 'button', class: 'sec', style: { padding: '6px 12px' }, onclick: () => zoomBy(1.5) }, '＋'),
