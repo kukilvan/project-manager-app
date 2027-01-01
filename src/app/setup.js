@@ -50,7 +50,7 @@ export function setupView({ onDone, onBack }) {
       ],
       url: () => 'https://console.firebase.google.com/',
       extra: () => {
-        const ta = h('textarea', { rows: 6, placeholder: 'const firebaseConfig = {\n  apiKey: "…",\n  authDomain: "…",\n  projectId: "…",\n  …\n};', style: { width: '100%' } });
+        const ta = h('textarea', { rows: 6, autocapitalize: 'off', placeholder: 'const firebaseConfig = {\n  apiKey: "…",\n  authDomain: "…",\n  projectId: "…",\n  …\n};', style: { width: '100%' } });
         ta.value = d.cfg ? JSON.stringify(d.cfg, null, 1) : '';
         ta.addEventListener('change', () => { try { d.cfg = parseFirebaseConfig(ta.value); saveDraft(d); } catch { /* the button will check it */ } });
         ta.dataset.cfg = '1';
@@ -186,7 +186,7 @@ export async function connectionModal(onLogout) {
   const { adminEmail, clearConnection } = await import('../edition.js');
   const { linkCard } = await import('./views/members.js');
   const c = connection();
-  const cid = h('input', { type: 'text', value: c?.clientId || '', placeholder: '…apps.googleusercontent.com', style: { width: '100%' } });
+  const cid = h('input', { type: 'text', autocapitalize: 'off', value: c?.clientId || '', placeholder: '…apps.googleusercontent.com', style: { width: '100%' } });
   const close = openModal('Подключение к базе', h('div', {},
     h('div', {}, 'Проект Firebase: ', h('b', {}, c?.firebase?.projectId || '—')),
     h('div', { class: 'mut', style: { margin: '4px 0 10px' } }, `Администратор базы: ${adminEmail() || 'ещё не определён'}`),

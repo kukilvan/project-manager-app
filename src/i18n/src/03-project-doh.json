@@ -715,5 +715,7 @@
 "📋 העתקת EN"
 ],
 "Одна работа с подробностями": ["One work with details", "עבודה אחת עם פרטים"],
-"точек: {}": ["points: {}", "נקודות: {}"]
+"точек: {}": ["points: {}", "נקודות: {}"],
+ "Количество без точек: у работ в штуках сразу стоит 1 — «−» и «+» меняют по одной, нажатие на число открывает клавиатуру (можно дробь). У работ в метрах поле пустое. Так же меняются числа в составе точек и в «Работах на точках».": ["Quantity without points: works counted in pieces start with 1 — “−” and “+” change it by one, a tap on the number opens the keypad (a fraction can be typed). For works in metres the field is empty. The numbers in the composition of points and in “Works on points” change the same way.", "כמות בלי נקודות: בעבודות שנספרות ביחידות מופיע מראש 1 — „−” ו-„+” משנים באחד, הקשה על המספר פותחת מקלדת (אפשר גם שבר). בעבודות במטרים השדה ריק. כך משנים גם את המספרים בהרכב הנקודות וב„עבודות בנקודות”."],
+ "Названия, имена, заметки и комментарии клавиатура телефона начинает с большой буквы; маленькую всё равно можно набрать. Поиск и обозначения точек она не меняет.": ["The phone keyboard starts names, notes and comments with a capital letter; a small one can still be typed. Search and point labels are left as they are.", "מקלדת הטלפון מתחילה שמות, הערות ותגובות באות גדולה; עדיין אפשר להקליד אות קטנה. החיפוש ושמות הנקודות לא משתנים."]
 }

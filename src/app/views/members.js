@@ -19,7 +19,7 @@ export const memberLabel = (p, email) => { const n = memberName(p, email); retur
 export function inviteForm(p) {
   formModal({
     title: 'Пригласить в проект', submitLabel: 'Пригласить',
-    fields: [{ key: 'email', label: 'Почта Google коллеги', required: true, hint: 'Коллега входит в приложение этой почтой и принимает приглашение. Права у всех равные.' }],
+    fields: [{ key: 'email', label: 'Почта Google коллеги', caps: 'off', required: true, hint: 'Коллега входит в приложение этой почтой и принимает приглашение. Права у всех равные.' }],
     onSubmit: (v) => {
       try { getRepo().invite(p, v.email); } catch (e) { toast(e.message); return false; }
       toast('Приглашение отправлено — пусть коллега откроет приложение');

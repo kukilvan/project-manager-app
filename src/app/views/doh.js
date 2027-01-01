@@ -33,7 +33,7 @@ import { h, formModal, openModal, confirmDialog, messageDialog, toast } from '..
 import { hint } from './guide.js';
 import { state, getRepo, currentProject, pointsSorted, infoOf, allDays, liveProjects, subscribe } from '../store.js';
 import { newId } from '../repo.js';
-import { DAY_OFF_REASONS, isDayOff, dayOffText, dayConflict, doh, entryLine, dateText, dayEntries, workFits, workUsesPoints, openTasksFor, pullGroups, devicesForWork, compositionOf, workApplicable, batchGroups, groupState, toggleGroup, batchEntries, validHours, extraHoursOf, dayRows, windowRow, changedSince } from '../../domain/index.js';
+import { DAY_OFF_REASONS, isDayOff, dayOffText, dayConflict, doh, entryLine, dateText, dayEntries, workFits, workUsesPoints, openTasksFor, pullGroups, devicesForWork, compositionOf, workApplicable, batchGroups, groupState, toggleGroup, batchEntries, validHours, extraHoursOf, dayRows, windowRow, changedSince, helperIsSelf, isPieceUnit } from '../../domain/index.js';
 import { freePorts, reopenFaults, newlyWorking, faultsAsked, closeOps, editedCheckTime } from '../../domain/checkrecord.js';
 
 let openDayId = null;
@@ -100,8 +100,8 @@ function dayForm(day, ui) {
     values: {
       date: day.date, comment: day.comment, object: day.object, extraHours: validHours(day.extraHours),
       off: wasOff, offReason: day.offReason, offText: day.offText,
-      helper: day.helper === undefined ? p.helper : (day.helper === 'сам' ? '' : day.helper),
-      helperHe: day.helperHe === undefined ? p.helperHe : (day.helperHe === 'сам' ? '' : day.helperHe),
+      helper: day.helper === undefined ? p.helper : (helperIsSelf(day.helper) ? '' : day.helper),
+      helperHe: day.helperHe === undefined ? p.helperHe : (helperIsSelf(day.helperHe) ? '' : day.helperHe),
     },
     onSubmit: async (v) => {
       // 1. one day per date: a second report for the same date is not created
@@ -345,13 +345,15 @@ function entryForm(day, entry, preset) {
       } },
       { key: 'deviceIds', label: 'Устройства', type: 'custom', hint: 'Снимите галочку, если работа сделана не на всех устройствах точки.',
         visible: (v) => !isText(v) && devOpts(v).length > 1, build: () => devBox },
-      { key: 'quantity', label: 'Количество', type: 'number', visible: (v) => !isText(v) && !!v.workId && !isTime(v) && !effPts(v).length && v.workType !== 'Протяжка' },
+      // pieces get «− 1 +», meters a plain field; the 1 of a new entry is nobody's typed number, an edited entry shows its own
+      { key: 'quantity', label: 'Количество', type: 'quantity', start: entry ? undefined : 1, pieces: (v) => isPieceUnit(chosenWork(v)?.unit),
+        visible: (v) => !isText(v) && !!v.workId && !isTime(v) && !effPts(v).length && v.workType !== 'Протяжка' },
       { key: 'cableId', label: 'Кабель', type: 'select', visible: (v) => v.workType === 'Протяжка' && (!effPts(v).length || anyLegacy(v) || !!entry),
         hint: 'Для точек из устройств кабели берутся из их состава — по записи на каждый вид кабеля.',
         // cables of the chosen points (and the entry's own cable when editing); while there are no points — all cables of the project
         optionsFn: (v) => { const pts = chosenPts(v); const ids = pts.length ? [...new Set(pts.flatMap((p) => (infoOf(p).cableList || []).map((c) => c.cable)))] : [...ctx.cables.keys()];
           if (entry?.cableId && !ids.includes(entry.cableId)) ids.push(entry.cableId); return ids.filter((id) => ctx.cables.has(id)).map((id) => ({ value: id, label: id })); } },
-      { key: 'pullCount', label: 'Сколько кабелей / точек', type: 'number', visible: (v) => v.workType === 'Протяжка' && !effPts(v).length },
+      { key: 'pullCount', label: 'Сколько кабелей / точек', type: 'quantity', start: entry ? undefined : 1, visible: (v) => v.workType === 'Протяжка' && !effPts(v).length },
       { key: 'meters', label: 'Метры', type: 'number', visible: (v) => v.workType === 'Протяжка' && !effPts(v).length && ctx.cables.get(v.cableId)?.accounting === 'Метры' },
       // work time — only for works counted in minutes (waiting, fault finding…); for the others it follows from the quantity
       { key: 'minutes', label: 'Время', type: 'custom', visible: (v) => !isText(v) && !!v.workType && (isTime(v) || !blank(entry?.minutes)), build: (api) => timeField(api.value, 'Время') },

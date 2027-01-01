@@ -144,7 +144,7 @@ export const REFS = {
   },
   cables: {
     title: 'Кабели', coll: 'cables', hint: 'Как считается протяжка этим кабелем: по точкам (cat7) или по метрам (6005, оптика).',
-    idMode: 'name', nameLabel: 'Название кабеля (русский/латиница)',
+    idMode: 'name', nameLabel: 'Название кабеля (русский/латиница)', nameCaps: 'off',
     items: () => [...ctx().cables.values()],
     line: (x) => [x.id, `${x.nameHe || '—'} · считается: ${x.accounting || '—'}${x.workIds?.length ? ` · работы: ${x.workIds.map((w) => nameOf('catalog', w)).join(', ')}` : ''}`],
     fields: () => [
@@ -172,7 +172,7 @@ export const REFS = {
         hint: 'В какой части окна «Конфигурация двери» показывать устройство. Авто: ЭМ и мануль — запирание, коре — считыватель, лахцаны — кнопки, магнит — датчики, интерком и цофар — дополнительно.' },
       { ...colorField('color', 'Цвет в названии двери', { hint: 'Каким цветом это устройство в названиях конфигураций. По умолчанию — цвет части двери: ЭМ красный, МХ синий, считыватели фиолетовые, кнопки оранжевые, датчики бирюзовые, дополнительное розовое.',
         fallback: (v) => doorColorOf({ name: v.name, doorPart: v.doorPart }) }), visible: (v) => v.doorPart !== 'none' && !!doorPartOf({ name: v.name, doorPart: v.doorPart }) },
-      { key: 'short', label: 'Коротко (в названии двери)', placeholder: 'например: ЭМ, коре, цофар', hint: 'Пусто — как обычно: ЭМ, МХ, коре, птиха, нипуц, магнит…' },
+      { key: 'short', label: 'Коротко (в названии двери)', caps: 'off', placeholder: 'например: ЭМ, коре, цофар', hint: 'Пусто — как обычно: ЭМ, МХ, коре, птиха, нипуц, магнит…' },
     ],
     defaults: {},
     prepare: (v, { existing } = {}) => ({ name: v.name, nameHe: v.nameHe, ...nameEnPatch(v.nameEn, existing), cables: v.cables || [], workIds: v.workIds || [], doorPart: v.doorPart || null, short: String(v.short || '').trim() || null, color: v.color || null }),
@@ -180,7 +180,7 @@ export const REFS = {
   },
   // entry to the «Конфигурации дверей» tab (the tab itself is drawn in doorcfgview.js)
   configs: { title: 'Конфигурации дверей', coll: 'configs', items: () => [...ctx().configs.values()].filter((c) => Array.isArray(c.devices) && !c.deleted) },
-  units: { title: 'Единицы измерения', coll: 'units', hint: 'Шт, м, мин… Показываются в отчёте.', idMode: 'name', nameLabel: 'Единица (русский)', heKey: 'he', heLabel: 'Единица (иврит)',
+  units: { title: 'Единицы измерения', coll: 'units', hint: 'Шт, м, мин… Показываются в отчёте.', idMode: 'name', nameLabel: 'Единица (русский)', nameCaps: 'off', heKey: 'he', heLabel: 'Единица (иврит)',
     items: () => [...ctx().units.values()], line: (x) => [x.id, x.he || '—'], usage: (x) => [...ctx().catalog.values()].filter((w) => w.unit === x.id).length },
   // shared lists: what can be chosen (choiceList); «в этом проекте» — how many entries / points of the current project use the item
   culprits: { title: 'Виновники простоя', coll: 'culprits', shared: true, hint: 'Кто виноват в простое или задержке — выбирается в отчёте.', idMode: 'name', nameLabel: 'Виновник (русский)', heKey: 'he', heLabel: 'Виновник (иврит)',
@@ -203,7 +203,7 @@ export const REFS = {
 export function itemForm(key, existing, { onSaved } = {}) {  // onSaved(id) — for creating «on the fly» from another window
   const def = REFS[key]; const repo = getRepo(); const pid = currentProject().id; const tgt = formTarget;
   const fields = []; const created = new Map(); // works created from this form (id → their «for which types»)
-  if (!existing && def.idMode === 'name') fields.push({ key: '_name', label: def.nameLabel, required: true, hint: 'Название потом изменить нельзя — только удалить и создать заново.' });
+  if (!existing && def.idMode === 'name') fields.push({ key: '_name', label: def.nameLabel, caps: def.nameCaps, required: true, hint: 'Название потом изменить нельзя — только удалить и создать заново.' });
   fields.push(...def.fields({ existing, created, pool: !!tgt }));
   const live = tgt ? [...tgt.ctx[def.coll].values()] : def.items();
   formModal({

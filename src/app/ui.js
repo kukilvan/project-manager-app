@@ -1,6 +1,8 @@
-// Small interface helpers: element creation (`h`), popup windows and forms, confirmation and message windows, toast notifications.
-// Pure DOM with no storage or network; every screen imports it, and the shortcut expansion logic comes from src/domain/latin.js.
+// Small interface helpers: element creation (`h`), popup windows and forms, the «− 1 +» control, confirmation and message windows, toast notifications.
+// Pure DOM with no storage or network; every screen imports it; shortcut expansion comes from src/domain/latin.js, the rules of the control from quantity.js and extrahours.js.
 import { expandShortcut } from '../domain/latin.js';
+import { padKey } from '../domain/extrahours.js';
+import { stepQty, enteredQty, quantityOf, withoutHiddenQuantities } from '../domain/quantity.js';
 // quick entry in Latin letters (T9): «тв » → «TV ». The list is taken from the app (setShortcutsProvider)
 let shortcuts = () => [];
 export const setShortcutsProvider = (fn) => { shortcuts = fn; };
@@ -96,8 +98,83 @@ export function openFull(content, { className = '', onClose, onKey } = {}) {
   return close;
 }
 
+// ---- «−» number «+» (idea 036): the one control for a number of pieces and for the extra hours; the number opens the app's own keypad ----
+// value — a number or null (an empty field, shown as `empty`); step(n, -1 | 1) — the next number, the same one greys the button;
+// entered(text) — the number of the keypad's text, null — empty, undefined — refused with the toast `refused`. small — the size of a list row.
+export function stepper({ value = null, step, entered, refused, title, show = String, empty = '—', digits = 2, small = false, onChange }) {
+  let n = value;
+  const minus = h('button', { type: 'button', class: 'sec step', onclick: () => change(step(n, -1)) }, '−');
+  const plus = h('button', { type: 'button', class: 'sec step', onclick: () => change(step(n, 1)) }, '+');
+  const middle = h('button', { type: 'button', class: 'sec val', dir: 'auto', onclick: () => keypad({ title, current: n, digits, entered, refused, onEnter: change }) });
+  function set(v) {
+    n = v;
+    middle.textContent = n === null ? empty : show(n); middle.classList.toggle('unset', n === null);
+    minus.disabled = step(n, -1) === n; plus.disabled = step(n, 1) === n;
+  }
+  function change(v) { set(v); onChange?.(v); }
+  set(value);
+  return { el: h('div', { class: small ? 'stepper small' : 'stepper', dir: 'ltr' }, minus, middle, plus), get: () => n, set };
+}
+
+/** The control for a number of pieces: 1 at the least by «−» (min: 0 — «−» reaches zero), a fraction is typed on the keypad */
+export const quantityStepper = ({ min = 1, ...opts }) => stepper({ ...opts, step: (n, d) => stepQty(n, d, min), entered: enteredQty, digits: 4 });
+
+function keypad({ title, current, digits, entered, refused, onEnter }) {
+  let text = current === null ? '' : String(current); let fresh = true;   // the first digit replaces the number the window opened with
+  const shown = h('div', { class: 'padnum' });
+  const paint = () => { shown.textContent = text || ' '; };
+  const press = (k) => { text = padKey(text, k, fresh, digits); fresh = false; paint(); };
+  const enter = () => {
+    const n = entered(text);
+    if (n === undefined) { toast(refused); return; }
+    close(); onEnter(n);
+  };
+  // a computer's keys; Enter must not press the focused button or submit the form under this window
+  const onKey = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = /^[0-9]$/.test(e.key) ? e.key : e.key === '.' || e.key === ',' ? '.' : e.key === 'Backspace' ? '⌫' : null;
+    if (k === null && e.key !== 'Enter') return;
+    e.preventDefault(); e.stopPropagation();
+    if (k === null) enter(); else press(k);
+  };
+  const key = (k) => h('button', { type: 'button', class: 'sec', onclick: () => press(k) }, k);
+  document.activeElement?.blur?.();   // closes the system keyboard of a text field under the window
+  document.addEventListener('keydown', onKey, true);
+  const close = openModal(title, h('div', {},
+    shown,
+    h('div', { class: 'padgrid', dir: 'ltr' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map(key),
+      h('button', { type: 'button', class: 'enter', onclick: enter }, '✓ Ввод'))),
+  { onClose: () => document.removeEventListener('keydown', onKey, true) });
+  paint();
+}
+
+// The field type 'quantity': pieces(values) true — «− 1 +», false — a plain number field (meters). start — the number of a new record,
+// shown and saved for pieces while nobody typed one.
+function quantityField({ value, start, pieces = () => true, title, changed }) {
+  let typed = value !== undefined && value !== null; let n = value ?? null; let piece = null;
+  const control = quantityStepper({ title, onChange: (v) => { n = v; typed = true; changed(); } });
+  // its input events bubble to the field's element, where the form listens
+  const plain = h('input', { type: 'text', inputMode: 'decimal', autocomplete: 'off', oninput: (e) => {
+    const t = e.target.value.trim().replace(',', '.');
+    typed = t !== ''; n = typed ? Number(t) : null;
+  } });
+  const el = h('div', {});
+  return {
+    el,
+    update(v) {
+      const now = !!pieces(v); if (now === piece) return;
+      piece = now;
+      if (piece) control.set(typed ? n : start ?? null); else plain.value = typed && n !== null ? String(n) : '';
+      el.replaceChildren(piece ? control.el : plain);
+    },
+    get: () => quantityOf({ value: n, typed, pieces: piece, start }),
+  };
+}
+
 // ---- a form built from a description of fields ----
-// fields: [{key,label,type: text|tel|number|textarea|select|checkbox|date|time, options:[{value,label}], required, hint, placeholder, visible(values)}]; a select with noEmpty has no empty option, a text field may give `dir`
+// fields: [{key,label,type: text|tel|number|textarea|select|checkbox|date|time|quantity|custom, options:[{value,label}], required, hint, placeholder, visible(values)}]; a select with noEmpty has no empty option, a text field may give `dir`.
+// A text field begins with a capital letter; `caps: 'off'` for an address of mail or a site, a link, a key or a label (`latin`, `dir: 'rtl'` and numbers are off by themselves).
+// A hidden 'quantity' field is not given to onSubmit.
 export function formModal({ title, fields, values = {}, submitLabel = 'Сохранить', extra = [], preview, onSubmit }) {
   const inputs = {};
   const rows = {};
@@ -106,7 +183,7 @@ export function formModal({ title, fields, values = {}, submitLabel = 'Сохр�
     const out = {};
     fields.forEach((f) => {
       const el = inputs[f.key]; if (!el) return;
-      if (f.type === 'custom') out[f.key] = customs[f.key].get();
+      if (f.type === 'custom' || f.type === 'quantity') out[f.key] = customs[f.key].get();
       else if (f.type === 'checkbox') out[f.key] = el.checked;
       else if (f.type === 'number') { const t = el.value.trim().replace(',', '.'); out[f.key] = t === '' ? undefined : Number(t); }
       else out[f.key] = el.value.trim() === '' ? undefined : el.value.trim();
@@ -143,17 +220,25 @@ export function formModal({ title, fields, values = {}, submitLabel = 'Сохр�
     if (f.type === 'custom') {
       const c = f.build({ value: val, changed: () => refresh(), values: () => read() });
       customs[f.key] = c; input = c.el;
+    } else if (f.type === 'quantity') {
+      const c = quantityField({ value: val, start: f.start, pieces: f.pieces, title: f.label, changed: () => refresh() });
+      customs[f.key] = c; input = c.el;
     } else if (f.type === 'select') {
       input = h('select', f.optionsFn ? { 'data-init': String(val ?? '') } : {}, f.noEmpty ? null : h('option', { value: '' }, f.emptyLabel ?? '—'),
         (f.options || []).map((o) => h('option', { value: o.value, selected: String(val ?? '') === String(o.value) }, o.label)));
-    } else if (f.type === 'textarea') input = h('textarea', { rows: 3, value: val ?? '', placeholder: f.placeholder });
+    } else if (f.type === 'textarea') input = h('textarea', { rows: 3, value: val ?? '', placeholder: f.placeholder, autocapitalize: f.caps ?? 'sentences' });
     else if (f.type === 'checkbox') input = h('input', { type: 'checkbox', checked: !!val });
     else if (f.type === 'tel') input = h('input', { type: 'tel', dir: 'ltr', value: val ?? '', placeholder: f.placeholder, autocomplete: 'off' });
     else if (f.type === 'date' || f.type === 'time') input = h('input', { type: f.type, value: val ?? '' });
-    else { input = h('input', { type: 'text', inputMode: f.type === 'number' ? 'decimal' : undefined, value: val ?? '', placeholder: f.placeholder, dir: f.dir, autocomplete: 'off', autocapitalize: 'off' }); if (f.latin) attachShortcuts(input); }
+    else {
+      const autocapitalize = f.caps ?? (f.latin || f.dir === 'rtl' || f.type === 'number' ? 'off' : 'sentences');
+      input = h('input', { type: 'text', inputMode: f.type === 'number' ? 'decimal' : undefined, value: val ?? '', placeholder: f.placeholder, dir: f.dir, autocomplete: 'off', autocapitalize });
+      if (f.latin) attachShortcuts(input);
+    }
     input.addEventListener('input', refresh); input.addEventListener('change', refresh);
     inputs[f.key] = input;
-    rows[f.key] = f.type === 'custom' ? h('div', { class: 'field' }, h('span', {}, f.label, f.required ? ' *' : ''), input, f.hint && h('small', {}, f.hint))
+    // a field with buttons is no <label>: a tap on its caption would press the first of them
+    rows[f.key] = f.type === 'custom' || f.type === 'quantity' ? h('div', { class: 'field' }, h('span', {}, f.label, f.required ? ' *' : ''), input, f.hint && h('small', {}, f.hint))
       : f.type === 'checkbox'
       ? h('label', { class: 'field check' }, input, h('span', {}, f.label), f.hint && h('small', {}, f.hint))
       : h('label', { class: 'field' }, h('span', {}, f.label, f.required ? ' *' : ''), input, f.hint && h('small', {}, f.hint));
@@ -163,7 +248,7 @@ export function formModal({ title, fields, values = {}, submitLabel = 'Сохр�
   let close;
   const submit = async (e) => {
     e?.preventDefault();
-    const v = read();
+    const v = withoutHiddenQuantities(fields, read());
     const emptyVal = (x) => x === undefined || x === '' || (Array.isArray(x) && !x.length);
     const missing = fields.filter((f) => f.required && (!f.visible || f.visible(v)) && emptyVal(v[f.key]));
     if (missing.length) { errBox.textContent = `Заполните: ${missing.map((f) => f.label).join(', ')}`; return; }
@@ -230,8 +315,8 @@ export function qtyList(options, { addLabel = '➕ Добавить', empty = '�
       ...(rows.length ? rows.map((r, i) => {
         const sel = h('select', { onchange: (e) => { r.value = e.target.value; onChange?.(); } },
           options.map((o) => h('option', { value: o.value, selected: String(o.value) === String(r.value) }, o.label)));
-        const cnt = h('input', { type: 'text', inputMode: 'numeric', value: String(r.count), class: 'qty', oninput: (e) => { r.count = Number(String(e.target.value).replace(',', '.')) || 0; onChange?.(); } });
-        return h('div', { class: 'qtyrow' }, sel, h('span', { class: 'mut' }, '×'), cnt,
+        const cnt = quantityStepper({ value: r.count, small: true, title: 'Количество', onChange: (n) => { r.count = n ?? 0; onChange?.(); } });
+        return h('div', { class: 'qtyrow' }, sel, cnt.el,
           h('button', { type: 'button', class: 'sec x', onclick: () => { rows.splice(i, 1); draw(); onChange?.(); } }, '✕'));
       }) : [h('div', { class: 'mut', style: { padding: '4px 2px' } }, empty)]),
       h('div', { class: 'btns', style: { marginTop: '4px' } },

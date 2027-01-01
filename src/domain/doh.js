@@ -197,7 +197,8 @@ function workLine(entry, ctx, lang = 'ru', { sum = null, result = true } = {}) {
   return `${name} ${sum?.shtuk ?? itogShtuk(entry, ctx)}${unitText}${bad}${t.minutes}${t.culprit}${t.note}`;
 }
 
-const helperIsSelf = (h) => blank(h) || h === 'сам';
+/** Nobody helped: an empty field or the word «сам», whatever letter the keyboard began it with */
+export const helperIsSelf = (h) => blank(h) || String(h).trim().toLowerCase() === 'сам';
 
 function headerParts(day, ctx, lang) {
   const he = lang === 'he';

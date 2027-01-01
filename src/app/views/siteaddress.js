@@ -56,7 +56,7 @@ function addressForm() {
     values: { address: p.address || '', mapLink: p.mapLink || '' },
     fields: [
       { key: 'address', label: 'Адрес', placeholder: 'Город, улица, дом' },
-      { key: 'mapLink', label: 'Ссылка на точку', placeholder: 'из Waze или Google Maps', hint: 'Если у объекта нет адреса' },
+      { key: 'mapLink', label: 'Ссылка на точку', caps: 'off', placeholder: 'из Waze или Google Maps', hint: 'Если у объекта нет адреса' },
       { key: 'place', type: 'custom', build: placeField(p.id, () => close.set('mapLink', '')) },
     ],
     // only what was changed here is written: another phone may have changed the rest while the window was open

@@ -50,7 +50,7 @@ export async function addSheetsFlow(retried = false) {
   go.onclick = () => { const pick = files.filter((f) => chosen.has(f.id)); close(); nameThem(pick); };
   const close = openModal('Таблицы на Диске', h('div', {},
     h('div', { class: 'mut' }, `Найдено таблиц: ${files.length}${files.some(isExcel) ? ` (из них Excel: ${files.filter(isExcel).length})` : ''}. Отметьте нужные — на следующем шаге дадите им свои названия.`),
-    h('input', { type: 'search', placeholder: 'Поиск по названию', style: { margin: '8px 0' }, oninput: (e) => { q = e.target.value.trim().toLowerCase(); fill(); } }),
+    h('input', { type: 'search', autocapitalize: 'off', placeholder: 'Поиск по названию', style: { margin: '8px 0' }, oninput: (e) => { q = e.target.value.trim().toLowerCase(); fill(); } }),
     h('div', { style: { margin: '6px 0' } }, count), list, h('div', { class: 'btns' }, go)), { sticky: true });
   fill(); upd();
 }

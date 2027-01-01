@@ -137,3 +137,11 @@ One rule per item: the rule, why, how it is checked. Reviews check against this 
 **Why.** Stage 11 (idea 018): every screen had its own comparison, so «C12, C15» or a single of a double point was found on one screen and not on another.
 
 **Checked.** `tests/filter-control.test.js` (rule 17): no file of `src/app/views/` compares names this way.
+
+## 18. A number of pieces is the quantity control; a text field says its capitals
+
+**Rule.** A quantity of pieces (works, cables and points of a pull, devices and cables of a composition) is the «− 1 +» control of `src/app/ui.js` — `quantityStepper`, in a form the field type `quantity`; its rules are `src/domain/quantity.js`. Pieces are every unit except meters and minutes; meters, minutes, lengths, ports, U, floors and the numbers of labels stay plain fields. The 1 of a new record is not a typed value: a hidden quantity is not written. A text field begins with a capital by itself (`formModal` and the browser's own default); a new one says so when it differs: `caps: 'off'` in `formModal`, `autocapitalize` on `h('input')` — off for a search, an address of mail or a site, a link, a key, a regular expression, and for a name the app compares letter by letter (a cable, a unit); `characters` for labels of points and racks.
+
+**Why.** Idea 036: typing a number or a capital by hand on site is a nuisance, and one control behaves the same everywhere.
+
+**Checked.** `tests/quantity.test.js` (the rules); review of new fields.

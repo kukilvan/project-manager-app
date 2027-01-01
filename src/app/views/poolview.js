@@ -112,7 +112,7 @@ export function poolModal(kind) {
     const shown = all.filter((x) => !q || `${nameOf(kind, x)} ${x.nameHe || ''}`.toLowerCase().includes(q));
     const inb = admin ? inboxOf(kind) : null;
     const body = box.closest('.sheet-body') || box.parentElement; const keep = body?.scrollTop || 0; // do not jump to the top after a tick
-    const search = h('input', { type: 'search', placeholder: 'Поиск', value: q, oninput: (e) => { q = e.target.value.trim().toLowerCase(); draw(); search.focus(); } });
+    const search = h('input', { type: 'search', autocapitalize: 'off', placeholder: 'Поиск', value: q, oninput: (e) => { q = e.target.value.trim().toLowerCase(); draw(); search.focus(); } });
     const seedBtn = admin && POOL_KINDS.every((k) => !pool[k].size) ? h('div', { class: 'card' },
       h('div', {}, 'Пул пуст. Заполнить его всем из справочников этого проекта (типы точек, устройства, кабели, работы)?'),
       h('div', { class: 'btns' }, h('button', { onclick: async () => {

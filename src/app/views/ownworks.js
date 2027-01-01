@@ -1,10 +1,10 @@
 // Form field «Работы на точках» of the «Изменить» dialog (one point or a group, from «Точки», the plan or a rack): the works required now (from type, devices, cables) and an own set on top of them.
 // Own works can add a work, remove it or change its quantity per point or per cable (e.g. a DIN-rail adapter, «метаэм пас-дин»: 2 for a double «бакар», 1 for a single one).
 // Computes with worksSummary, ownWorksPatch, tasksOf and compositionOf of src/domain over state.ctx; the point form (points.js) stores the result in point.ownWorks.
-import { h } from '../ui.js';
+import { h, quantityStepper } from '../ui.js';
 import { state } from '../store.js';
 import { tr } from '../../i18n/index.js';
-import { worksSummary, ownWorksPatch, tasksOf, compositionOf, ownWorksOf, OWN_STAGES } from '../../domain/index.js';
+import { worksSummary, ownWorksPatch, presentQty, tasksOf, compositionOf, ownWorksOf, OWN_STAGES } from '../../domain/index.js';
 
 const CHIP = { 'Хивут': 'hiv', 'Установка': 'ins', 'Проверка': 'chk' };
 const span = (min, max) => (min === max ? String(min) : `${min}–${max}`);
@@ -39,8 +39,9 @@ export function ownWorksField({ pointsOf, sig = () => '' }) {
           const ownTxt = ` · ${r.own
             ? `${tr(one ? 'своё' : `своё у ${r.own}`)}${r.perCable ? ` ${tr('(на кабель)')}` : ''}${r.removed ? `, ${tr(one ? 'убрано' : `убрано у ${r.removed}`)}` : ''}`
             : tr('по составу')}`;
-          const qty = h('input', { type: 'text', inputMode: 'numeric', class: 'qty', placeholder: 'кол.', style: { width: '56px', textAlign: 'center' },
-            value: ch?.op === 'set' ? String(ch.qty) : '' });
+          // an untouched work shows the number the points have now; empty — «as the composition says» (or the points differ)
+          const qty = quantityStepper({ value: ch ? (ch.op === 'set' ? ch.qty : null) : presentQty(sum.points, ctx(), r.workId)?.qty ?? null,
+            min: 0, empty: 'кол.', small: true, title: r.name, onChange: (n) => setQty(n) });
           const per = h('select', { style: { flex: 1, minWidth: 0 } }, h('option', { value: 'point' }, 'на точку'), h('option', { value: 'cable' }, 'на каждый кабель'));
           per.value = ch?.op === 'set' ? ch.per : (r.perCable && r.perCable === r.own ? 'cable' : 'point');
           const res = h('div', { class: 'mut', style: { fontSize: '13px', marginTop: '4px' } });
@@ -49,22 +50,22 @@ export function ownWorksField({ pointsOf, sig = () => '' }) {
             res.textContent = c ? `→ будет: ${c.op === 'reset' ? `как по составу — ${after(r.workId, c)}` : c.op === 'remove' ? 'убрана у точек' : after(r.workId, c)}` : '';
             res.style.color = c ? 'var(--warn)' : '';
           };
-          const setQty = () => {
-            const t = qty.value.trim().replace(',', '.');
-            if (t === '') changes.delete(r.workId); else if (Number(t) >= 0) changes.set(r.workId, { op: 'set', qty: Number(t), per: per.value });
+          const setQty = (n) => {
+            if (n === null) changes.delete(r.workId); else changes.set(r.workId, { op: 'set', qty: n, per: per.value });
             showRes();
           };
-          qty.oninput = setQty; per.onchange = () => { if (qty.value.trim() === '') qty.value = '1'; setQty(); };
+          // «на точку» ↔ «на каждый кабель» of a number not touched yet starts from 1: the present one counts the other way
+          per.onchange = () => { const n = changes.get(r.workId)?.op === 'set' ? qty.get() : 1; qty.set(n); setQty(n); };
           const del = h('button', { type: 'button', class: 'sec', style: { padding: '6px 10px', flex: 'none' }, title: 'Убрать работу у точек',
-            onclick: () => { qty.value = ''; changes.set(r.workId, { op: 'remove' }); showRes(); } }, '✖');
+            onclick: () => { qty.set(null); changes.set(r.workId, { op: 'remove' }); showRes(); } }, '✖');
           const back = r.own ? h('button', { type: 'button', class: 'sec', style: { padding: '6px 10px', flex: 'none' }, title: 'Как по составу',
-            onclick: () => { qty.value = ''; changes.set(r.workId, { op: 'reset' }); showRes(); } }, '↩︎') : null;
+            onclick: () => { qty.set(null); changes.set(r.workId, { op: 'reset' }); showRes(); } }, '↩︎') : null;
           showRes();
           return h('div', { 'data-work': r.workId, style: { padding: '8px 2px', borderBottom: '1px solid rgba(128,128,128,.15)' } },
             h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } },
               h('b', { style: { flex: 1, fontSize: '14px' } }, r.name), h('span', { class: `chip ${CHIP[r.workType] || ''}` }, r.workType)),
             h('div', { class: 'mut', style: { fontSize: '13px' } }, now + ownTxt),
-            h('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', marginTop: '4px' } }, qty, per, del, back), res);
+            h('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', marginTop: '4px' } }, qty.el, per, del, back), res);
         };
         const free = [...ctx().catalog.values()].filter((w) => OWN_STAGES.includes(w.workType) && w.active !== false && !rows.some((r) => r.workId === w.id))
           .sort((a, b) => OWN_STAGES.indexOf(a.workType) - OWN_STAGES.indexOf(b.workType) || a.name.localeCompare(b.name, 'ru'));

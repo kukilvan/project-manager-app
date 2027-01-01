@@ -56,7 +56,7 @@ export function projectWizard(ui) {
       if (kind === 'cables') return (x.workIds || []).map((w) => m.catalog.get(w)?.name || w).join(', ') || 'без работ';
       return `${x.workType || ''}${x.unit ? ` · ${x.unit}` : ''}`;
     };
-    const search = h('input', { type: 'search', placeholder: 'Поиск', value: q, oninput: (e) => { q = e.target.value.trim().toLowerCase(); draw(); setTimeout(() => box.querySelector('input[type=search]')?.focus(), 0); } });
+    const search = h('input', { type: 'search', autocapitalize: 'off', placeholder: 'Поиск', value: q, oninput: (e) => { q = e.target.value.trim().toLowerCase(); draw(); setTimeout(() => box.querySelector('input[type=search]')?.focus(), 0); } });
     const groupSel = kind === 'types' ? h('select', { onchange: (e) => { fGroup = e.target.value; draw(); } }, h('option', { value: '' }, 'Все типы'),
       ...typeFilterOptions(items.map((x) => x.id)).filter(([v]) => v.startsWith('grp:')).map(([v, t]) => h('option', { value: v, selected: v === fGroup }, t))) : null;
     const fromProject = kind === 'types' && cur && state.ctx ? h('button', { class: 'sec', onclick: () => {
@@ -125,7 +125,7 @@ function afterCreate(pid, ui) {
   const ready = () => currentProject()?.id === pid;
   const next = () => { step++; if (step >= STEPS.length) { close(); toast('Готово'); return; } draw(); };
   function members() {
-    const ta = h('textarea', { rows: 3, placeholder: 'Почты Google через запятую или с новой строки' });
+    const ta = h('textarea', { rows: 3, autocapitalize: 'off', placeholder: 'Почты Google через запятую или с новой строки' });
     return [h('div', { class: 'mut' }, 'Пригласить помощника и коллег: они увидят проект после входа со своей почтой Google.'), ta,
       h('button', { onclick: () => {
         const list = ta.value.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean); let n = 0;

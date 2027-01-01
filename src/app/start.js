@@ -28,7 +28,7 @@ export function startView({ onLocal, onFirebase, onConnected }) {
   }
 
   function inviteBox() {
-    const inp = h('input', { type: 'text', placeholder: 'Ссылка-приглашение', style: { width: '100%' } });
+    const inp = h('input', { type: 'text', autocapitalize: 'off', placeholder: 'Ссылка-приглашение', style: { width: '100%' } });
     return h('div', {}, inp, h('div', { class: 'btns' }, h('button', { class: 'sec', onclick: () => {
       try { const u = new URL(inp.value.trim()); const c = u.searchParams.get('connect'); if (!c) throw new Error('в ссылке нет данных подключения'); saveConnection(parseConnect(c)); setLocalMode(false); onConnected(); }
       catch (e) { toast(`Ссылка не подходит: ${e.message}`); }

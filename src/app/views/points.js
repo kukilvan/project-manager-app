@@ -13,7 +13,7 @@
 // - remainingModal() — «Что осталось»: works still waiting for points, the point search and several-value filters; pick points and record one or several works
 // - renameForm(), bulkEditForm() — mass rename and mass change of the selected points
 // - meterView() — the «Точки» tab: the list with the point search (searchfield.js), the filters behind the funnel (funnel.js; racks, types, door configurations, stages and problems shared with the plan, floors and «План» its own) and the selection with works and mass actions;
-import { h, formModal, openModal, closeAllModals, confirmDialog, toast, qtyList, attachShortcuts } from '../ui.js';
+import { h, formModal, openModal, closeAllModals, confirmDialog, toast, qtyList, quantityStepper, attachShortcuts } from '../ui.js';
 import { nav, state, getRepo, pointsSorted, infoOf, currentProject, subscribe } from '../store.js';
 import { generateLabels, generatedTotal, MAX_GENERATED, parseSuffixes, comparePoints, renameLabel, renameIssue, sameLabelClash, labelKey, inheritedFromCables, usesConfig, leftTasks, remainingPreset, noRemainingFilters, resetRemaining, hasDeviceId, normalizeMac, findDuplicate , findSameGroups, cablesMismatch } from '../../domain/index.js';
 import { scanDevice } from '../scan.js';
@@ -98,10 +98,10 @@ function compField(point) {
   const draw = () => {
     devBox.replaceChildren(...(rows.length ? rows.flatMap((r) => {
       const cb = h('input', { type: 'checkbox', checked: r.on, onchange: () => { r.on = cb.checked; } });
-      const cnt = h('input', { type: 'text', inputMode: 'numeric', value: String(r.count), class: 'qty', style: { width: '52px', textAlign: 'center' }, oninput: (e) => { r.count = Number(e.target.value) || 0; } });
+      const cnt = quantityStepper({ value: r.count, small: true, title: 'Количество', onChange: (n) => { r.count = n ?? 0; } });
       const changed = Array.isArray(r.cables) || Array.isArray(r.workIds);
       const gear = h('button', { type: 'button', class: 'sec', style: { padding: '6px 10px', flex: 'none' }, onclick: () => { r.open = !r.open; draw(); } }, r.open ? '▲' : '⚙️');
-      const row = h('div', { class: 'pickrow' }, cb, h('span', { onclick: () => { cb.checked = !cb.checked; r.on = cb.checked; } }, ctx.devices.get(r.deviceId)?.name || r.deviceId, changed ? h('small', { style: { color: 'var(--warn)' } }, ' · изменено') : null), h('small', {}, '×'), cnt, gear);
+      const row = h('div', { class: 'pickrow' }, cb, h('span', { onclick: () => { cb.checked = !cb.checked; r.on = cb.checked; } }, ctx.devices.get(r.deviceId)?.name || r.deviceId, changed ? h('small', { style: { color: 'var(--warn)' } }, ' · изменено') : null), cnt.el, gear);
       return r.open ? [row, editor(r)] : [row];
     }) : [h('div', { class: 'empty' }, 'Устройств нет')]));
     addSel.replaceChildren(h('option', { value: '' }, '➕ Добавить устройство…'), ...allDev.filter((d) => !rows.some((r) => r.deviceId === d.id)).map((d) => h('option', { value: d.id }, d.name)));
@@ -193,8 +193,8 @@ export function pointForm(point, { onDone } = {}) {
     { ...cablesField(point), visible: (v) => !!v.typeId && !doorCfgSet(v) },
     { ...ownWorksField({ pointsOf: (v) => (v.typeId ? [formPoint(point, v)] : []), sig: (v) => [v.typeId, v.comp, v.cableOverride, v.configId] }), visible: (v) => composedType(v.typeId) },
     { key: 'length', label: 'Длина (м на 1 кабель)', type: 'number' },
-    { key: 'port', label: 'Порт в свитче' },
-    { key: 'panelText', label: 'Порт в панели', hint: 'U панели и порт 1–24, например U38-05. Точке с двумя кабелями cat7 — два порта через запятую: U38-05, U38-06. Если шкаф из нескольких секций — с названием секции: CCTV1-B U38-05' },
+    { key: 'port', label: 'Порт в свитче', caps: 'off' },
+    { key: 'panelText', label: 'Порт в панели', caps: 'off', hint: 'U панели и порт 1–24, например U38-05. Точке с двумя кабелями cat7 — два порта через запятую: U38-05, U38-06. Если шкаф из нескольких секций — с названием секции: CCTV1-B U38-05' },
     { ...scanField('serial', 'Серийный номер', 'serial', point?.serial), visible: (v) => hasIdType(v.typeId) },
     { ...scanField('mac', 'MAC', 'mac', point?.mac), visible: (v) => hasIdType(v.typeId) },
     { key: 'delayReasonId', label: 'Причина задержки', type: 'select', options: reasonOptions(point?.delayReasonId) },
@@ -271,7 +271,7 @@ export function generatorForm() {
     { key: 'from', label: 'От', type: 'number', required: true }, { key: 'to', label: 'До', type: 'number', required: true },
     { key: 'step', label: 'Шаг', type: 'number' },
     { key: 'digits', label: 'Цифр в номере (ведущие нули, 0 = без)', type: 'number' },
-    { key: 'suffixes', label: 'Суффиксы через запятую', hint: 'Например: A,B — на каждый номер будет по точке с каждым суффиксом' },
+    { key: 'suffixes', label: 'Суффиксы через запятую', caps: 'off', hint: 'Например: A,B — на каждый номер будет по точке с каждым суффиксом' },
     { key: 'pair', label: 'Пара номеров (вид 01-02)', type: 'checkbox' },
     { key: 'typeId', label: 'Тип', type: 'select', required: true, options: typeOptions(), emptyLabel: 'Выберите тип' },
     doorField('configId', 'Конфигурация двери', { visible: (v) => isDoorType(v.typeId) }),
@@ -540,11 +540,11 @@ export function renameForm(ids, done) {
   const others = [...state.ctx.points.values()].filter((p) => !ids.includes(p.id));
   // a start common to all selected points — a hint for «убрать»
   let common = pts[0]?.label || ''; for (const p of pts) { while (common && !p.label.startsWith(common)) common = common.slice(0, -1); }
-  const find = h('input', { placeholder: common ? `Что убрать, например: ${common}` : 'Что убрать или заменить' });
+  const find = h('input', { autocapitalize: 'off', placeholder: common ? `Что убрать, например: ${common}` : 'Что убрать или заменить' });
   const where = h('select', {}, h('option', { value: 'start' }, 'в начале'), h('option', { value: 'any' }, 'везде'), h('option', { value: 'end' }, 'в конце'));
-  const repl = attachShortcuts(h('input', { placeholder: 'На что заменить (пусто — убрать)' }));
+  const repl = attachShortcuts(h('input', { autocapitalize: 'off', placeholder: 'На что заменить (пусто — убрать)' }));
   const shift = h('input', { type: 'number', placeholder: '0', style: { width: '90px' } });
-  const prefix = attachShortcuts(h('input', { placeholder: 'Добавить в начало' })); const suffix = attachShortcuts(h('input', { placeholder: 'Добавить в конец' }));
+  const prefix = attachShortcuts(h('input', { autocapitalize: 'off', placeholder: 'Добавить в начало' })); const suffix = attachShortcuts(h('input', { autocapitalize: 'off', placeholder: 'Добавить в конец' }));
   const keep = h('input', { type: 'checkbox', checked: true });
   const prev = h('div', { class: 'card', style: { padding: 0, maxHeight: '40vh', overflow: 'auto' } }); const info = h('div', { style: { margin: '6px 0', fontWeight: 600 } });
   const go = h('button', {});

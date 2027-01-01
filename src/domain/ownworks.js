@@ -42,6 +42,18 @@ export function worksSummary(points, ctx) {
 }
 
 /**
+ * The number «−» and «+» of «Работы на точках» start from → { qty, per } when it is the same on every point: the own value per cable
+ * (as it was set), else the number on the point, 0 — not required. Points that differ, or no points → null.
+ */
+export function presentQty(points, ctx, workId) {
+  const of = points.map((p) => {
+    const own = ownWorksOf(p).find((o) => o.workId === workId);
+    return own?.per === 'cable' && Number(own.qty) > 0 ? { qty: Number(own.qty), per: 'cable' } : { qty: sumQty(tasksOf(p, ctx), workId), per: 'point' };
+  });
+  return of.length && of.every((x) => x.qty === of[0].qty && x.per === of[0].per) ? of[0] : null;
+}
+
+/**
  * What to write into point.ownWorks after the changes: changes — Map workId → { op: 'set', qty, per } | { op: 'remove' } | { op: 'reset' }.
  * set — quantity (per point or per cable), the work is added if it is missing; remove — remove the work from the point;
  * reset — as by composition (the own value is erased). → an array or null (no own set).

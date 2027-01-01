@@ -94,7 +94,7 @@ export function shilutSettings(ui) {
         const upd = () => { prev.textContent = ex ? `например: ${shilutLabel({ ...ex, panel: (ex.panel || []).map((x) => ({ ...x, label: '' })) }, 0, { ...fake, shilut: sh }, state.ctx) || ex.label}` : ''; };
         upd();
         return h('div', { style: { margin: '6px 0' } }, h('div', {}, t),
-          h('input', { type: 'text', value: sh.tpl[t] || '', placeholder: '{имя}', oninput: (e) => { sh.tpl[t] = e.target.value; upd(); } }), prev);
+          h('input', { type: 'text', autocapitalize: 'off', value: sh.tpl[t] || '', placeholder: '{имя}', oninput: (e) => { sh.tpl[t] = e.target.value; upd(); } }), prev);
       }) : [h('div', { class: 'mut' }, 'Нет точек с кабелями cat7')]));
   };
 

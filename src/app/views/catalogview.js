@@ -99,7 +99,7 @@ export function ruleEditor({ kind = 'labels', rule = null, samples = null, type 
   if (!rule) cache = null;  // from the question during drawing parsing: take a fresh catalog
   let skip = kind === 'skip'; let choice = skip ? '__skip' : (rule?.type || type || '');
   let seg = null; let roles = [];
-  const ex = h('textarea', { rows: 4, placeholder: 'Примеры подписей, по одной в строке:\nC2/04\nC2/05\nC2/12' });
+  const ex = h('textarea', { rows: 4, autocapitalize: 'characters', placeholder: 'Примеры подписей, по одной в строке:\nC2/04\nC2/05\nC2/12' });
   ex.value = (samples || rule?.samples || []).join('\n');
   const partsBox = h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px', margin: '8px 0' } });
   const summary = h('div', { style: { margin: '6px 0', fontWeight: 600 } });

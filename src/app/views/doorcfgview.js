@@ -95,7 +95,7 @@ export function doorPicker({ current = null, title = '🚪 Конфигурац�
         h('div', { class: 'btns' }, h('button', { disabled: !sel.size, onclick: () => choose(cfg) }, '✅ Выбрать эту'),
           h('button', { type: 'button', class: 'sec', onclick: () => { sel = new Map(); cables = new Map(); autoCab = true; stp = 0; draw(); } }, '↺ Заново'))) : null,
       h('div', { class: 'group', style: { padding: '12px 0 4px' } }, `Общий пул (${other.length})`),
-      h('input', { type: 'search', placeholder: 'Поиск: ЭМ, биометри, цофар…', value: q, oninput: (e) => { q = e.target.value.trim().toLowerCase(); const pos = e.target.selectionStart; draw(); const i = body.querySelector('input[type=search]'); i.focus(); i.setSelectionRange(pos, pos); } }),
+      h('input', { type: 'search', autocapitalize: 'off', placeholder: 'Поиск: ЭМ, биометри, цофар…', value: q, oninput: (e) => { q = e.target.value.trim().toLowerCase(); const pos = e.target.selectionStart; draw(); const i = body.querySelector('input[type=search]'); i.focus(); i.setSelectionRange(pos, pos); } }),
       ...other.slice(0, 60).map((c) => h('div', { class: 'wk cfg', style: { cursor: 'pointer', marginTop: '4px' }, onclick: () => choose(c) },
         doorChips(c), usageOf(c.id) ? h('span', { class: 'wk-st' }, `дверей в проекте: ${usageOf(c.id)}`) : null))].filter(Boolean));
     if (stp > 0) setTimeout(() => { try { (activeEl || body.querySelector('.card'))?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch { /* ok */ } }, 30);

@@ -31,13 +31,13 @@ export function overtimeText(n, lang = 'ru') {
 export const stepHours = (n, direction) => Math.min(MAX_EXTRA_HOURS, Math.max(0, n + direction * 0.5));
 
 // One key of the keypad applied to the typed text. fresh — the window has just opened with the current number, which the first digit replaces.
-// One dot at most, two digits before it and two after.
-export function padKey(text, key, fresh = false) {
+// One dot at most, `digits` digits before it (two for hours) and two after.
+export function padKey(text, key, fresh = false, digits = 2) {
   if (key === '⌫') return text.slice(0, -1);
   if (key === '.') return text.includes('.') ? text : `${text || '0'}.`;
   const base = fresh || text === '0' ? '' : text;
   const [whole, fraction] = base.split('.');
-  return (fraction ?? whole).length >= 2 ? base : base + key;
+  return (fraction ?? whole).length >= (fraction === undefined ? digits : 2) ? base : base + key;
 }
 
 /** «✓ Ввод»: the typed text → hours rounded to 0.5, halves up (empty — 0); null — more than 24 */

@@ -301,7 +301,7 @@ function rackEditor(ui, cab) {
     const arr = panelOf(pt).map((x) => ({ ...x })); const own = arr[i].label || '';
     const auto = shilutLabel({ ...pt, panel: arr.map((x) => ({ ...x, label: '' })) }, i, p, state.ctx);
     formModal({ title: `Подпись порта ${fmtPanelPort(arr[i], subName(cab, arr[i].s))}`, values: { label: own || auto },
-      fields: [{ key: 'label', label: `В шилюте (по умолчанию: ${auto})`, type: 'text' }],
+      fields: [{ key: 'label', label: `В шилюте (по умолчанию: ${auto})`, type: 'text', caps: 'off' }],
       onSubmit: (v) => { const t = String(v.label || '').trim(); if (!t || t === auto) delete arr[i].label; else arr[i].label = t; savePanels([[pt.id, arr]]); setTimeout(() => ui.render(), 200); } });
   };
   // Close/open a port with a cross; when closing, the panel's points shift, and those that no longer fit stay unplaced
