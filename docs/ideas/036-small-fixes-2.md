@@ -1,6 +1,6 @@
 # Idea 036: Small fixes from the list of 2027-01-01
 
-Status: planned — sliced into `.scratch/13-problems-pdf-photos/issues/15-drawings-pulls-problems-button.md`, `17-quantity-and-capitals.md`
+Status: done — tickets 13.15 and 13.17; sliced into `.scratch/13-problems-pdf-photos/issues/15-drawings-pulls-problems-button.md`, `17-quantity-and-capitals.md`
 Added: 2027-01-01
 
 ## Why

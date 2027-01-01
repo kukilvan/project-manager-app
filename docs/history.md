@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-01 — Ticket 13.17: «− 1 +» for quantities, capital letters in the fields
+
+- Checked by the owner on the iPhone, build `2027-01-01 08:29` (commit c9caf1f). Idea 036, done (with ticket 13.15).
+- One control, `stepper` of `src/app/ui.js`, made from the extra-hours field; the form field type `quantity`; rules in `src/domain/quantity.js` (coding standard 18). The units of the owner's list: «шт», «точка», «по кабелю», «м», «мин» — pieces are all but the last two (four works are in meters: мерирон, таала, кобра, шаршур).
+- The 1 of a new entry is not saved while the field is hidden and goes away for a work in meters; an edited entry shows its own number. «Работы на точках» start from the number the points have now; points that differ show an empty field, «+» sets 1.
+- Text fields begin with a capital; off for searches, mail and links, keys, labels, and the names of cables and units (compared letter by letter). «Адрес объекта» keeps the capital: the ticket's «address» was read as mail and links. The helper «Сам» counts as «сам».
+
 ## 2027-01-01 — Ticket 13.16: favourite contacts and «↕ Порядок»
 
 - Checked by the owner on the iPhone, build `2027-01-01 08:11` (commit 6a5e730). Idea 034.
