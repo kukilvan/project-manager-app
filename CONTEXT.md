@@ -40,6 +40,8 @@ Per-point works on top of type, devices and cables: `[{ workId, qty, per? }]`, `
 
 **Work** (code: `catalog` item; UI: «Работа») — a kind of work from the project's catalog (pull, keystone termination, install, test…).
 
+**Work look** (planned, idea 035, ADR 0033, tickets 13.18 and 13.19; UI: «Иконка», «↕ Порядок и разделы») — the icon, its color, the section and the place of a work in the lists, one shared list for all projects, never part of a report. **Work section** (UI: «Раздел») — a named part of the works of one type, made by the owner («Установки» in «Доп. работа»), closed in the window «Работа». _Avoid_: group (that is the common group of point types), category, type icon (that is a mark on the plan).
+
 **Journal row** (code: `journal`)
 Point × work; closes a point task with one row (`done` boolean). Ids: `${entryId}_${pointId}` from a report entry, `edit_${pointId}_${workId}` from a direct edit. _Avoid_: log (that is the event log).
 
@@ -103,6 +105,8 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 **Push subscription** (ADR 0028; code: the PocketBase collection `push`, `src/app/pb/push.js`, `pz.push`) — the address of one installed copy of the app to which the NAS copy sends reminders; made when a person first asks for one, and never in a backup outside the NAS. _Avoid_: phone number, prefs.
 
 **Contact** (idea 023; code: the project subcollection `contacts`, `src/domain/contacts.js`, `src/app/views/contacts.js`; UI: «Контакты») — a person of a project with a role, a phone, an optional Hebrew name (`nameHe`) and a note, called by «📞» and written to in WhatsApp by «💬». **Role** (code: `pool_roles`, `ctx.roles`, `src/app/views/roles.js`; UI: «Роли») — who a person is on a site (electrician, project manager…), an entry of the owner's own shared list, never in the starter pool; a contact keeps a copy of the role's name, so the role may be deleted. _Avoid_: member (that is a user of the app).
+
+**Favourite contact** (planned, idea 034, ticket 13.16; code: `fav` of a contact; UI: «★», «Остальные: N») — a contact with a star: it stands on top of «Контакты», the others are in a closed row. Common to the project. _Avoid_: pinned.
 
 **Site address** (code: the project fields `address`, `place` and `mapLink`, `src/app/views/siteaddress.js`; UI: «Адрес объекта») — where the site of a project is: a typed address and one point: the remembered place (coordinates taken by «📍 Я сейчас здесь») or a pasted map link; «🚗 Waze» (or «🗺 Карта» for a link without coordinates) leads to the point, else to the address.
 

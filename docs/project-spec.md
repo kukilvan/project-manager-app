@@ -208,11 +208,12 @@ Spec approved: `.scratch/13-problems-pdf-photos/spec.md`, after the description 
 - Goal: a problem that explains itself to whoever must solve it.
 - The owner sees at the end: the screen «Открытые проблемы» with «Кому решать» (a contact or a role); a Hebrew PDF of problems — all, by person or picked on the plan — with a card per room, numbered red frames and the full plan with links inside, sent from the phone and kept fresh in the management folder (idea 024); photos of problems and points with arrows, and one place to delete them (idea 025, ADR 0027).
 - Added 2026-12-27, after ticket 13.9: a photo on any place of the plan with a camera there, «💾 В галерею» for the original, moving the camera, photos inside the PDF of the drawings (idea 033, `docs/ideas/033-photo-on-plan.md`, ADR 0032; tickets 13.11–13.14).
-- Pulled in: KI-35, KI-42.
+- Added 2027-01-01, before the photos on the plan: favourite contacts with an order of their own (idea 034, ticket 13.16); the list of works with icons, sections and the owner's order, one for all projects (idea 035, ADR 0033; tickets 13.18, 13.19); small fixes — the squeezed drawing (KI-44), the choice on the plan, points of other pulls, the button of problems, «− 1 +», capital letters (idea 036; tickets 13.15, 13.17).
+- Pulled in: KI-35, KI-42, KI-44.
 - Data: a field of problem marks, a Hebrew name of a contact, a file store on the NAS with a migration.
 - For the NAS project: the space for files and backups, the Drive archive of photos.
 - Rooms were tried on the owner's drawings (2026-12-26): by the wall layers 25 of 29 points got the right room and 4 a fixed piece, none a wrong room (ADR 0029); the frame is also moved by a finger.
-- Sessions (est.): ≈ 18.
+- Sessions (est.): ≈ 23.
 
 ### Stage 14. Live page for management
 

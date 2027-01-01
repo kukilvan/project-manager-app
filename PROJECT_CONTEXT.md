@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-«Тикет 13.11» — `.scratch/13-problems-pdf-photos/issues/11-*.md`: a photo on any place of the plan (idea 033). Model: Opus 5.6, effort high. Then «Тикет 13.12», 13.13, 13.14, then «Ревью 13».
+«Тикет 13.15» — `.scratch/13-problems-pdf-photos/issues/15-*.md`: the squeezed drawing (KI-44), the choice on the plan, points of other pulls, the button of problems (idea 036). Model: Sonnet 5.6, effort high. Then «Тикет 13.16», 13.17, 13.18, 13.19 (ideas 034–036, before the photos: the owner's choice), then 13.11 (a photo on any place of the plan, idea 033; Opus 5.6, effort high), 13.12, 13.13, 13.14, then «Ревью 13».
 
 First look at the photo copy of ticket 13.9, a minute of work: the owner made the Drive files on 2027-01-01 after that night's run, so the first real upload is the night of 2027-01-02. The `photos` of «ИТОГ.json» in the newest folder of `polevoy-backups` tell about the night before its own: from the folder of 2027-01-03 on `at` must be set and `copied` equal `files`; the «Проверка копий» of 2027-01-03 must have check 7 green. Not so — tell the owner and fix it first.
 
@@ -47,7 +47,7 @@ Quick fixes «Правка: …» may come at any time; they do not change this 
 | 10 | Checks and labels | done | 12 | 014, 015 |
 | 11 | Plan, search and rollback | done | 11 | 017, 018, 019, 020 |
 | 12 | Report, to-dos and contacts | done | 12 | 021, 022, 023, 030, 031 |
-| 13 | Problems: PDF and photos | tickets 10/14 | 18 | 024, 025, 032, 033 |
+| 13 | Problems: PDF and photos | tickets 10/19 | 23 | 024, 025, 032, 033, 034, 035, 036 |
 | 14 | Live page for management (after stage 13) | not started | 10 | 026 |
 | 15 | Statement of devices and cable (its description begins with the check of the estimate) | not started | 9 | 027, 028 |
 | 16 | Uzbek (last; ask the owner first) | not started | 7 | 029 |

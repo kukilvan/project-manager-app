@@ -56,6 +56,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-41 | a role renamed and then deleted shows its former name on contacts not saved in between | `roleOf` in `src/domain/contacts.js` | open | — |
 | KI-42 | an invisible direction mark (U+200E, U+200F) in a Hebrew text is drawn in a PDF as a gap or a box | `visualOrder`, `drawHe` in `src/tohnit/hebrew.js` | fixed | ticket 13.4 |
 | KI-43 | a restore from the JSON export brings back the records of photos, not their files | `scripts/pb-restore.mjs`, the collection `files` | fixed | ticket 13.9 |
+| KI-44 | the drawing is squeezed out of shape when something opens over it or its window changes | `createViewer` in `src/app/views/planview.js` | open | stage 13, ticket 13.15 |
 
 ## Entries
 
@@ -487,3 +488,13 @@ Entry format:
 - Fix idea: ticket 13.9 — monthly archives on Drive, `pb-restore.mjs --photos`; every file goes back under the key its records name. Tell the NAS project so in `nas-message-12.md`.
 - Status: fixed (ticket 13.9, 2027-01-01): monthly archives on the Drive (`scripts/photo-copy.mjs`) and `pb-restore.mjs --photos` (`scripts/photo-restore.mjs`); the export itself still has only the records. `tests/photocopy.test.js` restores both into an empty PocketBase.
 - Found: 2026-12-27, the NAS project's report 9.
+
+## KI-44. The drawing is squeezed out of shape
+
+- Where: `createViewer` in `src/app/views/planview.js`, the one viewer of every window with a drawing.
+- What's wrong: the letters and marks of the drawing become narrow and tall. The canvas is stretched to its box by CSS, while its own size in pixels is measured only by `start()`, by `resize` of the window and by `setHeight()`; when the box changes otherwise, the old picture is stretched into the new shape.
+- How to reproduce: not reproduced yet. The owner's screenshot is «Проверки/Шилют» on the iPhone with a point chosen; they also see it on «План» after opening the card of a point. Suspects, by reading: the box changes while no `resize` comes (the keyboard, the window under another one); the `resize` listener removes itself for good when it fires while the viewer is out of the page (`wrap.isConnected`; «Протяжки» take the viewer out on steps 2 and 4); `fitHeight` of `planmodal.js` does nothing while the keyboard is open.
+- Likelihood / impact: seen often in the field; the drawing is hard to read until the window is opened again. No data is touched.
+- Fix idea: the viewer watches its own size with a `ResizeObserver`.
+- Status: open
+- Found: 2027-01-01, by the owner.
