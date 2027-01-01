@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-01 — Ideas 034–036 accepted (contacts, the list of works, small fixes)
+
+- Eight wishes of the owner in one session: `docs/ideas/034-favourite-contacts.md`, `035-works-list-with-icons.md`, `036-small-fixes-2.md` and KI-44 (the squeezed drawing), sliced into tickets 13.15–13.19. ADR 0033: the icon, the section and the place of a work are one shared list for all projects.
+- They go before the photos on the plan (13.11–13.14), the owner's choice; ticket 13.9 was accepted during the session, so the Next step moved from 13.11 to «Тикет 13.15».
+- Owner's decisions: «↕ Порядок» at the bottom of «Контакты», the star common to the project; rows with icons, not tiles, sections closed in the report, everything set in «Каталог работ», one work at a time; «− 1 +» only for pieces; the panel of the choice stays and pushes the drawing down, the screen scrolls by itself; a search for a point of another pull asks.
+- Not checked yet: the cause of KI-44 (not reproduced, first in 13.15); the licence and the contents of the icon set (13.19).
+
 ## 2027-01-01 — «Тикет 13.9» accepted by the owner (the copy of photos on Google Drive)
 
 - The step after the data zip in the job `backup`: `scripts/photo-copy.mjs` makes one archive per month (`<project id>/<key>.jpg`, stored, written to `PM_STATE/photo-copy`), sends only a month whose fingerprint or size differs from the description of its Drive file, and writes `photoCopy` into the projects. `scripts/drive-resumable.mjs` is the resumable upload by Drive's guide. Rules in `src/domain/photocopy.js`.
