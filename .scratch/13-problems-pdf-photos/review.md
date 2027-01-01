@@ -15,7 +15,7 @@ Status: in review
 
 ## Verified by running
 
-- **The app**, `?mem=1&memPlan=1`, a headless Chrome. Russian, dark, 420 px, and Hebrew, light, 375 px: «Открытые проблемы» with several problems of one kind on a point, the point card with photos, a photo with a new arrow, the preview of the cards, «Какое место показать», the made PDF page by page on the screen (rooms, photos with the arrow, numbers, the telephone), the plan with cameras, favourite contacts, «Для руководства». No Russian text on the Hebrew screens but the typed names, no errors in the console.
+- **The app**, `?mem=1&memPlan=1`, a headless Chrome. Russian, dark, 420 px, and Hebrew, light, 375 px: «Открытые проблемы» with several problems of one kind on a point, the point card with photos, a photo with a new arrow, the preview of the cards, «Какое место показать», the first page of the made PDF on the screen (the room, photos with the arrow, numbers, the telephone), the plan with cameras, favourite contacts, «Для руководства». No Russian text on the Hebrew screens but the typed names, no errors in the console.
 - Russian only: a camera of a free place held and dragged with the magnifier, a tap on it after that; the window «Работа» with a section, a quantity by «+» written as 3; 30 photos in «Фото проекта», one deleted; F2 after its fix.
 - **The NAS build on the local PocketBase**: sign-in, a project, 30 photos sent, one deleted with the network off.
 - **The copies**: the folder `2027-01-01_0130` of `polevoy-backups`: the night of 2027-01-01 made the problem list of the folder anew with no error, in a project that has 8 photos (ticket 13.7 was waiting for such a night).
