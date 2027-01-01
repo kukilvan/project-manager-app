@@ -2,7 +2,7 @@
 // It makes no network calls itself: Drive and Sheets go through the `api` object and the project data through a job source (scripts/fs-source.mjs, scripts/pb-source.mjs),
 // so tests can check it. `shared` — the pool's shared lists read once per run (ADR 0016). Called by server-tables.mjs (runTables) and the job sources (the list patches);
 // uses src/domain, src/app/managers.js, src/app/racktablecore.js and src/tohnit/ (numbered.js, rooms.js, photojpeg.js, problempdf.js).
-import { buildContext, tablesOf, numberedInput, numberedHash, nightlyOn, rowLinks, withRowLinks, managerExtra, folderProblems, folderHash, folderInput } from '../src/domain/index.js';
+import { buildContext, tablesOf, numberedInput, numberedHash, nightlyOn, rowLinks, withRowLinks, managerExtra, folderProblems, folderHash, folderInput, drawingPhotos, drawingPictures, photosExtra, photosWanted } from '../src/domain/index.js';
 import { numberedPdf } from '../src/tohnit/numbered.js';
 import { prepareRooms, roomOf } from '../src/tohnit/rooms.js';
 import { problemPdf } from '../src/tohnit/problempdf.js';
@@ -55,8 +55,9 @@ export async function updateProjectRackTable(api, project, data, now = new Date(
 }
 
 // «PDF с номерами» on Drive: the drawings the app has already uploaded (numberedFileId) and shared with the server.
-// Rebuilt only when something changed (a fingerprint). api: download(fileId) → bytes, upload(fileId, bytes)
-export async function updateProjectNumbered(api, mupdf, project, data, now = new Date(), shared = {}) {
+// Rebuilt only when something changed (a fingerprint). api: download(fileId) → bytes, upload(fileId, bytes). photoFile(key) → the bytes of a photo or null, as for the problem list.
+// The photos (ADR 0032) go into the owner's own files and, with the box «Фото на чертежах», into the management copies. They are fetched one at a time and only when a fingerprint asks for them; a missing one is a line in the log.
+export async function updateProjectNumbered(api, mupdf, project, data, now = new Date(), shared = {}, photoFile = async () => null) {
   const ctx = buildContext({ ...data, projects: [project], shared });
   const icons = project.typeIcons || {}; const patches = {}; const mgrPatches = {}; const report = [];
   const typeNames = Object.fromEntries([...ctx.types.values()].map((t) => [t.id, t.nameHe || t.id]));
@@ -65,20 +66,34 @@ export async function updateProjectNumbered(api, mupdf, project, data, now = new
   // your «Чертежи с номерами» and the copies in the folder «Для руководства» (own title, legend language)
   const jobs = [];
   for (const d of (project.drawings || []).filter((x) => !x.deleted && x.fileId)) {
-    if (d.numberedFileId) jobs.push({ d, fileId: d.numberedFileId, old: d.numberedHash, title: d.title || d.name, lang: 'ru', what: 'PDF с номерами', put: (pt) => { patches[d.id] = pt.ok ? { numberedHash: pt.hash, numberedAt: pt.at, numberedError: '' } : { numberedError: pt.error, numberedTried: pt.at }; } });
+    if (d.numberedFileId) jobs.push({ d, fileId: d.numberedFileId, old: d.numberedHash, title: d.title || d.name, lang: 'ru', what: 'PDF с номерами', put: (pt) => { patches[d.id] = pt.ok ? { numberedHash: pt.hash, numberedAt: pt.at, numberedError: '', numberedLost: pt.lost } : { numberedError: pt.error, numberedTried: pt.at }; } });
     const md = project.managers?.drawings?.[d.id];
-    if (md?.on && md.fileId) jobs.push({ d, fileId: md.fileId, old: md.hash, title: (md.name || '').trim() || (d.title || d.name).replace(/\.pdf$/i, ''), lang: md.lang || 'ru', manager: true, what: 'для руководства', put: (pt) => { mgrPatches[d.id] = pt.ok ? { hash: pt.hash, at: pt.at, error: '' } : { error: pt.error }; } });
+    if (md?.on && md.fileId) jobs.push({ d, fileId: md.fileId, old: md.hash, title: (md.name || '').trim() || (d.title || d.name).replace(/\.pdf$/i, ''), lang: md.lang || 'ru', manager: true, what: 'для руководства', put: (pt) => { mgrPatches[d.id] = pt.ok ? { hash: pt.hash, at: pt.at, error: '', lost: pt.lost } : { error: pt.error }; } });
   }
   const links = jobs.some((j) => j.manager) ? rowLinks(project, ctx) : null; // the management copies open the rows of the main sheet
+  // the small pictures of one drawing, for its own file and its copy
+  let ready = { id: '' };
+  const picturesOf = async (d, photos) => {
+    if (ready.id === d.id) return ready;
+    ready = { id: d.id, ...await drawingPictures(photos, async (p, side) => {
+      try { const full = await photoFile(p.file); return full && photoJpeg(mupdf, full, p.arrows, side); } catch (e) { report.push(`${d.title || d.name}: фото не прочитано (${e.message})`); return null; }
+    }) };
+    return ready;
+  };
   for (const j of jobs) {
     try {
       const points = numberedInput(ctx.points.values(), ctx, j.d); const input = j.manager ? withRowLinks(points, links) : points;
-      const hash = numberedHash(input, { ...j.d, title: j.title }, icons, j.manager ? managerExtra(input, j.lang) : j.lang);  // the same as in the app
+      const photos = j.manager && !project.managers.photos ? null : drawingPhotos(ctx, j.d); const count = photos?.pictures.length || 0;
+      const hashOf = (lost) => numberedHash(input, { ...j.d, title: j.title }, icons, photosExtra(j.manager ? managerExtra(input, j.lang) : j.lang, photos, lost));  // the same as in the app
+      let hash = hashOf([]); let bytes = {}; let lost = [];
+      // a file made without some photos has another fingerprint: it is looked for them again, and made anew only when one has come
+      if (hash !== j.old && count) { ({ bytes, lost } = await picturesOf(j.d, photos)); if (lost.length) hash = hashOf(lost); }
+      if (lost.length) report.push(`${j.title} (${j.what}): без фото, которых нет на сервере: ${lost.length}`);
       if (hash === j.old) { report.push(`${j.title} (${j.what}): без изменений`); continue; }
-      const out = numberedPdf(mupdf, await src(j.d.fileId), input, { title: j.title, icons, hidden: j.d.hidden || [], lang: j.lang, typeNames, updated, flat: !!j.manager });
+      const out = numberedPdf(mupdf, await src(j.d.fileId), input, { title: j.title, icons, hidden: j.d.hidden || [], lang: j.lang, typeNames, updated, flat: !!j.manager, photos: photos && { ...photos, bytes } });
       await api.upload(j.fileId, out);
-      j.put({ ok: true, hash, at: now.toISOString() });
-      report.push(`${j.title} (${j.what}): обновлён (точек ${input.length})`);
+      j.put({ ok: true, hash, at: now.toISOString(), lost: lost.length });
+      report.push(`${j.title} (${j.what}): обновлён (точек ${input.length}${count ? `, фото ${count - lost.length}` : ''})`);
     } catch (e) {
       j.put({ ok: false, error: String(e.message || e).slice(0, 300), at: now.toISOString() });
       report.push(`${j.title} (${j.what}): ОШИБКА — ${e.message}`);
@@ -135,7 +150,7 @@ export const NEED = ['points', 'days', 'entries', 'journal', 'catalog', 'types',
 export const SHARED = ['delayReasons', 'problems', 'roles'];
 
 // Every active project: «PDF с номерами», the problem list, the rack table, the management sheets; the results written back into the project through the source.
-// A project where nothing changed is read only for its problem list, and only when that box is on.
+// A project where nothing changed is read only for its problem list, when that box is on, and for a new photo of its drawings; the sheets are not touched then.
 // api: Drive and Sheets (server-tables.mjs); serverEmail: the Google service account the app shares the table files with; loadMupdf() → MuPDF, loaded
 // only when a drawing needs it. Returns the number of failures (each printed as a GitHub annotation).
 export async function runTables(source, api, { now = new Date(), full = false, serverEmail = '', loadMupdf, log = console.log } = {}) {
@@ -161,9 +176,12 @@ export async function runTables(source, api, { now = new Date(), full = false, s
       const head = (await source.head(id)) || {};
       if (isDeleted(head) || head.archived) continue;
       const changed = await changedSince(id, head);
-      if (!changed && !problemsOn(head)) { log(`  - ${head.name}: без изменений с прошлого раза — пропущен`); continue; }
-      // the photos are read for the problem list only, where there is a file store; a new one alone does not touch the sheets, so they are not in NEED
-      const { project, data } = await source.readProject(id, source.photoFile && problemsOn(head) ? [...NEED, 'photos'] : NEED);
+      // a new photo changes the drawings that carry photos, and nothing else; a photo that was missing last time may have reached the server without any record changing
+      const since = head.serverTablesAt ? Date.parse(head.serverTablesAt) : 0; const wanted = !!source.photoFile && photosWanted(head);
+      const newPhotos = wanted && !changed && ((head.drawings || []).some((d) => d.numberedLost) || Object.values(head.managers?.drawings || {}).some((m) => m?.lost) || await source.changedSince(id, ['photos'], [], since - 30 * 60e3));
+      if (!changed && !newPhotos && !problemsOn(head)) { log(`  - ${head.name}: без изменений с прошлого раза — пропущен`); continue; }
+      // the photos are read for the problem list and the drawings, where there is a file store; a new one alone does not touch the sheets, so they are not in NEED
+      const { project, data } = await source.readProject(id, source.photoFile && (wanted || problemsOn(head)) ? [...NEED, 'photos'] : NEED);
       if (isDeleted(project) || project.archived) continue; // archived projects are not updated
       // the problem list of the management folder has its own fingerprint and its own result
       const problemList = async () => {
@@ -171,17 +189,19 @@ export async function runTables(source, api, { now = new Date(), full = false, s
         if (patch) await source.setProject(id, { managers: { problems: patch } });
         say(project, report);
       };
-      // nothing else changed: the other files are not touched, their stamps and `serverTablesAt` stay
-      if (!changed) { log(`  - ${head.name}: без изменений с прошлого раза, только список проблем`); await problemList(); continue; }
-      // the server's address goes into the project: the app will share the table files with it
-      await source.setProject(id, { serverEmail });
       // «PDF с номерами» on Drive
-      if ((project.drawings || []).some((d) => (d.numberedFileId || project.managers?.drawings?.[d.id]?.fileId) && !d.deleted)) {
+      const drawingFiles = async () => {
+        if (!(project.drawings || []).some((d) => (d.numberedFileId || project.managers?.drawings?.[d.id]?.fileId) && !d.deleted)) return;
         mupdf ??= await loadMupdf();
-        const { patches, mgrPatches, report } = await updateProjectNumbered(api, mupdf, project, data, now, shared);
+        const { patches, mgrPatches, report } = await updateProjectNumbered(api, mupdf, project, data, now, shared, source.photoFile);
         if (Object.keys(patches).length || Object.keys(mgrPatches).length) await source.patchProject(id, { drawings: patches, managers: mgrPatches });
         say(project, report);
-      }
+      };
+      // nothing else changed: the sheets are not touched, their stamps and `serverTablesAt` stay
+      if (!changed) { log(`  - ${head.name}: без изменений с прошлого раза, только ${[newPhotos && 'фото на чертежах', problemsOn(head) && 'список проблем'].filter(Boolean).join(' и ')}`); if (newPhotos) await drawingFiles(); await problemList(); continue; }
+      // the server's address goes into the project: the app will share the table files with it
+      await source.setProject(id, { serverEmail });
+      await drawingFiles();
       await problemList();
       // the racks and labels table for management
       {

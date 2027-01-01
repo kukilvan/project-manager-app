@@ -1,6 +1,7 @@
 // Management folder «Для руководства»: a view-only shared Google Drive folder of a project with its management sheets, numbered drawings and problem list.
 // Anyone with the link can view it. The drawings are separate copies with their own names and a Hebrew legend, where a click on a point opens its row of the main sheet. Updated by the «🔄 Обновить всё сейчас» button and by the server every night (when something changed; the problem list while problems are open).
 // Talks to Google Drive through google.js and drawings.js, builds the sheets with managers.js and racktablecore.js and the problem list with src/domain/problemfolder.js and the tohnit worker, and keeps its state in project.managers (repo.saveProject).
+// The drawings carry their photos only with the box «Фото на чертежах» (`managers.photos`, ADR 0032): whoever has the link sees them.
 import { h, toast } from '../ui.js';
 import { state, getRepo, currentProject } from '../store.js';
 import { tablesOf, withTable, rowLinks, PROBLEMS_FILE, folderProblems, folderHash, folderInput } from '../../domain/index.js';
@@ -9,7 +10,7 @@ import { syncTable } from '../managers.js';
 import { syncRackTable, rackAuto, RACK_TITLE } from '../racktablecore.js';
 import { memberNameByUid } from './members.js';
 import { drawingsOf, drawingTitle, loadDrawing, putNumbered, shareWithServer, updateDrawing } from '../drawings.js';
-import { build } from './plannumbers.js';
+import { build, withLost } from './plannumbers.js';
 import { makeWorker } from './tohnitview.js';
 import { info, warn } from '../../log.js';
 
@@ -125,14 +126,14 @@ export async function updateManagersFolder(retried = false) {
     }
     // drawings; the sheets just made or moved above are put in by hand: the saved project may reach `state` a moment later
     const cur = currentProject(); const links = rowLinks({ ...cur, tables: tablesOf(cur).map((t) => ({ ...t, ...synced[t.id] })) }, state.ctx);
-    let nd = 0; const ds = { ...(m.drawings || {}) };
+    let nd = 0; let lost = 0; const ds = { ...(m.drawings || {}) };
     for (const d of drawingsOf(p)) {
       const md = ds[d.id]; if (!md?.on) continue;
       try {
         const name = managerName(d, md); const buf = await loadDrawing(d);
-        const r = await build(d, buf, { title: name, lang: HE_LEGEND ? 'he' : 'ru', quiet: true, manager: true, links }); if (!r) continue;
+        const r = await build(d, buf, { title: name, lang: HE_LEGEND ? 'he' : 'ru', quiet: true, manager: true, links, withPhotos: !!mgr(currentProject()).photos }); if (!r) continue;
         const id = await putNumbered(`${name}.pdf`, r.out, p, md.fileId || '', 'managers');
-        const patch = { fileId: id, hash: r.hash, at: new Date().toISOString(), error: '', lang: HE_LEGEND ? 'he' : 'ru' };
+        const patch = { fileId: id, hash: r.hash, at: new Date().toISOString(), error: '', lang: HE_LEGEND ? 'he' : 'ru', lost: r.lost }; lost += r.lost;
         if (p.serverEmail && md.server !== p.serverEmail) { try { await shareWithServer(id, p.serverEmail, 'writer'); await shareWithServer(d.fileId, p.serverEmail, 'reader'); patch.server = p.serverEmail; } catch (e) { console.warn('share', e); } }
         ds[d.id] = { ...md, ...patch }; nd++;
       } catch (e) { ds[d.id] = { ...md, error: String(e.message || e).slice(0, 200) }; toast(`«${drawingTitle(d)}»: ${e.message}`); }
@@ -145,8 +146,9 @@ export async function updateManagersFolder(retried = false) {
         if (p.serverEmail && unshared(p, mp)) { try { mp = { ...mp, ...await shareProblems(p, mp) }; } catch (e) { console.warn('share', e); } }
       } catch (e) { mp = { ...mp, error: String(e.message || e).slice(0, 200) }; toast(`«Список проблем (PDF)»: ${e.message}`); warn('Список проблем: не получился', e.message); }
     }
-    saveMgr({ ...m, drawings: ds, ...(mp ? { problems: mp } : {}) });
-    toast(`Папка для руководства обновлена: таблиц ${nt}${nr ? ' + шкафы и шилют' : ''}, тохнитов ${nd}${np ? ' + список проблем' : ''}`);
+    const { photos: box } = mgr(currentProject());   // the box may have been changed meanwhile
+    saveMgr({ ...m, ...(box === undefined ? {} : { photos: box }), drawings: ds, ...(mp ? { problems: mp } : {}) });
+    toast(withLost(`Папка для руководства обновлена: таблиц ${nt}${nr ? ' + шкафы и шилют' : ''}, тохнитов ${nd}${np ? ' + список проблем' : ''}`, lost), lost ? 6000 : undefined);
   } catch (e) {
     if (e.status === 401 && retried !== true) { clearToken(); busy = false; return updateManagersFolder(true); }
     toast(`Не получилось: ${e.message || e}`); console.error('managers folder', e);
@@ -166,6 +168,8 @@ export function managersFolderCard(ui) {
       h('small', { class: md.error ? '' : 'mut', style: md.error ? { color: '#ff453a' } : {} },
         !d.fileId ? 'Сначала отправьте чертёж на Диск (в плане «⬆ На Диск»)' : md.error ? `Ошибка: ${md.error}` : md.at ? `В папке, обновлён ${when(md.at)}` : md.on ? 'Появится в папке после «🔄 Обновить всё сейчас»' : 'Не в папке'));
   });
+  // photos are there only with a file store
+  const photoBox = h('input', { type: 'checkbox', checked: !!m.photos, onchange: () => saveMgr({ photos: photoBox.checked }) });
   const mp = m.problems || {};
   const listBox = h('input', { type: 'checkbox', checked: !!mp.on, onchange: () => saveMgr({ problems: { ...mgr(currentProject()).problems, on: listBox.checked } }) });
   const listState = !mp.on ? (mp.fileId ? 'Больше не обновляется, но файл остался в папке. Если он там не нужен, удалите его на Диске.' : 'Не в папке')
@@ -182,6 +186,9 @@ export function managersFolderCard(ui) {
     h('div', { class: 'card' },
       h('div', { style: { fontWeight: 700 } }, '🗺 Тохниты в папке'),
       h('div', { class: 'mut', style: { margin: '4px 0' } }, 'Отметьте, какие тохниты с номерами положить в папку, и задайте им название (можно на иврите). Это отдельные копии — ваши «Чертежи с номерами» не меняются.'),
+      rows.length && getRepo().files ? h('div', { style: { padding: '8px 0', borderTop: '1px solid var(--line)' } },
+        h('label', { class: 'pickrow', style: { margin: 0 } }, photoBox, h('span', { style: { fontWeight: 700 } }, 'Фото на чертежах')),
+        h('small', { class: 'mut' }, 'Фото увидит каждый, у кого есть ссылка на папку.')) : null,
       rows.length ? rows : h('div', { class: 'mut' }, 'В проекте пока нет чертежей')),
     h('div', { class: 'card' },
       h('label', { class: 'pickrow', style: { margin: 0 } }, listBox, h('span', { style: { fontWeight: 700 } }, 'Список проблем (PDF)')),

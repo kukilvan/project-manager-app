@@ -206,6 +206,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/deviceid.js` — Serial number and MAC address of a device: parses scanned barcodes and QR codes, normalises the values and finds duplicates.
 - `src/domain/doh.js` — Text of the daily report («дох») in Russian, Hebrew and English (section 3.5, Appendix A).
 - `src/domain/doorcfg.js` — Door configurations (new scheme): there is one point type, «Дверь», and the kind of door is set by its configuration.
+- `src/domain/drawingphotos.js` — Photos in the PDF of a drawing (idea 033, ADR 0032): the cameras of its places, points and open problems with the pictures behind them, and what they add to the fingerprint of the file.
 - `src/domain/export.js` — Export of a whole project to Excel: sheets with values only (no formulas).
 - `src/domain/extrahours.js` — Extra hours of a working day «шаот носафот» (idea 012): the day's value, the word by the number, the report addition and the input rules.
 - `src/domain/fbcheck.js` — Checks of the own-database setup wizard: no sign-in, only public Google endpoints with the key from the settings (apiKey).
@@ -285,6 +286,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/tohnit/numbered.js` — Builds «PDF с номерами»: the drawing PDF marked like the plan in the app, with a legend page at the end (in Russian or in Hebrew through legendhe.js).
 - `src/tohnit/pattern.js` — Caption pattern builder from examples: a caption is cut into parts (letters / digits / signs) and a person says what each part means.
 - `src/tohnit/photojpeg.js` — A photo made ready for the problem list: shrunk, with its arrows drawn in, as a JPEG (spec 13 § 4.2, § 8).
+- `src/tohnit/photopages.js` — The photos in «PDF с номерами» (idea 033, ADR 0032): the cameras on the drawing and a page per photo at the end of the file, linked there and back.
 - `src/tohnit/problempdf.js` — The Hebrew PDF of open problems (spec 13 § 4): a card per place with a piece of the drawing and the photos, then the customer's own pages with the same numbered frames, linked there and back.
 - `src/tohnit/rooms.js` — Rooms of a drawing page: the wall and door layers of the PDF are drawn into a grid, its empty regions are the rooms, and a point gets the one its caption stands in (ADR 0029, spec 13 § 3.2).
 - `src/tohnit/worker.js` — Background drawing parsing (a Web Worker): heavy PDF reading does not slow the screen down.

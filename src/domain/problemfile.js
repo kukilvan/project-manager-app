@@ -5,6 +5,7 @@
 // Contents:
 // - problemFile(cards, { ctx, project, now }) → the data of the file; the same data without `updated` means the same file
 // - filePhotos(file) — the pictures the file needs, each once, and photoSide() — how large they go in
+// - pictureId(photo), dayHe(day) — also for the photos in the PDF of a drawing (drawingphotos.js)
 // - problemFileName(now) — «תקלות פתוחות 2026-12-26.pdf»
 // - solverHe(solver) — a solver as a Hebrew file may name it
 import { markName, markDesc, plainText, hasCyrillic } from './problems.js';
@@ -15,7 +16,7 @@ import { israelNow, daysBetween } from './urgent.js';
 import { photoArrows } from './arrows.js';
 
 const TITLE = 'תקלות פתוחות';
-const dayHe = (day) => day.split('-').reverse().join('.');
+export const dayHe = (day) => day.split('-').reverse().join('.');
 const agoHe = (days) => (days <= 0 ? 'היום' : days === 1 ? 'לפני יום' : days === 2 ? 'לפני יומיים' : `לפני ${days} ימים`);
 
 export const problemFileName = (now) => `${TITLE} ${israelNow(now).day}.pdf`;
@@ -41,12 +42,14 @@ function pointLines(points, numberOf, ctx) {
   });
 }
 
+/** One picture: with other arrows it is another one */
+export const pictureId = (photo) => `${photo.file}|${photoArrows(photo).map((a) => [a.ax, a.ay, a.bx, a.by].join()).join(';')}`;
 // The photos of a card in the order of its problems: one picture once, with the numbers of all its points (several points marked at once share the file); with other arrows it is another picture.
 // names — the points without a number: the drawing does not have them
 function photosOf(card, numberOf) {
   const by = new Map();
   card.groups.flatMap((g) => g.rows).forEach(({ point, photos }) => (photos || []).forEach((p) => {
-    const arrows = photoArrows(p); const id = `${p.file}|${arrows.map((a) => [a.ax, a.ay, a.bx, a.by].join()).join(';')}`;
+    const arrows = photoArrows(p); const id = pictureId(p);
     const at = by.get(id) || by.set(id, { id, file: p.file, w: p.w || 4, h: p.h || 3, arrows, ns: new Set(), names: new Set() }).get(id);
     const n = numberOf.get(point.id); if (n) at.ns.add(n); else at.names.add(point.label);
   }));

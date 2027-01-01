@@ -1,16 +1,21 @@
 // Builds «PDF с номерами»: the drawing PDF marked like the plan in the app, with a legend page at the end (in Russian or in Hebrew through legendhe.js).
 // Captions on the drawing get a frame in the point's color (planColor of plan.js: brown — pulled, yellow → green by the works after the pull; thicker for a finished point; no pull circles here) and icons get a circle; a tag of its own (framed, white background) is placed where it does not cover icons, frames or other captions.
 // Several points on one mark share one tag («TV13-14» or stacked). Hidden items are painted over in white. The PDF marks are split into layers «Номера: <тип>»,
-// so a viewer can keep only the needed ones. With `flat` (the management copies) the marks are drawn into the page and a mark and its tag open the point's row (`url`, src/domain/rowlinks.js). Works on MuPDF objects passed in by the caller (worker.js and scripts/server-tables-lib.mjs); uses src/domain/points.js and plan.js.
+// so a viewer can keep only the needed ones. With `flat` (the management copies) the marks are drawn into the page and a mark and its tag open the point's row (`url`, src/domain/rowlinks.js).
+// The photos of the drawing (photopages.js): cameras drawn into the page, on the layer «Фото», and a page per photo after the legend; without photos the file is as it was. Works on MuPDF objects passed in by the caller (worker.js and scripts/server-tables-lib.mjs); uses src/domain/points.js and plan.js.
 import { combineLabels } from '../domain/points.js';
 import { PLAN_LEGEND, FULL_WIDTH } from '../domain/plan.js';
 import { legendPdfHe } from './legendhe.js';
+import { openPhotos, placeCameras, drawCamera, addPhotoPages, linkPhotos } from './photopages.js';
 
 export const TYPE_COLORS = ['#e0007a', '#0a84ff', '#ff9f0a', '#30a14e', '#bf5af2', '#ff453a', '#0fb5ae', '#8e6c00', '#5856d6', '#c2185b'];
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(String(hex || '#9e9e9e').slice(i, i + 2), 16) / 255);
 const isText = (pos) => { const w = pos.w || 0; const h = pos.h || 0; return w && h && Math.max(w, h) / Math.min(w, h) > 1.6; };
+const CAMERA = rgb('#6d28d9');   // as the cameras of photopages.js
 // the legend lines of the PDF: the plan's, without the line about the cable circles (the PDF has none)
 const LEGEND = PLAN_LEGEND.filter((x) => !x.circles);
+// the frame of a caption or the box of a circle
+const markRect = (q) => { const [w, h] = isText(q) ? [q.w / 2, q.h / 2] : Array(2).fill(Math.max(q.w || 8, q.h || 8) / 2); return [q.x - w - 1.2, q.y - h - 1.2, q.x + w + 1.2, q.y + h + 1.2]; };
 const keyOf = (p) => `${p.pos.page || 0}|${Math.round(p.pos.x)}|${Math.round(p.pos.y)}`;
 
 /** Layout of the tags (PDF sheet units): tags [{x,y,r,lines}] → [{tag, box:[x0,y0,x1,y1]}]. A pure function, checked by a test. */
@@ -51,8 +56,8 @@ function flattenMarks(doc, own) {
   });
 }
 
-/** mupdf is the module; data is the PDF; points are [{ label, typeId, pos, color?, full?, url? }] (full — a finished point, thicker frame; url — opened by a click, only with flat); hidden is [{pos}] → Uint8Array */
-export function numberedPdf(mupdf, data, points, { title = '', icons = {}, hidden = [], fs = 7, lang = 'ru', typeNames = {}, updated = '', flat = false } = {}) {
+/** mupdf is the module; data is the PDF; points are [{ label, typeId, pos, color?, full?, url? }] (full — a finished point, thicker frame; url — opened by a click, only with flat); hidden is [{pos}]; photos — of drawingPhotos() with bytes: { id → JPEG } → Uint8Array */
+export function numberedPdf(mupdf, data, points, { title = '', icons = {}, hidden = [], fs = 7, lang = 'ru', typeNames = {}, updated = '', flat = false, photos = null } = {}) {
   const doc = mupdf.Document.openDocument(data, 'application/pdf').asPDF();
   const types = [...new Set(points.map((p) => p.typeId))].sort((a, b) => a.localeCompare(b, 'ru'));
   const typeColor = (t) => rgb(TYPE_COLORS[types.indexOf(t) % TYPE_COLORS.length]);
@@ -72,11 +77,16 @@ export function numberedPdf(mupdf, data, points, { title = '', icons = {}, hidde
   const imgs = new Map();
   const stampOf = (t) => { if (!icons[t]) return null; if (!imgs.has(t)) { try { imgs.set(t, new mupdf.Image(b64(icons[t].png))); } catch { imgs.set(t, null); } } return imgs.get(t); };
   const pages = new Map(); const pageOf = (pi) => { if (!pages.has(pi)) pages.set(pi, doc.loadPage(pi)); return pages.get(pi); };
-  const n = doc.countPages();
-  const own = flat ? Array.from({ length: n }, (_, i) => { const a = doc.findPage(i).get('Annots'); return a.isNull() ? 0 : a.length; }) : [];
+  const n = doc.countPages(); const shots = openPhotos(mupdf, photos, n);
+  const own = flat || shots ? Array.from({ length: n }, (_, i) => { const a = doc.findPage(i).get('Annots'); return a.isNull() ? 0 : a.length; }) : [];
   const markLinks = []; const tagLinks = []; // [page, rectangle, url, layer]
-  // a copy: the buffer is a view into MuPDF's memory and dies when that memory grows
-  const save = () => doc.saveToBuffer('compress').asUint8Array().slice();
+  const PHOTO_LAYER = 'Фото';
+  const camerasOn = (pi) => { shots.cameras.filter((c) => c.page === pi).forEach((c) => inLayer(drawCamera(pageOf(pi), c), PHOTO_LAYER)); };
+  // the pages of the photos stand after the legend. A copy: the buffer is a view into MuPDF's memory and dies when that memory grows
+  const save = () => {
+    if (shots) { pages.clear(); addPhotoPages(mupdf, doc, shots); linkPhotos(doc, shots, (link) => { const ref = layer(PHOTO_LAYER); if (ref) link.put('OC', ref); }); shots.close(); }
+    return doc.saveToBuffer('compress').asUint8Array().slice();
+  };
 
   // hidden items are painted white
   for (const m of hidden) {
@@ -88,22 +98,32 @@ export function numberedPdf(mupdf, data, points, { title = '', icons = {}, hidde
   const groups = new Map();
   for (const p of points) { if (!p.pos || (p.pos.page || 0) >= n) continue; const k = keyOf(p); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); }
   const perPage = new Map();
+  // the cameras stand first, and the tags make room for them
+  const cameraBoxes = new Map();
+  if (shots) {
+    for (let pi = 0; pi < n; pi++) {
+      const marks = new Map(); groups.forEach((g, k) => { const q = g[0].pos; if ((q.page || 0) === pi) marks.set(k, markRect(q)); });
+      cameraBoxes.set(pi, placeCameras(shots, pi, marks));
+    }
+    // in a file with annotations the cameras are drawn into the page all the same: an annotation would swallow the click of the link over it. The white patches go first, or they would cover a camera
+    if (!flat) { for (let pi = 0; pi < n; pi++) camerasOn(pi); pages.clear(); flattenMarks(doc, own); }
+  }
   for (const g of groups.values()) {
     const p = g[0]; const pi = p.pos.page || 0; const page = pageOf(pi); const c = colorOf(p); const q = p.pos; const lyr = `Номера: ${p.typeId}`; const url = g.find((x) => x.url)?.url; const wm = p.full ? FULL_WIDTH : 1;
-    if (!perPage.has(pi)) perPage.set(pi, { tags: [], circles: [], frames: [] });
+    if (!perPage.has(pi)) perPage.set(pi, { tags: [], circles: [], frames: [...(cameraBoxes.get(pi) || [])] });
     const pp = perPage.get(pi); const lines = combineLabels(g.map((x) => x.label));
     const img = q.icon ? stampOf(p.typeId) : null;
     if (img) { const iw = icons[p.typeId].w || 12; const ih = icons[p.typeId].h || 12; const st = page.createAnnotation('Stamp'); st.setRect([q.x - iw / 2, q.y - ih / 2, q.x + iw / 2, q.y + ih / 2]); st.setStampImage(img); st.setContents(`${lines.join(', ')} — ${p.typeId} (добавлено на объекте)`); st.update(); inLayer(st, 'Добавлено на объекте'); }
     if (isText(q)) {
-      const r = [q.x - q.w / 2 - 1.2, q.y - q.h / 2 - 1.2, q.x + q.w / 2 + 1.2, q.y + q.h / 2 + 1.2];
+      const r = markRect(q);
       const a = page.createAnnotation('Square'); a.setRect(r); a.setColor(c); a.setBorderWidth(wm); a.setContents(`${lines.join(', ')} — ${p.typeId}`); a.update(); inLayer(a, lyr);
       pp.frames.push(r); if (url) markLinks.push([pi, r, url, lyr]);
       if (g.length > 1 || (q.text && q.text !== p.label)) pp.tags.push({ x: q.x, y: q.y, r: Math.max(q.w, q.h) / 2 + 1.5, lines, c, lyr, wm, url });
     } else {
       const rr = Math.max(q.w || 8, q.h || 8) / 2 + 1.2;
-      const a = page.createAnnotation('Circle'); a.setRect([q.x - rr, q.y - rr, q.x + rr, q.y + rr]); a.setColor(c); a.setBorderWidth(wm); a.setContents(`${lines.join(', ')} — ${p.typeId}`); a.update(); inLayer(a, lyr);
+      const a = page.createAnnotation('Circle'); a.setRect(markRect(q)); a.setColor(c); a.setBorderWidth(wm); a.setContents(`${lines.join(', ')} — ${p.typeId}`); a.update(); inLayer(a, lyr);
       pp.circles.push([q.x, q.y, rr]); pp.tags.push({ x: q.x, y: q.y, r: rr, lines, c, lyr, wm, url });
-      if (url) markLinks.push([pi, [q.x - rr, q.y - rr, q.x + rr, q.y + rr], url, lyr]);
+      if (url) markLinks.push([pi, markRect(q), url, lyr]);
     }
   }
   // tags go on top of everything
@@ -119,6 +139,7 @@ export function numberedPdf(mupdf, data, points, { title = '', icons = {}, hidde
     }
   }
   if (flat) {
+    if (shots) for (let pi = 0; pi < n; pi++) camerasOn(pi);   // over the tags, as their links are
     pages.clear(); flattenMarks(doc, own);
     // the tags' links come last: where a tag lies over a neighbor's mark the tag is on top, for the eye and for the click
     for (const [pi, r, url, lyr] of [...markLinks, ...tagLinks]) {
@@ -131,6 +152,7 @@ export function numberedPdf(mupdf, data, points, { title = '', icons = {}, hidde
     const L = [{ text: `מקרא: ${title}`, size: 16 }];
     if (updated) L.push({ text: `עודכן: ${updated}`, size: 10, color: [0.3, 0.3, 0.3] });
     if (flat && points.some((p) => p.url)) L.push({ text: 'לחצו על נקודה כדי לראות את הנקודה בטבלה', size: 12, color: [0.04, 0.33, 0.7] });
+    if (shots) L.push({ text: 'לחצו על סמל המצלמה הסגול כדי לראות את התמונות', size: 12, color: CAMERA });
     L.push({ text: 'צבע המסגרת = השחלה ועבודות אחריה', size: 10, color: [0.3, 0.3, 0.3] });
     LEGEND.forEach((x) => L.push({ text: x.he, size: 10, swatch: rgb(x.color) }));
     for (const t of types) {
@@ -150,6 +172,7 @@ export function numberedPdf(mupdf, data, points, { title = '', icons = {}, hidde
   // the annotation font prints «≈» only in a line with Cyrillic, and never «—», «…» or «■»: plain dashes and dots, each line in its color
   lines.push(['Цвет рамки - протяжка и работы после неё: новая, померяно, протянута, работы после протяжки (от жёлтого к зелёному), готово, проблема / неисправна', 9, [0.3, 0.3, 0.3]]);
   LEGEND.forEach((x) => lines.push([`${x.ru}${x.gradient ? ' (от жёлтого к зелёному)' : ''}${x.thick ? ' (толстая рамка)' : ''}`, 9, rgb(x.color)]));
+  if (shots) lines.push(['Фиолетовый значок фотоаппарата - нажмите на него, чтобы открыть фото', 9, CAMERA]);
   for (const t of types) {
     const ls = points.filter((p) => p.typeId === t).map((p) => p.label);
     lines.push([`${t}: ${ls.length}`, 11, typeColor(t)]);

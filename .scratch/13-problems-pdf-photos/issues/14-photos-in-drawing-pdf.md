@@ -1,4 +1,4 @@
-Status: accepted
+Status: in review
 Complexity: complex
 Blocked by: 09, 11
 
@@ -47,3 +47,13 @@ Wrong: a click on a camera opens the table, a photo of a solved problem, or the 
 ## Not verified before the owner
 
 Google Drive's viewer, the first real night, the time of the file on the iPhone.
+
+## Done (2027-01-01)
+
+- **The sample in Google Drive** (`mockups/photos-in-drawing-sample.pdf`, made by `make-photos-sample.mjs`): links inside the file work on the owner's computer and iPhone when they are GoTo actions, which MuPDF's `createLink` writes; a plain destination did nothing on the computer. No page numbers beside the cameras are needed.
+- **Old versions on Drive:** kept 30 days or up to 100 versions; only the current one and those marked «Keep forever» take the owner's space (Drive API, «Manage file revisions», `quotaBytesUsed`). Nothing to delete, the photos are refreshed every night.
+- **Measured** in Node on the test drawing, grainy pictures made for it: 150 photos at 700 px (82 KB each) — 12.2 MB, 185 MB of memory for the whole process (61 MB before); 40 photos at 1,000 px (156 KB each) — 6.3 MB, 151 MB. No change in `docs/nas-requirements.md`: the agent peaked at 501 MiB of 1 GiB.
+- **The same file:** on the local PocketBase with Drive stubbed the night found both files of the app «без изменений»; a photo added afterwards made both anew.
+- **Differs from the plan:** the cameras are drawn into the page in the owner's own file too (as an annotation one would swallow the click of its link), and the white patches with them when there are photos. A page per photo, 420 pt wide, its height follows the photo.
+- **Missing photos:** a file made without some has another fingerprint and keeps their number (`numberedLost`, `managers.drawings[id].lost`): the night looks for them again and makes the file anew only when one has come.
+- **Drive upload of the night:** above 5 MB the resumable upload, as Google asks (`scripts/google-api.mjs`).

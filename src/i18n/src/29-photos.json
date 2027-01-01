@@ -182,5 +182,21 @@
  "В «Открытых проблемах» в строке видно первое фото и сколько их всего; «▽» → «Фото» оставляет проблемы с фото или без них. В «📄 PDF» фото со стрелками стоят под кусочком чертежа, под каждым — номера его точек. Так же и в списке проблем из папки для руководства.": [
   "In “Open problems” a row shows the first photo and how many there are; “▽” → “Photo” leaves the problems with photos or without them. In “📄 PDF” the photos with their arrows stand under the piece of the drawing, each with the numbers of its points. The same goes for the list of problems in the management folder.",
   "ב„תקלות פתוחות” רואים בשורה את התמונה הראשונה וכמה תמונות יש; „▽” ← „תמונה” משאיר תקלות עם תמונות או בלעדיהן. ב„📄 PDF” התמונות עם החיצים נמצאות מתחת לקטע מהתוכנית, ומתחת לכל אחת המספרים של הנקודות שלה. כך גם ברשימת התקלות שבתיקייה להנהלה."
+ ],
+ "Фото на чертежах": [
+  "Photos on the drawings",
+  "תמונות על התוכניות"
+ ],
+ "Фото увидит каждый, у кого есть ссылка на папку.": [
+  "Anyone who has the link to the folder will see the photos.",
+  "כל מי שיש לו קישור לתיקייה יראה את התמונות."
+ ],
+ "«☁️ PDF и Диск» → «📄 Скачать PDF с номерами» и «PDF с номерами» на Диске: на чертеже стоят те же камеры. Нажмите на камеру — откроется страница с фото в конце файла, под ним точка, проблема и дата на иврите; «חזרה לתוכנית» над фото возвращает на чертёж. Фото решённых проблем туда не попадают.": [
+  "“☁️ PDF and Drive” → “📄 Download numbered PDF” and the numbered PDF on Drive: the drawing has the same cameras. Tap a camera — the page with the photo opens at the end of the file, with the point, the problem and the date in Hebrew under it; “חזרה לתוכנית” above the photo leads back to the drawing. Photos of solved problems are not there.",
+  "„☁️ PDF ודרייב” ← „📄 הורדת PDF עם מספרים” וגם ה-PDF עם המספרים בדרייב: על התוכנית נמצאות אותן מצלמות. הקישו על מצלמה — ייפתח העמוד עם התמונה בסוף הקובץ, ומתחתיה הנקודה, התקלה והתאריך; „חזרה לתוכנית” מעל התמונה מחזיר לתוכנית. תמונות של תקלות שנפתרו לא נכנסות לקובץ."
+ ],
+ "Фото на чертежах для руководства: «Ещё → Для руководства», галочка «Фото на чертежах», затем «🔄 Обновить всё сейчас». Дальше новые фото добавляются сами каждую ночь. Сначала галочка снята: фото увидит каждый, у кого есть ссылка на папку.": [
+  "Photos on the management drawings: “More → For management”, the box “Photos on the drawings”, then “🔄 Update everything now”. After that new photos are added by themselves every night. At first the box is off: anyone who has the link to the folder will see the photos.",
+  "תמונות על התוכניות להנהלה: „עוד ← להנהלה”, הסימון „תמונות על התוכניות”, ואז „🔄 עדכון הכול עכשיו”. אחר כך תמונות חדשות נוספות מעצמן בכל לילה. בהתחלה הסימון כבוי: כל מי שיש לו קישור לתיקייה יראה את התמונות."
  ]
 }

@@ -83,6 +83,10 @@ describe('the file store on a real PocketBase', { skip: missing || false }, () =
     assert.equal(await runTables({ ...source, projectIds: async () => ['night'] }, api, { loadMupdf: async () => mupdf, log: (l) => lines.push(l) }), 0); assert.equal(files.length, 1, lines.join('\n')); assert.match(lines.join('\n'), /проблем 1, фото 1\)[^]*нет на сервере: 1/);
     let seen = null; const dev = new mupdf.Device({ fillImage: (im) => { if (im.getWidth() === 1000) seen = im.toPixmap().getPixels().slice((375 * 1000 + 500) * 3, (375 * 1000 + 500) * 3 + 3); } }); mupdf.Document.openDocument(files[0][1], 'application/pdf').loadPage(0).run(dev, mupdf.Matrix.identity); dev.close();
     assert.ok(seen && seen[0] > 200 && seen[1] < 60, 'the photo with its red arrow');
+    // the same photo in the drawing itself: asked for by «photos» alone, the other one is missing
+    assert.equal((await srv.save(A.token, [{ t: 'project', key: 'night', data: { serverTablesAt: new Date().toISOString(), drawings: [{ ...plan.drawing, fileId: 'DRAWING', numberedFileId: 'OWN' }] }, mode: 'deep' }])).status, 200);
+    files.length = 0; assert.equal(await runTables({ ...source, projectIds: async () => ['night'] }, api, { loadMupdf: async () => mupdf, log: (l) => lines.push(l) }), 0); const own = files.find(([id]) => id === 'OWN');
+    assert.ok(own, lines.join('\n')); assert.equal(mupdf.Document.openDocument(own[1], 'application/pdf').countPages(), 3, 'the plan, the legend, the photo'); const [saved2] = (await source.head('night')).drawings; assert.equal(saved2.numberedLost, 1); assert.ok(saved2.numberedHash);
   });
 
   test('refusals: not signed in, a stranger, a key of another project, no project', async () => {
