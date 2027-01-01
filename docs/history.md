@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-01 — Ticket 13.13: a camera moved by a held finger
+
+- Checked by the owner on the iPhone, build `2027-01-01 17:20` (commit 6575719). The last part of idea 033 on the plan itself; the PDF of the drawings is ticket 13.14.
+- A finger still for 0.6 s (the tap's 6 px) takes the camera of a free place: `createHold`, `keepOnSheet`, `lensSpot` in `src/domain/gesture.js`, the option `onHold` of `views/planview.js` (`onGrab` of «Какое место показать» is as before). A camera by a point does not move.
+- While it is held the scene is drawn once and only copied: the screen's size and twice as large for the magnifier, capped by the canvas memory of an iPad.
+- `placeMove` (`src/domain/photoplaces.js`) writes `pos` and `movedAt` to every photo of the place, deleted ones too, in one save; `movedAt` is never earlier than one already known.
+
 ## 2027-01-01 — Ticket 13.12: «💾 В галерею», the original of a photo
 
 - Checked by the owner on the iPhone, build 2027-01-01 16:59 (commit 837305a). Before the code the owner's iPhone offered «Сохранить изображение» from the share window, and it opened a second time.

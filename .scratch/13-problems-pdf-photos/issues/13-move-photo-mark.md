@@ -1,4 +1,4 @@
-Status: in review
+Status: accepted
 Complexity: medium
 Blocked by: 11
 
@@ -42,3 +42,5 @@ Wrong: the camera moves while the drawing is being dragged, or it jumps after th
 ## Not verified before the owner
 
 How smooth the magnifier is on the iPhone.
+
+Checked by the owner on the iPhone 2027-01-01, build `2027-01-01 17:20` (commit 6575719).
