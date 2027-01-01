@@ -2,6 +2,16 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-01 — «Тикет 13.9» accepted by the owner (the copy of photos on Google Drive)
+
+- The step after the data zip in the job `backup`: `scripts/photo-copy.mjs` makes one archive per month (`<project id>/<key>.jpg`, stored, written to `PM_STATE/photo-copy`), sends only a month whose fingerprint or size differs from the description of its Drive file, and writes `photoCopy` into the projects. `scripts/drive-resumable.mjs` is the resumable upload by Drive's guide. Rules in `src/domain/photocopy.js`.
+- The description is written after the contents, not with them: a stopped night repeats an archive, never skips it. A month without photos on the server is left alone, its archive may be the only copy.
+- Differs from spec § 10: the files are made from December 2026 (the first photos), not from the current month; `photoCopy` also has `run` (the last night that looked) and `months` (without a file); `photos` of «ИТОГ.json» also has `since`, the age of the oldest photo when there is no whole copy yet, and tells about the night before, because the export comes first. `photoFiles` of any project speaks for all: the files are shared by the projects.
+- `pb-restore.mjs --photos <folder>`, also without a backup folder; a photo no record names or an erased one is not loaded. Restored files get the month of the restore. KI-43 fixed. `nas-message-12.md`. ADR 0027 accepted whole. No migration.
+- Tried on the local PocketBase with a fake Drive: the button, a night without Google, a night that sends, one that sends nothing; the archive opens with `unzip` and in Windows. Not seen at acceptance: the real upload (the first night is 2027-01-02) and check 7 on real data (2027-01-03).
+- Four names of problems added in the app got their English and Hebrew (KI-25). The first push of them had a double entry; it was pushed with a red test, and the next push replaced it.
+- Commits `a7193cb`, `7a465b1`, `2d8f1e5`, build 2027-01-01 06:22. 1107 tests.
+
 ## 2026-12-27 — Idea 033 accepted (photos on any place of the plan)
 
 - `docs/ideas/033-photo-on-plan.md`, sliced by the idea session into tickets 13.11–13.14, done after 13.9; the Next step stays «Тикет 13.9». ADR 0032: photos reach management inside the PDF of the drawing.
