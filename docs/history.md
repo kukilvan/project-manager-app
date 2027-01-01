@@ -6,7 +6,7 @@ Dated details of every accepted step, newest first. Read only when a session nee
 
 - `.scratch/13-problems-pdf-photos/nas-report-10.md` answers message 12. The nightly zip of 2026-12-28 and the four after it hold the photos (8 photos, 32 files in `storage/`, 4.7 MB). `--photos` was tried at once in a throwaway PocketBase on the NAS: 8 written, none failed, none missing; the archive was made there from the nightly zip, not one our job had sent.
 - On its side: `load --replace` is refused while the server has photos until `--photos <folder>` or `--without-photos` is said, and the agent stays stopped until the photos are back, so no `backup` replaces the archive of the month in between. `ВОССТАНОВЛЕНИЕ.md` § 6 says so.
-- Its proposal, a result of its own for the photos in `state.json` → KI-45, not decided; `ВОССТАНОВЛЕНИЕ.md` § 3.2 explains the false alarm until then.
+- Its proposal, a result of its own for the photos in `state.json` → KI-45, left for now by the owner; `ВОССТАНОВЛЕНИЕ.md` § 3.2 explains the false alarm until then.
 - Its question, whether a month of photos may need more than the 60 minutes `backup` has: no by our reckoning, about 40 MB a month is five parts of 8 MB, each cut off after 5 minutes; the first real night will show the time.
 - Not seen yet: the first night with the archives (2027-01-02), the real archives in a drill (about 2027-03-04).
 

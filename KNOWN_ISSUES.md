@@ -57,7 +57,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-42 | an invisible direction mark (U+200E, U+200F) in a Hebrew text is drawn in a PDF as a gap or a box | `visualOrder`, `drawHe` in `src/tohnit/hebrew.js` | fixed | ticket 13.4 |
 | KI-43 | a restore from the JSON export brings back the records of photos, not their files | `scripts/pb-restore.mjs`, the collection `files` | fixed | ticket 13.9 |
 | KI-44 | the drawing is squeezed out of shape when something opens over it or its window changes | `createViewer` in `src/app/views/planview.js` | open | stage 13, ticket 13.15 |
-| KI-45 | when only the archives of photos fail, the whole `backup` counts as failed: after 26 hours the NAS tells the owner there is no copy outside the home, which is not true | `runBackup`, `recordState` in `scripts/nas-jobs.mjs` | open | — (proposed by the NAS project, the owner decides) |
+| KI-45 | when only the archives of photos fail, the whole `backup` counts as failed: after 26 hours the NAS tells the owner there is no copy outside the home, which is not true | `runBackup`, `recordState` in `scripts/nas-jobs.mjs` | open | — (owner, 2027-01-01: left for now) |
 
 ## Entries
 
@@ -506,6 +506,6 @@ Entry format:
 - What's wrong: when the copies on GitHub and the data zip are made and only an archive of photos is not sent, `backup` is recorded as failed and its `okAt` stays old. After 26 hours the NAS project's watcher tells the owner that there is no copy outside the home, which is not true. `catch-up` also repeats the whole `backup` at every start of the agent once `okAt` is over 24 hours old.
 - How to reproduce: one night in which Google takes the data zip and refuses the archive of photos; the alarm comes two hours later and stays until a night passes whole.
 - Likelihood / impact: rare; a false alarm, no data is touched. Until the fix the NAS project's guide for the owner explains it, and `ВОССТАНОВЛЕНИЕ.md` § 3.2 says how to tell.
-- Fix idea (the NAS project's proposal): a third key `photos` with the same `{ok, at, error, okAt}`; `backup` speaks only of the data. To settle with it: the exit code of a run where only the photos failed (1 today). Changes R-JOB-1 and needs a message to the NAS project, whose watcher must read the new key before a failed photo copy stops failing `backup`, or nobody hears of it between the weekly checks.
+- Fix idea (the NAS project's proposal; the owner left it for now, 2027-01-01): a third key `photos` with the same `{ok, at, error, okAt}`; `backup` speaks only of the data. To settle with it: the exit code of a run where only the photos failed (1 today). Changes R-JOB-1 and needs a message to the NAS project, whose watcher must read the new key before a failed photo copy stops failing `backup`, or nobody hears of it between the weekly checks.
 - Status: open
 - Found: 2027-01-01, the NAS project's report 10.
