@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-01 — Ticket 13.11: a photo on any place of the plan
+
+- Checked by the owner on the iPhone, build `2027-01-01 15:11` (commit a2fd8c2): the phone's menu opens from a tap on the drawing. Idea 033, its first ticket.
+- A record of `photos` may have `place: { id, pos, movedAt }` and no point; no schema change. The photos of one camera share `place.id`, the latest `movedAt` says where it stands. Rules in `src/domain/photoplaces.js`, `ctx.photosByPlace` in `context.js`.
+- The menu is opened from the browser's `click` (`onClick` of `planview.js`), not from `pointerup`: only there may every browser open it. Nothing is awaited before `pickPhotos()`. Making and writing a photo is one function for all, `addPhotos` of `src/app/photo.js`.
+- The look, compared on the test drawing: a full violet camera on a free place, a pale and smaller one by a point; white and dark ones are lost among the lines. On the whole sheet the camera of a point is left out when it would cover its neighbours; pale points have none.
+- «Значки фото» is remembered per device (`pz.planCameras`); while a photo is being placed the cameras are shown anyway. A new version of the drawing takes the places along, those of deleted photos too.
+- The mode ends with the tap, so a menu given up leaves nothing; a tap beside the sheet is refused.
+
 ## 2027-01-01 — Ticket 13.19: the icons of works
 
 - Checked by the owner on the iPhone, build `2027-01-01 12:35` (commit 3682923). Idea 035 done, ADR 0033 built. The owner saw the whole set before the push and took it as it was.
