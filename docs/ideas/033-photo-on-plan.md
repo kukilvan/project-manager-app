@@ -40,7 +40,7 @@ A photo can be added only to a point or to a problem. The owner wants to photogr
 ## Data and external services
 
 - The record `photos` gets an optional `place`: an id shared by the photos of one camera, the position on the drawing in the shape of `point.pos`, the time of the last move. `pointId` and `markId` are empty then. No migration: project records are general JSON (ADR 0020).
-- Originals: IndexedDB `pm-files`, a store of its own, 7 days and at most 500 MB, the oldest go first. They are never sent anywhere: they hold the place and the camera data that the compressed picture drops.
+- Originals: IndexedDB `pm-originals`, a database of its own (ticket 13.12), 7 days and at most 500 MB, the oldest go first. They are never sent anywhere: they hold the place and the camera data that the compressed picture drops.
 - The PDF: photos about 1,000 px, 100–150 KB each, so 150 photos add 15–20 MB. The owner has about 14 GB free on Drive (2026-12-27). Drive keeps earlier versions of a replaced file for some time, and they take space: ticket 14 checks how much.
 - The photos themselves reach Drive with the monthly archives of ticket 13.9, those of places too.
 

@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-01 — Ticket 13.12: «💾 В галерею», the original of a photo
+
+- Checked by the owner on the iPhone, build 2027-01-01 16:59 (commit 837305a). Before the code the owner's iPhone offered «Сохранить изображение» from the share window, and it opened a second time.
+- The chosen file is kept untouched on the phone that added the photo (7 days, 500 MB, never sent); without it the button gives the compressed picture and a line says so (`src/app/pb/files.js`, `oldOriginals` in `src/domain/filestore.js`, `views/photoview.js`; not on a computer).
+- Differs from the ticket: a database of its own, `pm-originals`, instead of a new store in `pm-files` — a raised version would shut an older build (after a rollback) out of the waiting photos.
+- The lower buttons of a photo stand in two rows on a phone: four do not fit 375 px.
+
 ## 2027-01-01 — Ticket 13.11: a photo on any place of the plan
 
 - Checked by the owner on the iPhone, build `2027-01-01 15:11` (commit a2fd8c2): the phone's menu opens from a tap on the drawing. Idea 033, its first ticket.
