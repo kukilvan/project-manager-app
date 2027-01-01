@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-01 — Ticket 13.16: favourite contacts and «↕ Порядок»
+
+- Checked by the owner on the iPhone, build `2027-01-01 08:11` (commit 6a5e730). Idea 034.
+- A field `fav` on a contact, no migration; `contactList` puts the favourites first, so «Кому решать» and copying follow. A star put on or taken off sends the contact to the end of its new part (`starPatch`); `moveContact` moves inside one part.
+- «⬆ Поднять в списке» and «Место в списке» left the contact form; «▲» and «▼» stand one above the other beside the star.
+
 ## 2027-01-01 — Ticket 13.15: the squeezed drawing, the choice on the plan, points of other pulls, the button of problems
 
 - Checked by the owner on the iPhone, build `2027-01-01 07:28` (commit 7576ba4). Idea 036, KI-44 fixed.
