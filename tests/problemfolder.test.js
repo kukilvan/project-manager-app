@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as mupdf from 'mupdf';
 import { runTables, applyPatches } from '../scripts/server-tables-lib.mjs';
-import { buildContext, folderProblems, folderHash, folderInput, defaultTables, composedTypes, POINT_TYPES, CATALOG, CABLES, DEVICES, UNITS } from '../src/domain/index.js';
+import { buildContext, folderProblems, folderHash, folderInput, defaultTables, composedTypes, POINT_TYPES, CATALOG, CABLES, DEVICES, UNITS, withPresentChoices } from '../src/domain/index.js';
 import { testPlanData, testPlanPdf } from '../src/domain/testplan.js';
 import { prepareRooms, roomOf } from '../src/tohnit/rooms.js';
 
@@ -143,4 +143,12 @@ test('night problem list: photos stand in the file; a new photo and a new arrow 
   await w.run(NIGHT + 3 * HOUR); assert.equal(w.uploads.length, 1, 'a new arrow');
   w.photos.set('ph_3', new Error('HTTP 500')); w.data.photos = [photo(1), photo(2), photo(3)];
   assert.equal(await w.run(NIGHT + 4 * HOUR), 0); assert.equal(photosOn(w.uploads[0].bytes), 1); assert.match(listLines(w), /без фото, которых нет на сервере: 2/); assert.match(listLines(w), /HTTP 500/); assert.equal(w.project.managers.problems.error, '');
+});
+
+test('a box or a name changed while the folder is being updated stays as the person left it', () => {
+  const made = { folderId: 'F', photos: true, drawings: { d1: { on: true, name: 'A', fileId: 'f1', hash: 'new' } }, problems: { on: true, fileId: 'p', hash: 'h2' } };
+  assert.deepEqual(withPresentChoices(made, { folderId: 'F', photos: false, drawings: { d1: { on: false, name: 'B', hash: 'old' }, d2: { on: true } }, problems: { on: false, hash: 'h1' } }),
+    { folderId: 'F', photos: false, drawings: { d1: { on: false, name: 'B', fileId: 'f1', hash: 'new' }, d2: { on: true } }, problems: { on: false, fileId: 'p', hash: 'h2' } });
+  assert.deepEqual(withPresentChoices({ folderId: 'F', drawings: {} }, { problems: { on: true } }), { folderId: 'F', drawings: {} }, 'a list ticked meanwhile is not in the write, so its box stays');
+  assert.deepEqual(withPresentChoices(made, {}), made);
 });

@@ -54,6 +54,8 @@ test('merge: photos follow their problem, to the open one when it is closed; tho
   assert.deepEqual(Object.fromEntries(moved('double', d).map((o) => [o.id, o.data])), {
     p1: { pointId: 'dd' }, p2: { pointId: 'dd', markId: 'm3' }, p4: { pointId: 'dd', markId: 'm1' }, p5: { pointId: 'dd' },
   }, 'the photo of a solved problem stays with it on the removed point');
+  const gone = { ...d, photos: [{ id: 'p8', pointId: 'a', markId: null, deleted: true, deletedAt: 5 }, { id: 'p9', pointId: 'b', markId: 'm2', deleted: true, deletedAt: 5 }] };
+  assert.deepEqual(moved('double', gone).map((o) => [o.id, o.data]).sort(), [['p8', { pointId: 'dd' }], ['p9', { pointId: 'dd', markId: 'm3' }]], 'a deleted photo moves too and stays deleted: returned later, it is on the kept point');
 });
 
 test('merge into singles: the copy of a problem gets its photos too, over the same file', () => {

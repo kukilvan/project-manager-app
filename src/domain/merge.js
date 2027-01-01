@@ -174,7 +174,7 @@ export function previewMerge(group, mode, data, ctx) {
  * Write operations for the merge (after the person has looked at the preview and maybe changed transfer/keepCount).
  * data.problemMarks (optional): the open marks of the removed points move to the kept point; a problem the kept point already has open with the same description
  * is solved by the merge in the name of `by` ({ uid, name }) at `now`.
- * data.photos (optional): the photos of a problem follow its mark, to the open one of the same problem when the merge closes it; the photos of a removed point itself go to the first kept one (spec 13 § 7.1).
+ * data.photos (optional, deleted ones too, which stay deleted): the photos of a problem follow its mark, to the open one of the same problem when the merge closes it; the photos of a removed point itself go to the first kept one (spec 13 § 7.1).
  * data.cableFaults (optional): the faults of the removed points, closed ones too, move to their cable of the kept point; of two open faults on one cable
  * the newer stays open, the merge closes the other.
  * → { ops: [{ coll, id, data }], remove: [{ coll, id, data }] }; data of a removed point — its mark `mergedInto`: the ids of the kept points, read by the deleted list (deletedlist.js)

@@ -1,4 +1,4 @@
-// Small shared helpers of the management sheets: file names, dates for Google Sheets, the update stamp text and the data hash.
+// Small shared helpers of the management sheets: file names, dates for Google Sheets, the update stamp text, the data hash and the choices kept through an update of the folder.
 // Used by report.js, the rack table (src/app/racktablecore.js) and the managers folder view.
 export const TITLE_PREFIX = 'סטטוס נקודות – ';
 const s = (v) => (v === undefined || v === null ? '' : String(v).trim());
@@ -15,6 +15,17 @@ export function managerNames(p) {
   const parts = [s(p.nameHe) || s(p.name), s(p.contractor), s(p.objectHe) || s(p.object)].filter(Boolean);
   const display = parts.filter((x, i) => parts.indexOf(x) === i).join(' – ');
   return { display, title: TITLE_PREFIX + display };
+}
+
+/**
+ * `project.managers` after a long update of the folder: what was made, with the boxes and the names as they are now — a person may have changed them meanwhile.
+ * made — the fields the update writes, now — the project's present `managers`
+ */
+export function withPresentChoices(made, now = {}) {
+  const pick = (own, keys) => Object.fromEntries(keys.filter((k) => own?.[k] !== undefined).map((k) => [k, own[k]]));
+  const drawings = { ...(made.drawings || {}) };
+  Object.entries(now.drawings || {}).forEach(([id, d]) => { drawings[id] = { ...drawings[id], ...pick(d, ['on', 'name']) }; });
+  return { ...made, ...pick(now, ['photos']), drawings, ...(made.problems ? { problems: { ...made.problems, ...pick(now.problems, ['on']) } } : {}) };
 }
 
 // Data hash: when it has not changed, the manager's file is not rewritten

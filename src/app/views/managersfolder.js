@@ -4,7 +4,7 @@
 // The drawings carry their photos only with the box «Фото на чертежах» (`managers.photos`, ADR 0032): whoever has the link sees them.
 import { h, toast } from '../ui.js';
 import { state, getRepo, currentProject } from '../store.js';
-import { tablesOf, withTable, rowLinks, PROBLEMS_FILE, folderProblems, folderHash, folderInput } from '../../domain/index.js';
+import { tablesOf, withTable, rowLinks, PROBLEMS_FILE, folderProblems, folderHash, folderInput, withPresentChoices } from '../../domain/index.js';
 import { getToken, realApi, clearToken, storedTokenValid } from '../google.js';
 import { syncTable } from '../managers.js';
 import { syncRackTable, rackAuto, RACK_TITLE } from '../racktablecore.js';
@@ -146,8 +146,7 @@ export async function updateManagersFolder(retried = false) {
         if (p.serverEmail && unshared(p, mp)) { try { mp = { ...mp, ...await shareProblems(p, mp) }; } catch (e) { console.warn('share', e); } }
       } catch (e) { mp = { ...mp, error: String(e.message || e).slice(0, 200) }; toast(`«Список проблем (PDF)»: ${e.message}`); warn('Список проблем: не получился', e.message); }
     }
-    const { photos: box } = mgr(currentProject());   // the box may have been changed meanwhile
-    saveMgr({ ...m, ...(box === undefined ? {} : { photos: box }), drawings: ds, ...(mp ? { problems: mp } : {}) });
+    saveMgr(withPresentChoices({ ...m, drawings: ds, ...(mp ? { problems: mp } : {}) }, mgr(currentProject())));   // the boxes may have been changed meanwhile
     toast(withLost(`Папка для руководства обновлена: таблиц ${nt}${nr ? ' + шкафы и шилют' : ''}, тохнитов ${nd}${np ? ' + список проблем' : ''}`, lost), lost ? 6000 : undefined);
   } catch (e) {
     if (e.status === 401 && retried !== true) { clearToken(); busy = false; return updateManagersFolder(true); }

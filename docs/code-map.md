@@ -219,7 +219,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/iconset.js` — The pictures of works (idea 035): 192 line icons of the trade by groups, each with an id that never changes, a Russian name and a path in a 24 × 24 box.
 - `src/domain/index.js` — Re-exports the pure domain modules as one import point for the app.
 - `src/domain/latin.js` — Cyrillic ↔ Latin in point names: look-alike letters, layout-independent search and quick-input shortcuts.
-- `src/domain/managers.js` — Small shared helpers of the management sheets: file names, dates for Google Sheets, the update stamp text and the data hash.
+- `src/domain/managers.js` — Small shared helpers of the management sheets: file names, dates for Google Sheets, the update stamp text, the data hash and the choices kept through an update of the folder.
 - `src/domain/manuals.js` — Manuals of the guide: photos of diagrams, PDFs, tables.
 - `src/domain/merge.js` — Point merge: the same point recorded in two ways — a double «FC/B05-06» and singles «FC/B05» + «FC/B06» (the old drawing parsing split doubles into singles, the new one keeps them double).
 - `src/domain/month.js` — Month report: the sum of all daily reports of a month (RU) and «דוח חודשי» in Hebrew (section 5.2 of the technical specification).

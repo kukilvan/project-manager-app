@@ -15,7 +15,8 @@ export const sameGroups = () => (state.ctx ? findSameGroups([...state.ctx.points
 export function mergeModal({ onDone } = {}) {
   const groups = sameGroups();
   if (!groups.length) { toast('Одинаковых точек в разном виде не найдено'); return; }
-  const data = { entries: liveOf('entries'), journal: liveOf('journal'), pulls: liveOf('pulls'), problemMarks: liveOf('problemMarks'), cableFaults: liveOf('cableFaults'), photos: liveOf('photos') };
+  // the deleted photos too: one returned after the merge comes back to the kept point
+  const data = { entries: liveOf('entries'), journal: liveOf('journal'), pulls: liveOf('pulls'), problemMarks: liveOf('problemMarks'), cableFaults: liveOf('cableFaults'), photos: state.data.photos || [] };
   const ctx = state.ctx;
   let mode = 'double';
   const rows = groups.map((g) => ({ g, on: true, pv: null }));
