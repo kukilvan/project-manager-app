@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-01 — «Ревью 13» accepted, stage 13 closed
+
+- All 19 tickets against the spec and the coding standards; `.scratch/13-problems-pdf-photos/review.md`. Two findings, both fixed in the session, no fix round. Tests 1181.
+- F1: `withPresentChoices` (`src/domain/managers.js`) keeps the boxes and the names of the drawings a person changed while «🔄 Обновить всё сейчас» was working. F2: a point merge moves deleted photos too, so one returned later is on the kept point (`src/app/views/pointmerge.js`).
+- Seen in `polevoy-backups` (`2027-01-01_0130`): the night made the problem list of the folder without an error in a project with 8 photos. Not seen yet: the first night with photos in the drawings and with the archives on Drive, 2027-01-02.
+- The browser pane was hidden during the walk, so the app was driven in a headless Chrome over its debugging port, without an installed package.
+
 ## 2027-01-01 — Ticket 13.14: photos in the PDF of the drawings
 
 - Checked by the owner on the NAS copy and in Google Drive, build `2027-01-01 18:22` (commit 28d0e8c). Idea 033 done, ADR 0032 built; the last ticket of stage 13. The first night with photos in the drawings was not seen yet.
