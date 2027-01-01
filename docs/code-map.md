@@ -152,7 +152,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/pdfview.js` — The window that shows pages inside the app: a picture or a PDF page by page, with «➖» and «➕»; for the manuals (manualsview.js) and for the problem list (problempreview.js).
 - `src/app/views/photos.js` — «Фото проекта» (spec 13 § 9): every photo of the project and the space they take, ticks to delete the ones not needed, and «↩ Вернуть» for 30 days.
 - `src/app/views/phototiles.js` — Small pictures of photos: the row of a problem or a point with «📷 Фото» after it, and the tile that says where a photo is — waits, refused, on its way, no network (spec 13 § 7.3, § 8).
-- `src/app/views/photoview.js` — A photo on the full screen: the point, the date and who took it; left and right through the photos of the same problem or point, two fingers zoom, red arrows, «Поделиться», «Удалить» (spec 13 § 8).
+- `src/app/views/photoview.js` — A photo on the full screen: the point, the date and who took it; left and right through the photos of the same problem or point, zoom, red arrows, «📷 Ещё фото», «Поделиться», «Удалить» (spec 13 § 8).
 - `src/app/views/plananswer.js` — The answer of the point search on «🗺 План», the lines under the field: how many are found here, on the other drawings, without a place, hidden by filters, missed (spec 11 § 4.2).
 - `src/app/views/planassign.js` — «🗺 Распределить на плане»: a modal where the marks of a drawing whose rack is unclear (one number exists in several racks) are assigned to racks.
 - `src/app/views/plandraw.js` — Drawing a project sheet with its points, shared by «План», «Протяжки» and the checks window: opening the PDF, the frames, tags and pull circles of the points, and which point a tap hits.
@@ -234,6 +234,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/photocleanup.js` — Which photo files the night job erases: those whose every record was deleted over 30 days ago, and those that no record ever named for 60 days (spec 13 § 9, ticket 13.8).
 - `src/domain/photocopy.js` — The copy of photos on Google Drive (spec 13 § 10): the months and names of the archives, what the night writes about the copy, its line on «Фото проекта», the numbers for «Проверка копий».
 - `src/domain/photolist.js` — «Фото проекта» (spec 13 § 9): one row per photo file with its points and problem, the three reasons a photo can go, the space taken, the deleted ones of 30 days and what both buttons write.
+- `src/domain/photoplaces.js` — Photos on the plan (idea 033): the places of a drawing and their photos, the photos a camera by a point stands for, where the cameras are drawn and what a tap hits.
 - `src/domain/photos.js` — Photos of problems and points (spec 13 § 7.1, § 8; ADR 0030): which photos a problem and a point show, the records of new photos, the points sharing a file, what a missing photo says.
 - `src/domain/photozoom.js` — A photo on the full screen: its size on the screen, zooming around the fingers, how far it may be moved, and what a swipe means (spec 13 § 8).
 - `src/domain/plan.js` — Drawing plan, shared by the app and the server: the color of a point (planColor), readiness by rack, the legend, the drawing's points for the «PDF с номерами» and its fingerprint.

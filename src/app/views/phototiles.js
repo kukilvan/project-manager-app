@@ -7,13 +7,12 @@
 // - photoDrafts() — the photos of a form that is not saved yet
 // - pointPhotos(point) — the block «Фото точки» of the point card
 import { h, toast } from '../ui.js';
-import { state, getRepo, currentProject, subscribe } from '../store.js';
-import { photoOps, photosOfPoint, missingText, photoArrows } from '../../domain/index.js';
-import { pickPhotos, makePhotos, keepPhotos } from '../photo.js';
+import { state, getRepo } from '../store.js';
+import { photosOfPoint, missingText, photoArrows } from '../../domain/index.js';
+import { pickPhotos, makePhotos, addPhotos, UNREAD } from '../photo.js';
 import { arrowNodes, svg } from '../arrowdraw.js';
 import { openPhotos } from './photoview.js';
 
-const UNREAD = 'Это фото не открылось. Попробуйте другое.'; const NO_ROOM = 'Фото не сохранено: на телефоне нет места';
 const LOOK_AGAIN = 20000;   // a tile without its picture asks for it again this often while it is on the screen
 const MAX_URLS = 300;
 
@@ -62,17 +61,8 @@ export function photoTile(photo, onTap, { count = 0 } = {}) {
 
 const addButton = (onFiles) => h('button', { type: 'button', class: 'sec ph-add', onclick: () => pickPhotos(onFiles) }, '📷 Фото');
 
-// The chosen files become photos of the target at once; the first of them opens on the full screen when it is in the data
-async function addNow(files, { pointId, markId = null }, photosNow) {
-  const repo = getRepo(); const pid = currentProject().id; toast('Готовлю фото…');
-  const { shots, bad } = await makePhotos(files); const { kept, lost } = await keepPhotos(pid, shots);
-  if (bad || lost) toast(bad ? UNREAD : NO_ROOM, 5000);
-  if (!kept.length) return;
-  const known = new Set((state.data.photos || []).map((p) => p.id));
-  const show = () => { const first = currentProject()?.id === pid && photosNow().find((p) => p.file === kept[0].file && !known.has(p.id)); if (first) openPhotos(photosNow, first.id); return !!first; };
-  const off = subscribe(() => { if (show()) off(); }); setTimeout(off, 5000);
-  repo.save(pid, photoOps(kept, [{ pointId, markId }]));
-}
+// the first new photo opens on the full screen when it is in the data
+const addNow = async (files, target, photosNow) => { const id = await addPhotos(files, target); if (id && photosNow().some((p) => p.id === id)) openPhotos(photosNow, id); };
 
 /** photosNow() — the photos as they are at the moment (the full screen goes through them); target { pointId, markId } — where «📷 Фото» adds, without it the button is not drawn. Null when there is nothing to draw */
 export function photoRow(photosNow, target = null) {
@@ -93,7 +83,6 @@ export function photoDrafts() {
   draw();
   return { el, count: () => shots.length + busy, ready: async () => { await work; return shots; }, free: () => shots.forEach((s) => URL.revokeObjectURL(s.url)) };
 }
-export const NOT_KEPT = NO_ROOM;
 
 /** «Фото точки» of the point card; null without a file store */
 export function pointPhotos(point) {

@@ -1,13 +1,13 @@
-// A photo on the full screen: the point, the date and who took it; left and right through the photos of the same problem or point, two fingers zoom, red arrows, «Поделиться», «Удалить» (spec 13 § 8).
-// Opened by the small pictures of phototiles.js. The small picture is shown at once, the full one when it is there; the gestures are rules of src/domain/photozoom.js and gesture.js, the arrows of arrows.js.
+// A photo on the full screen: the point, the date and who took it; left and right through the photos of the same problem or point, zoom, red arrows, «📷 Ещё фото», «Поделиться», «Удалить» (spec 13 § 8).
+// Opened by the small pictures of phototiles.js and by the cameras of the plan (planmodal.js). The small picture is shown at once, the full one when it is there; the gestures are rules of src/domain/photozoom.js and gesture.js, the arrows of arrows.js.
 // An arrow is written into the photo's record when the finger is lifted. The shared picture is made beforehand: the iPhone opens the share window only right inside a tap.
 import { h, openFull, confirmDialog, toast } from '../ui.js';
 import { state, getRepo, currentProject, subscribe } from '../store.js';
-import { sameFile, missingText, photoArrows, newArrow, grabArrow, pullArrow } from '../../domain/index.js';
+import { sameFile, isPlacePhoto, missingText, photoArrows, newArrow, grabArrow, pullArrow } from '../../domain/index.js';
 import { createFingers } from '../../domain/gesture.js';
 import { fitSize, zoomStep, swipeTo, WHOLE } from '../../domain/photozoom.js';
 import { arrowNodes, svg } from '../arrowdraw.js';
-import { photoWithArrows } from '../photo.js';
+import { photoWithArrows, pickPhotos, addPhotos } from '../photo.js';
 import { shareFile } from '../share.js';
 import { warn } from '../../log.js';
 
@@ -19,8 +19,8 @@ const TAP = 8;         // px a finger may move and still tap
 const CALM = 400;      // ms without a change before the shared picture is made
 const SETTLE = 2500;   // ms a written arrow is shown as it was drawn here, until the data has it
 
-/** photosNow() — the photos to go through, as they are at the moment; id — the one to begin with */
-export function openPhotos(photosNow, id) {
+/** photosNow() — the photos to go through, as they are at the moment; id — the one to begin with; more — «📷 Ещё фото» for the point of a photo (opened from its camera); a photo of a place has it always */
+export function openPhotos(photosNow, id, { more = false } = {}) {
   const { files } = getRepo(); const pid = currentProject().id;
   let list = photosNow(); let at = Math.max(0, list.findIndex((p) => p.id === id)); if (!list.length) return;
   let view = WHOLE; let shown = null; let url = null; let sharp = false;   // shown — the photo on the screen, sharp — its full picture is drawn
@@ -33,11 +33,12 @@ export function openPhotos(photosNow, id) {
   const count = h('span', { class: 'phv-count', dir: 'ltr', 'data-notr': '' });
   const addBtn = h('button', { type: 'button', class: 'sec', onclick: addArrow }, '➡️ Стрелка'); const offBtn = h('button', { type: 'button', class: 'sec', onclick: removeArrow }, 'Убрать стрелку');
   const shareBtn = h('button', { type: 'button', class: 'sec', onclick: () => { if (ready?.file && ready.key === shareKey()) shareFile(ready.file); } }, 'Поделиться');
+  const moreBtn = h('button', { type: 'button', class: 'sec', onclick: addMore }, '📷 Ещё фото');
   const close = openFull([
     h('div', { class: 'phv-top' }, h('div', { class: 'phv-name' }, title, who), h('button', { type: 'button', class: 'x', 'aria-label': 'Закрыть', onclick: () => close() }, '✕')),
     stage, h('div', { class: 'phv-say' }, note, hint),
     h('div', { class: 'phv-bar' }, h('div', { class: 'phv-steps', dir: 'ltr' }, prev, count, next), addBtn),
-    h('div', { class: 'phv-bar' }, offBtn, shareBtn, h('button', { type: 'button', class: 'danger', onclick: remove }, 'Удалить')),
+    h('div', { class: 'phv-bar' }, offBtn, moreBtn, shareBtn, h('button', { type: 'button', class: 'danger', onclick: remove }, 'Удалить')),
   ], { className: 'phv', onKey: (e) => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); }, onClose: () => { offs.forEach((f) => f()); clearInterval(timer); clearTimeout(shareTimer); if (url) URL.revokeObjectURL(url); } });
 
   // ---- the picture ----
@@ -63,11 +64,17 @@ export function openPhotos(photosNow, id) {
   const closed = () => !stage.isConnected;
   function paint() {
     const p = now(); const n = list.length;
-    title.textContent = (state.ctx?.points.get(p.pointId) || state.data.points.find((x) => x.id === p.pointId))?.label || ''; title.setAttribute('data-notr', '');
+    title.replaceChildren(isPlacePhoto(p) ? h('span', {}, 'Место на плане') : h('span', { 'data-notr': '' }, (state.ctx?.points.get(p.pointId) || state.data.points.find((x) => x.id === p.pointId))?.label || ''));
     who.replaceChildren(h('bdi', { dir: 'ltr', 'data-notr': '' }, when(p.takenAt || p.createdAt)), ...(p.createdByName ? [' · ', h('bdi', { 'data-notr': '' }, p.createdByName)] : []));
     count.textContent = `${at + 1} / ${n}`; count.parentElement.style.display = n > 1 ? '' : 'none'; prev.disabled = at === 0; next.disabled = at === n - 1;
     if (shown !== p.id) { shown = p.id; sharp = false; full = null; chosen = -1; pull = null; view = WHOLE; if (url) URL.revokeObjectURL(url); url = null; img.removeAttribute('src'); img.style.visibility = 'hidden'; }
     say(); place(); prepare(); load();
+  }
+  // one more photo where this one is; it opens here when it is in the data
+  const moreFor = (p) => (isPlacePhoto(p) ? { place: p.place } : more && state.ctx?.points.has(p.pointId) ? { pointId: p.pointId } : null);
+  function addMore() {
+    const target = moreFor(now()); if (!target) return;
+    pickPhotos(async (chosenFiles) => { const fresh = await addPhotos(chosenFiles, target); if (!fresh || closed()) return; const i = photosNow().findIndex((p) => p.id === fresh); if (i >= 0) { list = photosNow(); at = i; paint(); } });
   }
   function step(by) { if (!list[at + by]) { place(); return; } at += by; paint(); }
 
@@ -84,7 +91,7 @@ export function openPhotos(photosNow, id) {
   function tools() {
     const n = arrowsNow().length; const can = editable();
     hint.replaceChildren(...(!can || !n ? [] : [n > chosen && chosen >= 0 ? 'Тяните за концы, чтобы вытянуть и повернуть. За середину — передвинуть.' : 'Нажмите на стрелку, чтобы изменить её.']));
-    addBtn.disabled = !can; offBtn.style.display = can && chosen >= 0 ? '' : 'none'; shareBtn.disabled = !can || !ready?.file || ready.key !== shareKey();
+    addBtn.disabled = !can; offBtn.style.display = can && chosen >= 0 ? '' : 'none'; moreBtn.style.display = moreFor(now()) && !(can && chosen >= 0) ? '' : 'none'; shareBtn.disabled = !can || !ready?.file || ready.key !== shareKey();
   }
   function write(arrows) {
     const p = now(); const same = JSON.stringify(arrows) === JSON.stringify(photoArrows(p)); draft = { id: p.id, arrows, till: Date.now() + SETTLE };

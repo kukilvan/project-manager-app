@@ -202,6 +202,7 @@ button.sf-x { position: absolute; inset-inline-end: 0; top: 0; width: 44px; heig
 .plan-two { display: flex; gap: 8px; margin-top: 8px; }
 .plan-two button { flex: 1 1 0; padding-inline: 8px; }   /* half each; a flex item is never narrower than its longest word */
 button.plan-warn { display: block; width: 100%; margin-top: 8px; padding: 9px 12px; font-size: 14px; }
+.plan-two button.plan-icon { flex: none; align-self: stretch; height: auto; min-height: 48px; }   /* «📷» between the two halves */
 .plan-strip { margin: 8px 0 0; padding: 8px; gap: 8px; flex-wrap: wrap; align-items: center; }
 .plan-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin: 8px 2px 0; font-size: 13px; }
 .plan-legend .head { grid-column: 1 / -1; color: var(--mut); }

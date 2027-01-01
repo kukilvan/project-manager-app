@@ -7,7 +7,7 @@
 import { lang as uiLang, tr } from '../../i18n/index.js';
 import { h, confirmDialog, toast } from '../ui.js';
 import { state, getRepo, currentProject } from '../store.js';
-import { dateText, entryLine, problemLabel, workOf } from '../../domain/index.js';
+import { dateText, entryLine, problemLabel, workOf, isPlacePhoto, placeTitle } from '../../domain/index.js';
 import { changedFields, HISTORY_MAX, MAX_POINTS } from '../../domain/historysearch.js';
 import { entriesUndone } from '../../domain/checkrecord.js';
 import { findInHistory, newKept, dropKept } from '../historyfind.js';
@@ -42,7 +42,8 @@ export function describe(coll, data) {
       case 'contacts': return data.name;
       case 'cabinetSettings': return `шкаф ${data.cabinet} · ${data.typeId}`;
       case 'problemMarks': return `${pointName(data.pointId)} · ${problemLabel(data, ctx, uiLang() === 'he' ? 'he' : 'ru')}`;
-      case 'photos': { const m = data.markId && state.data.problemMarks.find((x) => x.id === data.markId); return `${pointName(data.pointId)} · ${m ? problemLabel(m, ctx, uiLang() === 'he' ? 'he' : 'ru') : tr('Фото точки')}`; }
+      case 'photos': { if (isPlacePhoto(data)) return `${tr('Место на плане')} · ${placeTitle(data, currentProject()?.drawings)}`;
+        const m = data.markId && state.data.problemMarks.find((x) => x.id === data.markId); return `${pointName(data.pointId)} · ${m ? problemLabel(m, ctx, uiLang() === 'he' ? 'he' : 'ru') : tr('Фото точки')}`; }
       case 'cableFaults': return [data.name || pointName(data.pointId), data.note].filter(Boolean).join(' · ');
       default: return data.name || data.id;
     }

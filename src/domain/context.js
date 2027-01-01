@@ -1,11 +1,11 @@
 // Builds the calculation context: lookup indexes over a project's data. Softly deleted records (deleted: true) are skipped.
 // Pure; reached through src/domain/index.js. `data.shared` holds the pool's shared lists (shared.js); without it only the project's old lists are seen.
 // Problem marks (`data.problemMarks`, ADR 0017) and cable faults (`data.cableFaults`, ADR 0025) are indexed by point in the order of problems.js and cablefaults.js, photos (`data.photos`, ADR 0030) in that of photos.js;
-// those of deleted points are left out.
+// those of deleted points are left out. Photos of free places of the plan are indexed by place (photoplaces.js).
 import { sharedView } from './shared.js';
 import { sortMarks } from './problems.js';
 import { sortFaults } from './cablefaults.js';
-import { sortPhotos, isShownPhoto } from './photos.js';
+import { sortPhotos, isShownPhoto, isPlacePhoto } from './photos.js';
 const live = (arr) => (arr || []).filter((x) => !x.deleted);
 const byId = (arr) => new Map(live(arr).map((x) => [x.id, x]));
 // Live records with a `pointId` → Map point id → its records in the given order; only points that exist
@@ -52,6 +52,7 @@ export function buildContext(data) {
     marksByPoint: null,
     faultsByPoint: null,
     photosByPoint: null,
+    photosByPlace: null,
     todos: byId(data.todos),
     notes: byId(data.notes),
     contacts: byId(data.contacts),
@@ -88,5 +89,8 @@ export function buildContext(data) {
   ctx.faultsByPoint = byPoint(data.cableFaults, ctx.points, sortFaults);
   // Photos of the points and of their problems, in the order they were taken
   ctx.photosByPoint = byPoint((data.photos || []).filter(isShownPhoto), ctx.points, sortPhotos);
+  // Photos of free places of the plan: place.id → its photos, in the same order
+  ctx.photosByPlace = new Map();
+  sortPhotos((data.photos || []).filter((p) => isShownPhoto(p) && isPlacePhoto(p))).forEach((p) => ctx.photosByPlace.set(p.place.id, [...(ctx.photosByPlace.get(p.place.id) || []), p]));
   return ctx;
 }

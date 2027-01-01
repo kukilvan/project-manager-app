@@ -10,7 +10,7 @@
 // - newVersion() — the whole flow: pick the PDF, read both drawings, fit the sheets
 // - manualFit() — the person taps two identical places on the old and the new sheet
 // - preview() — points on the new sheet by color, a summary, «Перенести»
-// - apply() — save the new drawing version and the moved points
+// - apply() — save the new drawing version, the moved points and the places of photos (movePlaces of src/domain/photoplaces.js)
 // - reviewOf(), reviewModal() — the «⚠ Проверить» list shown on the plan after a transfer
 import { h, openModal, toast } from '../ui.js';
 import { state, getRepo, currentProject, subscribe } from '../store.js';
@@ -19,6 +19,7 @@ import { pickPdf } from './pdfpick.js';
 import { createViewer, mark } from './planview.js';
 import { loadDrawing, drawingsOf, drawingFor, drawingTitle, addDrawingVersion, updateDrawing } from '../drawings.js';
 import { uniquePairs, fitSheets, fitManual, planMove, moveSummary, movePos, versionName, offSheet } from '../../domain/sheetfit.js';
+import { movePlaces } from '../../domain/index.js';
 import { info, warn } from '../../log.js';
 import { t } from '../../i18n/index.js';
 
@@ -166,6 +167,7 @@ async function apply(ctx, plan) {
     // points go after the drawing (otherwise for a moment they would refer to a drawing that does not exist yet)
     const moved = plan.filter((x) => x.pos).length;
     const ops = plan.filter((x) => x.pos || x.piece !== undefined).map((x) => ({ coll: 'points', id: x.id, data: { ...(x.pos ? { pos: x.pos } : {}), ...(x.piece !== undefined ? { piece: x.piece } : {}) } }));
+    const shots = movePlaces(state.data.photos || [], oldD, fits, sheet, Date.now()); ops.push(...shots.ops);   // the cameras of free places go along
     if (ops.length) getRepo().save(currentProject().id, ops);
     await new Promise((res) => { const t = setTimeout(res, 2000); const un = subscribe(() => { if (drawingsOf().some((d) => d.id === entry.id)) { clearTimeout(t); un(); res(); } }); });
     const c = moveSummary(plan);
@@ -176,6 +178,7 @@ async function apply(ctx, plan) {
       h('b', {}, `Готово: на новый чертёж перенесено точек — ${moved}.`),
       h('div', { style: { margin: '6px 0' } }, `На месте: ${c.ok}, по пересчёту: ${c.plain}.`),
       review.length ? h('div', { style: { margin: '6px 0', color: '#ff9500' } }, `Проверить: ${review.length} (сдвинуты на новом чертеже: ${c.moved}, нет на новом: ${c.missing}, значок не на месте: ${c.lost}) — кнопка «⚠ Проверить» в плане.`) : null,
+      shots.moved ? h('div', { style: { margin: '6px 0' } }, `Мест с фото перенесено: ${shots.moved}.`, shots.off ? h('span', {}, ` За краем нового листа: ${shots.off} — эти фото остались в «Фото проекта».`) : null) : null,
       c.nofit ? h('div', { style: { margin: '6px 0' } }, `Не перенесены (лист без пересчёта): ${c.nofit} — остались на старом чертеже.`) : null,
       h('div', { class: 'mut', style: { margin: '6px 0' } }, `Старый чертёж остался в проекте: «${drawingTitle(oldD).replace(/\.pdf$/i, '')} (старая версия)».`),
       h('div', { style: { margin: '10px 0 4px', fontWeight: 600 } }, 'Дальше: новые номера и значки без номеров с нового листа (ваши значки сохраняют свои номера, новые продолжат нумерацию).')),

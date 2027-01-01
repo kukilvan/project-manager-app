@@ -1,6 +1,7 @@
 // Viewer of one drawing sheet on a canvas: one finger drags, two fingers zoom or scroll the page around it, the wheel zooms; a sharp tile is re-rendered when zoomed in.
 // What two fingers do and the glide of the page are rules of src/domain/gesture.js; here they move the drawing or the nearest thing that scrolls.
 // Renders sheet images through the tohnit worker (wk.call('crop')); draws the caller's marks on top (overlay) and reports taps (onTap) and a frame (onRect, while rectMode() is true).
+// What needs the phone's own menu (the camera) waits for the click of a tap (onClick): only there may a page open it.
 // A screen may take the finger for something of its own (onGrab: the frame of «Какое место показать») and leave both fingers to the drawing (twoPan: no page to scroll).
 // Reports every change of the view (onView), gives the point at its centre (centre()), shows a remembered view (restore()) and keeps that centre and zoom when its size changes (it watches its own box).
 import { h } from '../ui.js';
@@ -40,7 +41,7 @@ function pageScroll(el) {
   return { start, by, lift, stop };
 }
 
-export function createViewer({ wk, pages, height = '58vh', onTap, onRect, onView, rectMode = () => false, onGrab, twoPan = false, overlay, dim = () => 1 }) {  // onGrab(x, y) — a finger came down on this place of the sheet: a function (dx, dy) that follows it, or null to drag the drawing; dim — brightness of the drawing (0..1); onView() — the page, place or zoom changed (not a redraw alone)
+export function createViewer({ wk, pages, height = '58vh', onTap, onClick, onRect, onView, rectMode = () => false, onGrab, twoPan = false, overlay, dim = () => 1 }) {  // onClick — as onTap, a moment later, right inside the browser's click; onGrab(x, y) — a finger came down on this place of the sheet: a function (dx, dy) that follows it, or null to drag the drawing; dim — brightness of the drawing (0..1); onView() — the page, place or zoom changed (not a redraw alone)
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   let page = 0; let base = null; let baseZ = 1; let tile = null; let tileTimer = null; let rectNow = null; let sz = null;  // sz — the measured size { w, h }
   const view = { s: 1, ox: 0, oy: 0 };
@@ -98,11 +99,11 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onRect, onView
 
   const fingers = createFingers(); const paper = pageScroll(wrap);
   // of one finger: where it came down, where it was last, whether it moved, whether it stopped a gliding page (then it is not a tap)
-  let downAt = null; let last = null; let moved = false; let caught = false; let hold = null;
+  let downAt = null; let last = null; let moved = false; let caught = false; let hold = null; let tapped = null;   // tapped — the tap whose click has not come yet
   const local = (e) => { const r = wrap.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   wrap.addEventListener('pointerdown', (e) => {
     try { wrap.setPointerCapture(e.pointerId); } catch { /* harmless: the finger is already up */ }
-    const glided = paper.stop();
+    const glided = paper.stop(); tapped = null;
     if (fingers.down(e.pointerId, e.clientX, e.clientY) === 1) { downAt = local(e); last = downAt; moved = false; caught = glided; hold = onGrab?.(...toPt(...downAt)) || null; }
     else if (hold) { hold(0, 0); hold = null; draw(); }   // a second finger: what the first one took goes back
     else if (rectNow) { rectNow = null; draw(); }   // a second finger drops the unfinished frame
@@ -137,9 +138,10 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onRect, onView
     if (rectNow) { const f = rectNow; rectNow = null; if (!cancelled) onRect?.([...toPt(f[0], f[1]), ...toPt(f[2], f[3])], page); draw(); return; }
     if (moved) { schedTile(); return; }
     if (cancelled || caught) return;
-    const [sx, sy] = local(e); const [x, y] = toPt(sx, sy); onTap?.(x, y, page, sx, sy);
+    const [sx, sy] = local(e); const [x, y] = toPt(sx, sy); tapped = [x, y, page, sx, sy]; onTap?.(...tapped);
   };
   wrap.addEventListener('pointerup', (e) => up(e, false)); wrap.addEventListener('pointercancel', (e) => up(e, true));
+  wrap.addEventListener('click', () => { const t = tapped; tapped = null; if (t) onClick?.(...t); });
   wrap.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = local(e); zoomAt(x, y, e.deltaY < 0 ? 1.25 : 0.8); }, { passive: false });
   // a new size keeps the middle of the view and the zoom (the centre is taken with the old size)
   const remeasure = () => {

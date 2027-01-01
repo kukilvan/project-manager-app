@@ -20,8 +20,8 @@ import {
   choiceOf, phoneOf, solverFields, solverOf, solverOfChoice, solverOps, problemRows,
 } from '../../domain/index.js';
 import { solverNode, solverWindow } from './solverwindow.js';
-import { photoRow, photoDrafts, NOT_KEPT } from './phototiles.js';
-import { keepPhotos } from '../photo.js';
+import { photoRow, photoDrafts } from './phototiles.js';
+import { keepPhotos, NO_ROOM } from '../photo.js';
 import { problemPreview } from './problempreview.js';
 
 // Names and descriptions in the UI language (Hebrew UI — Hebrew, otherwise Russian)
@@ -233,7 +233,7 @@ function problemWindow({ pts, mark = null, done }) {
       // the photos name their marks, so the marks get their ids here
       const marks = markOps(pts.map((p) => p.id), choice, repo.by, Date.now(), ctx()).map((op) => ({ ...op, id: op.id || newId() }));
       repo.save(pid, [...marks, ...photoOps(kept, marks.map((op, i) => ({ pointId: pts[i].id, markId: op.id })))]);
-      if (lost) toast(NOT_KEPT, 5000); else toast(`Проблема отмечена. Точек: ${pts.length}`);
+      if (lost) toast(NO_ROOM, 5000); else toast(`Проблема отмечена. Точек: ${pts.length}`);
     }
     close(); done?.();
   };

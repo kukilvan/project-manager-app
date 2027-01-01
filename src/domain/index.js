@@ -46,6 +46,7 @@ export * from './shared.js';
 export * from './problems.js';
 export * from './photos.js';
 export * from './photolist.js';
+export * from './photoplaces.js';
 export * from './photocopy.js';
 export * from './arrows.js';
 export * from './contacts.js';

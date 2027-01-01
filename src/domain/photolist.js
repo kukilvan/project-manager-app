@@ -5,7 +5,7 @@
 // - photoFiles(data, ctx, now) — the rows of the live photos; shownFiles(rows, on) — what the pressed buttons leave; totalSize(rows), sizeText(bytes), SPACE_WARN
 // - deletedPhotos(data, ctx, now) — the rows that can still be returned
 // - deletePhotoOps(), returnPhotoOps()
-import { isShownPhoto, sortPhotos } from './photos.js';
+import { isShownPhoto, isPlacePhoto, sortPhotos } from './photos.js';
 import { isOpenMark } from './problems.js';
 import { comparePoints } from './points.js';
 import { RETURN_DAYS } from './photocleanup.js';
@@ -25,11 +25,12 @@ function rowOf(records, data, ctx, marks) {
   const points = [...new Set((living.length ? living : own).map((r) => r.pointId))].map((id) => ctx.points.get(id) || all.get(id)).filter(Boolean).sort(comparePoints);
   const ms = own.map((r) => (r.markId ? marks.get(r.markId) : null));
   const open = ms.find((m) => isOpenMark(m)); const solved = ms.find((m) => m && !m.deleted && m.solvedAt);
-  const kind = own.every((r) => !r.markId) ? 'point' : open ? 'open' : solved ? 'solved' : 'lost';   // lost — the problem itself was deleted
+  const onPlan = own.every(isPlacePhoto);
+  const kind = onPlan ? 'place' : own.every((r) => !r.markId) ? 'point' : open ? 'open' : solved ? 'solved' : 'lost';   // lost — the problem itself was deleted
   return {
     file: own[0].file, records: own, photo: living[0] || own[0], points, kind, mark: open || solved || ms.find(Boolean) || null,
     at: Math.max(...own.map(momentOf)), size: Math.max(0, ...own.map((r) => Number(r.size) || 0)),
-    solved: ms.every((m) => !!m && !m.deleted && !!m.solvedAt), pointGone: !living.length,
+    solved: ms.every((m) => !!m && !m.deleted && !!m.solvedAt), pointGone: !onPlan && !living.length,
   };
 }
 const grouped = (list, keyOf) => { const by = new Map(); list.forEach((r) => by.set(keyOf(r), [...(by.get(keyOf(r)) || []), r])); return [...by.entries()]; };
@@ -38,7 +39,8 @@ const marksById = (data) => new Map((data.problemMarks || []).map((m) => [m.id, 
 
 /**
  * The photos of the project, one row per file, the newest on top. data — the project's records (`photos`, `problemMarks`, `points`, deleted ones too).
- * → [{ file, records, photo, points, kind: 'open'|'solved'|'point'|'lost', mark, at, size, solved, old, pointGone }]; solved and pointGone hold only when they hold for every record of the file.
+ * → [{ file, records, photo, points, kind: 'open'|'solved'|'point'|'lost'|'place', mark, at, size, solved, old, pointGone }]; solved and pointGone hold only when they hold for every record of the file.
+ * A photo of a free place of the plan ('place') has no points and never had one: it is not «Точка удалена».
  */
 export function photoFiles(data, ctx, now = Date.now()) {
   const marks = marksById(data);

@@ -8,7 +8,7 @@
 import { h, openModal, confirmDialog, toast } from '../ui.js';
 import { state, getRepo, currentProject, subscribe } from '../store.js';
 import { lang } from '../../i18n/index.js';
-import { photoFiles, shownFiles, totalSize, sizeText, SPACE_WARN, deletedPhotos, deletePhotoOps, returnPhotoOps, problemLabel, copyLine } from '../../domain/index.js';
+import { photoFiles, shownFiles, totalSize, sizeText, SPACE_WARN, deletedPhotos, deletePhotoOps, returnPhotoOps, placeTitle, problemLabel, copyLine } from '../../domain/index.js';
 import { photoFilesMade, photoFilesNeeded, makePhotoFiles } from '../photocopy.js';
 import { photoTile } from './phototiles.js';
 import { openPhotos } from './photoview.js';
@@ -30,8 +30,10 @@ function lazyTile(photo, onTap) {
   return box;
 }
 
-// The lines of a row: the points, what the photo shows, the day and the size
+// The lines of a row: the points, what the photo shows, the day and the size; of a place of the plan — its drawing
 function about(row) {
+  const days = h('div', { class: 'sub' }, data(dayText(row.at)), ' · ', h('span', {}, sizeText(row.size)));
+  if (row.kind === 'place') return [h('div', {}, 'Место на плане'), h('div', { class: 'sub' }, data(placeTitle(row.photo, currentProject()?.drawings))), days];
   const [first, ...rest] = row.points.map((p) => p.label);
   const label = row.mark ? problemLabel(row.mark, state.ctx, lang() === 'he' ? 'he' : 'ru') : '';
   const what = { open: 'Проблема:', solved: 'Проблема решена:', lost: 'Проблема удалена:', point: 'Фото точки' }[row.kind];
@@ -39,7 +41,7 @@ function about(row) {
     h('div', {}, h('bdi', { dir: 'ltr', 'data-notr': '' }, first || '—'), rest.length ? h('span', {}, ` и ещё ${rest.length}`) : null),
     h('div', { class: 'sub' }, h('span', {}, what), label ? [' ', data(label)] : null),
     row.pointGone ? h('div', { class: 'sub ph-lostpoint' }, 'точка удалена') : null,
-    h('div', { class: 'sub' }, data(dayText(row.at)), ' · ', h('span', {}, sizeText(row.size))),
+    days,
   ];
 }
 

@@ -6,6 +6,7 @@
 // - openSheet() — the file and the pages of a drawing, with the layers switched off on this device
 // - shOf(), tagOf(), isText(), outline(), placeTags() — door short labels, frames, non-overlapping tags, circles of an unfinished pull
 // - drawPoints() — all points of a page, one frame per mark, in the caller's colors
+// - markBox(), drawCameras() — the box of a mark on the screen; the cameras of the photos («Значки фото»), placed by src/domain/photoplaces.js
 // - nearestMark(), chooseOnMark() — the point under a tap; the question «Точки на этой отметке»
 import { h, openModal } from '../ui.js';
 import { state, currentProject } from '../store.js';
@@ -97,11 +98,11 @@ function iconImg(t, png, redraw) {
 /**
  * The points of the viewer's page: one frame per mark, an icon for the points that have one, a tag where the drawing does not name the point, circles of an unfinished pull.
  * look(group) → { color, width?, pull? } for the points of one mark; lit(point) — false: pale and without a tag; selected(point) — a blue frame around;
- * lineK — all lines are that much thicker; redraw() — an icon image has loaded.
+ * lineK — all lines are that much thicker; room — boxes the tags keep free (the cameras); redraw() — an icon image has loaded.
  */
-export function drawPoints(g, api, points, { look, lit = () => true, selected = () => false, lineK = 1, redraw }) {
+export function drawPoints(g, api, points, { look, lit = () => true, selected = () => false, lineK = 1, room = [], redraw }) {
   const big = api.view.s > 0.6;
-  const icons = currentProject()?.typeIcons || {}; const tags = []; const circles = []; const frames = [];
+  const icons = currentProject()?.typeIcons || {}; const tags = []; const circles = []; const frames = [...room];
   // several points on one mark share one frame, color and tag
   const groups = new Map();
   const capDots = [];
@@ -130,6 +131,33 @@ export function drawPoints(g, api, points, { look, lit = () => true, selected = 
   }
   placeTags(g, api, tags, circles, frames);
   capDots.forEach((c) => drawPullDots(g, c.pull, c.x, c.y, tagFont(api)));
+}
+
+// ---------- the cameras ----------
+/** The frame or the circle of a mark on the screen → [x0, y0, x1, y1] */
+export function markBox(api, pos) {
+  const [x, y] = api.toScr(pos.x, pos.y); const { s } = api.view;
+  const r = Math.max(5, (Math.max(pos.w || 8, pos.h || 8) / 2 + 1.5) * s);
+  const hw = isText(pos) ? Math.max(4, (pos.w / 2 + 1.5) * s) : r; const hh = isText(pos) ? Math.max(3, (pos.h / 2 + 1.5) * s) : r;
+  return [x - hw, y - hh, x + hw, y + hh];
+}
+// violet: no frame, filter or focus of the plan has it. White or dark cameras are lost among the lines of a drawing (compared in ticket 13.11)
+const CAMERA = '#6d28d9';
+const LOOK = { place: { edge: '#fff', body: CAMERA, lens: '#fff', dot: CAMERA }, point: { edge: CAMERA, body: '#ddd6fe', lens: CAMERA, dot: '#ddd6fe' } };
+const rounded = (g, x, y, w, h2, r) => (g.roundRect ? g.roundRect(x, y, w, h2, r) : g.rect(x, y, w, h2));   // an old phone has no roundRect: square corners, not a broken plan
+/** list — of layoutCameras(): a full one on a place of its own, a pale one by a point, so that it does not outshine the frames */
+export function drawCameras(g, list) {
+  for (const { kind, x, y, w, h: hh } of list) {
+    const look = LOOK[kind];
+    const top = y - hh / 2 + hh * 0.16; const body = hh * 0.84;
+    const shape = (pad) => {
+      g.beginPath(); rounded(g, x - w / 2 - pad, top - pad, w + 2 * pad, body + 2 * pad, w * 0.16 + pad);
+      rounded(g, x - w * 0.2 - pad, y - hh / 2 - pad, w * 0.4 + 2 * pad, hh * 0.3 + 2 * pad, w * 0.06 + pad); g.fill();
+    };
+    g.fillStyle = look.edge; shape(1.4); g.fillStyle = look.body; shape(0);
+    g.beginPath(); g.arc(x, top + body / 2, body * 0.3, 0, Math.PI * 2); g.fillStyle = look.lens; g.fill();
+    g.beginPath(); g.arc(x, top + body / 2, body * 0.15, 0, Math.PI * 2); g.fillStyle = look.dot; g.fill();
+  }
 }
 
 // ---------- taps ----------

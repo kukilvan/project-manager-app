@@ -14,6 +14,7 @@
 // - tap handling and addCard(), existingCard(), pickGroup() — «➕ Точка на плане»: add a point, link a place to a point, draw or remove a type icon
 // - markCard(), moveMark(), chooseFor(), hideArea() — an unlinked caption («Не размеченная»): hide it or link it to a project point
 // - the type-icons tool «📌 Значки типов» and the drawing layers (AutoCAD) switcher
+// - «📷» under the drawing and the cameras of photos («Значки фото», src/domain/photoplaces.js): a tap adds a photo to a place, a point or a camera; a tap on a camera opens its photos
 // - namesModal() — the user's own drawing names and their order
 import { pickPdf } from './pdfpick.js';
 import { menuWindow } from './menuwindow.js';
@@ -21,7 +22,7 @@ import { h, openModal, toast, confirmDialog, mousePc } from '../ui.js';
 import { info } from '../../log.js';
 import { state, currentProject, infoOf, getRepo, subscribe } from '../store.js';
 import { drawingsOf, drawingTitle, drawingFor, addDrawing, pushDrawing, removeDrawing, updateDrawing, patchDrawings, posKey } from '../drawings.js';
-import { comparePoints, nextLabel, combineLabels, sameLabelClash } from '../../domain/index.js';
+import { comparePoints, nextLabel, combineLabels, sameLabelClash, placesOn, photosOfPlace, cameraPhotos, isOnSheet, layoutCameras, cameraAt, boxGap } from '../../domain/index.js';
 import { newId } from '../repo.js';
 import { typePicker } from './tohnitview.js';
 import { cablesPicker } from './cablespick.js';
@@ -30,7 +31,9 @@ import { makeWorker, pointsFromDrawing } from './tohnitview.js';
 import { newVersion, reviewOf, reviewModal } from './planversion.js';
 import { sameGroups, mergeModal } from './pointmerge.js';
 import { createViewer } from './planview.js';
-import { openSheet, nearestMark, chooseOnMark, drawPoints, outline, PULL_DOT } from './plandraw.js';
+import { openSheet, nearestMark, chooseOnMark, drawPoints, drawCameras, markBox, outline, PULL_DOT } from './plandraw.js';
+import { openPhotos } from './photoview.js';
+import { pickPhotos, addPhotos } from '../photo.js';
 import { parsePlanMemory, viewFor, rememberView, drawingToOpen } from '../../domain/planmemory.js';
 import { drawingHeight, visibleMiddle } from '../../domain/planlayout.js';
 import { stepPoint } from '../../domain/pointsearch.js';
@@ -58,6 +61,7 @@ import { markColor, gradientColor, PLAN_LEGEND, LEFT_FILTERS, waitingWorks, prob
 import { lang, tr } from '../../i18n/index.js';
 const labelLike = (t = '') => /\d/.test(t) && !/[\u0590-\u05FF]/.test(t) && t.length <= 24 && !/\s{2,}/.test(t);
 const UNL = '__unlinked'; const HID = '__hidden';
+const CAMERAS_KEY = 'pz.planCameras';   // 'off' — «Значки фото» are hidden on this device
 
 const toDataUrl = (bytes) => { let s = ''; const u = new Uint8Array(bytes); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return `data:image/png;base64,${btoa(s)}`; };
 
@@ -77,7 +81,8 @@ export function planModal({ point = null, placeFor = null } = {}) {
   let dimDrawing = false; let selMode = false; let rectSel = false; const sel = new Set(); let selBar = () => {};
   let openCard = null; let doorPts = () => []; let goDoor = () => {}; let brushTap = () => {};
   const doorSkip = new Set(); let doorCur = null; let doorMode = 'wizard'; let brushId = ''; let pipette = false;  // «Кисть»: a configuration applied by a tap; the pipette takes it from a door  // the «🚪 Двери» wizard: skipped doors and the current door
-  let tool = placeFor ? 'place' : null; let iconType = ''; let temp = null; let toolBar = () => {};  // tool: add — «➕ Точка на плане», icon — «📌 Значки типов», place — «📍 Отметить на плане»
+  let tool = placeFor ? 'place' : null; let iconType = ''; let temp = null; let toolBar = () => {};  // tool: add — «➕ Точка на плане», icon — «📌 Значки типов», place — «📍 Отметить на плане», doors — «🚪 Двери», photo — «📷»
+  const store = !!getRepo().files; let showCams = (() => { try { return localStorage.getItem(CAMERAS_KEY) !== 'off'; } catch { return true; } })();   // photos are there only with a file store
   let sizes = null;  // watches what the height of the drawing is computed from
   // the search (spec 11 § 4) lives while the plan is open, over all drawings: the found points, the step of «‹» «›» and the point framed by the search
   let found = null; let step = null; let framed = null; let onFound = () => {};
@@ -165,7 +170,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
     // types: the shared set plus the plan-local mode; ticking a mode clears the shared type set (so «Точки» shows every type after it)
     const typeF = multiFilter({ title: 'Типы', allText: 'Все типы', prefix: 'Типы', options: typeOpts, missing: typeMissing, covering: true, lazy: true,
       get: () => { const s = new Set(sharedFilters().type); if (fMode) s.add(fMode); return s; },
-      set: (s) => { fMode = s.has(UNL) ? UNL : s.has(HID) ? HID : ''; setShared('type', fMode ? new Set() : [...s].filter((v) => v !== UNL && v !== HID)); },
+      set: (s) => { fMode = s.has(UNL) ? UNL : s.has(HID) ? HID : ''; if (fMode && tool === 'photo') { tool = null; toolBar(); } setShared('type', fMode ? new Set() : [...s].filter((v) => v !== UNL && v !== HID)); },
       onChange: () => changed(true) });
     const cfgF = shared('cfg', 'Конфигурации дверей', 'Все конфигурации дверей', 'Двери', cfgOpts, cfgMissing, false, true);
     // covering is against this drawing's racks: all of them ticked — the filter is off here, the button «Все шкафы»
@@ -223,14 +228,46 @@ export function planModal({ point = null, placeFor = null } = {}) {
       const lit = (p) => (hereIds.size ? hereIds.has(p.id) : bright(p)) || p.id === focusId;
       const marks = () => (fMode === UNL ? unl() : fMode === HID ? hid() : []);
       const nearest = (list, getPos, x, y, page) => nearestMark(viewer.view.s, list, getPos, x, y, page);
+      // ---- the cameras of the photos: as they were drawn last, so a tap means what is seen; while a photo is being placed they are shown even when they are switched off ----
+      let cams = [];
+      const camerasNow = (api) => {
+        if (!store || !(showCams || tool === 'photo')) return [];
+        const by = new Map(); pts().filter((p) => (p.pos.page || 0) === api.page).forEach((p) => { const k = posKey(p.pos); by.set(k, [...(by.get(k) || []), p]); });
+        // a pale mark has no camera, as it has no tag
+        const spots = [...by.values()].map((points) => { const photos = cameraPhotos(points, state.ctx); return { points, box: markBox(api, points[0].pos), photos: photos.length && points.some(lit) ? photos : [] }; });
+        const places = placesOn(state.ctx, cur()).filter((p) => (p.pos.page || 0) === api.page).map((p) => { const [sx, sy] = api.toScr(p.pos.x, p.pos.y); return { ...p, x: sx, y: sy }; });
+        return layoutCameras({ s: api.view.s, places, marks: spots });
+      };
+      // the camera under the tap, unless the mark the tap would hit otherwise is nearer
+      const cameraUnder = (sx, sy, point) => cameraAt(cams, sx, sy, point ? boxGap(markBox(viewer, point.pos), sx, sy) : Infinity);
+      const photosBehind = (c) => (c.kind === 'place' ? () => photosOfPlace(c.item.id, state.ctx) : () => cameraPhotos(c.item.points, state.ctx));
+      // «📷»: one tap — one place. The phone opens its menu only right inside the click, so nothing is awaited before pickPhotos()
+      const photoTap = (x, y, page, sx, sy) => {
+        const take = (target, photosNow) => {
+          pickPhotos((files) => addPhotos(files, target).then((id) => { if (id && photosNow().some((p) => p.id === id)) openPhotos(photosNow, id, { more: true }); }));
+          toolOff();
+        };
+        const best = nearest(pts(), (p) => p.pos, x, y, page); const cam = cameraUnder(sx, sy, best);
+        if (cam?.kind === 'place') { const { id, pos, movedAt } = cam.item; take({ place: { id, pos, movedAt } }, photosBehind(cam)); return; }
+        const group = cam ? cam.item.points : best ? pts().filter((p) => posKey(p.pos) === posKey(best.pos)) : [];
+        const ofPoint = (p) => take({ pointId: p.id }, () => cameraPhotos([p], state.ctx));
+        if (group.length) { if (group.length > 1) chooseOnMark(group, ofPoint); else ofPoint(group[0]); return; }
+        const pg = pages[page] || {}; const pos = { page, x: +x.toFixed(1), y: +y.toFixed(1), pw: pg.w, ph: pg.h, sheet: d.name };
+        if (!isOnSheet(pos)) { toast('Это мимо чертежа. Нажмите место на нём'); return; }
+        const id = newId(); take({ place: { id, pos, movedAt: Date.now() } }, () => photosOfPlace(id, state.ctx));
+      };
       viewer = createViewer({ wk, pages, height: '260px', dim: () => (dimDrawing ? 0.35 : 1), rectMode: () => selMode && rectSel,
         onView: () => { if (current !== d || !settled) return; const c = viewer?.centre(); if (c) queueView(d.id, c); },
         onRect: (b, page) => { pts().filter((p) => lit(p) && (p.pos.page || 0) === page && p.pos.x >= b[0] && p.pos.x <= b[2] && p.pos.y >= b[1] && p.pos.y <= b[3]).forEach((p) => sel.add(p.id)); selBar(); viewer.draw(); },
-        onTap: (x, y, page) => {
+        onClick: (...at) => { if (tool === 'photo') photoTap(...at); },
+        onTap: (x, y, page, sx, sy) => {
+          if (tool === 'photo') return;   // waits for the click
           if (tool === 'doors') { const p = nearest(doorPts(), (q) => q.pos, x, y, page); if (p) (doorMode === 'brush' ? brushTap(p) : goDoor(p)); else if (nearest(sheetPts(d), (q) => q.pos, x, y, page)) toast('Это не дверь'); return; }
           if (tool) { toolTap(d, pages, x, y, page, nearest); return; }
           if (fMode) { const m = nearest(marks(), (it) => it.pos, x, y, page); if (m) markCard(d, m, fMode === HID); return; }
-          const best = nearest(pts().filter(lit), (p) => p.pos, x, y, page); if (!best) { if (focusId) { focusId = null; viewer.draw(); } return; }  // a tap on an empty spot drops the focus frame
+          const best = nearest(pts().filter(lit), (p) => p.pos, x, y, page);
+          const cam = selMode ? null : cameraUnder(sx, sy, best); if (cam) { const now = photosBehind(cam); openPhotos(now, now().at(-1)?.id, { more: true }); return; }
+          if (!best) { if (focusId) { focusId = null; viewer.draw(); } return; }  // a tap on an empty spot drops the focus frame
           if (selMode) sel.has(best.id) ? sel.delete(best.id) : sel.add(best.id);
           const group = pts().filter((p) => p.id !== best.id && posKey(p.pos) === posKey(best.pos));
           if (selMode) { [best, ...group].forEach((p) => (sel.has(best.id) ? sel.add(p.id) : sel.delete(p.id))); selBar(); viewer.draw(); return; }
@@ -239,23 +276,26 @@ export function planModal({ point = null, placeFor = null } = {}) {
           openCard?.(best);
         },
         overlay: (g, api) => {
+          cams = fMode ? [] : camerasNow(api);
           if (fMode) { for (const m of marks()) { if ((m.pos.page || 0) !== api.page) continue; if (fMode === HID) { outline(g, api, m.pos, '#c7c7cc', { width: 1, fill: 'rgba(255,255,255,.9)' }); } else outline(g, api, m.pos, '#ff9500', { width: 2 }); } return; }
           // hidden captions and icons are painted white so they do not get in the way
           for (const m of hid()) { if ((m.pos.page || 0) === api.page) outline(g, api, m.pos, '#ffffff', { width: 2, pad: 2, fill: '#ffffff' }); }
           // on a computer the colored lines are twice as thick: on a big screen without zooming in the color is hard to tell (the owner's wish); on a phone every point frame is a quarter thinner (ticket 6.8)
-          drawPoints(g, api, pts(), { lit, look: (grp) => markColor(grp, state.ctx, infoOf), selected: (q) => sel.has(q.id), lineK: mousePc() ? 2 : 0.75, redraw: () => viewer?.draw() });
+          drawPoints(g, api, pts(), { lit, look: (grp) => markColor(grp, state.ctx, infoOf), selected: (q) => sel.has(q.id), lineK: mousePc() ? 2 : 0.75, room: cams.map((c) => c.box), redraw: () => viewer?.draw() });
           const rv = reviewOf(cur()); if (rv.length) { g.setLineDash([4, 3]); for (const x of rv) { const p = state.ctx.points.get(x.id); if (p?.pos && (p.pos.page || 0) === api.page) outline(g, api, p.pos, '#ff9500', { width: 2.5, pad: 3 + 4 / api.view.s }); } g.setLineDash([]); }
           const f = focusId && state.ctx.points.get(focusId);
           if (f?.pos && (f.pos.page || 0) === api.page && drawingFor(f)?.id === d.id) { outline(g, api, f.pos, '#e0007a', { width: 3, pad: 1.5 + 4 / api.view.s }); }
           if (tool === 'doors') for (const p of doorPts()) { if ((p.pos.page || 0) !== api.page || p.id === doorCur) continue; outline(g, api, p.pos, doorCfgOf(p, state.ctx) ? '#34c759' : doorSkip.has(p.id) ? '#8e8e93' : '#ff9500', { width: 3, pad: 1.5 + 3 / api.view.s }); }
+          drawCameras(g, cams);
           if (temp && (temp.page || 0) === api.page) { g.setLineDash([5, 3]); outline(g, api, temp, '#e0007a', { width: 2.5, pad: 2 + 3 / api.view.s, fill: 'rgba(224,0,122,.12)' }); g.setLineDash([]); }
         } });
       const endSel = () => { selMode = false; sel.clear(); selBar(); };
       // one tool at a time: the same one again switches it off, a tool ends the choice of points
-      const toggleTool = (name) => { tool = tool === name ? null : name; doorCur = null; temp = null; if (tool) endSel(); toolBar(); viewer.draw(); };
+      const toggleTool = (name) => { tool = tool === name ? null : name; doorCur = null; temp = null; if (tool) endSel(); if (tool === 'photo' && fMode) { fMode = ''; refreshFilters(); } toolBar(); viewer.draw(); };
       const toolOff = () => { tool = null; temp = null; doorCur = null; pipette = false; toolBar(); viewer.draw(); };
       const selBtn = h('button', { class: 'sec', onclick: () => { selMode = !selMode; rectSel = false; if (!selMode) sel.clear(); if (selMode) tool = null; toolBar(); selBar(); viewer.draw(); if (selMode) toTop(viewer.el); } });
       const addBtn = h('button', { class: 'sec', onclick: () => toggleTool('add') });
+      const photoBtn = h('button', { type: 'button', class: 'sec plan-icon', 'aria-label': 'Фото на плане', onclick: () => pickTool('photo') }, '📷');
       const row3 = h('div', { class: 'plan-two' }, addBtn, selBtn);
       const tbar = h('div', { class: 'card plan-strip', style: { display: 'none' } });
       const doorBar = h('div', { class: 'card', style: { display: 'none', margin: '6px 0', padding: '8px', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } });  // under the plan: the door is visible above
@@ -326,11 +366,12 @@ export function planModal({ point = null, placeFor = null } = {}) {
           h('button', { class: 'sec', onclick: () => goDoor(null) }, '✖ Стоп')];
       };
       toolBar = () => {
-        addBtn.textContent = tool === 'add' ? '✔ Нажмите место' : '➕ Точка на плане'; addBtn.className = tool === 'add' ? '' : 'sec';
+        addBtn.textContent = tool === 'add' ? '✔ Нажмите место' : '➕ Точка на плане'; addBtn.className = tool === 'add' ? '' : 'sec'; photoBtn.classList.toggle('sec', tool !== 'photo'); photoBtn.setAttribute('aria-pressed', String(tool === 'photo'));
         tbar.style.display = tool ? 'flex' : 'none';
         const off = () => h('button', { class: 'sec', onclick: toolOff }, 'Выключить');
         doorBar.style.display = tool === 'doors' ? 'flex' : 'none'; if (tool === 'doors') doorBar.replaceChildren(...doorPanel().filter(Boolean)); else doorBar.replaceChildren();
         if (tool === 'add') tbar.replaceChildren(h('span', {}, 'Нажмите на значок, надпись или свободное место — приложение прицепится к ближайшему значку/надписи. Потом: оставить отметку, привязать к точке или создать новую.'));
+        else if (tool === 'photo') tbar.replaceChildren(h('span', { class: 'grow' }, '📷 Нажмите место на плане'), off());
         else if (tool === 'doors') tbar.replaceChildren(h('span', { class: 'grow' }, '🚪 Двери: панель под чертежом'), off());
         else if (tool === 'place') tbar.replaceChildren(h('span', {}, h('b', {}, `📍 Где точка «${placeFor?.label}»? `), drawingsOf().length > 1 ? 'Выберите чертёж сверху, если не этот, и ' : '', 'нажмите на её значок или надпись.'),
           h('button', { class: 'sec', onclick: () => { tool = null; placeFor = null; temp = null; toolBar(); viewer.draw(); } }, 'Отмена'));
@@ -367,6 +408,8 @@ export function planModal({ point = null, placeFor = null } = {}) {
         { text: tool === 'doors' ? '✔ Двери' : '🚪 Двери', note: 'Отметить конфигурации дверей одну за другой', run: () => pickTool('doors') },
         { text: tool === 'icon' ? '✔ Значки типов' : '📌 Значки типов', note: 'Выбрать значок, которым рисуются новые точки этого типа', run: () => pickTool('icon') },
         { text: dimDrawing ? '🌕 Чертёж ярче' : '🌗 Чертёж бледнее', note: dimDrawing ? 'Вернуть обычную яркость' : 'Чтобы цвет точек был заметнее', run: () => { dimDrawing = !dimDrawing; viewer.draw(); } },
+        ...(store ? [{ text: showCams ? '📷 Значки фото: скрыть' : '📷 Значки фото: показать', note: 'Маленькие камеры на плане — там, где есть фото',
+          run: () => { showCams = !showCams; try { localStorage.setItem(CAMERAS_KEY, showCams ? 'on' : 'off'); } catch { /* storage blocked: until the plan closes */ } viewer.draw(); } }] : []),
         { text: '🗂 Слои чертежа', note: 'Скрыть лишнее: мебель, размеры, другие системы', run: () => layersModal(d) },
         { text: '🔗 Связать точки', note: 'Найти на чертеже места точек, которых на нём ещё нет', run: () => linkPoints(d, buf, { onDone: () => draw(d.id) }).catch((e) => toast(e.message)) },
         { text: '✏️ Редактировать', note: 'Исправить точки, найденные на этом чертеже', run: () => pointsFromDrawing({ drawing: d, buf }) },
@@ -388,7 +431,7 @@ export function planModal({ point = null, placeFor = null } = {}) {
           h('div', { class: 'head' }, 'Цвет — протяжка и работы после неё:'),
           ...PLAN_LEGEND.map((x) => h('span', {}, legendSwatch(x), h('span', {}, x.ru)))),
         h('div', { class: 'plan-two' },
-          h('button', { class: 'sec', onclick: toolsMenu }, '⚙️ Инструменты'),
+          h('button', { class: 'sec', onclick: toolsMenu }, '⚙️ Инструменты'), ...(store ? [photoBtn] : []),
           h('button', { class: 'sec', onclick: cloudMenu }, '☁️ PDF и Диск')));
       selBar(); toolBar();
       // the drawing is as high as the screen allows; computed again when the strip comes, changes or goes, and with the window (the panel of the choice does not count)

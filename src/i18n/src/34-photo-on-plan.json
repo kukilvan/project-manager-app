@@ -1,0 +1,16 @@
+{
+ "Место на плане": ["Place on the plan", "מקום בתוכנית"],
+ "📷 Ещё фото": ["📷 One more photo", "📷 עוד תמונה"],
+ "Фото на плане": ["Photo on the plan", "תמונה על התוכנית"],
+ "📷 Нажмите место на плане": ["📷 Tap a place on the plan", "📷 לחצו על מקום בתוכנית"],
+ "Это мимо чертежа. Нажмите место на нём": ["That is outside the drawing. Tap a place on it", "זה מחוץ לתוכנית. לחצו על מקום בתוכה"],
+ "📷 Значки фото: скрыть": ["📷 Photo marks: hide", "📷 סימני תמונות: להסתיר"],
+ "📷 Значки фото: показать": ["📷 Photo marks: show", "📷 סימני תמונות: להציג"],
+ "Маленькие камеры на плане — там, где есть фото": ["Small cameras on the plan where there are photos", "מצלמות קטנות על התוכנית במקומות שיש בהם תמונות"],
+ "Мест с фото перенесено: {}.": ["Places with photos moved: {}.", "מקומות עם תמונות שהועברו: {}."],
+ "За краем нового листа: {} — эти фото остались в «Фото проекта».": ["Beyond the edge of the new sheet: {} — these photos stay in “Photos of the project”.", "מעבר לקצה הגיליון החדש: {} — התמונות האלה נשארו ב„תמונות הפרויקט”."],
+ "Фото можно поставить на любое место плана: «🗺 План» → «📷» под чертежом → нажмите место → снимите или выберите фото. Там останется маленькая фиолетовая камера. Если нажать на точку, это будет фото точки, если на камеру — ещё одно фото того же места.": ["A photo can be put on any place of the plan: “🗺 Plan” → “📷” under the drawing → tap a place → take or choose a photo. A small violet camera stays there. Tap a point, and it is a photo of the point; tap a camera, and it is one more photo of the same place.", "אפשר לשים תמונה על כל מקום בתוכנית: „🗺 תוכנית” ← „📷” מתחת לתוכנית ← לחצו על מקום ← צלמו או בחרו תמונה. במקום תישאר מצלמה סגולה קטנה. לחיצה על נקודה — זו תמונה של הנקודה, לחיצה על מצלמה — עוד תמונה של אותו מקום."],
+ "Нажмите на камеру на плане — откроются её фото, «📷 Ещё фото» добавит следующее. Камера рядом с точкой открывает фото самой точки и её открытых проблем. Когда все фото места удалены, камера исчезает.": ["Tap a camera on the plan and its photos open; “📷 One more photo” adds the next one. A camera beside a point opens the photos of the point and of its open problems. When all photos of a place are deleted, the camera disappears.", "לחצו על מצלמה בתוכנית והתמונות שלה ייפתחו; „📷 עוד תמונה” מוסיף את הבאה. מצלמה ליד נקודה פותחת את התמונות של הנקודה ושל התקלות הפתוחות שלה. כשכל התמונות של המקום נמחקו, המצלמה נעלמת."],
+ "Камеры мешают — «⚙️ Инструменты» → «📷 Значки фото: скрыть». Это запоминается на этом устройстве. Пока вы ставите фото, камеры видны всегда.": ["The cameras are in the way: “⚙️ Tools” → “📷 Photo marks: hide”. It is remembered on this device. While you are placing a photo, the cameras are always shown.", "המצלמות מפריעות: „⚙️ כלים” ← „📷 סימני תמונות: להסתיר”. זה נשמר במכשיר הזה. בזמן שאתם שמים תמונה, המצלמות תמיד מוצגות."],
+ "Если камера у точки закрыла бы соседние, на целом листе её не видно: приблизьте чертёж. В новой версии чертежа камеры переезжают вместе с точками.": ["If the camera of a point would cover its neighbours, it is not shown on the whole sheet: zoom in. In a new version of the drawing the cameras move together with the points.", "אם המצלמה של נקודה הייתה מסתירה את השכנות, היא לא מוצגת כשרואים את כל הגיליון: הגדילו את התוכנית. בגרסה חדשה של התוכנית המצלמות עוברות יחד עם הנקודות."]
+}

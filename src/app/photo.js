@@ -1,11 +1,16 @@
 // Makes the pictures of a photo on the phone: from the camera or the gallery into the full and the small JPEG of the file store, and the picture with its arrows for «Поделиться» (spec 13 § 7.4, § 8).
-// Drawing the photo anew drops the place and the camera data written in it. The records are made by src/domain/photos.js, the files kept by `repo.files`.
-import { getRepo } from './store.js';
+// Drawing the photo anew drops the place and the camera data written in it. The records are made by src/domain/photos.js, the files kept by `repo.files`;
+// addPhotos() does all of it for a point, a problem or a place of the plan (phototiles.js, photoview.js, planmodal.js).
+import { state, getRepo, currentProject, subscribe } from './store.js';
+import { toast } from './ui.js';
+import { photoOps, placeNow } from '../domain/index.js';
 import { info, warn } from '../log.js';
 import { paintArrows } from './arrowdraw.js';
 
 const FULL = 1600; const SMALL = 320;       // the long side, px
 const HEAVY = 1024 * 1024;                  // a full picture over this is made once more, smaller
+
+export const UNREAD = 'Это фото не открылось. Попробуйте другое.'; export const NO_ROOM = 'Фото не сохранено: на телефоне нет места';
 
 let input = null; let chosen = () => {};
 /** Opens the phone's own menu (camera, gallery); call it right inside a tap. onFiles(files) — what was chosen; nothing happens when the person gives up */
@@ -64,6 +69,24 @@ export async function keepPhotos(pid, shots) {
     try { kept.push({ file: await files.add(pid, { full, small }), w, h, size, takenAt }); } catch (e) { lost++; warn(`Фото: не сохранено на телефоне (${e?.name || ''} ${e?.message || e})`); }
   }
   return { kept, lost };
+}
+
+/**
+ * The chosen files become photos of the target at once: { pointId, markId } or { place } — a place of the plan, where it stands when they are written.
+ * Nothing is written before the pictures are made. → the id of the first new record when it is in the data, or null
+ */
+export async function addPhotos(files, { pointId = null, markId = null, place = null }) {
+  const repo = getRepo(); const pid = currentProject().id; toast('Готовлю фото…');
+  const { shots, bad } = await makePhotos(files); const { kept, lost } = await keepPhotos(pid, shots);
+  if (bad || lost) toast(bad ? UNREAD : NO_ROOM, 5000);
+  if (!kept.length) return null;
+  const known = new Set((state.data.photos || []).map((p) => p.id));
+  const target = place ? { place: currentProject()?.id === pid && state.ctx ? placeNow(place, state.ctx) : place } : { pointId, markId };
+  return new Promise((done) => {
+    const look = () => { const first = currentProject()?.id === pid && (state.data.photos || []).find((p) => p.file === kept[0].file && !known.has(p.id)); if (first) { off(); done(first.id); } };
+    const off = subscribe(look); setTimeout(() => { off(); done(null); }, 5000);
+    repo.save(pid, photoOps(kept, [target]));
+  });
 }
 
 /** The photo with its arrows drawn in, as large as it is kept; without arrows — the photo as it is. blob — the full picture */
