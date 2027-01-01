@@ -118,6 +118,8 @@ describe('job source against PocketBase', { skip: missing ? missing : false }, (
       const a = JSON.parse(fs.readFileSync(path.join(dir('fs'), f), 'utf8'));
       const b = JSON.parse(fs.readFileSync(path.join(dir('pb'), f), 'utf8'));
       if (f.endsWith('(полная).json')) { assert.equal(a.source, undefined); assert.equal(b.source, 'pocketbase', f); delete b.source; }
+      // only a source with a file store tells about photos; this database has none
+      if (f === 'ИТОГ.json') { assert.deepEqual(b.photos, { files: 0, copied: 0, at: null, since: null }); delete b.photos; }
       assert.deepEqual(b, a, f);
     }
     // the shapes the restore tool and the starter-pool job read

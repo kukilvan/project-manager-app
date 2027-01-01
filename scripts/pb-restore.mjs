@@ -2,11 +2,13 @@
 // The restore tool: loads a full server backup folder (from Firebase or a PocketBase export) into an empty PocketBase with the same ids, then checks counts and contents.
 // Plan, write, resume, count check and --verify of spec 4 § 6; the rules (users by e-mail, the uid mapping, conflicts, the compare) live in src/domain/pbrestore.js.
 // Talks to PocketBase over HTTP as a superuser (scripts/pb-source.mjs client; writes as superuser batches through /api/batch, which the NAS switches on, R-PB-5),
-// reads back through the PocketBase job source, so --verify compares the export of ticket 11 with the backup. No npm install.
+// reads back through the PocketBase job source, so --verify compares the export of ticket 11 with the backup. No npm install, except for --photos (MuPDF).
 // Run (the password only in a file, never on the command line; it is never printed):
 //   node scripts/pb-restore.mjs <backup folder>                         — only the plan (no server needed)
 //   PB_URL=http://127.0.0.1:8090 PB_SUPERUSER_EMAIL=<e-mail> PB_SUPERUSER_PASSWORD_FILE=<file> node scripts/pb-restore.mjs <folder> --write [--verify]
 //   … --write --resume   — continues an interrupted run (skips every record that exists);  … --verify — only the count check and the compare
+//   --photos <folder>    — after the records, the photos' files from the unpacked archives «Копия фото» of the Drive (scripts/photo-restore.mjs);
+//                          without a backup folder it only loads the photos into a server that has the records
 //   --admin <e-mail>     — the administrator when the backup has none (meta/admin)
 // Test knobs (tests/pb-restore-live.test.js cuts a run in the middle): PM_RESTORE_BATCH (requests per batch, default 500), PM_RESTORE_PAUSE_MS (pause after each batch).
 //
@@ -24,6 +26,7 @@ import { planRestore, materialize, diffRestore, invert } from '../src/domain/pbr
 import { quote } from '../src/domain/pbread.js';
 import { createPocketBaseClient, createPocketBaseSource, superuserToken } from './pb-source.mjs';
 import { COMMON_FILE } from './server-backup-lib.mjs';
+import { readPhotoFolder, restorePhotos } from './photo-restore.mjs';
 
 export const BATCH = 500;
 
@@ -246,11 +249,26 @@ export async function verifyRestore(plan, backup, client, map, log = console.log
 
 // ---------- the run ----------
 
-// The whole run (the command line calls it). opts: { dir, url, email, password, write, resume, verify, admin, size, pauseMs, log }.
-// Returns { code, plan, map }: code 0 = done (or only the plan), 1 = a conflict, a refusal, a count difference or a compare difference.
+const NO_LOGIN = 'Нет PB_URL, PB_SUPERUSER_EMAIL или пароля в файле PB_SUPERUSER_PASSWORD_FILE';
+
+async function loadPhotos(client, dir, log) {
+  log('Запись фото:');
+  return restorePhotos({ client, dir, mupdf: await import('mupdf'), log });
+}
+
+// The whole run (the command line calls it). opts: { dir, url, email, password, write, resume, verify, photos, admin, size, pauseMs, log }.
+// Returns { code, plan, map, photos }: code 0 = done (or only the plan), 1 = a conflict, a refusal, a count difference, a compare difference or a photo not written.
 export async function runRestore(opts) {
   const log = opts.log || console.log;
   let t = Date.now(); const t0 = t;
+  // a wrong folder of photos is found out before anything is written
+  if (opts.photos) { const n = [...readPhotoFolder(opts.photos).values()].reduce((a, m) => a + m.size, 0); log(`Фото в папке: ${n}`); }
+  if (!opts.dir) {
+    if (!opts.write) { log('Это проверка. Чтобы записать фото, добавьте --write'); return { code: 0 }; }
+    if (!opts.url || !opts.email || !opts.password) { log(NO_LOGIN); return { code: 1 }; }
+    const photos = await loadPhotos(createPocketBaseClient({ url: opts.url, token: await superuserToken({ url: opts.url, email: opts.email, password: opts.password }, 'Вход в PocketBase') }), opts.photos, log);
+    return { code: photos.failed ? 1 : 0, photos };
+  }
   const backup = readBackupFolder(opts.dir);
   const plan = planRestore(backup, { admin: opts.admin });
   log(`Копия: ${opts.dir} (${backup.source === 'pocketbase' ? 'выгрузка PocketBase' : 'Firebase'}), проектов ${backup.projects.length}${backup.common ? '' : ', общего файла нет'}`);
@@ -258,7 +276,7 @@ export async function runRestore(opts) {
   log(`План: ${secs(t)}`);
   if (plan.conflicts.length) { log(`Конфликтов: ${plan.conflicts.length}. Ничего не записано: исправьте копию или сообщите разработчику.`); return { code: 1, plan }; }
   if (!opts.write && !opts.verify) { log('Это проверка. Чтобы записать, добавьте --write (и PB_URL, PB_SUPERUSER_EMAIL, PB_SUPERUSER_PASSWORD_FILE)'); return { code: 0, plan }; }
-  if (!opts.url || !opts.email || !opts.password) { log('Нет PB_URL, PB_SUPERUSER_EMAIL или пароля в файле PB_SUPERUSER_PASSWORD_FILE'); return { code: 1, plan }; }
+  if (!opts.url || !opts.email || !opts.password) { log(NO_LOGIN); return { code: 1, plan }; }
   const token = await superuserToken({ url: opts.url, email: opts.email, password: opts.password }, 'Вход в PocketBase');
   const client = createPocketBaseClient({ url: opts.url, token });
   let map;
@@ -277,23 +295,27 @@ export async function runRestore(opts) {
     same = !(await verifyRestore(plan, backup, client, map, log)).length;
     log(`Сверка: ${secs(t)}`);
   }
-  const code = counted && same ? 0 : 1;
+  let photos = null;
+  if (opts.photos && opts.write) { t = Date.now(); photos = await loadPhotos(client, opts.photos, log); log(`Фото: ${secs(t)}`); }
+  const code = counted && same && !photos?.failed ? 0 : 1;
   log(code ? `Есть различия (всего ${secs(t0)}).` : `Готово (всего ${secs(t0)}).`);
-  return { code, plan, map };
+  return { code, plan, map, photos };
 }
 
 function argValue(argv, name) { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; }
 
 export async function main(argv = process.argv.slice(2), env = process.env) {
-  const dir = argv.find((a, i) => !a.startsWith('--') && argv[i - 1] !== '--admin');
-  if (!dir) { console.error('Укажите папку копии: node scripts/pb-restore.mjs <папка> [--write] [--resume] [--admin <почта>] [--verify]'); return 1; }
+  const dir = argv.find((a, i) => !a.startsWith('--') && !['--admin', '--photos'].includes(argv[i - 1]));
+  const photos = argValue(argv, '--photos');
+  if (argv.includes('--photos') && (!photos || photos.startsWith('--'))) { console.error('После --photos нужна папка с распакованными архивами фото'); return 1; }
+  if (!dir && !photos) { console.error('Укажите папку копии: node scripts/pb-restore.mjs <папка> [--write] [--resume] [--admin <почта>] [--verify] [--photos <папка с фото>]'); return 1; }
   let password = '';
   if (env.PB_SUPERUSER_PASSWORD_FILE) {
     try { password = fs.readFileSync(env.PB_SUPERUSER_PASSWORD_FILE, 'utf8').replace(/\r?\n$/, ''); } catch { console.error(`Не читается файл пароля PB_SUPERUSER_PASSWORD_FILE: ${env.PB_SUPERUSER_PASSWORD_FILE}`); return 1; }
   }
   const { code } = await runRestore({
     dir, url: env.PB_URL, email: env.PB_SUPERUSER_EMAIL, password,
-    write: argv.includes('--write'), resume: argv.includes('--resume'), verify: argv.includes('--verify'), admin: argValue(argv, '--admin'),
+    write: argv.includes('--write'), resume: argv.includes('--resume'), verify: argv.includes('--verify'), photos, admin: argValue(argv, '--admin'),
     size: Number(env.PM_RESTORE_BATCH) || BATCH, pauseMs: Number(env.PM_RESTORE_PAUSE_MS) || 0,
   });
   return code;

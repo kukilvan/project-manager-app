@@ -1,10 +1,11 @@
 // The app's folders on Google Drive: «Менеджер проектов» → the project folder → «Чертежи», «Резервные копии»; sheets go into the project folder.
+// «Инструкции» and «Копия фото» are shared by all projects.
 // Folders are found by hidden marks (appProperties), so renaming a project creates no new folders — the folder is just renamed.
 // `req(method, url, body?)` → JSON is any way of calling Drive with a token (google.js supplies it); used by drawings.js, backup.js and the sheets code.
 const D = 'https://www.googleapis.com/drive/v3/files';
 const FOLDER = 'application/vnd.google-apps.folder';
 export const ROOT_NAME = 'Менеджер проектов';
-export const KIND_NAMES = { drawings: 'Чертежи', backups: 'Резервные копии', numbered: 'Чертежи с номерами', managers: 'Для руководства', racks: 'Шкафы', manuals: 'Инструкции' };
+export const KIND_NAMES = { drawings: 'Чертежи', backups: 'Резервные копии', numbered: 'Чертежи с номерами', managers: 'Для руководства', racks: 'Шкафы', manuals: 'Инструкции', photos: 'Копия фото' };
 const safe = (s) => String(s || 'Проект').replace(/[\\/:*?"<>|]/g, '_').trim() || 'Проект';
 const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
@@ -60,4 +61,22 @@ export function manualsFolder(req) {
     manualsP.catch(() => { manualsP = null; });
   }
   return manualsP;
+}
+
+/**
+ * The empty files «Фото 2027-01.zip» for the night copy of the photos, in «Менеджер проектов → Копия фото»: a file that is there stays as it is, with what is in it.
+ * names — the file names, share(fileId) gives the server the right to write; a file counts only after that. → the number of files made now.
+ */
+export async function photoArchives(req, names, share) {
+  const root = await rootOnce(req, 'root', () => ensureFolder(req, { name: ROOT_NAME, props: { pzRoot: '1' } }));
+  const folder = await ensureFolder(req, { name: KIND_NAMES.photos, props: { pzKind: 'photos' }, parent: root });
+  const q = `'${folder}' in parents and trashed=false`;
+  const have = new Map(((await req('GET', `${D}?q=${encodeURIComponent(q)}&fields=files(id,name)&pageSize=1000`)).files || []).map((f) => [f.name, f.id]));
+  let made = 0;
+  for (const name of names) {
+    let id = have.get(name);
+    if (!id) { id = (await req('POST', `${D}?fields=id`, { name, mimeType: 'application/zip', parents: [folder] })).id; made += 1; }
+    await share(id);
+  }
+  return made;
 }

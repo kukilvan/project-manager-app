@@ -1,6 +1,6 @@
 # What the Project Manager app needs from the NAS
 
-Version: 2026-12-27, stage 13: photos are files in PocketBase, so R-DATA-1 is 60 GB (was 20) and `pb_data/storage` fills up; `schema` 5 adds one collection; the job `tables` also makes a PDF list of problems (R-JOB-1). Owned by this repo (`kukilvan/project-manager-app`); the NAS project proposes changes through the owner.
+Version: 2027-01-01, stage 13: `backup` also copies the photos to the owner's Drive, and the restore tool loads them back (R-JOB-1, R-BAK-2). Before it, 2026-12-27: photos in PocketBase, R-DATA-1 60 GB, `schema` 5. Owned by this repo (`kukilvan/project-manager-app`); the NAS project proposes changes through the owner.
 
 This document tells the NAS project exactly what to set up so the owner's copy of the app (the **NAS copy**) can run on the home NAS, how to move the owner's data there, and how to check it. The decisions behind it are in ADR 0013, ADR 0014 and ADR 0019 of this repo.
 
@@ -196,7 +196,7 @@ Why: today GitHub Actions run the backups and the nightly sheets against Firebas
 | `server-tables.yml` | `nas-jobs.mjs tables` | a **new key of the same service account** (same e-mail, so the sheets shared with it keep working); `jobs` superuser |
 | `export-pool.yml` (Mondays) | stays in GitHub Actions (it reads `polevoy-backups`) | nothing new |
 
-- **R-JOB-1 (stage 5)** The agent container: Node 22 with `git`, cron inside. It unpacks `nas-jobs.zip` of the same release (checksum `jobs.sha256`; its own `node_modules`, no npm install) and runs `node scripts/nas-jobs.mjs <command>`: `backup` daily 01:30 UTC (JSON export to `polevoy-backups`, commit, push, cleanup of old records and photos, zip to the owner's Drive file), `tables` 00:00 and 07:20 UTC (sheets, «PDF с номерами» and the PDF list of open problems), `catch-up` at every container start (`backup` if its last success is over 24 h old). Configuration: `PB_URL` (`http://pocketbase:8090`), `PB_JOBS_EMAIL`; secret files read-only in `/run/secrets` (or `PM_SECRETS`): `pb_jobs_password`, `google_service_account.json`, `github_token`; a writable `/data` (or `PM_STATE`) for the clone and `state.json` (`backup` and `tables`, each `{ok, at, error, okAt}`, `okAt` the last success). Exit 0 on success, 1 with a one-line reason (`tables`: when any table or drawing failed); no secret is printed. `FULL=1`: `tables` redoes every project; `DRY_RUN=1`: the cleanup only reports.
+- **R-JOB-1 (stage 5)** The agent container: Node 22 with `git`, cron inside. It unpacks `nas-jobs.zip` of the same release (checksum `jobs.sha256`; its own `node_modules`, no npm install) and runs `node scripts/nas-jobs.mjs <command>`: `backup` daily 01:30 UTC (JSON export to `polevoy-backups`, commit, push, cleanup of old records and photos, zip to the owner's Drive file, then the archives of photos, only the months that changed, each written to `/data/photo-copy` while it is sent), `tables` 00:00 and 07:20 UTC (sheets, «PDF с номерами» and the PDF list of open problems), `catch-up` at every container start (`backup` if its last success is over 24 h old). Configuration: `PB_URL` (`http://pocketbase:8090`), `PB_JOBS_EMAIL`; secret files read-only in `/run/secrets` (or `PM_SECRETS`): `pb_jobs_password`, `google_service_account.json`, `github_token`; a writable `/data` (or `PM_STATE`) for the clone and `state.json` (`backup` and `tables`, each `{ok, at, error, okAt}`, `okAt` the last success). Exit 0 on success, 1 with a one-line reason (`tables`: when any table or drawing failed; `backup`: an archive of photos not sent too; a month whose Drive file is not made yet is only a warning); no secret is printed. `FULL=1`: `tables` redoes every project; `DRY_RUN=1`: the cleanup only reports.
   **Real data with the real secrets (that key, `polevoy-backups`) only from the switch-over on** (R-BAK-2): earlier, the jobs write NAS test data over the live sheets, drawings, Drive file and backups. A trial before it uses another `BACKUP_REPO` and no Google key, or a test Google project's (it cannot open the live files); without a key the Drive step fails.
 - **R-JOB-2 (stage 5)** A job missed while the NAS was off runs at the next start (`catch-up`: backup and export) or the next night (sheets).
 
@@ -209,9 +209,11 @@ Why: the disk mirror is not a backup — it copies a deletion or a corruption to
 - **R-BAK-1 (now)** PocketBase backups (Dashboard → Settings → Backups): cron `0 1 * * *` (01:00 UTC), keep **14**, into the separate backups folder (R-PB-3).
 - **R-BAK-2 (stage 5, from the switch-over day)** Two copies outside the home, each at most 26 hours behind:
   1. the daily JSON export in `polevoy-backups` (R-BAK-3), private on GitHub;
-  2. a zip of the newest export in the owner's Google Drive file, made by the agent like `server-drive-backup.mjs` today (Drive keeps earlier versions ≈ 30 days).
+  2. a zip of the newest export in the owner's Google Drive file, made by the agent like `server-drive-backup.mjs` today (Drive keeps earlier versions ≈ 30 days);
 
-  Both restore with the restore tool (§ 12). Until the switch-over Firebase is the main copy with its own off-site backups, so the NAS makes none. On the switch-over day, after GitHub's «Server tables» and «Server backup» are disabled and the agent has the real secrets, run `backup` by hand and see both copies (a new folder in `polevoy-backups`, a new version of the Drive file) **before anyone records on the NAS copy**. Copies inside the home do not replace these.
+  The photos' files go to «Копия фото» on the same Drive, one «Фото <year>-<month>.zip» a month, each photo `<project id>/<key>.jpg`. To put them back: `pb-restore.mjs <backup folder> --write --verify --photos <unpacked archives>`, or only `--photos <folder> --write` when the records are there; before the next `backup` run.
+
+  Both restore with the restore tool (§ 12). In force since the switch-over day, 2026-12-04. Copies inside the home do not replace these.
 - **R-BAK-3 (stage 5)** A JSON export to the private repo `polevoy-backups` in today's format, so the existing restore path (the restore tool, `server-restore.mjs`, the app's «Импорт данных») and the starter-pool job keep working. It is made by `nas-jobs.mjs backup` (R-JOB-1).
 - **R-BAK-4 (now)** A restore drill before the switch-over, then every 3 months, written down step by step:
   1. copy the newest backup zip to an empty folder and unpack it there;
@@ -282,7 +284,7 @@ None open. Relied on: `pb_data` on the Btrfs mirror; the domain and DNS at Cloud
 
 ## 12. What changes in later stages, and the move
 
-- **Stage 4** (done; its review may still change this): version 2026-11-28 (2) is its final one. New in it: the jobs touch the live files only from the switch-over on (R-JOB-1), the off-site copies start that day (R-BAK-2, A10), the phone instructions (R-MOVE-2). Earlier changes: this file's history in git.
+- **Stage 4** (done): version 2026-11-28 (2). Earlier changes: this file's history in git.
 - **Stage 5** (the move, by the NAS project): the requirements below; this repo changes the document only if the NAS project's work shows something missing. Switch-over 2026-12-04; R-MOVE-3 report taken in 2026-12-05. Version 2026-12-09 (line on top): the way back dropped (ADR 0023); `polevoy-backups` keeps 30 folders (about 660 MB in the agent's clone); no requirement added, the answers to `nas-message-8.md` may add some.
 
 Each stage of this repo that changes the NAS side updates this document in the same session, with a new version line on top.

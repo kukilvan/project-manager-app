@@ -1,12 +1,12 @@
-// The job runner of the NAS copy: `backup` (export, git push, cleanup, the zip on the owner's Drive), `tables` (the night sheets) and `catch-up`.
+// The job runner of the NAS copy: `backup` (export, git push, cleanup, the copies on the owner's Drive), `tables` (the night sheets) and `catch-up`.
 // The NAS project's agent runs it from nas-jobs.zip as `node scripts/nas-jobs.mjs <command>` (spec 4 § 5.1; R-JOB-1, R-JOB-2 of docs/nas-requirements.md):
 // Node 22, `git` and the network, no npm install. The work itself is shared with GitHub Actions: job-source.mjs (PocketBase), server-backup-lib.mjs,
-// server-tables-lib.mjs, google-api.mjs, drive-backup-lib.mjs; git is nas-git.mjs. Exit code 0 on success, 1 on any failure with a one-line reason.
+// server-tables-lib.mjs, google-api.mjs, drive-backup-lib.mjs, photo-copy.mjs (photos, the NAS only); git is nas-git.mjs. Exit code 0 on success, 1 on any failure with a one-line reason.
 // state.json keeps {backup, tables}: {ok, at, error, okAt — the last success}, written after every run that did something. No secret is ever logged.
 //
 // Environment: PB_URL (default http://pocketbase:8090), PB_JOBS_EMAIL; secrets as files in PM_SECRETS (default /run/secrets): pb_jobs_password,
 // google_service_account.json, github_token; PM_STATE (default /data) for the clone of the backups, state.json and `backups-local` (the export when there is
-// no clone); BACKUP_REPO (default
+// no clone), and for a while `photo-copy` (the archive of photos being sent); BACKUP_REPO (default
 // kukilvan/polevoy-backups); FULL=1 — tables: every project, changed or not; DRY_RUN=1 — the cleanup only reports; BACKUP_REMOTE — another git
 // address instead of GitHub, no token needed (tests).
 //
@@ -24,11 +24,12 @@ import { runServerBackup, runCleanup, runPhotoCleanup } from './server-backup-li
 import { runTables } from './server-tables-lib.mjs';
 import { createTablesApi, TABLES_SCOPES } from './google-api.mjs';
 import { zipBackup, uploadDriveBackup } from './drive-backup-lib.mjs';
+import { runPhotoCopy, openPhotoDrive } from './photo-copy.mjs';
 import { syncClone, publish } from './nas-git.mjs';
 
 export const COMMANDS = ['backup', 'tables', 'catch-up'];
 export const USAGE = `Usage: node scripts/nas-jobs.mjs <command>
-  backup    export into the backup repository, push; clean up; zip the new copy to the owner's Google Drive
+  backup    export into the backup repository, push; clean up; zip the new copy and the changed months of photos to the owner's Google Drive
   tables    the night management sheets, rack tables and numbered drawings
   catch-up  backup, when the last successful one is over 24 hours old or there is none
 Settings: PB_URL, PB_JOBS_EMAIL, PM_SECRETS, PM_STATE, BACKUP_REPO, FULL=1, DRY_RUN=1 (see the header of this file).`;
@@ -49,6 +50,7 @@ export function config(env = process.env) {
     clone: path.join(state, 'polevoy-backups'),
     // the export when there is no clone (review 4, F2): the same folder format, kept like the clone's last 30
     local: path.join(state, 'backups-local'),
+    photos: path.join(state, 'photo-copy'),
     lock: path.join(state, 'backup.lock'),
     full: env.FULL === '1',
     dry: env.DRY_RUN === '1',
@@ -127,6 +129,12 @@ export const DEPS = {
     const auth = new GoogleAuth({ credentials: cred, scopes: ['https://www.googleapis.com/auth/drive'] });
     return uploadDriveBackup({ token: await auth.getAccessToken(), bytes, folder });
   },
+  // the owner's Drive for the archives of photos; the sign-in renews its token during a long upload
+  async photoDrive(cred, onNote) {
+    const { GoogleAuth } = await import('google-auth-library');
+    const auth = new GoogleAuth({ credentials: cred, scopes: ['https://www.googleapis.com/auth/drive'] });
+    return openPhotoDrive({ token: () => auth.getAccessToken(), onNote });
+  },
   // Drive and Sheets for the night sheets
   async tablesApi(cred) {
     const { GoogleAuth } = await import('google-auth-library');
@@ -150,7 +158,7 @@ async function waitForServer(url, ms) {
   }
 }
 
-// Export → push → cleanup → Drive. The cleanup deletes for good, so it runs only after the new copy has left the NAS; the Drive copy is made even
+// Export → push → cleanup → Drive, the data and then the photos. The cleanup deletes for good, so it runs only after the new copy has left the NAS; the Drive copy is made even
 // when GitHub or the cleanup failed (it is the other copy outside the home). Without a clone of the backups (no token, GitHub down on the first run,
 // a broken clone that cannot be made again) the export goes into a folder of its own in PM_STATE, so the Drive copy is still made (review 4, F2).
 // A failed export stops everything: there is no new copy to send.
@@ -182,6 +190,7 @@ async function runBackup({ cfg, deps, log }) {
     notes.forEach(log);
     log(`Копия ${folder} (${Math.round(bytes.length / 1024)} КБ) сохранена на Google Диск: «${name}»`);
   });
+  await attempt('копия фото на Google Диск', () => runPhotoCopy(source, { dir: cfg.photos, now: deps.now(), log, openDrive: () => deps.photoDrive(googleCredentials(cfg.jobEnv), (text) => log(`Фото, Google Диск: ${text}`)) }));
   if (problems.length) throw new Error(problems.join('; '));
 }
 

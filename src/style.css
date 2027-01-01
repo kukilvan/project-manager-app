@@ -428,7 +428,7 @@ button.ph-x { position: absolute; inset-inline-end: 0; top: 0; width: 34px; heig
 .ph-reasons { margin-top: 8px; } .ph-space { margin-top: 8px; cursor: default; }
 .ph-later { display: block; }
 .ph-lostpoint { color: var(--warn) !important; }
-button.ph-bin { width: 100%; }
+button.ph-bin { width: 100%; } .ph-copy { margin-top: 2px; } .ph-space + button.ph-bin { margin-top: 8px; }
 button.ph-return { flex: none; align-self: center; padding: 8px 10px; font-size: 14px; }
 .ph-gap { height: 56px; }
 .ph-bar { position: fixed; z-index: 29; left: 0; right: 0; bottom: calc(96px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; padding: 8px 14px; background: var(--bg); border-top: 1px solid var(--line); }

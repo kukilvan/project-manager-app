@@ -6,6 +6,7 @@ import { isExpiredDeleted, historyCutoff, RETENTION_DAYS } from '../src/domain/s
 import { mapIds, mapInboxKey, usersOf } from '../src/domain/pbrestore.js';
 import { EXPORT_SOURCE } from '../src/domain/pbread.js';
 import { cleanupPlan } from '../src/domain/photocleanup.js';
+import { copySummary } from '../src/domain/photocopy.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -110,14 +111,15 @@ export const KEEP_BACKUPS = 30;
 const WEEK = 7 * 864e5;
 
 // The whole backup into a new folder of `root`: every project not deleted (two copies each), the common file, the summary file, the last KEEP_BACKUPS folders kept,
-// `serverBackupAt` written into each project. A delta source reads only what changed since the previous copy (a full read once a week or with full);
+// `serverBackupAt` written into each project. Where there is a file store the summary carries `photos`: the files now and their Drive copy as the night before left it
+// (this run's comes after the export, scripts/photo-copy.mjs); check 7 of the copy check reads it. A delta source reads only what changed since the previous copy (a full read once a week or with full);
 // other sources read everything. Lines go to `log` (GitHub annotations). No project at all → an error with code 'no-projects', nothing written but the folder.
 export async function runServerBackup(source, root, { now = new Date(), full = false, log = console.log } = {}) {
   const dir = path.join(root, stamp(now));
   fs.mkdirSync(dir, { recursive: true });
   const ids = await source.projectIds();
   if (!ids.length) { const e = new Error('В базе нет проектов: копия не создана'); e.code = 'no-projects'; throw e; }
-  const done = []; let reads = 0;
+  const done = []; const photos = []; let reads = 0;
   // the shared pool, the allowed e-mails and personal settings (the dictionary, what was learned from drawings): a new database cannot be restored without them.
   // Read first: the «для импорта» copies take the shared lists (delay reasons, culprits, problems, roles) from it
   const common = await source.readCommon();
@@ -132,6 +134,7 @@ export async function runServerBackup(source, root, { now = new Date(), full = f
     reads += p.reads;
     if (isDeleted(p.project)) { log(`Пропущен удалённый проект: ${p.project.name}`); continue; }
     done.push(writeProjectBackup(dir, p, now, shared, source.exportMark));
+    if (source.photoFiles) photos.push({ files: await source.photoFiles(id), copy: p.project.photoCopy });
     // a mark in the project so the app can show the date of the last auto-backup
     await source.setProject(id, { serverBackupAt: now.toISOString() });
   }
@@ -139,7 +142,7 @@ export async function runServerBackup(source, root, { now = new Date(), full = f
   reads += commonCount;
   fs.writeFileSync(path.join(dir, COMMON_FILE), JSON.stringify({ ...common, createdAt: now.toISOString() }));
   log(`::notice::Общее: ${Object.entries(common.collections).map(([k, v]) => `${k} ${v.length}`).join(', ')}, настройки ${common.prefs.length}`);
-  fs.writeFileSync(path.join(dir, 'ИТОГ.json'), JSON.stringify({ at: now.toISOString(), projects: done }, null, 2));
+  fs.writeFileSync(path.join(dir, 'ИТОГ.json'), JSON.stringify({ at: now.toISOString(), projects: done, ...(source.photoFiles ? { photos: copySummary(photos) } : {}) }, null, 2));
   const dropped = pruneOld(root, KEEP_BACKUPS);
   log(`::notice::Скопировано проектов: ${done.length}. Прочитано документов из базы: ${reads}. Удалено старых копий: ${dropped.length}.`);
   done.forEach((d) => log(`::notice::${d.name}: ${Object.entries(d.counts).map(([k, v]) => `${k} ${v}`).join(', ')}`));

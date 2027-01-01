@@ -1,6 +1,6 @@
 // «Фото проекта» (spec 13 § 9): every photo of the project and the space they take, ticks to delete the ones not needed, and «↩ Вернуть» for 30 days.
 // A screen of the shell, opened from «Ещё» where there is a file store; rebuilt on every change of the data. The rows and writes are src/domain/photolist.js,
-// the small pictures phototiles.js, the full screen photoview.js. The files of deleted photos are erased later by the night job (scripts/server-backup-lib.mjs).
+// the small pictures phototiles.js, the full screen photoview.js. The line about the copy on Google Drive and its button: src/app/photocopy.js. The files of deleted photos are erased later by the night job (scripts/server-backup-lib.mjs).
 //
 // Contents:
 // - photosView() — the screen
@@ -8,7 +8,8 @@
 import { h, openModal, confirmDialog, toast } from '../ui.js';
 import { state, getRepo, currentProject, subscribe } from '../store.js';
 import { lang } from '../../i18n/index.js';
-import { photoFiles, shownFiles, totalSize, sizeText, SPACE_WARN, deletedPhotos, deletePhotoOps, returnPhotoOps, problemLabel } from '../../domain/index.js';
+import { photoFiles, shownFiles, totalSize, sizeText, SPACE_WARN, deletedPhotos, deletePhotoOps, returnPhotoOps, problemLabel, copyLine } from '../../domain/index.js';
+import { photoFilesMade, photoFilesNeeded, makePhotoFiles } from '../photocopy.js';
 import { photoTile } from './phototiles.js';
 import { openPhotos } from './photoview.js';
 
@@ -70,6 +71,15 @@ export function photosView() {
       h('div', { class: 'name' }, about(r)));
   }
 
+  // the copy on the owner's Google Drive as the last night left it; the administrator makes its files here
+  function copyEls(any) {
+    const p = currentProject(); const line = any || p.photoCopy?.run ? copyLine(p, photoFilesMade(p), Date.now()) : null; const need = photoFilesNeeded(p);
+    return [
+      line ? h('div', { class: line.ok ? 'mut ph-copy' : 'gap ph-space' }, line.parts.map((t) => h('div', {}, t))) : null,
+      need?.length ? h('button', { type: 'button', class: 'sec ph-bin', onclick: () => makePhotoFiles() }, 'Завести файлы для копии на Диске') : null,
+    ];
+  }
+
   const bar = h('div', { class: 'ph-bar' }); const gap = h('div', { class: 'ph-gap' });
   function paintBar() {
     const chosen = rowsNow().filter((r) => own.ticks.has(r.file));
@@ -90,6 +100,7 @@ export function photosView() {
     el.replaceChildren(...[
       h('div', { class: 'mut' }, `Фото: ${all.length}, занимают ${sizeText(size)}`),
       size >= SPACE_WARN ? h('div', { class: 'gap ph-space' }, `Фото занимают ${sizeText(size)}. Удалите ненужные.`) : null,
+      ...copyEls(all.length > 0),
       all.length ? h('div', { class: 'daychips ph-reasons' },
         REASONS.map(([key, text]) => h('button', { type: 'button', class: own.on.has(key) ? 'sec on' : 'sec', 'aria-pressed': String(own.on.has(key)), onclick: press(key) }, text)),
         rows.length ? h('button', { type: 'button', class: 'sec', onclick: () => { own.ticks = new Set(every ? [] : rows.map((r) => r.file)); paint(); } }, '☑ Все показанные') : null) : null,

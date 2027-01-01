@@ -1,0 +1,18 @@
+{
+ "Завести файлы для копии на Диске": ["Make the files for the copy on Drive", "ליצור קבצים לגיבוי ב-Drive"],
+ "Копия на Диске: {}, все {}": ["Copy on Drive: {}, all {}", "גיבוי ב-Drive: {}, כל ה-{}"],
+ "⚠ Копии на Диске нет: не заведены файлы": ["⚠ No copy on Drive: its files are not made", "⚠ אין גיבוי ב-Drive: הקבצים לא נוצרו"],
+ "Файлы для копии на Диске заведены, фото попадут в них ночью": ["The files for the copy on Drive are made, the photos get there at night", "הקבצים לגיבוי ב-Drive נוצרו, התמונות ייכנסו אליהם בלילה"],
+ "Последняя полная копия: {}": ["Last full copy: {}", "הגיבוי המלא האחרון: {}"],
+ "⚠ Копия на Диске не обновилась: {}": ["⚠ The copy on Drive was not updated: {}", "⚠ הגיבוי ב-Drive לא עודכן: {}"],
+ "нет связи с Google": ["no connection to Google", "אין חיבור ל-Google"],
+ "не все фото прочитались на сервере": ["some photos could not be read on the server", "לא כל התמונות נקראו בשרת"],
+ "Google ответил ошибкой {}": ["Google answered with error {}", "Google החזיר שגיאה {}"],
+ "сбой на сервере": ["a failure on the server", "תקלה בשרת"],
+ "⚠ Не все фото в копии на Диске: не заведены файлы ({})": ["⚠ Some photos are not in the copy on Drive: no files for {}", "⚠ לא כל התמונות בגיבוי ב-Drive: לא נוצרו קבצים ({})"],
+ "⚠ Копия на Диске не обновлялась с {}": ["⚠ The copy on Drive has not been updated since {}", "⚠ הגיבוי ב-Drive לא עודכן מאז {}"],
+ "Файлы для копии на Диске уже заведены": ["The files for the copy on Drive are already made", "הקבצים לגיבוי ב-Drive כבר נוצרו"],
+ "Завожу файлы на Диске…": ["Making the files on Drive…", "יוצר קבצים ב-Drive…"],
+ "Файлы заведены. Фото попадут в них ночью.": ["The files are made. The photos get there at night.", "הקבצים נוצרו. התמונות ייכנסו אליהם בלילה."],
+ "Каждую ночь сервер складывает фото на Google Диск: «Менеджер проектов → Копия фото», один архив на месяц. Вверху «Фото проекта» видно, за какой день эта копия. Один раз администратор нажимает там «Завести файлы для копии на Диске»: сам сервер создать файлы на чужом Диске не может.": ["Every night the server puts the photos on Google Drive: “Менеджер проектов → Копия фото”, one archive per month. The top of “Photos of the project” shows the day of this copy. Once, the administrator taps “Make the files for the copy on Drive” there: the server cannot make files on someone else's Drive by itself.", "בכל לילה השרת שומר את התמונות ב-Google Drive: „Менеджер проектов ← Копия фото”, ארכיון אחד לכל חודש. בראש „תמונות הפרויקט” רואים מאיזה יום הגיבוי. פעם אחת מנהל המערכת מקיש שם „ליצור קבצים לגיבוי ב-Drive”: השרת אינו יכול ליצור בעצמו קבצים ב-Drive של מישהו אחר."]
+}

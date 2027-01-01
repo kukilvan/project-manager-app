@@ -55,7 +55,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-40 | Israel's summer time is a rule in the code: if the law changes, reminders and deadlines are an hour off until an update | `israelOffset` in `src/domain/urgent.js` (and its copy for the hooks) | open | when the law changes |
 | KI-41 | a role renamed and then deleted shows its former name on contacts not saved in between | `roleOf` in `src/domain/contacts.js` | open | — |
 | KI-42 | an invisible direction mark (U+200E, U+200F) in a Hebrew text is drawn in a PDF as a gap or a box | `visualOrder`, `drawHe` in `src/tohnit/hebrew.js` | fixed | ticket 13.4 |
-| KI-43 | a restore from the JSON export brings back the records of photos, not their files | `scripts/pb-restore.mjs`, the collection `files` | open | ticket 13.9 |
+| KI-43 | a restore from the JSON export brings back the records of photos, not their files | `scripts/pb-restore.mjs`, the collection `files` | fixed | ticket 13.9 |
 
 ## Entries
 
@@ -485,5 +485,5 @@ Entry format:
 - How to reproduce: restore any folder of `polevoy-backups` that has `photos` into an emptied server.
 - Likelihood / impact: rare; all photos. Until the fix the NAS project restores from PocketBase's zips, which hold the files, and uses the export only when no zip is left (`.scratch/13-problems-pdf-photos/nas-report-9.md` § 4). When the whole NAS is lost, the photos are left only in the weekly copy on the owner's PC.
 - Fix idea: ticket 13.9 — monthly archives on Drive, `pb-restore.mjs --photos`; every file goes back under the key its records name. Tell the NAS project so in `nas-message-12.md`.
-- Status: open
+- Status: fixed (ticket 13.9, 2027-01-01): monthly archives on the Drive (`scripts/photo-copy.mjs`) and `pb-restore.mjs --photos` (`scripts/photo-restore.mjs`); the export itself still has only the records. `tests/photocopy.test.js` restores both into an empty PocketBase.
 - Found: 2026-12-27, the NAS project's report 9.

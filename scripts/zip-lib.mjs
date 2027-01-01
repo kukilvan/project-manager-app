@@ -1,10 +1,11 @@
 // Zip writer and reader over Node's zlib: deterministic archives (entries sorted by name, fixed timestamps), no `zip` program needed.
-// Used by scripts/nas-pack.mjs for the release `nas-build` (spec 4 § 4), by tools/pb-dev.mjs to unpack PocketBase, and by the Drive zip of the job runner (ticket 12).
+// Used by scripts/nas-pack.mjs for the release `nas-build` (spec 4 § 4), by tools/pb-dev.mjs to unpack PocketBase, by the Drive zip of the job runner (ticket 12) and by the archives of photos (photo-copy.mjs).
 // Limits: no zip64 (each file and the archive under 4 GB, at most 65,535 entries); entries are files only, folders are implied by the names.
 //
 // Contents:
 // - crc32() — the CRC-32 of a buffer (zip's checksum)
 // - zip(files) — { 'path/in/zip': Buffer|string } → a zip Buffer; the same input always gives the same bytes
+// - zipFile(file) — an archive written into a file entry by entry, for many photos
 // - unzip(buf) — a zip Buffer → { name: Buffer } (stored and deflated entries), each entry's CRC checked
 // - filesOf(dir, prefix, skip) — the files of a folder as { 'prefix/relative/path': Buffer }, for zip()
 import fs from 'node:fs';
@@ -32,59 +33,93 @@ const DOS_TIME = 0;
 const DOS_DATE = (1 << 5) | 1;
 const UTF8_FLAG = 0x0800;
 
+const MAX_ENTRIES = 0xffff;
+const MAX_BYTES = 0xfffffffe;
+const checkName = (name) => { if (!name || name.startsWith('/') || name.includes('\\') || name.split('/').includes('..')) throw new Error(`zip-lib: bad entry name ${JSON.stringify(name)}`); };
+
+// The two headers of an entry: the one before its data and its line in the central directory
+function entryHeaders({ nameBuf, method, crc, packed, size, offset }) {
+  const head = Buffer.alloc(30);
+  head.writeUInt32LE(0x04034b50, 0);
+  head.writeUInt16LE(20, 4);              // version needed: 2.0 (deflate)
+  head.writeUInt16LE(UTF8_FLAG, 6);
+  head.writeUInt16LE(method, 8);
+  head.writeUInt16LE(DOS_TIME, 10);
+  head.writeUInt16LE(DOS_DATE, 12);
+  head.writeUInt32LE(crc, 14);
+  head.writeUInt32LE(packed, 18);
+  head.writeUInt32LE(size, 22);
+  head.writeUInt16LE(nameBuf.length, 26);
+  head.writeUInt16LE(0, 28);
+  const dir = Buffer.alloc(46);
+  dir.writeUInt32LE(0x02014b50, 0);
+  dir.writeUInt16LE(20, 4);               // made by: MS-DOS / FAT, so no Unix permission bits are carried
+  dir.writeUInt16LE(20, 6);
+  dir.writeUInt16LE(UTF8_FLAG, 8);
+  dir.writeUInt16LE(method, 10);
+  dir.writeUInt16LE(DOS_TIME, 12);
+  dir.writeUInt16LE(DOS_DATE, 14);
+  dir.writeUInt32LE(crc, 16);
+  dir.writeUInt32LE(packed, 20);
+  dir.writeUInt32LE(size, 24);
+  dir.writeUInt16LE(nameBuf.length, 28);
+  dir.writeUInt32LE(offset, 42);          // extra, comment, disk, attributes stay 0
+  return { head, dir };
+}
+
+// What ends an archive: the central directory and the end record. central: the directory headers and names in turn; offset: where the directory starts
+function directory(central, count, offset) {
+  const centralBuf = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(count, 8);
+  end.writeUInt16LE(count, 10);
+  end.writeUInt32LE(centralBuf.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return [centralBuf, end];
+}
+
 // Files → a zip Buffer. Names use forward slashes, sorted by code point; data is deflated at level 9 unless that does not make it smaller.
 export function zip(files) {
   const names = Object.keys(files).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  if (names.length > 0xffff) throw new Error(`zip-lib: ${names.length} entries is over the 65,535 a zip without zip64 holds`);
+  if (names.length > MAX_ENTRIES) throw new Error(`zip-lib: ${names.length} entries is over the 65,535 a zip without zip64 holds`);
   const locals = [];
   const central = [];
   let offset = 0;
   for (const name of names) {
-    if (!name || name.startsWith('/') || name.includes('\\') || name.split('/').includes('..')) throw new Error(`zip-lib: bad entry name ${JSON.stringify(name)}`);
+    checkName(name);
     const data = Buffer.isBuffer(files[name]) ? files[name] : Buffer.from(String(files[name]), 'utf8');
     const deflated = zlib.deflateRawSync(data, { level: 9 });
     const stored = deflated.length >= data.length;
     const body = stored ? data : deflated;
     const crc = crc32(data);
     const nameBuf = Buffer.from(name, 'utf8');
-    if (data.length > 0xfffffffe || offset + 30 + nameBuf.length + body.length > 0xfffffffe) throw new Error(`zip-lib: ${name} makes the archive over 4 GB`);
-    const head = Buffer.alloc(30);
-    head.writeUInt32LE(0x04034b50, 0);
-    head.writeUInt16LE(20, 4);              // version needed: 2.0 (deflate)
-    head.writeUInt16LE(UTF8_FLAG, 6);
-    head.writeUInt16LE(stored ? 0 : 8, 8);
-    head.writeUInt16LE(DOS_TIME, 10);
-    head.writeUInt16LE(DOS_DATE, 12);
-    head.writeUInt32LE(crc, 14);
-    head.writeUInt32LE(body.length, 18);
-    head.writeUInt32LE(data.length, 22);
-    head.writeUInt16LE(nameBuf.length, 26);
-    head.writeUInt16LE(0, 28);
-    const dir = Buffer.alloc(46);
-    dir.writeUInt32LE(0x02014b50, 0);
-    dir.writeUInt16LE(20, 4);               // made by: MS-DOS / FAT, so no Unix permission bits are carried
-    dir.writeUInt16LE(20, 6);
-    dir.writeUInt16LE(UTF8_FLAG, 8);
-    dir.writeUInt16LE(stored ? 0 : 8, 10);
-    dir.writeUInt16LE(DOS_TIME, 12);
-    dir.writeUInt16LE(DOS_DATE, 14);
-    dir.writeUInt32LE(crc, 16);
-    dir.writeUInt32LE(body.length, 20);
-    dir.writeUInt32LE(data.length, 24);
-    dir.writeUInt16LE(nameBuf.length, 28);
-    dir.writeUInt32LE(offset, 42);          // extra, comment, disk, attributes stay 0
+    if (data.length > MAX_BYTES || offset + 30 + nameBuf.length + body.length > MAX_BYTES) throw new Error(`zip-lib: ${name} makes the archive over 4 GB`);
+    const { head, dir } = entryHeaders({ nameBuf, method: stored ? 0 : 8, crc, packed: body.length, size: data.length, offset });
     locals.push(head, nameBuf, body);
     central.push(dir, nameBuf);
     offset += head.length + nameBuf.length + body.length;
   }
-  const centralBuf = Buffer.concat(central);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(names.length, 8);
-  end.writeUInt16LE(names.length, 10);
-  end.writeUInt32LE(centralBuf.length, 12);
-  end.writeUInt32LE(offset, 16);
-  return Buffer.concat([...locals, centralBuf, end]);
+  return Buffer.concat([...locals, ...directory(central, names.length, offset)]);
+}
+
+// Writes an archive into a file entry by entry, so only one entry is in memory: add(name, bytes) in the order wanted, stored without packing (photos do
+// not get smaller), then finish() → its size; close() leaves an unfinished file. The same names and bytes always give the same file.
+export function zipFile(file) {
+  const fd = fs.openSync(file, 'w'); const central = []; let count = 0; let offset = 0; let open = true;
+  const write = (buf) => { let at = 0; while (at < buf.length) at += fs.writeSync(fd, buf, at); offset += buf.length; };
+  const close = () => { if (open) { open = false; fs.closeSync(fd); } };
+  return {
+    add(name, bytes) {
+      checkName(name);
+      const nameBuf = Buffer.from(name, 'utf8'); const data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      if (count >= MAX_ENTRIES || offset + 30 + nameBuf.length + data.length > MAX_BYTES) throw new Error(`zip-lib: ${name} makes the archive too large (4 GB, ${MAX_ENTRIES} entries)`);
+      const { head, dir } = entryHeaders({ nameBuf, method: 0, crc: crc32(data), packed: data.length, size: data.length, offset });
+      [head, nameBuf, data].forEach(write); central.push(dir, nameBuf); count += 1;
+    },
+    finish() { directory(central, count, offset).forEach(write); close(); return offset; },
+    close,
+  };
 }
 
 // A zip Buffer → { name: Buffer } (stored and deflated entries; folder entries skipped). Sizes and CRC come from the central directory.

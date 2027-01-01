@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { missingBinary, REQUIRED } from './pb-helper.js';
 import {
-  folderTime, newestFolder, weekEarlierFolder, checkFresh, checkSource, checkReadable, restoreResult, liveCounts, checkShrink, checkSize,
+  folderTime, newestFolder, weekEarlierFolder, checkFresh, checkSource, checkReadable, restoreResult, liveCounts, checkShrink, checkSize, checkPhotos,
   summarize, toLines, toMarkdown, num, mb, gb, plural, HEAD, TRIAL, TAIL,
 } from '../src/domain/backupcheck.js';
 import { runCheck, main } from '../scripts/backup-check.mjs';
@@ -106,6 +106,17 @@ test('check 5: live counts leave history and deleted out; drops over 10 % and ov
   assert.deepEqual(checkShrink(p({}), [], null), { state: 'skip', text: 'Не стала меньше: пропущено, нет копии недельной давности' });
 });
 
+test('check 7: the copy of photos at most three days old; a copy never made is red when the photos are older; no photos or an older folder — skipped', () => {
+  const now = Date.UTC(2027, 0, 10, 4, 17); const c = (p) => checkPhotos({ files: 214, copied: 214, at: null, since: null, ...p }, now);
+  assert.deepEqual(c({ at: '2027-01-09T01:31:00.000Z' }), { state: 'ok', text: 'Фото на Диске: копия от 2027-01-09, в ней 214 из 214' });
+  assert.equal(c({ at: '2027-01-09T01:31:00.000Z', files: 220 }).state, 'ok', 'photos of the last day are not there yet');
+  assert.deepEqual(c({ at: '2027-01-06T01:31:00.000Z', copied: 200 }), { state: 'bad', text: 'Фото на Диске: копия не обновлялась с 2027-01-06, в ней 200 из 214' });
+  assert.deepEqual(c({ copied: 0, since: '2026-12-27T17:00:00.000Z' }), { state: 'bad', text: 'Фото на Диске: в копии 0 из 214. Откройте в приложении «Ещё» → «Фото проекта»: там написано, чего не хватает' });
+  assert.deepEqual(c({ copied: 0, since: '2027-01-08T17:00:00.000Z' }), { state: 'skip', text: 'Фото на Диске: пропущено, первые фото появились меньше трёх дней назад' });
+  assert.equal(c({}).state, 'bad', 'without any date it is not silent');
+  assert.equal(c({ files: 0 }).text, 'Фото на Диске: пропущено, фото нет'); assert.equal(checkPhotos(undefined, now).state, 'skip');
+});
+
 test('check 6: files up to 50 MB, the repository up to 4 GB, unknown size skipped', () => {
   const MB = 1024 * 1024;
   assert.deepEqual(checkSize([{ name: 'a', bytes: 14 * MB }, { name: 'b', bytes: 1 }], 0.7 * 1024 * 1024), { state: 'ok', text: 'Помещается в GitHub: самый большой файл 14 МБ, репозиторий 0,7 ГБ' });
@@ -189,8 +200,8 @@ describe('the runner without a server', () => {
       const lines = toLines(s);
       assert.equal(lines[0], HEAD.error);
       assert.equal(lines[1], 'Причина: нет программы PocketBase (не скачалась)');
-      assert.equal(s.checks.length, 6);
-      assert.deepEqual(s.checks.map((c) => c.state), ['ok', 'ok', 'ok', 'skip', 'ok', 'ok']);
+      assert.equal(s.checks.length, 7);
+      assert.deepEqual(s.checks.map((c) => c.state), ['ok', 'ok', 'ok', 'skip', 'ok', 'ok', 'skip']);
       assert.equal(lines.at(-1), TAIL.error);
       noValues(lines);
     } finally { clean(bk); clean(fake); }
@@ -211,7 +222,7 @@ describe('the runner without a server', () => {
     try {
       const s = await runCheck({ dir: bk, now: NOW, log: quiet });
       assert.equal(s.code, 1);
-      assert.deepEqual(s.checks.map((c) => c.state), ['bad', 'ok', 'bad', 'skip', 'skip', 'ok']);
+      assert.deepEqual(s.checks.map((c) => c.state), ['bad', 'ok', 'bad', 'skip', 'skip', 'ok', 'skip']);
       assert.equal(s.checks[2].text, 'Читается: файл «Beta (полная).json» повреждён');
       assert.equal(s.checks[3].text, 'Восстанавливается: пропущено, копия не читается (проверка 3)');
       assert.equal(toLines(s).at(-1), TAIL.bad);
@@ -235,15 +246,16 @@ if (missing && REQUIRED) test('PocketBase binary is present (PB_TESTS_REQUIRED=1
 if (missing && !REQUIRED) console.log(`# ${missing}`);
 
 describe('the runner against PocketBase', { skip: missing ? missing : false }, () => {
-  test('green: six checks, «✅ Копии в порядке», exit 0; no value and no e-mail in the summary', async () => {
-    const bk = makeBackups(NOW);
+  test('green: seven checks, «✅ Копии в порядке», exit 0; no value and no e-mail in the summary', async () => {
+    const bk = makeBackups(NOW, { mutate: (dir) => { const f = path.join(dir, 'ИТОГ.json'); fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f, 'utf8')), photos: { files: 214, copied: 214, at: '2026-12-12T01:31:00.000Z', since: null } })); } });
     const log = [];
     try {
       const s = await runCheck({ dir: bk, now: NOW, repoKb: 700 * 1024, log: (l) => log.push(l) });
       const lines = toLines(s);
       assert.equal(s.code, 0, `${lines.join('\n')}\n${log.join('\n')}`);
       assert.equal(lines[0], HEAD.ok);
-      assert.equal(lines.length, 7);
+      assert.equal(lines.length, 8);
+      assert.equal(lines[7], '✓ Фото на Диске: копия от 2026-12-12, в ней 214 из 214');
       assert.match(lines[4], /^✓ Восстанавливается: \d+ документ(ов|а)? записаны? и совпали$/);
       assert.match(lines[5], /^✓ Не стала меньше: сравнено с копией \d{4}-\d{2}-\d{2} \d\d:\d\d$/);
       assert.equal(lines[6], '✓ Помещается в GitHub: самый большой файл 0 МБ, репозиторий 0,7 ГБ');

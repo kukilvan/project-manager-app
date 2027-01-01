@@ -1,11 +1,13 @@
-// Rules of the copy check: the six weekly checks of the off-site copies in `polevoy-backups` and their Russian summary (stage 5 spec § 2.2, § 2.3).
+// Rules of the copy check: the seven weekly checks of the off-site copies in `polevoy-backups` and their Russian summary (stage 5 spec § 2.2, § 2.3; photos: spec 13 § 10).
 // Pure: no files, no network. scripts/backup-check.mjs reads the folders, runs the throwaway PocketBase for check 4 and hands the results here;
 // tests/backup-check.test.js checks the rules on synthetic folders. The summary carries names, collection names, keys and counts, never document values.
 //
 // Contents:
 // - folders — FOLDER_RE, folderTime, folderLabel, newestFolder, weekEarlierFolder
-// - the checks — checkFresh (1), checkSource (2), checkReadable (3), restoreResult (4), liveCounts and checkShrink (5), checkSize (6)
+// - the checks — checkFresh (1), checkSource (2), checkReadable (3), restoreResult (4), liveCounts and checkShrink (5), checkSize (6), checkPhotos (7)
 // - the summary — summarize (lines and the overall state), toMarkdown, numbers num / mb / gb
+
+import { COPY_DAYS } from './photocopy.js';
 
 export const FOLDER_RE = /^\d{4}-\d{2}-\d{2}_\d{4}$/;
 export const FRESH_HOURS = 30;
@@ -16,11 +18,12 @@ export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 export const MAX_REPO_KB = 4 * 1024 * 1024;
 export const MAX_DIFF_LINES = 20;
 export const SOURCE = 'pocketbase';
+export const PHOTO_DAYS = COPY_DAYS;
 
 const HOUR = 3600e3;
 const DAY = 24 * HOUR;
 
-export const TITLES = ['Свежая копия', 'С домашнего сервера', 'Читается', 'Восстанавливается', 'Не стала меньше', 'Помещается в GitHub'];
+export const TITLES = ['Свежая копия', 'С домашнего сервера', 'Читается', 'Восстанавливается', 'Не стала меньше', 'Помещается в GitHub', 'Фото на Диске'];
 
 // ---------- numbers ----------
 
@@ -164,6 +167,18 @@ export function checkSize(sizes, repoKb) {
   return ok(5, `самый большой файл ${mb(big ? big.bytes : 0)}, ${known ? `репозиторий ${gb(repoKb)}` : 'размер репозитория не узнать — пропущено'}`);
 }
 
+// 7. The photos have a fresh copy on the Drive. photos: the field of «ИТОГ.json» ({ files, copied, at, since }, src/domain/photocopy.js copySummary), written by the night
+// of the folder about the copy of the night before; nothing in a copy made before that field, or by a source without photos
+export function checkPhotos(photos, now) {
+  if (!photos) return skip(6, 'в копии нет сведений о фото');
+  const { files = 0, copied = 0, at = null, since = null } = photos;
+  if (!files) return skip(6, 'фото нет');
+  const late = (iso) => !(now - Date.parse(iso) <= PHOTO_DAYS * DAY);   // a broken date is late too
+  const n = `${num(copied)} из ${num(files)}`;
+  if (at) return late(at) ? bad(6, `копия не обновлялась с ${at.slice(0, 10)}, в ней ${n}`) : ok(6, `копия от ${at.slice(0, 10)}, в ней ${n}`);
+  return late(since) ? bad(6, `в копии ${n}. Откройте в приложении «Ещё» → «Фото проекта»: там написано, чего не хватает`) : skip(6, 'первые фото появились меньше трёх дней назад');
+}
+
 // ---------- the summary ----------
 
 export const HEAD = { ok: '✅ Копии в порядке', bad: '❌ С копиями проблема', error: '⚠️ Проверка не запустилась' };
@@ -174,7 +189,7 @@ export const TAIL = {
 };
 const MARK = { ok: '✓', bad: '✗', skip: '—' };
 
-// { state: 'ok' | 'bad' | 'error', code: 0 | 1 | 2, trial, head, checks: [{ state, text, lines? }], why?, tail? } of the six checks;
+// { state: 'ok' | 'bad' | 'error', code: 0 | 1 | 2, trial, head, checks: [{ state, text, lines? }], why?, tail? } of the seven checks;
 // error = (a part of) the check could not run (`why`: a short reason without values), then checks may be empty; a red check still wins
 export function summarize({ checks = [], simulate = false, error = null }) {
   const state = checks.some((c) => c.state === 'bad') ? 'bad' : error ? 'error' : 'ok';

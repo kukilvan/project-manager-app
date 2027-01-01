@@ -371,11 +371,11 @@ test('backup: one folder committed and pushed, then the cleanup, then the Drive 
   const box = nas();
   try {
     const events = [];
-    const source = () => fakeSource({ cleanupCandidates: async () => { events.push(`cleanup after ${box.commits().length} commit(s)`); return []; }, photoFiles: async () => { events.push('photos'); return []; } });
+    const source = () => fakeSource({ cleanupCandidates: async () => { events.push(`cleanup after ${box.commits().length} commit(s)`); return []; }, photoFiles: async () => { events.push(`photos after ${box.commits().length} commit(s)`); return []; } });
     const first = await run(box, 'backup', { deps: { now: () => new Date('2026-11-27T01:30:00Z'), openSource: async () => source(), uploadDrive: async (cred, bytes, folder) => { events.push(`drive ${folder} ${cred.client_email} ${Object.keys(unzip(bytes)).length}`); return { name: DRIVE_FILE_NAME, notes: [] }; } } });
     assert.equal(first.code, 0, first.text);
     assert.deepEqual(box.commits(), ['Копия 2026-11-27_0130 (NAS)']);
-    assert.deepEqual(events.filter((e, i) => events.indexOf(e) === i), ['cleanup after 1 commit(s)', 'photos', 'drive 2026-11-27_0130 sa@test.iam 4']);
+    assert.deepEqual(events.filter((e, i) => events.indexOf(e) === i), ['photos after 0 commit(s)', 'cleanup after 1 commit(s)', 'photos after 1 commit(s)', 'drive 2026-11-27_0130 sa@test.iam 4']);
     assert.equal(first.lines.at(-1), 'backup: ok');
     assert.ok(!first.text.includes('::'), first.text);
     assert.deepEqual(box.state_().backup, { ok: true, at: '2026-11-27T01:30:00.000Z', error: '', okAt: '2026-11-27T01:30:00.000Z' });
@@ -406,13 +406,13 @@ test('backup with GitHub down: no cleanup, the Drive copy is still made, the fai
   const box = nas();
   try {
     const cleaned = [];
-    const source = () => fakeSource({ cleanupCandidates: async () => { cleaned.push(1); return []; }, photoFiles: async () => { cleaned.push(2); return []; } });
+    const source = () => fakeSource({ cleanupCandidates: async () => { cleaned.push(1); return []; }, photoFiles: async () => [] });
     assert.equal((await run(box, 'backup', { deps: { now: () => new Date('2026-11-27T01:30:00Z'), openSource: async () => source() } })).code, 0);
     fs.renameSync(box.remote, `${box.remote}.away`);
     const r = await run(box, 'backup', { deps: { now: () => new Date('2026-11-28T01:30:00Z'), openSource: async () => source() } });
     assert.equal(r.code, 1, r.text);
     assert.deepEqual(r.uploads.map((u) => u.folder), ['2026-11-28_0130']);
-    assert.deepEqual(cleaned, [1, 2], 'only the first run cleaned and looked at the photos');
+    assert.deepEqual(cleaned, [1], 'only the first run cleaned'); assert.match(r.text, /Очистка пропущена/); assert.ok(!r.text.includes('стёрто файлов'), 'no photo is erased either');
     assert.match(box.state_().backup.error, /^отправка на GitHub: git push: /);
     assert.equal(box.state_().backup.okAt, '2026-11-27T01:30:00.000Z');
     assert.match(r.lines.at(-1), /^backup: failed — /);
@@ -420,6 +420,21 @@ test('backup with GitHub down: no cleanup, the Drive copy is still made, the fai
     fs.renameSync(`${box.remote}.away`, box.remote);
     assert.equal((await run(box, 'backup', { deps: { now: () => new Date('2026-11-29T01:30:00Z'), openSource: async () => source() } })).code, 0);
     assert.ok(box.files().some((f) => f.startsWith('2026-11-29_0130/')));
+  } finally { box.done(); }
+});
+
+test('backup: the changed month of photos goes to the Drive after the zip, its state into the project; a failure of it fails the run, a missing Drive file does not', async () => {
+  const box = nas();
+  try {
+    const events = []; const base = fakeSource(); const source = { ...base, photoFiles: async () => [{ ref: 'r', key: 'ph_1', created: Date.parse('2026-11-20T10:00:00Z') }], photoFile: async () => Buffer.from('photo') };
+    const drive = (files, send = async () => {}) => async (cred) => ({ find: async (names) => { events.push(`find ${names} ${cred.client_email}`); return new Map(names.map((n) => [n, files])); }, send: async (f, from) => { events.push(Object.keys(unzip(fs.readFileSync(from))).join()); return send(); } });
+    const go = (day, photoDrive) => run(box, 'backup', { deps: { now: () => new Date(`2026-11-${day}T01:30:00Z`), openSource: async () => source, photoDrive, uploadDrive: async () => { events.push('zip'); return { name: DRIVE_FILE_NAME, notes: [] }; } } });
+    const first = await go(27, drive([{ id: 'F', description: '', size: '0' }])); assert.equal(first.code, 0, first.text);
+    assert.deepEqual(events, ['zip', 'find Фото 2026-11.zip sa@test.iam', 'p1/ph_1.jpg']); assert.equal(fs.existsSync(path.join(box.state, 'photo-copy')), false);
+    assert.equal((await source.head('p1')).photoCopy.files, 1);
+    const none = await go(28, drive([])); assert.equal(none.code, 0, none.text); assert.match(none.text, /WARNING: Фото за 2026-11 \(1\): на Диске нет файла/); assert.deepEqual((await source.head('p1')).photoCopy.months, ['2026-11']);
+    const bad = await go(29, drive([{ id: 'F' }], async () => { throw new Error(`загрузка: HTTP 403 ${ACCOUNT.private_key_id}`); })); assert.equal(bad.code, 1); assert.match(box.state_().backup.error, /^копия фото на Google Диск: 2026-11: загрузка: HTTP 403/); assert.equal(box.commits().length, 3);
+    noSecrets(bad.text + stateText(box) + JSON.stringify(await source.head('p1')), 'pm-jobs-password-1');
   } finally { box.done(); }
 });
 

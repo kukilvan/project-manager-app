@@ -45,6 +45,7 @@ import { monthView } from './views/month.js';
 import { tablesView } from './views/tables.js';
 import { contactsView } from './views/contacts.js';
 import { photosView } from './views/photos.js';
+import { makePhotoFiles, ensurePhotoFiles } from './photocopy.js';
 import { maybeOfferTour, withCreatorGuide, startTour } from './tour/index.js';
 import { guideView, guideTitle, openGuide, maybeWelcome } from './views/guide.js';
 import { exportExcel } from './excel.js';
@@ -288,7 +289,7 @@ export function createShell({ user, onLogout, diag, server = null }) {
     c.roles?.forEach((x) => { if (x.name && x.nameHe) m[x.name] = x.nameHe; });
     addTranslations(m);
   };
-  const unsub = subscribe(() => { ctxNames(); render(); if (ready() && !demo.on) { maybeWelcome(ui, user); maybeOfferTour(ui); if (currentProject()?.serverEmail) import('./views/managersfolder.js').then((m) => m.ensureServerAccess()).catch(() => {}); } });
+  const unsub = subscribe(() => { ctxNames(); render(); if (ready() && !demo.on) { maybeWelcome(ui, user); maybeOfferTour(ui); if (currentProject()?.serverEmail) { import('./views/managersfolder.js').then((m) => m.ensureServerAccess()).catch(() => {}); ensurePhotoFiles(); } } });
   startPool(); startShared(); startDoorPool(); startManuals(); seedStarterPool();  // shared pool: listen, the administrator's inbox, sending what is new from the project
   render();
   const offTick = onTick(() => { if (ui.tab === 'todos' && !ui.screen) render(); else paintCircle(); });
@@ -301,7 +302,7 @@ export function createShell({ user, onLogout, diag, server = null }) {
       const timer = setInterval(() => {
         tries += 1;
         let ok = false; try { ok = !!JSON.parse(localStorage.getItem('pz_gtoken') || 'null'); } catch { /* ok */ }
-        if (ok && state.projectsLoaded && currentProject() && ready()) { clearInterval(timer); const what = localStorage.getItem(PENDING); localStorage.removeItem(PENDING); (what === 'backup' ? backupNow : what === 'folders' ? organizeDrive : what === 'mfolder' ? () => import('./views/managersfolder.js').then((m) => m.updateManagersFolder()) : what === 'drawing' ? () => {} : what === 'racks' ? () => import('./views/racktable.js').then((m) => m.generateRackTable()) : what === 'sheets' ? () => import('./views/sheetslist.js').then((m) => m.addSheetsFlow()) : what.startsWith('table:') ? () => updateTable(what.slice(6)) : updateManagerTable)(); }
+        if (ok && state.projectsLoaded && currentProject() && ready()) { clearInterval(timer); const what = localStorage.getItem(PENDING); localStorage.removeItem(PENDING); (what === 'backup' ? backupNow : what === 'folders' ? organizeDrive : what === 'mfolder' ? () => import('./views/managersfolder.js').then((m) => m.updateManagersFolder()) : what === 'drawing' ? () => {} : what === 'racks' ? () => import('./views/racktable.js').then((m) => m.generateRackTable()) : what === 'photofiles' ? () => makePhotoFiles() : what === 'sheets' ? () => import('./views/sheetslist.js').then((m) => m.addSheetsFlow()) : what.startsWith('table:') ? () => updateTable(what.slice(6)) : updateManagerTable)(); }
         else if (tries > 60) { clearInterval(timer); localStorage.removeItem(PENDING); }
       }, 500);
     }

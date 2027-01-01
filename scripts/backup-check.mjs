@@ -12,13 +12,13 @@
 // Contents:
 // - readFolder(dir) — every file's size, every JSON file parsed (or marked broken)
 // - restoreCheck(dir, opts) — check 4 on a throwaway PocketBase
-// - runCheck(opts) — the six checks and the summary
+// - runCheck(opts) — the seven checks and the summary
 // - main(argv, env)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  FOLDER_RE, newestFolder, weekEarlierFolder, checkFresh, checkSource, checkReadable, restoreResult, liveCounts, checkShrink, checkSize,
+  FOLDER_RE, newestFolder, weekEarlierFolder, checkFresh, checkSource, checkReadable, restoreResult, liveCounts, checkShrink, checkSize, checkPhotos,
   skip, summarize, toLines, toMarkdown,
 } from '../src/domain/backupcheck.js';
 import { planRestore } from '../src/domain/pbrestore.js';
@@ -116,6 +116,7 @@ export async function runCheck({ dir, now = Date.now(), simulate = false, repoKb
       checks.push(old.some((f) => f.error && f.name.endsWith(FULL)) ? skip(4, `копия ${older} не читается`) : checkShrink(projectsOf(files), projectsOf(old), older));
     } else checks.push(checkShrink([], [], null));
     checks.push(checkSize(files, repoKb));
+    checks.push(checkPhotos(files.find((f) => f.name === 'ИТОГ.json')?.json?.photos, now));
     return summarize({ checks, simulate, error });
   } catch (e) {
     log(e.stack || e.message);
