@@ -40,7 +40,7 @@ Per-point works on top of type, devices and cables: `[{ workId, qty, per? }]`, `
 
 **Work** (code: `catalog` item; UI: «Работа») — a kind of work from the project's catalog (pull, keystone termination, install, test…).
 
-**Work look** (planned, idea 035, ADR 0033, tickets 13.18 and 13.19; UI: «Иконка», «↕ Порядок и разделы») — the icon, its color, the section and the place of a work in the lists, one shared list for all projects, never part of a report. **Work section** (UI: «Раздел») — a named part of the works of one type, made by the owner («Установки» in «Доп. работа»), closed in the window «Работа». _Avoid_: group (that is the common group of point types), category, type icon (that is a mark on the plan).
+**Work look** (idea 035, ADR 0033; code: `pool_workLooks`, `ctx.workLooks`, `src/domain/worklook.js`, `src/app/views/worklist.js`; UI: «↕ Порядок и разделы» of «Каталог работ») — the section and the place of a work in the lists (from ticket 13.19 its icon and color too), one shared list for all projects, never part of a report. **Work section** (UI: «Раздел») — a named part of the works of one type («Установки» in «Доп. работа»), closed in the window «Работа», a heading in «Несколько работ»; any member adds, renames and takes it away. _Avoid_: group (that is the common group of point types), category, type icon (that is a mark on the plan).
 
 **Journal row** (code: `journal`)
 Point × work; closes a point task with one row (`done` boolean). Ids: `${entryId}_${pointId}` from a report entry, `edit_${pointId}_${workId}` from a direct edit. _Avoid_: log (that is the event log).
@@ -53,7 +53,7 @@ Point × work; closes a point task with one row (`done` boolean). Ids: `${entryI
 
 **Time window** (idea 015, code: `src/domain/timepad.js`; UI: «Время», «Задержка: время», «Время за день») — the app's own keypad with the boxes «часы» and «минуты» for the time of a work or a delay; the value is stored in minutes (`entry.minutes`, `entry.delayMinutes`). _Avoid_: extra hours (they have their own field and keypad).
 
-**Shared list** (code: `pool_delayReasons`, `pool_culprits`, `pool_problems`, `pool_roles`, `src/app/shared.js`) — a reference list kept once per database in the shared pool and read directly by every project: any member adds and edits, only the administrator deletes (a `deleted` mark). Old per-project lists are merged in once and kept read-only (ADR 0016).
+**Shared list** (code: `pool_delayReasons`, `pool_culprits`, `pool_problems`, `pool_roles`, `pool_workLooks`, `src/app/shared.js`) — a reference list kept once per database in the shared pool and read directly by every project: any member adds and edits, only the administrator deletes (a `deleted` mark). Old per-project lists are merged in once and kept read-only (ADR 0016).
 
 **Delay reason** (code: `pool_delayReasons`, `point.delayReasonId`; UI: «Причина задержки») — why a point is not done, in general (also the delay of a day entry, `entry.delayReason`); does not make a point red. A shared list (ADR 0016).
 

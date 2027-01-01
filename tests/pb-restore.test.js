@@ -33,7 +33,7 @@ test('the folder: both full copies and the common file are read; a Firebase back
 test('the plan: counts per collection and per project', () => {
   const plan = planRestore(backup());
   assert.deepEqual(plan.conflicts, []);
-  assert.deepEqual(plan.counts, { users: 3, projects: 2, records: 5, history: 4, invites: 1, pool: 4, inbox: 1, allowed: 1, admin: 1, prefs: 2 });
+  assert.deepEqual(plan.counts, { users: 3, projects: 2, records: 5, history: 4, invites: 1, pool: 6, inbox: 1, allowed: 1, admin: 1, prefs: 2 });
   assert.deepEqual(plan.perProject, { p1: { records: 4, history: 3, invites: 1 }, p2: { records: 1, history: 1, invites: 0 } });
   // updatedAtServer is not stored in data on PocketBase (`updated` plays its part); the app's own `id` stays
   assert.equal(plan.projects[0].data.updatedAtServer, undefined);
@@ -42,7 +42,7 @@ test('the plan: counts per collection and per project', () => {
   assert.deepEqual(plan.projects[0].history.map((h) => [h.key, h.at]), [['h1', 1794900000000], ['h2', 1700000000000], ['h3', 1794800000000]]);
   // the invitation index as the write route keeps it: e-mail in lower case, the project key, `from` = the first member
   assert.deepEqual(plan.projects[0].invites, [{ email: 'helper.d@example.test', data: { key: 'p1', name: 'Alpha / Тест', object: 'מגדל אלפא', from: A } }]);
-  assert.deepEqual(plan.pool.map((x) => `${x.kind}/${x.key}`), ['catalog/К/1', 'delayReasons/r1', 'problems/q1', 'types/Камера']);
+  assert.deepEqual(plan.pool.map((x) => `${x.kind}/${x.key}`), ['catalog/К/1', 'delayReasons/r1', 'problems/q1', 'types/Камера', 'workLooks/sec_1', 'workLooks/К/1']);
   assert.equal(plan.inbox[0].data.id, undefined, 'the inbox data carries no id (the key is the record key)');
   assert.deepEqual(plan.allowed, [B]);
   assert.equal(plan.admin, A);
@@ -51,12 +51,14 @@ test('the plan: counts per collection and per project', () => {
   assert.equal(plan.projects[0].records[1].data.note, 'גשם, עבודה הופסקה');
 });
 
-test('contacts and roles are restored like any other record and list', () => {
+test('contacts, roles and looks of works are restored like any other record and list', () => {
   const b = clone(backup());
   b.projects[0].data.contacts = [{ id: 'k1', name: 'Моше', roleId: 'role_x', roleName: 'Охрана', phone: '100', order: 1 }];
   b.common.collections.pool_roles = [{ id: 'role_x', name: 'Охрана', nameHe: 'שומר' }];
+  b.common.collections.pool_workLooks = [{ id: 'W_1', sectionId: 'sec_1', order: 1.5 }, { id: 'sec_1', section: true, workType: 'Доп. работа', name: 'Установки', order: 1 }];
   const plan = planRestore(b);
   assert.deepEqual(plan.warnings.filter((w) => w.code === 'unknown-kind'), []);
+  assert.deepEqual(plan.pool.filter((x) => x.kind === 'workLooks').map((x) => [x.key, x.data.sectionId ?? x.data.name, x.data.order]), [['W_1', 'sec_1', 1.5], ['sec_1', 'Установки', 1]]);
   assert.deepEqual(plan.projects[0].records.filter((r) => r.coll === 'contacts').map((r) => [r.key, r.data.phone]), [['k1', '100']]);
   assert.deepEqual(plan.pool.filter((x) => x.kind === 'roles').map((x) => [x.key, x.data.nameHe]), [['role_x', 'שומר']]);
 });
@@ -156,7 +158,7 @@ test('warnings: prefs of a uid with no e-mail, unknown pool kinds and common col
   assert.deepEqual(plan.conflicts, []);
   assert.deepEqual(plan.warnings.map((w) => w.code).sort(), ['prefs-not-main', 'prefs-skipped', 'unknown-collection', 'unknown-kind']);
   assert.equal(plan.counts.prefs, 2);
-  assert.equal(plan.counts.pool, 5);
+  assert.equal(plan.counts.pool, 7);
   assert.deepEqual(plan.allowed, [B]);
 });
 

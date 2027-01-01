@@ -1,7 +1,8 @@
 // Several works at once: the works the chosen points wait for, grouped by work type, the «all» box of a group and the entries to write.
-// Pure; built on status.js (workApplicable) and compose.js (pullGroups); the window «Несколько работ» (src/app/views/doh.js) only draws it.
+// Pure; built on status.js (workApplicable), compose.js (pullGroups) and worklook.js (the order and the sections, idea 035); the window «Несколько работ» (src/app/views/doh.js) only draws it.
 import { workApplicable, pointInfo } from './status.js';
 import { pullGroups } from './compose.js';
+import { workParts } from './worklook.js';
 
 /** The order of the groups in the window; «Время» is never offered there */
 export const BATCH_TYPES = ['Протяжка', 'Хивут', 'Установка', 'Проверка', 'Шилют', 'Перетяжка', 'Перенос', 'Доп. работа'];
@@ -18,7 +19,7 @@ function written(points, ctx, work, { pullCables = null, infoFn = pointInfo, mai
 }
 
 /**
- * → [{ type, all: has the «all» box, works: [{ work, waiting: how many of the points it would be written on }] }]; only works with such points.
+ * → [{ type, all: has the «all» box, parts: [{ section, works }], works: all of them in one row: [{ work, waiting: how many of the points it would be written on }] }]; only works with such points.
  * opts: { pullCables — a pull from «Что осталось» limited to these cables, infoFn — the point status, mainCable(point) — the cable of an old-scheme point }
  */
 export function batchGroups(points, ctx, opts) {
@@ -32,7 +33,11 @@ export function batchGroups(points, ctx, opts) {
   }
   const place = (t) => { const i = BATCH_TYPES.indexOf(t); return i < 0 ? BATCH_TYPES.length : i; };
   return [...byType.keys()].sort((a, b) => place(a) - place(b))
-    .map((type) => ({ type, all: !NO_ALL.includes(type), works: byType.get(type) }));
+    .map((type) => {
+      const waiting = new Map(byType.get(type).map((x) => [x.work.id, x]));
+      const parts = workParts(byType.get(type).map((x) => x.work), ctx.workLooks, type).map((p) => ({ section: p.section, works: p.works.map((w) => waiting.get(w.id)) }));
+      return { type, all: !NO_ALL.includes(type), parts, works: parts.flatMap((p) => p.works) };
+    });
 }
 
 /** The heading of a group: how many of its works are ticked → { n, of, state: 'none' | 'some' | 'all' } */

@@ -75,8 +75,9 @@ function showLogin(message = '', busy = false) {
 }
 
 async function startSession(user) {
-  // `&memPoolDenied=1` (test mode): the shared pool cannot be read, as with old database rules
-  const backend = memoryMode ? createMemoryBackend({ poolDenied: new URLSearchParams(location.search).has('memPoolDenied') }) : createFirestoreBackend(fb.db, user.uid);
+  // `&memPoolDenied=1` (test mode): the shared pool cannot be read, as with old database rules; `&memPoolDenied=workLooks` — only that list
+  const denied = new URLSearchParams(location.search).get('memPoolDenied');
+  const backend = memoryMode ? createMemoryBackend({ poolDenied: denied === '1' || denied || false }) : createFirestoreBackend(fb.db, user.uid);
   // the test mode has the photos too, in memory; `&memFiles=wait` keeps them waiting
   if (memoryMode) { const { createMemFiles } = await import('./app/memfiles.js'); backend.files = createMemFiles({ wait: new URLSearchParams(location.search).get('memFiles') === 'wait' }); }
   const repo = createRepo(backend, user);

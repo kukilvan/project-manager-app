@@ -60,6 +60,8 @@ describe('job source against PocketBase', { skip: missing ? missing : false }, (
       ['catalog', 'К/1', { id: 'К/1', name: 'Кабель' }],
       ['delayReasons', 'r1', { id: 'r1', name: 'Дождь', nameHe: 'גשם' }],
       ['problems', 'q1', { id: 'q1', name: 'Нет доступа' }],
+      ['workLooks', 'sec_1', { id: 'sec_1', section: true, workType: 'Доп. работа', name: 'Установки', order: 1, deleted: false }],
+      ['workLooks', 'К/1', { id: 'К/1', sectionId: 'sec_1', order: 1.5 }],
     ],
     inbox: [['types|Камера', { status: 'new', kind: 'types' }]],
     allowed: [B.email],

@@ -18,6 +18,7 @@ const { createSender } = await import('../src/app/pb/sender.js');
 const { createPocketBaseBackend } = await import('../src/app/pb/backend.js');
 const { createRepo, rejectedList, dropRejected } = await import('../src/app/repo.js');
 const { setAdminEmail } = await import('../src/edition.js');
+const { moveWork, newSection, sectionPatch, sectionOf, worksInOrder, REMOVED_SECTION } = await import('../src/domain/worklook.js');
 const { poolEmptyOnServer, inboxCandidates, poolMaps } = await import('../src/domain/pool.js');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -133,6 +134,23 @@ describe('the rest of the backend against PocketBase', { skip: missing ? missing
     a.repo.savePool([{ coll: 'roles', id: 'role_x', data: { deleted: true } }]);
     assert.ok(await a.sent());
     assert.deepEqual((await b.repo.readPool('roles')).map((x) => [x.id, x.name, x.deleted]), [['role_x', 'Охрана', true]]);
+  });
+
+  test('looks of works: two users change different works at once and both changes stay; any member takes a section away (ticket 13.18)', async () => {
+    const looks = (repo) => { const box = { m: new Map() }; repo.listenPool('workLooks', (l) => { box.m = new Map(l.map((x) => [x.id, x])); }, { withDeleted: true }); return box; };
+    const onA = looks(a.repo); const onB = looks(b.repo); const write = (who, ops) => who.repo.savePool(ops.map((o) => ({ coll: 'workLooks', ...o })));
+    const works = ['w1', 'w2', 'w3', 'w4'].map((id) => ({ id, name: id, workType: 'Доп. работа' }));
+    const row = (box) => worksInOrder(works, box.m, 'Доп. работа').map((w) => w.id).join(' ');
+    write(a, works.map((w, i) => ({ id: w.id, data: { order: i + 1 } }))); write(a, [{ id: 'sec_1', data: newSection(onA.m, 'Доп. работа', 'Установки') }]);
+    assert.ok(await a.sent()); assert.ok(await until(() => onB.m.size === 5));
+    write(a, moveWork(works, onA.m, 'w2', -1)); write(b, moveWork(works, onB.m, 'w4', -1));
+    assert.ok(await a.sent()); assert.ok(await b.sent());
+    assert.ok(await until(() => row(onA) === 'w2 w1 w4 w3' && row(onB) === 'w2 w1 w4 w3'), `${row(onA)} / ${row(onB)}`);
+    write(a, [{ id: 'w1', data: sectionPatch(works[0], onA.m, 'sec_1') }]); assert.ok(await a.sent()); assert.ok(await until(() => sectionOf(works[0], onB.m)?.name === 'Установки'));
+    const refusedBefore = rejectedList().length;
+    write(b, [{ id: 'sec_1', data: REMOVED_SECTION }]); assert.ok(await b.sent());
+    assert.equal(rejectedList().length, refusedBefore, 'no «⚠» on B, who is not the administrator');
+    assert.ok(await until(() => sectionOf(works[0], onA.m) === null)); assert.equal(row(onA), 'w2 w4 w3 w1');
   });
 
   test('a new device: the pool listener is empty before the first read, but the server says the pool is not empty, so no starter set (ticket 4.14)', async () => {

@@ -7,11 +7,11 @@ const IMPORTABLE = ['points', 'journal', 'days', 'entries', 'cabinetSettings', '
 const PROJECT_KEYS = ['racks', 'shilut', 'doorPins', 'typeIcons', 'drawings', 'sheetLinks', 'tables', 'managers', 'rackTable'];
 const REFERENCE = ['catalog', 'types', 'cables', 'devices', 'configs', 'units'];
 // Shared lists (ADR 0016): the live pool items go into `reference`; the project's old copies are no longer written
-const SHARED = ['delayReasons', 'culprits', 'problems', 'roles'];
+const SHARED = ['delayReasons', 'culprits', 'problems', 'roles', 'workLooks'];
 
 export const backupCount = (data) => IMPORTABLE.reduce((n, c) => n + LIVE(data[c]).length, 0);
 
-// shared: { delayReasons, culprits, problems, roles } — pool documents (deleted ones are left out)
+// shared: { delayReasons, culprits, problems, roles, workLooks } — pool documents (deleted ones are left out)
 export function buildBackup(project, data, now = new Date(), shared = {}) {
   const out = {
     format: 'polevoy-import-1', backupOf: project.id, createdAt: now.toISOString(),

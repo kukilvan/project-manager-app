@@ -19,6 +19,7 @@ export * from './rowlinks.js';
 export * from './sync.js';
 export * from './deviceid.js';
 export * from './remaining.js';
+export * from './worklook.js';
 export * from './batchworks.js';
 export * from './export.js';
 export * from './compose.js';

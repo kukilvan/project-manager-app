@@ -44,6 +44,7 @@ import { historyView } from './views/history.js';
 import { monthView } from './views/month.js';
 import { tablesView } from './views/tables.js';
 import { contactsView, leaveContacts } from './views/contacts.js';
+import { leaveWorkCatalog } from './views/worklist.js';
 import { photosView } from './views/photos.js';
 import { makePhotoFiles, ensurePhotoFiles } from './photocopy.js';
 import { maybeOfferTour, withCreatorGuide, startTour } from './tour/index.js';
@@ -125,6 +126,7 @@ export function createShell({ user, onLogout, diag, server = null }) {
 
   function content() {
     if (ui.screen !== 'contacts') leaveContacts();
+    if (ui.screen !== 'ref') leaveWorkCatalog();
     if (ui.screen === 'log') return logView(ui, diag);
     if (!state.projectsLoaded) return h('div', { class: 'empty' }, 'Загрузка…');
     if (ui.screen === 'projects') return projectsView(ui);

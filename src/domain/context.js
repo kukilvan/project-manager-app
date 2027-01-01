@@ -47,6 +47,8 @@ export function buildContext(data) {
     problems: new Map((data.shared?.problems || []).filter((x) => x?.id != null).map((x) => [x.id, x])),
     // roles of the shared pool, deleted ones too (roleOf of contacts.js tells them apart)
     roles: new Map((data.shared?.roles || []).filter((x) => x?.id != null).map((x) => [x.id, x])),
+    // sections and places of works (worklook.js), one list for all projects
+    workLooks: new Map((data.shared?.workLooks || []).filter((x) => x?.id != null).map((x) => [x.id, x])),
     marksByPoint: null,
     faultsByPoint: null,
     photosByPoint: null,

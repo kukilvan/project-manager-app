@@ -1,0 +1,17 @@
+{
+"↕ Порядок и разделы": ["↕ Order and sections", "↕ סדר וחלקים"],
+"Без раздела": ["No section", "ללא חלק"],
+"Новый раздел": ["New section", "חלק חדש"],
+"➕ Новый раздел": ["➕ New section", "➕ חלק חדש"],
+"➕ Раздел": ["➕ Section", "➕ חלק"],
+"например: Установки": ["for example: Installations", "למשל: התקנות"],
+"Такой раздел уже есть": ["This section already exists", "החלק הזה כבר קיים"],
+"В разделе пока нет работ": ["No works in this section yet", "אין עדיין עבודות בחלק הזה"],
+"Удалить раздел «{}» во всех проектах? Его работы останутся в каталоге без раздела.": ["Delete the section “{}” in all projects? Its works stay in the catalog without a section.", "למחוק את החלק „{}” בכל הפרויקטים? העבודות שלו יישארו בקטלוג ללא חלק."],
+"Порядок и разделы недоступны: правила базы устарели": ["Order and sections are not available: the database rules are out of date", "הסדר והחלקים אינם זמינים: כללי מסד הנתונים מיושנים"],
+"Порядок и разделы недоступны: сервер отказал в доступе": ["Order and sections are not available: the server refused access", "הסדר והחלקים אינם זמינים: השרת סירב לגישה"],
+"Под этим заголовком работа стоит в отчёте, во всех проектах. Порядок — в «Каталоге работ», «↕ Порядок и разделы».": ["The work stands under this heading in the report form, in all projects. The order is set in “Work catalog”, “↕ Order and sections”.", "העבודה מופיעה תחת הכותרת הזו בטופס הדוח, בכל הפרויקטים. הסדר נקבע ב„קטלוג עבודות”, „↕ סדר וחלקים”."],
+"«Каталог работ» → «↕ Порядок и разделы»: стрелки «▲» и «▼» двигают работы и разделы, «➕ Раздел» добавляет раздел к типу работы (например, «Установки» в «Доп. работа»). В другой раздел работа переносится в её окне, поле «Раздел». Порядок и разделы общие для всех проектов, менять их может любой участник.": ["“Work catalog” → “↕ Order and sections”: the arrows “▲” and “▼” move works and sections, “➕ Section” adds a section to a work type (for example, “Installations” in “Extra work”). A work goes to another section in its own window, the field “Section”. The order and the sections are common to all projects, and any member can change them.", "„קטלוג עבודות” ← „↕ סדר וחלקים”: החצים „▲” ו-„▼” מזיזים עבודות וחלקים, „➕ חלק” מוסיף חלק לסוג עבודה (למשל „התקנות” ב„עבודה נוספת”). לחלק אחר מעבירים עבודה בחלון שלה, בשדה „חלק”. הסדר והחלקים משותפים לכל הפרויקטים, וכל חבר יכול לשנות אותם."],
+"Нажатие на название раздела, пока включены стрелки, открывает его: переименовать или удалить. Работы удалённого раздела остаются в каталоге без раздела.": ["A tap on the name of a section while the arrows are on opens it: rename or delete. The works of a deleted section stay in the catalog without a section.", "הקשה על שם החלק כשהחצים מופעלים פותחת אותו: שינוי שם או מחיקה. העבודות של חלק שנמחק נשארות בקטלוג ללא חלק."],
+"«Работа» открывает список: разделы закрыты, нажатие на раздел показывает его работы, нажатие на работу выбирает её. Работы без раздела стоят под разделами. Разделы и порядок настраиваются в «Каталоге работ».": ["“Work” opens a list: the sections are closed, a tap on a section shows its works, a tap on a work chooses it. Works without a section stand under the sections. Sections and the order are set in “Work catalog”.", "„עבודה” פותח רשימה: החלקים סגורים, הקשה על חלק מציגה את העבודות שלו, הקשה על עבודה בוחרת אותה. עבודות ללא חלק מופיעות מתחת לחלקים. החלקים והסדר נקבעים ב„קטלוג עבודות”."]
+}

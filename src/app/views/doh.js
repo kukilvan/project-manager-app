@@ -1,7 +1,7 @@
 // «Отчёты» tab: working days, the entries of a day, the daily report text in Russian and Hebrew, copying and sending it.
 // Reads days, entries and the context from store.js and writes through repo.save; the report text, statuses and applicability of works come from src/domain; other views reuse its point picker and the «add work» helpers.
 // Copying and the phone's share window are src/app/share.js; a report with a gap is shown first by views/reportcheck.js.
-// The «Дополнительные часы» field of the day form is views/hourspad.js, the time fields of the entry form are views/timepad.js,
+// The «Дополнительные часы» field of the day form is views/hourspad.js, the time fields of the entry form are views/timepad.js, the window «Работа» and the headings of sections are views/worklist.js,
 // the list behind a row of the checks window is views/checkdaylist.js.
 //
 // Contents:
@@ -14,7 +14,7 @@
 // - tapEnv(), bumpLastWork() — for the checks window: the environment of its operations (checkrecord.js) and the last work date of the project
 // - markShilutForPoints(), releaseChecks() — «Шилют поклеен» in one tap; the release of ports and the reopening of cable faults when an entry is deleted
 // - syncJournal() — bring the journal rows of an entry in line with its points
-// - batchForm() — several works at once for the same points, grouped by work type (from a day, the plan, a rack, a point card, «Что осталось»), one save
+// - batchForm() — several works at once for the same points, grouped by work type and section (from a day, the plan, a rack, a point card, «Что осталось»), one save
 // - dayScreen(), dohView() — the screen of one day and the tab itself
 import { lang as uiLang, tr } from '../../i18n/index.js';
 import { typeOptions as typeFilterItems } from '../typegroups.js';
@@ -29,6 +29,7 @@ import { funnel } from './funnel.js';
 import { searchField, findPoints, listLine } from './searchfield.js';
 import { hoursField } from './hourspad.js';
 import { timeField } from './timepad.js';
+import { workWindow, sectionHead } from './worklist.js';
 import { h, formModal, openModal, confirmDialog, messageDialog, toast } from '../ui.js';
 import { hint } from './guide.js';
 import { state, getRepo, currentProject, pointsSorted, infoOf, allDays, liveProjects, subscribe } from '../store.js';
@@ -333,9 +334,10 @@ function entryForm(day, entry, preset) {
         // only the types that have a work that at least one of the chosen points is waiting for (if points are already chosen)
         optionsFn: (v) => WORK_TYPES.filter((t) => t === 'Текст' || t === entry?.workType || catalog.some((w) => w.workType === t && workOk(w, v)))
           .map((t) => ({ value: t, label: t === 'Текст' ? 'Своя строка (текст)' : t })) },
-      { key: 'workId', label: 'Работа', type: 'select', emptyLabel: (v) => (chosenPts(v).length && catalog.some((w) => w.workType === v.workType) && !catalog.some((w) => w.workType === v.workType && workOk(w, v)) ? 'Нет работ, которые ждут эти точки' : 'Выберите…'),
+      { key: 'workId', label: 'Работа', type: 'choice', emptyLabel: (v) => (chosenPts(v).length && catalog.some((w) => w.workType === v.workType) && !catalog.some((w) => w.workType === v.workType && workOk(w, v)) ? 'Нет работ, которые ждут эти точки' : 'Выберите…'),
         visible: (v) => !lock && !!v.workType && !isText(v),
-        optionsFn: (v) => catalog.filter((w) => w.workType === v.workType && workOk(w, v)).map((w) => ({ value: w.id, label: w.name })) },
+        optionsFn: (v) => catalog.filter((w) => w.workType === v.workType && workOk(w, v)).map((w) => ({ value: w.id, label: w.name })),
+        choose: ({ options, value, choose }) => workWindow(options.map((o) => ctx.catalog.get(o.value)), { value, choose }) },
       { key: 'pointIds', label: 'Точки', type: 'custom', visible: (v) => !isText(v) && hasPointsWork(v),
         build: (api) => { picker.bind(api.values, api.changed); return picker; } },
       // the line under «Точки» while the pull limit is on; it drops the limit when the work type changes away from «Протяжка»
@@ -596,11 +598,13 @@ function batchForm(day, preset = null) {
         marks.push(() => { const s = groupState(g, selected); all.checked = s.state === 'all'; all.indeterminate = s.state === 'some'; count.textContent = `${s.n} из ${s.of}`; });
         head = h('label', { class: 'pickrow workhead' }, all, h('span', {}, g.type), count);
       } else head = h('div', { class: 'pickrow workhead' }, h('span', {}, g.type));
-      return [head, ...g.works.map(({ work: w, waiting }) => {
+      const workRow = ({ work: w, waiting }) => {
         const cb = h('input', { type: 'checkbox', onchange: () => { cb.checked ? selected.add(w.id) : selected.delete(w.id); sync(); } });
         marks.push(() => { cb.checked = selected.has(w.id); });
         return h('label', { class: 'pickrow workitem' }, cb, h('span', {}, workText(w)), many ? h('small', {}, `точек: ${waiting}`) : null);
-      })];
+      };
+      // the sections are headings here: a tick inside a closed one would not be seen
+      return [head, ...g.parts.flatMap((p) => { const text = sectionHead(p, g.parts); return [text && h('div', { class: 'pickrow worksec' }, text), ...p.works.map(workRow)]; })].filter(Boolean);
     });
     box.replaceChildren(...rows);
     sync();
@@ -611,7 +615,7 @@ function batchForm(day, preset = null) {
     update: (v) => {
       const pts = chosenPts(v.pointIds);
       const groups = batchGroups(pts, state.ctx, opts);
-      const key = JSON.stringify([pts.length, groups.map((g) => g.works.map((x) => [x.work.id, x.waiting]))]);
+      const key = JSON.stringify([pts.length, groups.map((g) => g.parts.map((p) => [p.section?.name, p.works.map((x) => [x.work.id, x.waiting])]))]);
       if (key === lastKey) return; lastKey = key;
       selected = new Set([...selected].filter((id) => groups.some((g) => g.works.some((x) => x.work.id === id))));
       if (!groups.length) { box.replaceChildren(h('div', { class: 'mut' }, pts.length ? 'Для этих точек нет доступных работ' : 'Сначала выберите точки')); return; }

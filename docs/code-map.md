@@ -106,7 +106,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/scan.js` — Barcode and QR scanner for a serial number / MAC: the live camera or a photo from the gallery.
 - `src/app/setup.js` — The «своя база Firebase» wizard: one step at a time, with «Открыть страницу» and «Проверить» buttons; the draft is kept on the device.
 - `src/app/share.js` — Sending a text or a file out of the app: the phone's own share window, or the clipboard and a download on a computer (spec 12 § 1.1, spec 13 § 5).
-- `src/app/shared.js` — The shared lists inside the app (ADR 0016): listens to delay reasons, culprits, problems and roles in the pool, merges the projects' old lists into it once and seeds empty lists with their defaults.
+- `src/app/shared.js` — The shared lists inside the app (ADR 0016): listens to them in the pool (`SHARED_KINDS`), merges the projects' old lists into it once and seeds empty lists with their defaults.
 - `src/app/sharedfilters.js` — Shared filters of «Точки» and «План»: the rack, type, door-configuration, stage and problem sets kept in memory per project while the app is open (spec 7 § 3, spec 11 § 5.2).
 - `src/app/shell.js` — The shell: top bar, bottom bar of 5 tabs, the menu, screen switching, and the status badges (waiting to send, waiting to read, rejected by the server).
 - `src/app/start.js` — First launch of a clean app: welcome → home-screen icon (on a phone) → «Как будете работать»: on this device (no setup) or one's own Firebase database (the wizard), or joining by an invitation link.
@@ -119,7 +119,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/tour/index.js` — App tour: starting it (whole or by topics), the offer at the first project, and the short guide for those who create a project.
 - `src/app/tour/topics.js` — Tour topics: the step lists (title, text, target element) for each topic, built for the current UI by `buildTopics`.
 - `src/app/typegroups.js` — Shared groups of point types (e.g. «Дверь» holds every door type with its own devices and cables) for type filters.
-- `src/app/ui.js` — Small interface helpers: element creation (`h`), popup windows and forms, the «− 1 +» control, confirmation and message windows, toast notifications.
+- `src/app/ui.js` — Small interface helpers: element creation (`h`), popup windows and forms, the «− 1 +» control, the arrows of an order, confirmation and message windows, toast notifications.
 - `src/app/urgent.js` — Urgent to-dos over the projects: the list every screen shows, the circle on the tab «Дела и заметки», the number on the app's icon and when the morning window opens (spec 12 § 2.5).
 - `src/app/views/cablespick.js` — Cables picker for a point, shown next to the type chooser: the type's default cables appear at once and their kind and count can be changed.
 - `src/app/views/catalogview.js` — «🧩 Каталог подписей» screen: the caption rules the drawing parser uses to recognise points, with an editor for the user's own rules.
@@ -189,6 +189,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/tohnitview.js` — «📐 Из чертежа»: parses a drawing (PDF) right in the app, without AI, by the caption catalog, and turns the captions into points.
 - `src/app/views/urgenttodos.js` — Urgent to-dos on the screen: the block of «Дела и заметки», the form with the deadline, «🔔 Напомнить», the window «Срочные дела» of all projects and «Время напоминаний» (spec 12 § 2.3–2.5, § 3).
 - `src/app/views/wizard.js` — New project wizard: the required steps from the project data to the «Создать проект» summary, then optional steps after the project is created.
+- `src/app/views/worklist.js` — The list of works on the screen (idea 035): the window «Работа» of the report form, «Каталог работ» with its sections and order, the field «Раздел» of a work's form, the form of a section.
 - `src/domain/arrows.js` — Arrows on a photo: a new one, which part of an arrow is under the finger, pulling an end or the whole arrow, and the points it is drawn from (spec 13 § 8).
 - `src/domain/backupcheck.js` — Rules of the copy check: the seven weekly checks of the off-site copies in `polevoy-backups` and their Russian summary (stage 5 spec § 2.2, § 2.3; photos: spec 13 § 10).
 - `src/domain/batchworks.js` — Several works at once: the works the chosen points wait for, grouped by work type, the «all» box of a group and the entries to write.
@@ -254,7 +255,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/reportcheck.js` — The check of a day before its report is sent: the lengths, meters and times that are missing, and a day without entries (spec 12 § 1.2).
 - `src/domain/rowlinks.js` — Row links of the management drawings: for every point the address of its row in the main management sheet, put on the points of a drawing, and the fingerprint of such a copy.
 - `src/domain/seed.js` — Starting reference lists for a new project: work catalog, point types, cables, devices, units, culprits and delay reasons (section 4 of the functional description).
-- `src/domain/shared.js` — Shared lists (delay reasons, culprits, problems, roles — one list per database in the pool): the lookup view over the pool and a project's old list, what pickers offer, and the one-time merge plan.
+- `src/domain/shared.js` — Shared lists (delay reasons, culprits, problems, roles, looks of works — one per database, in the pool): the lookup view over the pool and a project's old list, what pickers offer, the merge plan.
 - `src/domain/sheetfit.js` — New drawing version («тохнит»): moving points from the old sheet to the new one when the new sheet has another size, a different crop or another scale.
 - `src/domain/shilutsheet.js` — Rack table for Google Drive: a «rack plan» sheet for each rack (section) and a common sheet of port labels.
 - `src/domain/solver.js` — «Кому решать»: who has to solve an open problem — a contact of the project or only a role — what a problem mark keeps of it, how it reads and the day a problem was added (spec 13 § 1).
@@ -264,6 +265,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/timepad.js` — Time typed in hours and minutes (idea 015): the stored minutes split into the two boxes, one key applied to them and the boxes back to minutes.
 - `src/domain/typelib.js` — Shared pool of point types: the standard types + «my pool» (types saved from any project; kept in the personal settings).
 - `src/domain/urgent.js` — Urgent to-dos: Israel's clock, the deadline of a to-do, its color, order and words, the days of a reminder and the day of the morning window (spec 12 § 2.2).
+- `src/domain/worklook.js` — The look of works: sections of a work type and the place of a work in the lists, one shared list for all projects (idea 035, ADR 0033).
 - `src/edition.js` — Connection to the database, the work mode (Firebase or on this device) and the pool administrator.
 - `src/firebase.js` — Firebase connection: Google sign-in and a Firestore database with a persistent offline cache.
 - `src/i18n/index.js` — Interface languages: Russian (the source), English, Hebrew (right to left), and the translation layer over the screen.

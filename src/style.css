@@ -381,8 +381,20 @@ input[type=time] { min-height: 50px; }   /* an iPhone draws an empty one flat */
 .item.contact { gap: 6px; } .contact .name.still { cursor: default; }
 .item.contact .contact-act { width: 44px; height: 44px; }
 button.contact-star { background: transparent; color: var(--mut); padding: 0; font-size: 22px; font-weight: 400; } button.contact-star.on { color: var(--warn); }
-.contact-move { flex: none; display: flex; flex-direction: column; gap: 4px; }
-.contact-move button { width: 40px; min-height: 34px; padding: 4px 0; font-size: 13px; background: transparent; color: var(--txt); border: 1px solid var(--line); } .contact-move button:disabled { opacity: .3; }
+.move-arrows { flex: none; display: flex; flex-direction: column; gap: 4px; }
+.move-arrows button { width: 40px; min-height: 34px; padding: 4px 0; font-size: 13px; background: transparent; color: var(--txt); border: 1px solid var(--line); } .move-arrows button:disabled { opacity: .3; }
+.item > .move-arrows, .work-sec > .move-arrows { margin-block: -4px; }
+/* works (src/app/views/worklist.js): the field «Работа», its window, the sections of the catalog and of «Несколько работ» */
+button.choice { display: flex; align-items: center; gap: 8px; width: 100%; background: var(--inset); font-weight: 400; text-align: start; } button.choice .val { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+button.work-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 6px; border-width: 0 0 1px; border-color: var(--line); border-radius: 0; background: transparent; color: var(--txt); font-weight: 400; text-align: start; }
+.work-row > span, .work-row > bdi { flex: 1; min-width: 0; overflow-wrap: anywhere; } .work-row > .mark { flex: none; min-width: 16px; } .work-row small { color: var(--mut); font-size: 14px; }
+button.work-row.head { font-weight: 600; } .work-row.head > bdi { flex: 0 1 auto; } button.work-row.inside { padding-inline-start: 32px; }
+button.work-row.on { background: color-mix(in srgb, var(--acc) 22%, transparent); font-weight: 600; }
+[dir="rtl"] .work-row[aria-expanded="false"] .mark { transform: scaleX(-1); }
+.work-sec { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 10px 6px 14px; border-bottom: 1px solid var(--line); background: var(--inset); font-weight: 600; } .work-sec .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+[dir="rtl"] .work-sec { padding-inline: 14px 10px; } .work-sec.tap { cursor: pointer; }
+.work-none { padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 14px; } .work-add { padding: 10px; } .work-add button { width: 100%; }
+.pickrow.worksec { padding-inline-start: 26px; color: var(--mut); font-size: 14px; font-weight: 600; }
 button.contacts-rest { display: flex; gap: 8px; width: 100%; margin: 8px 0; background: var(--card); color: var(--txt); border: 1px solid var(--line); text-align: start; }
 [dir="rtl"] .contacts-rest[aria-expanded="false"] .mark { transform: scaleX(-1); }
 .site { display: flex; align-items: center; gap: 10px; } .site-text { flex: 1; min-width: 0; cursor: pointer; overflow-wrap: anywhere; }

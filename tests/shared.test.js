@@ -137,7 +137,7 @@ test('startShared, memory backend with a denied pool (?memPoolDenied=1): one lon
   const pid = s.repo.createProject({ name: 'Новый' });
   await s.settle();
   assert.deepEqual(await s.repo.readColl(pid, 'delayReasons'), []);
-  assert.deepEqual(s.writes.filter((w) => ['delayReasons', 'culprits', 'problems', 'roles'].includes(w.coll)), []);
+  assert.deepEqual(s.writes.filter((w) => ['delayReasons', 'culprits', 'problems', 'roles', 'workLooks'].includes(w.coll)), []);
   assert.equal(s.mark(), undefined, 'the old project is not marked merged');
   assert.equal(s.toasts.length, 1);
   t.mock.timers.tick(3000);
@@ -196,6 +196,19 @@ test('startShared: a database with rules older than the roles loses only the rol
   assert.deepEqual(s.writes.filter((w) => w.coll === 'roles'), []);
 });
 
+test('startShared: a database with rules older than the looks of works loses only them, without a toast (ADR 0033)', async (t) => {
+  const s = await startedShared(t, 'looks-refused', (createMemoryBackend) => { const base = createMemoryBackend({ poolDenied: 'workLooks' }); return { base, backend: base }; });
+  assert.equal(s.shared.looksRefused(), true); assert.equal(s.shared.rolesRefused(), false);
+  assert.equal(s.toasts.length, 0); assert.equal(s.mark(), 1);
+  assert.ok(s.writes.some((w) => w.coll === 'problems')); assert.ok(s.writes.some((w) => w.coll === 'roles'), 'the roles are seeded as before');
+});
+
+test('startShared: the looks of works have no starting list', async (t) => {
+  const s = await startedShared(t, 'looks-empty', (createMemoryBackend) => { const base = createMemoryBackend(); return { base, backend: base }; });
+  assert.equal(s.shared.looksRefused(), false); assert.equal(s.mark(), 1);
+  assert.deepEqual(s.writes.filter((w) => w.coll === 'workLooks'), []);
+});
+
 test('startShared: a failed seeding of the roles does not stop the other lists', async (t) => {
   const s = await startedShared(t, 'roles-offline', (createMemoryBackend) => {
     const base = createMemoryBackend();
@@ -232,12 +245,13 @@ test('savePool strict: a rejected write rejects the promise; without strict it d
 
 test('buildBackup: the shared lists come from the pool (live items), not from the project', () => {
   const data = { points: [], delayReasons: [{ id: 'Старая', he: 'ישנה' }], culprits: [{ id: 'Старый' }], units: [{ id: 'шт' }] };
-  const shared = { delayReasons: [{ id: 'Общая', he: 'משותפת' }, { id: 'Удалена', deleted: true }], culprits: [{ id: 'Заказчик' }], problems: [{ id: 'pr_lock', name: 'Замок' }], roles: [{ id: 'role_pm', name: 'Менеджер проекта' }, { id: 'r', deleted: true }] };
+  const shared = { delayReasons: [{ id: 'Общая', he: 'משותפת' }, { id: 'Удалена', deleted: true }], culprits: [{ id: 'Заказчик' }], problems: [{ id: 'pr_lock', name: 'Замок' }], roles: [{ id: 'role_pm', name: 'Менеджер проекта' }, { id: 'r', deleted: true }], workLooks: [{ id: 'W_1', sectionId: 'sec_1', order: 2 }, { id: 'sec_1', section: true, workType: 'Доп. работа', name: 'Установки', order: 1 }] };
   const b = buildBackup({ id: 'P', name: 'X' }, data, new Date(), shared);
   assert.deepEqual(ids(b.reference.delayReasons), ['Общая']);
   assert.deepEqual(ids(b.reference.culprits), ['Заказчик']);
   assert.deepEqual(ids(b.reference.problems), ['pr_lock']);
   assert.deepEqual(ids(b.reference.roles), ['role_pm']);
+  assert.deepEqual(b.reference.workLooks, shared.workLooks);
   assert.deepEqual(ids(b.reference.units), ['шт']);
   assert.deepEqual(buildBackup({ id: 'P', name: 'X' }, data).reference.delayReasons, []);
 });
@@ -261,13 +275,13 @@ test('sharedImportOps and runImport: missing shared items go to the pool only, d
   assert.deepEqual(pooled.map((o) => [o.coll, o.id]), [['delayReasons', 'Новая'], ['culprits', 'Заказчик']]);
   // a database with older rules refuses a write with roles whole: they go in their own
   const calls = [];
-  runImport({ ...repo, savePool: (ops) => calls.push(ops.map((o) => o.coll)) }, 'P', { ...file, reference: { ...reference, roles: [{ id: 'role_x', name: 'Охрана' }] } }, { replace: false }, { data: {}, shared: pools });
-  assert.deepEqual(calls, [['delayReasons', 'culprits'], ['roles']]);
+  runImport({ ...repo, savePool: (ops) => calls.push(ops.map((o) => o.coll)) }, 'P', { ...file, reference: { ...reference, roles: [{ id: 'role_x', name: 'Охрана' }], workLooks: [{ id: 'W_1', sectionId: 'sec_1', order: 2 }] } }, { replace: false }, { data: {}, shared: pools });
+  assert.deepEqual(calls, [['delayReasons', 'culprits'], ['roles'], ['workLooks']]);
 });
 
 test('firestore.rules: the shared-list blocks with the door-configuration condition', () => {
   const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
-  for (const kind of ['delayReasons', 'culprits', 'problems', 'roles']) {
+  for (const kind of ['delayReasons', 'culprits', 'problems', 'roles', 'workLooks']) {
     const line = rules.split('\n').find((l) => l.includes(`match /pool_${kind}/{id}`));
     assert.ok(line, `pool_${kind} has no rule`);
     assert.match(line, /allow read: if signedIn\(\);/);

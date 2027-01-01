@@ -1,7 +1,7 @@
 // Application state: the user's projects, the data of the current project and the calculation context.
 // Subscribes to the repo (repo.js listeners, cache-first) and rebuilds `state.ctx` with `buildContext` from src/domain; every screen reads from here.
 // Also listens to `days` and `todos` of every living project: «Месяц» and the urgent to-dos (urgent.js) cover them all.
-// The shared lists of the pool (delay reasons, culprits, problems, roles) come in from shared.js through `setShared` and go into every context.
+// The shared lists of the pool (delay reasons, culprits, problems, roles, looks of works) come in from shared.js through `setShared` and go into every context.
 // The current project id is remembered in localStorage `pz.currentProject.<uid>`.
 import { COLLECTIONS, collectionsOf, ownPendingCount } from './repo.js';
 import { buildContext, pointInfo, comparePoints, sharedFrom } from '../domain/index.js';
@@ -33,6 +33,8 @@ export const state = {
 export const nav = { ui: null };
 export const demo = { on: false };   // the tour's demo project is running (data in memory, not written to the server)   // app navigation (set by the shell) — for buttons in windows
 export const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
+/** A part of an open window that draws itself again when the data changes, for as long as it is on the screen */
+export function redrawWhileOpen(el, paint) { const off = subscribe(() => { if (el.isConnected) paint(); else off(); }); }
 const emit = () => listeners.forEach((fn) => fn());
 export const notify = emit;
 const storeKey = () => `pz.currentProject.${repo?.user.uid}`;

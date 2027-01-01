@@ -2,8 +2,8 @@
 // Reads `ctx.contacts` and `ctx.roles`, writes the subcollection `contacts` through repo.save. Numbers, order and role names come from src/domain/contacts.js, the list of roles from roles.js;
 // the address on top is siteaddress.js, «Взять из другого проекта» is contactcopy.js.
 // Everything a person typed is `data-notr`: the translation does not touch it.
-import { h, formModal, confirmDialog, toast, mousePc } from '../ui.js';
-import { state, getRepo, currentProject, subscribe } from '../store.js';
+import { h, formModal, confirmDialog, toast, mousePc, moveArrows } from '../ui.js';
+import { state, getRepo, currentProject, redrawWhileOpen } from '../store.js';
 import { copyText } from '../share.js';
 import { contactList, hasCyrillic, liveRoles, moveContact, nextOrder, phoneOf, roleCopy, roleOf, solverUses, starPatch } from '../../domain/index.js';
 import { roleName, rolesNotice, rolesWindow } from './roles.js';
@@ -34,11 +34,6 @@ const move = (c, step) => save(moveContact(state.ctx.contacts, c.id, step).map((
 
 const star = (c) => h('button', { type: 'button', class: c.fav ? 'contact-act contact-star on' : 'contact-act contact-star', 'aria-label': c.fav ? 'Убрать из избранного' : 'В избранное', onclick: () => save([{ id: c.id, data: starPatch(state.ctx.contacts, !c.fav) }]) }, c.fav ? '★' : '☆');
 
-// «▲» and «▼»; at the edge of its part an arrow is pale, so the cards do not jump
-const arrows = (c, first, last) => h('div', { class: 'contact-move' },
-  h('button', { type: 'button', 'aria-label': 'Выше', disabled: first, onclick: () => move(c, -1) }, '▲'),
-  h('button', { type: 'button', 'aria-label': 'Ниже', disabled: last, onclick: () => move(c, 1) }, '▼'));
-
 function row(c, i, part) {
   const { call, wa } = phoneOf(c.phone); const role = roleName(roleOf(c, state.ctx));
   return h('div', { class: 'item contact' },
@@ -49,7 +44,7 @@ function row(c, i, part) {
     call ? h('a', { class: 'contact-act', href: `tel:${call}`, 'aria-label': 'Позвонить' }, '📞') : null,
     wa ? h('a', { class: 'contact-act', href: `https://wa.me/${wa}`, target: '_blank', rel: 'noopener', 'aria-label': 'WhatsApp' }, '💬') : null,
     star(c),
-    ordering ? arrows(c, i === 0, i === part.length - 1) : null);
+    ordering ? moveArrows({ first: i === 0, last: i === part.length - 1, move: (step) => move(c, step) }) : null);
 }
 
 const card = (part) => h('div', { class: 'card', style: { padding: 0 } }, part.map(row));
@@ -78,9 +73,6 @@ export function contactsView() {
   return el;
 }
 
-// A field that draws itself again when the data changes, for as long as its form is open
-function live(el, paint) { const off = subscribe(() => { if (el.isConnected) paint(); else off(); }); }
-
 // «Роль»: a button per role, a second tap takes it off. A deleted role of this contact stays among them
 const roleField = (contact) => ({ value, changed }) => {
   let id = value || null; let shown = '';
@@ -94,7 +86,7 @@ const roleField = (contact) => ({ value, changed }) => {
     el.replaceChildren(...[...list.map((r) => h('button', { type: 'button', class: id === r.id ? 'sec on' : 'sec', 'aria-pressed': String(id === r.id), onclick: () => { id = id === r.id ? null : r.id; changed(); } }, typed(roleName(r)))),
       rolesNotice() || h('button', { type: 'button', class: 'sec', onclick: rolesWindow }, '✏️ Список ролей')]);
   };
-  paint(); live(el, paint);
+  paint(); redrawWhileOpen(el, paint);
   return { el, get: () => id, update: paint };
 };
 

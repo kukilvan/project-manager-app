@@ -1,7 +1,7 @@
 // «Настройки» tab: the project's reference lists (dropdown lists) with their item forms, and the entries to the management, rack and sheets screens.
 // Reads the lists from store.js and writes through repo (save with a preview of the result); the shared pool admin opens the same forms for the pool through setFormTarget. Types, devices, cables and works come from src/domain; door configurations are drawn by doorcfgview.js.
 // Delay reasons and culprits are shared lists of the database (ADR 0016): their forms write the pool (`savePool`), and only the pool administrator deletes.
-// Problems and roles are shared lists too; their screens and forms live in problems.js and roles.js.
+// Problems and roles are shared lists too; their screens and forms live in problems.js and roles.js. The rows of «Каталог работ», its order and sections are worklist.js.
 //
 // Contents:
 // - checkList(), custom(), qtyField() — form fields: ticks from a list with «create new» on the fly, and «item × quantity»
@@ -28,6 +28,8 @@ import { doorConfigsView } from './doorcfgview.js';
 import { problemsRefView } from './problems.js';
 import { rolesList } from './roles.js';
 import { colorField } from './doorchips.js';
+import { workCatalog, orderButton, sectionField, saveSection } from './worklist.js';
+import { looksRefused } from '../shared.js';
 
 export const WORK_TYPES = ['Протяжка', 'Перетяжка', 'Перенос', 'Хивут', 'Установка', 'Проверка', 'Шилют', 'Доп. работа', 'Время'];
 const STAGES = ['Протяжка', 'Хивут', 'Установка', 'Проверка', 'Шилют'];
@@ -90,14 +92,15 @@ export const REFS = {
     title: 'Каталог работ', coll: 'catalog', hint: 'Работы, которые выбираются в отчёте. Тип работы определяет, как работа влияет на статус точки.',
     idMode: 'generated', prefix: 'W_', nameKey: 'name',
     items: () => [...ctx().catalog.values()],
-    group: (x) => x.workType, groupOrder: WORK_TYPES,
     line: (x) => [x.name, `${x.nameHe || '—'} · ${(x.forTypes || []).join(', ') || 'без точек'}${x.active === false ? ' · скрыта' : ''}${x.planColour === false && x.workType !== 'Протяжка' ? ' · не в готовности' : ''}`],
-    fields: ({ pool } = {}) => [
+    fields: ({ pool, existing } = {}) => [
       { key: 'name', label: 'Название (русский)', required: true },
       { key: 'nameHe', label: 'Название (иврит)', required: true },
       { key: 'nameEn', label: 'Название (English)', hint: 'Необязательно. Если указано, в английском интерфейсе показывается оно.' },
       { key: 'workType', label: 'Тип работы', type: 'select', required: true, options: WORK_TYPES.map((t) => ({ value: t, label: t })), emptyLabel: 'Выберите',
         hint: 'Установка — влияет на статус «Установлено»; Протяжка, Хивут, Проверка, Шилют — на этапы точки; Время и Доп. работа — только в отчёт.' },
+      // one list for all projects (ADR 0033), not a field of the work: the forms of the pool do not show it
+      { key: 'sectionId', label: 'Раздел', type: 'custom', visible: (v) => !pool && !looksRefused() && !!v.workType, build: sectionField(existing), hint: 'Под этим заголовком работа стоит в отчёте, во всех проектах. Порядок — в «Каталоге работ», «↕ Порядок и разделы».' },
       // a project setting (ADR 0018): hidden for «Протяжка» (it always counts) and in the pool administrator's forms
       { key: 'inPlanColour', label: 'Учитывать в готовности точки', type: 'checkbox', visible: (v) => !pool && v.workType !== 'Протяжка',
         hint: 'Снимите для работ, которые делаются отдельным этапом (например, подключение в шкафу): без них точка станет зелёной на плане и войдёт в готовые на вкладке «Проект». В отчёте и таблицах работа остаётся.' },
@@ -111,6 +114,7 @@ export const REFS = {
     toForm: (x) => ({ ...x, inPlanColour: x.planColour !== false }),
     prepare: (v, { existing, pool } = {}) => ({ name: v.name, nameHe: v.nameHe, ...nameEnPatch(v.nameEn, existing), workType: v.workType, unit: v.unit, multiplier: v.multiplier ?? 1, forTypes: v.forTypes || [],
       isDoorComponent: !!v.isDoorComponent && v.workType === 'Установка', active: v.active !== false, ...(pool ? {} : planColourPatch(v.inPlanColour !== false, existing, v.workType)) }),
+    after: (v, id) => saveSection({ id, workType: v.workType }, v.sectionId),
     usage: (x) => usesOf(ctx(), 'catalog', x.id).reduce((n, u) => n + u.n, 0), uses: (x) => usesOf(ctx(), 'catalog', x.id),
   },
   types: {
@@ -295,22 +299,16 @@ export function refView() {
   if (key === 'configs') return doorConfigsView();
   if (key === 'problems') return problemsRefView();
   if (key === 'roles') return rolesList();
-  const items = def.items();
-  const rows = []; let last;
-  const sorted = [...items].sort((a, b) => {
-    if (def.group) { const ia = def.groupOrder.indexOf(def.group(a)); const ib = def.groupOrder.indexOf(def.group(b)); if (ia !== ib) return ia - ib; }
-    return String(def.line(a)[0]).localeCompare(String(def.line(b)[0]), 'ru');
-  });
-  sorted.forEach((x) => {
-    if (def.group && def.group(x) !== last) { last = def.group(x); rows.push(h('div', { class: 'group', style: { padding: '10px 14px 4px' } }, last || 'Без типа')); }
-    const [name, sub] = def.line(x);
-    rows.push(h('div', { class: 'item', onclick: () => itemForm(key, x) }, h('div', { class: 'name' }, name, h('div', { class: 'sub' }, sub))));
-  });
+  const items = def.items(); const works = key === 'catalog';
+  const rows = works ? workCatalog({ works: items, types: WORK_TYPES, line: def.line, onOpen: (x) => itemForm(key, x) })
+    : items.map((x) => [x, ...def.line(x)]).sort((a, b) => String(a[1]).localeCompare(String(b[1]), 'ru'))
+      .map(([x, name, sub]) => h('div', { class: 'item', onclick: () => itemForm(key, x) }, h('div', { class: 'name' }, name, h('div', { class: 'sub' }, sub))));
   return h('div', {},
     def.shared ? h('div', { class: 'mut', style: { marginBottom: '6px' } }, '🔗 Общий список для всех проектов этой базы. Удаляет только администратор.') : null,
     h('div', { class: 'mut', style: { marginBottom: '10px' } }, def.hint),
     h('div', { class: 'btns', style: { marginTop: 0 } }, h('button', { onclick: () => itemForm(key, null) }, '➕ Добавить пункт'),
       POOL_KINDS.includes(key) ? poolButton(key) : null,
+      works && items.length ? orderButton() : null,
       key === 'types' ? h('button', { class: 'sec', onclick: () => groupModal() }, '📂 Общая группа') : null),
     h('div', { class: 'card', style: { padding: 0, marginTop: '12px' } }, rows.length ? rows : h('div', { class: 'empty' }, 'Список пуст.')));
 }

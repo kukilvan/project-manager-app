@@ -89,8 +89,8 @@ export function pruneOld(root, keep) {
 }
 
 // ---------- common data (not projects): the shared pool, the allowed e-mails, users' personal settings ----------
-// The shared lists of the pool from the common data (ADR 0016) → { delayReasons, culprits, problems, roles }
-export const sharedOf = (common) => Object.fromEntries(['delayReasons', 'culprits', 'problems', 'roles'].map((k) => [k, common?.collections?.[`pool_${k}`] || []]));
+// The shared lists of the pool from the common data (ADR 0016) → { delayReasons, culprits, problems, roles, workLooks }
+export const sharedOf = (common) => Object.fromEntries(['delayReasons', 'culprits', 'problems', 'roles', 'workLooks'].map((k) => [k, common?.collections?.[`pool_${k}`] || []]));
 
 // Reads every root collection except projects, and the documents users/{uid}/prefs/{id}
 export async function readCommon(db) {

@@ -60,7 +60,8 @@ const strip = (obj) => { const c = clean(obj); delete c._pending; return c; };
 
 // ---------- storage: memory ----------
 // persist (optional) — on-device storage (localdb.js): initial — what is already saved, put/putProject/putSettings — writing the changes
-// poolDenied (test mode `&memPoolDenied=1`) — every pool listener ends with `permission-denied`, as in a database whose rules do not let the app read it
+// poolDenied (test mode `&memPoolDenied=1`) — every pool listener ends with `permission-denied`, as in a database whose rules do not let the app read it;
+// the name of a kind (`&memPoolDenied=workLooks`) — only that one, as with rules older than it
 export function createMemoryBackend({ initial = null, persist = null, kind = 'memory', poolDenied = false } = {}) {
   const projects = new Map(); // pid -> doc
   const colls = new Map();    // `${pid}/${name}` -> Map(key -> doc)
@@ -113,7 +114,7 @@ export function createMemoryBackend({ initial = null, persist = null, kind = 'me
     async saveSettings(patch) { settings = { ...settings, ...patch }; saveSettings(); },
     // shared pool and inbox (in memory — for tests and on-device storage); every pool document is passed, deleted ones too (consumers filter `deleted`)
     listenPool(kind, cb, { onError = null } = {}) {
-      if (poolDenied) {   // later, as a server's refusal arrives
+      if (poolDenied === true || poolDenied === kind) {   // later, as a server's refusal arrives
         const timer = setTimeout(() => onError?.(Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' })), 0);
         return () => clearTimeout(timer);
       }
@@ -326,7 +327,7 @@ export function createFirestoreBackend(db, uid) {
       return Promise.all(chunks.map((b) => b.commit())); // the order of sending is kept
     },
     // The shared pool: collections pool_types, pool_devices, pool_cables, pool_catalog (everyone reads, only the pool administrator writes),
-    // and the shared lists pool_delayReasons, pool_culprits, pool_problems, pool_roles (any member writes, only the administrator deletes)
+    // and the shared lists pool_delayReasons, pool_culprits, pool_problems, pool_roles, pool_workLooks (any member writes, only the administrator deletes)
     listenPool(kind, cb, { withDeleted = false, onError = null, optional = false } = {}) {
       // a deletion in the pool is marked deleted:true (not erased), so the delta read sees it; withDeleted passes those documents on too
       return deltaListen(collection(db, `pool_${kind}`), `pz.sync.${uid}.pool.${kind}`, (d) => d.data(), `Чтение общего пула (${kind})`, (list) => cb(withDeleted ? list : list.filter((x) => !x.deleted)), { onError, optional });

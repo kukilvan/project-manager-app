@@ -1,4 +1,4 @@
-// Small interface helpers: element creation (`h`), popup windows and forms, the «− 1 +» control, confirmation and message windows, toast notifications.
+// Small interface helpers: element creation (`h`), popup windows and forms, the «− 1 +» control, the arrows of an order, confirmation and message windows, toast notifications.
 // Pure DOM with no storage or network; every screen imports it; shortcut expansion comes from src/domain/latin.js, the rules of the control from quantity.js and extrahours.js.
 import { expandShortcut } from '../domain/latin.js';
 import { padKey } from '../domain/extrahours.js';
@@ -116,6 +116,11 @@ export function stepper({ value = null, step, entered, refused, title, show = St
   return { el: h('div', { class: small ? 'stepper small' : 'stepper', dir: 'ltr' }, minus, middle, plus), get: () => n, set };
 }
 
+/** «▲» and «▼» of an order set by hand: move(-1 | 1). At the edge of its part an arrow is pale, so the rows do not jump; a tap does not reach the row under them */
+export const moveArrows = ({ first, last, move }) => h('div', { class: 'move-arrows', onclick: (e) => e.stopPropagation() },
+  h('button', { type: 'button', 'aria-label': 'Выше', disabled: first, onclick: () => move(-1) }, '▲'),
+  h('button', { type: 'button', 'aria-label': 'Ниже', disabled: last, onclick: () => move(1) }, '▼'));
+
 /** The control for a number of pieces: 1 at the least by «−» (min: 0 — «−» reaches zero), a fraction is typed on the keypad */
 export const quantityStepper = ({ min = 1, ...opts }) => stepper({ ...opts, step: (n, d) => stepQty(n, d, min), entered: enteredQty, digits: 4 });
 
@@ -171,8 +176,29 @@ function quantityField({ value, start, pieces = () => true, title, changed }) {
   };
 }
 
+const emptyText = (f, v) => (typeof f.emptyLabel === 'function' ? f.emptyLabel(v) : f.emptyLabel) ?? '—';
+// What a dependent list holds after its options changed: the same value while it is among them, the only option by itself, else nothing
+const keptValue = (opts, keep) => (opts.some((o) => String(o.value) === keep) ? keep : opts.length === 1 ? String(opts[0].value) : '');
+
+// The field type 'choice': a dependent list (optionsFn, emptyLabel as in a select) shown as a button that opens a window of the app.
+// choose({ options, value, choose(value) }) — opens that window.
+function choiceField({ value, field, changed }) {
+  let chosen = String(value ?? ''); let options = [];
+  const text = h('span', { class: 'val' });
+  const el = h('button', { type: 'button', class: 'sec choice', onclick: () => field.choose({ options, value: chosen, choose: (v) => { chosen = String(v); changed(); } }) }, text, h('span', { class: 'mark' }, '▾'));
+  return {
+    el, get: () => chosen || undefined,
+    fill(v) {
+      options = field.optionsFn(v) || []; chosen = keptValue(options, chosen);
+      const label = options.find((o) => String(o.value) === chosen)?.label ?? emptyText(field, v);
+      if (text.textContent !== label) text.textContent = label;
+      el.disabled = !options.length;
+    },
+  };
+}
+
 // ---- a form built from a description of fields ----
-// fields: [{key,label,type: text|tel|number|textarea|select|checkbox|date|time|quantity|custom, options:[{value,label}], required, hint, placeholder, visible(values)}]; a select with noEmpty has no empty option, a text field may give `dir`.
+// fields: [{key,label,type: text|tel|number|textarea|select|checkbox|date|time|quantity|choice|custom, options:[{value,label}], required, hint, placeholder, visible(values)}]; a select with noEmpty has no empty option, a text field may give `dir`.
 // A text field begins with a capital letter; `caps: 'off'` for an address of mail or a site, a link, a key or a label (`latin`, `dir: 'rtl'` and numbers are off by themselves).
 // A hidden 'quantity' field is not given to onSubmit.
 export function formModal({ title, fields, values = {}, submitLabel = 'Сохранить', extra = [], preview, onSubmit }) {
@@ -183,7 +209,7 @@ export function formModal({ title, fields, values = {}, submitLabel = 'Сохр�
     const out = {};
     fields.forEach((f) => {
       const el = inputs[f.key]; if (!el) return;
-      if (f.type === 'custom' || f.type === 'quantity') out[f.key] = customs[f.key].get();
+      if (customs[f.key]) out[f.key] = customs[f.key].get();
       else if (f.type === 'checkbox') out[f.key] = el.checked;
       else if (f.type === 'number') { const t = el.value.trim().replace(',', '.'); out[f.key] = t === '' ? undefined : Number(t); }
       else out[f.key] = el.value.trim() === '' ? undefined : el.value.trim();
@@ -197,15 +223,15 @@ export function formModal({ title, fields, values = {}, submitLabel = 'Сохр�
     if (el.dataset.sig === sig) return;
     const keep = el.value || el.dataset.init || '';
     delete el.dataset.init;
-    el.replaceChildren(h('option', { value: '' }, (typeof f.emptyLabel === 'function' ? f.emptyLabel(v) : f.emptyLabel) ?? '—'),
+    el.replaceChildren(h('option', { value: '' }, emptyText(f, v)),
       ...opts.map((o) => h('option', { value: o.value }, o.label)));
     el.dataset.sig = sig;
-    el.value = opts.some((o) => String(o.value) === keep) ? keep : (opts.length === 1 ? String(opts[0].value) : '');
+    el.value = keptValue(opts, keep);
   };
   const previewBox = preview ? h('div', { class: 'preview' }) : null;
   const refresh = () => {
     // dependent lists first (in field order), then visibility by the fresh values
-    fields.forEach((f) => { if (f.optionsFn && f.type === 'select') fillOptions(f, read()); });
+    fields.forEach((f) => { if (f.type === 'choice') customs[f.key].fill(read()); else if (f.optionsFn && f.type === 'select') fillOptions(f, read()); });
     const v = read();
     fields.forEach((f) => {
       if (f.visible) rows[f.key].style.display = f.visible(v) ? '' : 'none';
@@ -223,6 +249,9 @@ export function formModal({ title, fields, values = {}, submitLabel = 'Сохр�
     } else if (f.type === 'quantity') {
       const c = quantityField({ value: val, start: f.start, pieces: f.pieces, title: f.label, changed: () => refresh() });
       customs[f.key] = c; input = c.el;
+    } else if (f.type === 'choice') {
+      const c = choiceField({ value: val, field: f, changed: () => refresh() });
+      customs[f.key] = c; input = c.el;
     } else if (f.type === 'select') {
       input = h('select', f.optionsFn ? { 'data-init': String(val ?? '') } : {}, f.noEmpty ? null : h('option', { value: '' }, f.emptyLabel ?? '—'),
         (f.options || []).map((o) => h('option', { value: o.value, selected: String(val ?? '') === String(o.value) }, o.label)));
@@ -238,7 +267,7 @@ export function formModal({ title, fields, values = {}, submitLabel = 'Сохр�
     input.addEventListener('input', refresh); input.addEventListener('change', refresh);
     inputs[f.key] = input;
     // a field with buttons is no <label>: a tap on its caption would press the first of them
-    rows[f.key] = f.type === 'custom' || f.type === 'quantity' ? h('div', { class: 'field' }, h('span', {}, f.label, f.required ? ' *' : ''), input, f.hint && h('small', {}, f.hint))
+    rows[f.key] = customs[f.key] ? h('div', { class: 'field' }, h('span', {}, f.label, f.required ? ' *' : ''), input, f.hint && h('small', {}, f.hint))
       : f.type === 'checkbox'
       ? h('label', { class: 'field check' }, input, h('span', {}, f.label), f.hint && h('small', {}, f.hint))
       : h('label', { class: 'field' }, h('span', {}, f.label, f.required ? ' *' : ''), input, f.hint && h('small', {}, f.hint));

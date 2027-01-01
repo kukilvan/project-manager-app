@@ -73,6 +73,21 @@
     }
    }
   ],
+  "pool_workLooks": [
+   {
+    "id": "sec_1",
+    "section": true,
+    "workType": "Доп. работа",
+    "name": "Установки",
+    "order": 1,
+    "deleted": false
+   },
+   {
+    "id": "К/1",
+    "sectionId": "sec_1",
+    "order": 1.5
+   }
+  ],
   "pool_types": [
    {
     "id": "Камера",

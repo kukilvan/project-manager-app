@@ -1,16 +1,17 @@
-// The shared lists inside the app (ADR 0016): listens to delay reasons, culprits, problems and roles in the pool, merges the projects' old lists into it once and seeds empty lists with their defaults.
+// The shared lists inside the app (ADR 0016): listens to them in the pool (`SHARED_KINDS`), merges the projects' old lists into it once and seeds empty lists with their defaults.
 // Reads and writes through the repo (`listenPool` with deleted documents, `readColl`, `readPool`, `savePool`, `saveProject`), hands the documents to store.js (`setShared`);
 // the merge plan comes from src/domain/shared.js. Started by shell.js next to the shared pool; a database that refuses the read gets one «rules out of date» toast.
-// Roles go their own way (spec 12, D15): a database whose rules are older than them loses only this list, rolesRefused() says so to the contact form, and the other lists are merged and seeded as before.
+// The optional kinds, roles and the looks of works, go their own way (spec 12, D15; ADR 0033): a database whose rules are older than one of them loses only this list, rolesRefused() and looksRefused() say so
+// to the screens, and the other lists are merged and seeded as before. The looks have no starting list.
 import { state, getRepo, subscribe, liveProjects, setShared, demo } from './store.js';
-import { SHARED_KINDS, LEGACY_KINDS, mergePlan, applyMerge, DELAY_REASONS, CULPRITS, EXAMPLE_PROBLEMS, EXAMPLE_ROLES } from '../domain/index.js';
+import { SHARED_KINDS, LEGACY_KINDS, OPTIONAL_KINDS, mergePlan, applyMerge, DELAY_REASONS, CULPRITS, EXAMPLE_PROBLEMS, EXAMPLE_ROLES } from '../domain/index.js';
 import { toast } from './ui.js';
 import { info, error } from '../log.js';
 import { isPocketBase } from '../edition.js';
 
 // Written into a pool collection that has no document at all (not even a deleted one)
 export const SHARED_DEFAULTS = { delayReasons: DELAY_REASONS, culprits: CULPRITS, problems: EXAMPLE_PROBLEMS, roles: EXAMPLE_ROLES };
-const REQUIRED = SHARED_KINDS.filter((k) => k !== 'roles');
+const REQUIRED = SHARED_KINDS.filter((k) => !OPTIONAL_KINDS.includes(k));
 
 export const sharedPool = Object.fromEntries(SHARED_KINDS.map((k) => [k, new Map()]));
 const loaded = new Set();
@@ -18,9 +19,12 @@ let repo = null;          // the real repo, taken at start (the tour's demo swap
 let running = false;      // a merge run is going on
 let halted = false;       // a read or a write failed: no more tries until the next start
 let seeded = false;       // the empty-list check has been done in this start
-const roles = { loaded: false, seeded: false, refused: false };   // seeded — the empty-list check has been done or has failed in this start
+const refused = new Set();                     // optional kinds the database refuses
+const roles = { loaded: false, seeded: false };   // seeded — the empty-list check has been done or has failed in this start
 /** The database refuses the list of roles */
-export const rolesRefused = () => roles.refused;
+export const rolesRefused = () => refused.has('roles');
+/** The database refuses the looks of works: the order by name, no sections */
+export const looksRefused = () => refused.has('workLooks');
 let warned = false;       // a «rules out of date» toast (read or write) is shown once per start
 const merged = new Set(); // projects merged in this start (their `sharedLists` mark may not have come back yet)
 
@@ -29,9 +33,9 @@ export function startShared() {
   repo = getRepo();
   SHARED_KINDS.forEach((k) => repo.listenPool(k, (docs) => {
     sharedPool[k] = new Map(docs.filter((x) => x?.id != null).map((x) => [x.id, x]));
-    if (k === 'roles') roles.loaded = true; else loaded.add(k);
+    if (k === 'roles') roles.loaded = true; else if (!OPTIONAL_KINDS.includes(k)) loaded.add(k);
     setShared(k, docs); kick();
-  }, k === 'roles' ? { withDeleted: true, onError: unreadableRoles, optional: true } : { withDeleted: true, onError: unreadable }));
+  }, OPTIONAL_KINDS.includes(k) ? { withDeleted: true, onError: unreadableOptional(k), optional: true } : { withDeleted: true, onError: unreadable }));
   subscribe(kick);
   window.addEventListener('online', kick);
 }
@@ -49,7 +53,7 @@ function kick() {
   running = true;
   work(lists ? todo : null).finally(() => { running = false; });
 }
-const rolesWaiting = () => roles.loaded && !roles.seeded && !roles.refused;
+const rolesWaiting = () => roles.loaded && !roles.seeded && !rolesRefused();
 async function work(todo) {
   if (todo) { try { await run(todo); } catch (e) { halt('сбой', e); } }
   if (rolesWaiting()) await seedRoles();
@@ -72,11 +76,11 @@ function unreadable(e) {
   warnRules(isPocketBase() ? 'Общие списки не читаются: сервер отказал в доступе. Сообщите администратору базы.'
     : 'Общие списки не читаются: правила базы устарели — вставьте свежие правила в Firebase («🔌 Подключение к базе» → «📋 Скопировать правила»).');
 }
-function unreadableRoles(e) {
+const unreadableOptional = (kind) => (e) => {
   if (e?.code !== 'permission-denied') return;
-  info(`Общие списки: нет прав на чтение ролей (${e.code}) — правила базы устарели`);
-  roles.refused = true;
-}
+  info(`Общие списки: нет прав на чтение ${kind} (${e.code}) — правила базы устарели`);
+  refused.add(kind);
+};
 const byId = (docs) => new Map(docs.filter((x) => x?.id != null).map((x) => [x.id, x]));
 // pool writes, waited for; a rejection throws
 async function write(ops) { for (let i = 0; i < ops.length; i += 400) await repo.savePool(ops.slice(i, i + 400), { strict: true }); }

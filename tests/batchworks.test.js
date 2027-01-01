@@ -19,12 +19,12 @@ const all = (ctx) => [...ctx.points.values()];
 const groupOf = (groups, type) => groups.find((g) => g.type === type);
 const ids = (group) => group.works.map((w) => w.work.id);
 
-test('groups go in the order of work types, without empty ones; each work counts the points that wait for it', () => {
+test('groups go in the order of work types, without empty ones, the works of a group by name; each work counts the points that wait for it', () => {
   const ctx = mk({ points });
   const groups = batchGroups(all(ctx), ctx);
   assert.deepEqual(groups.map((g) => g.type), ['Протяжка', 'Хивут', 'Установка', 'Проверка', 'Шилют', 'Перетяжка', 'Перенос', 'Доп. работа']);
   const install = groupOf(groups, 'Установка');
-  assert.deepEqual(install.works.map((w) => [w.work.id, w.waiting]), [['INS_CAM', 1], ['INS_GALAI', 1], ['INS_AP', 1]]);
+  assert.deepEqual(install.works.map((w) => [w.work.id, w.waiting]), [['INS_AP', 1], ['INS_GALAI', 1], ['INS_CAM', 1]]);
   assert.equal(groupOf(groups, 'Протяжка').works[0].waiting, 3);
 });
 
@@ -54,7 +54,7 @@ test('«all installs» on mixed points: one entry per work, only on the waiting 
   });
   const install = ids(groupOf(batchGroups(all(ctx), ctx), 'Установка'));
   const written = batchEntries(all(ctx), ctx, install);
-  assert.deepEqual(written.map((e) => [e.work.id, e.cableId, e.pointIds]), [['INS_CAM', undefined, ['cam']], ['INS_GALAI', undefined, ['galai']], ['INS_AP', undefined, ['ap']]]);
+  assert.deepEqual(written.map((e) => [e.work.id, e.cableId, e.pointIds]), [['INS_AP', undefined, ['ap']], ['INS_GALAI', undefined, ['galai']], ['INS_CAM', undefined, ['cam']]]);
 });
 
 test('entries follow the order of the window, a pull by cable kind; a pulled old point is not pulled again', () => {
