@@ -5,7 +5,7 @@
 // Contents:
 // - EXAMPLE_ROLES — written into an empty list of roles
 // - phoneOf(text) — a typed number → what «📞» calls and what «💬» opens
-// - contactList(), nextOrder(), moveUp() — the order of the people
+// - contactList(), nextOrder(), moveContact(), starPatch() — the order of the people and the favourites
 // - liveRoles(), roleOf(), roleText(), roleCopy(), roleByName(), roleUses() — roles and their names
 // - placeOf(), isRough() — the remembered place of the site
 // - coordsIn(), pointOf(), siteRoad() — a pasted map link and the road to the site
@@ -40,22 +40,25 @@ export function phoneOf(text) {
 
 // ---------- the order ----------
 const orderOf = (c) => (Number.isFinite(c.order) ? c.order : 0);
-/** Living contacts as the screen shows them: `order`, then the time of adding */
+/** Living contacts as the screen shows them: the favourites (`fav`, idea 034) first, then `order`, then the time of adding */
 export const contactList = (contacts) => [...(contacts instanceof Map ? contacts.values() : contacts || [])].filter((c) => !c.deleted)
-  .sort((a, b) => orderOf(a) - orderOf(b) || (a.createdAt || 0) - (b.createdAt || 0) || (a.id < b.id ? -1 : 1));
+  .sort((a, b) => !!b.fav - !!a.fav || orderOf(a) - orderOf(b) || (a.createdAt || 0) - (b.createdAt || 0) || (a.id < b.id ? -1 : 1));
 /** The place of a new contact: the last one */
 export const nextOrder = (contacts) => contactList(contacts).reduce((n, c) => Math.max(n, orderOf(c)), 0) + 1;
 
-/** «⬆ Поднять в списке»: the contact changes places with the one above → [{ id, order }], [] — it is the first or not there. Two phones may have left equal numbers: then the whole list is numbered anew */
-export function moveUp(contacts, id) {
+/** «▲» (step -1) and «▼» (step 1): the contact changes places with a neighbor of its own part, favourites or the others → [{ id, order }], [] — it is at the edge of the part or not there. Two phones may have left equal numbers: then the whole list is numbered anew */
+export function moveContact(contacts, id, step) {
   const list = contactList(contacts); const i = list.findIndex((c) => c.id === id);
-  if (i < 1) return [];
-  const above = list[i - 1]; const own = list[i];
-  const wanted = [...list.slice(0, i - 1), own, above, ...list.slice(i + 1)];
-  const swapped = list.map((c) => (c === above ? { ...c, order: orderOf(own) } : c === own ? { ...c, order: orderOf(above) } : c));
-  if (contactList(swapped).every((c, n) => c.id === wanted[n].id)) return [{ id: own.id, order: orderOf(above) }, { id: above.id, order: orderOf(own) }];
+  const own = list[i]; const other = list[i + step];
+  if (!own || !other || !!own.fav !== !!other.fav) return [];
+  const wanted = list.map((c) => (c === own ? other : c === other ? own : c));
+  const swapped = list.map((c) => (c === other ? { ...c, order: orderOf(own) } : c === own ? { ...c, order: orderOf(other) } : c));
+  if (contactList(swapped).every((c, n) => c.id === wanted[n].id)) return [{ id: own.id, order: orderOf(other) }, { id: other.id, order: orderOf(own) }];
   return wanted.map((c, n) => ({ id: c.id, order: n + 1, was: c.order })).filter((c) => c.order !== c.was).map(({ id: key, order }) => ({ id: key, order }));
 }
+
+/** «☆» and «★»: what is written to the contact whose star changes. It goes to the end of its new part */
+export const starPatch = (contacts, on) => ({ fav: on, order: nextOrder(contacts) });
 
 // ---------- roles ----------
 const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();

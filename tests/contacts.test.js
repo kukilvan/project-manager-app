@@ -1,7 +1,7 @@
-// Checks contacts and roles (src/domain/contacts.js, spec 12 § 4, § 5): the numbers for «📞» and «💬», the order of the people and «⬆», a role's name on a contact, the road to the site and copying people from another project.
+// Checks contacts and roles (src/domain/contacts.js, spec 12 § 4, § 5): the numbers for «📞» and «💬», the order of the people with favourites, moves and the star, a role's name on a contact, the road to the site and copying people from another project.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildContext, contactList, contactsToCopy, coordsIn, copySources, EXAMPLE_ROLES, isHere, isRough, liveRoles, moveUp, nextOrder, phoneOf, placeOf, pointOf, roleByName, roleCopy, roleOf, roleText, roleUses, siteRoad } from '../src/domain/index.js';
+import { buildContext, contactList, contactsToCopy, coordsIn, copySources, EXAMPLE_ROLES, isHere, isRough, liveRoles, moveContact, nextOrder, phoneOf, placeOf, pointOf, roleByName, roleCopy, roleOf, roleText, roleUses, siteRoad, starPatch } from '../src/domain/index.js';
 
 const ids = (list) => list.map((x) => x.id);
 
@@ -32,23 +32,48 @@ test('the order: `order`, then the time of adding; a new contact is the last', (
   assert.deepEqual(ids(contactList(new Map(people.map((p) => [p.id, p])))), ['a', 'b', 'c']);
 });
 
-test('moveUp: changes places with the one above; the first and an unknown one stay', () => {
-  const people = [{ id: 'a', order: 1 }, { id: 'b', order: 3 }, { id: 'c', order: 7 }];
-  assert.deepEqual(moveUp(people, 'c'), [{ id: 'c', order: 3 }, { id: 'b', order: 7 }], 'only two are written');
-  assert.deepEqual(moveUp(people, 'a'), []); assert.deepEqual(moveUp(people, 'x'), []);
+const applied = (people, ops) => { const m = new Map(ops.map((o) => [o.id, o.order])); return people.map((p) => (m.has(p.id) ? { ...p, order: m.get(p.id) } : p)); };
+
+test('the favourites stand first, each part by its own order', () => {
+  const people = [{ id: 'a', order: 1 }, { id: 'b', order: 2, fav: true }, { id: 'c', order: 3, fav: false }, { id: 'd', order: 4, fav: true }];
+  assert.deepEqual(ids(contactList(people)), ['b', 'd', 'a', 'c']);
+  assert.equal(nextOrder(people), 5);
 });
 
-test('moveUp: equal numbers left by two phones, every place moves exactly one up', () => {
+test('moveContact: changes places with a neighbor of its own part; the edges and an unknown one stay', () => {
+  const people = [{ id: 'a', order: 1, fav: true }, { id: 'b', order: 3 }, { id: 'c', order: 5, fav: true }, { id: 'd', order: 7 }];
+  assert.deepEqual(moveContact(people, 'd', -1), [{ id: 'd', order: 3 }, { id: 'b', order: 7 }], 'only two are written');
+  assert.deepEqual(moveContact(people, 'a', 1), [{ id: 'a', order: 5 }, { id: 'c', order: 1 }]);
+  for (const [id, step] of [['a', -1], ['c', 1], ['b', -1], ['d', 1], ['x', 1]]) assert.deepEqual(moveContact(people, id, step), [], `${id} ${step}`);
+});
+
+test('moveContact: equal numbers left by two phones, every place moves exactly one', () => {
   const cases = [
     [{ id: 'a', order: 1, createdAt: 1 }, { id: 'b', order: 1, createdAt: 2 }, { id: 'c', order: 1, createdAt: 3 }],
     [{ id: 'a', order: 1, createdAt: 5 }, { id: 'b', order: 1, createdAt: 6 }, { id: 'c', order: 2, createdAt: 1 }],
     [{ id: 'a', createdAt: 1 }, { id: 'b', createdAt: 2 }, { id: 'c', order: 0, createdAt: 3 }],
+    [{ id: 'a', order: 2, createdAt: 1, fav: true }, { id: 'b', order: 2, createdAt: 2, fav: true }, { id: 'c', order: 2, createdAt: 3 }],
   ];
-  for (const people of cases) for (let i = 1; i < 3; i++) {
-    const was = ids(contactList(people)); const want = [...was]; [want[i - 1], want[i]] = [want[i], want[i - 1]];
-    const ops = new Map(moveUp(people, was[i]).map((o) => [o.id, o.order]));
-    assert.deepEqual(ids(contactList(people.map((p) => (ops.has(p.id) ? { ...p, order: ops.get(p.id) } : p)))), want, JSON.stringify([people, i]));
+  for (const people of cases) for (const step of [-1, 1]) for (let i = 0; i < 3; i++) {
+    const list = contactList(people); const j = i + step;
+    const was = ids(list); const inPart = !!list[j] && !!list[j].fav === !!list[i].fav;
+    const want = [...was]; if (inPart) [want[i], want[j]] = [want[j], want[i]];
+    assert.deepEqual(ids(contactList(applied(people, moveContact(people, was[i], step)))), want, JSON.stringify([people, i, step]));
   }
+});
+
+test('starPatch: a new favourite goes to the end of the favourites, a star taken off to the end of the others', () => {
+  const people = [{ id: 'a', order: 1, fav: true }, { id: 'b', order: 2 }, { id: 'c', order: 3 }];
+  const put = (list, id, on) => { const patch = starPatch(list, on); return list.map((p) => (p.id === id ? { ...p, ...patch } : p)); };
+  const starred = put(people, 'b', true);
+  assert.deepEqual(ids(contactList(starred)), ['a', 'b', 'c']);
+  assert.deepEqual(ids(contactList(put(starred, 'c', true))), ['a', 'b', 'c']);
+  assert.deepEqual(ids(contactList(put(starred, 'a', false))), ['b', 'c', 'a']);
+});
+
+test('contactsToCopy: the star stays in the other project', () => {
+  const [copy] = contactsToCopy([{ id: 'k', name: 'Моше', fav: true, order: 1 }], [{ id: 'm', name: 'Дани', order: 4 }], buildContext({ points: [], contacts: [], shared: { roles: [] } }));
+  assert.equal('fav' in copy, false); assert.equal(copy.order, 5);
 });
 
 const ctxOf = (roles, contacts = []) => buildContext({ points: [], contacts, shared: { roles } });

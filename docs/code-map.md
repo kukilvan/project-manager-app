@@ -126,7 +126,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/checkdaylist.js` — The list behind a row of the checks window in the day: its records by rack, each with ✕, and the time of the day for «Шилют» (spec 10 § 6.4).
 - `src/app/views/checkswindow.js` — «Проверки/Шилют», the checks window: the drawing with only the points ready for checking, and «ОК», «Ошибка», «Шилют», «Дальше» that lead from point to point (spec 10 § 3).
 - `src/app/views/contactcopy.js` — «Взять из другого проекта» (spec 12 § 5.2): the other project, its people with ticks and «Добавить отмеченных» into the open one.
-- `src/app/views/contacts.js` — «Контакты» (spec 12 § 4.3): the people of the open project with «📞» and «💬», and the form of one contact with its role and its place in the list.
+- `src/app/views/contacts.js` — «Контакты» (spec 12 § 4.3): the people of the open project with «📞», «💬» and a star, the favourites on top, the order by «↕ Порядок», and the form of one contact with its role.
 - `src/app/views/deletedview.js` — «Удалённое» of «Откат записей»: the deleted records of the project with the filters «Что» and «Кто удалил», the search and «↩ Вернуть» (spec 11 § 7.5, § 7.6).
 - `src/app/views/doh.js` — «Отчёты» tab: working days, the entries of a day, the daily report text in Russian and Hebrew, copying and sending it.
 - `src/app/views/doorcfgview.js` — Doors: the door configuration chooser (pinned / build / shared pool), a form field and the «Конфигурации дверей» tab.

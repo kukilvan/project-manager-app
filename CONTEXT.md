@@ -106,7 +106,7 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **Contact** (idea 023; code: the project subcollection `contacts`, `src/domain/contacts.js`, `src/app/views/contacts.js`; UI: «Контакты») — a person of a project with a role, a phone, an optional Hebrew name (`nameHe`) and a note, called by «📞» and written to in WhatsApp by «💬». **Role** (code: `pool_roles`, `ctx.roles`, `src/app/views/roles.js`; UI: «Роли») — who a person is on a site (electrician, project manager…), an entry of the owner's own shared list, never in the starter pool; a contact keeps a copy of the role's name, so the role may be deleted. _Avoid_: member (that is a user of the app).
 
-**Favourite contact** (planned, idea 034, ticket 13.16; code: `fav` of a contact; UI: «★», «Остальные: N») — a contact with a star: it stands on top of «Контакты», the others are in a closed row. Common to the project. _Avoid_: pinned.
+**Favourite contact** (idea 034; code: `fav` of a contact, `src/domain/contacts.js`; UI: «☆» / «★», «Остальные: N», «↕ Порядок») — a contact with a star: it stands on top of «Контакты» and of «Кому решать»; on «Контакты» the others are in a closed row. Common to the project. _Avoid_: pinned.
 
 **Site address** (code: the project fields `address`, `place` and `mapLink`, `src/app/views/siteaddress.js`; UI: «Адрес объекта») — where the site of a project is: a typed address and one point: the remembered place (coordinates taken by «📍 Я сейчас здесь») or a pasted map link; «🚗 Waze» (or «🗺 Карта» for a link without coordinates) leads to the point, else to the address.
 
