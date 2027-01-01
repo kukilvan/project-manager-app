@@ -395,6 +395,24 @@ button.work-row.on { background: color-mix(in srgb, var(--acc) 22%, transparent)
 [dir="rtl"] .work-sec { padding-inline: 14px 10px; } .work-sec.tap { cursor: pointer; }
 .work-none { padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 14px; } .work-add { padding: 10px; } .work-add button { width: 100%; }
 .pickrow.worksec { padding-inline-start: 26px; color: var(--mut); font-size: 14px; font-weight: 600; }
+/* icons of works (src/app/views/workicon.js): the square of a row, the window «Иконка»; .c-<color> names the color of the pictures inside */
+.c-blue { --wc: #38bdf8; } .c-green { --wc: #4ade80; } .c-yellow { --wc: #facc15; } .c-red { --wc: #f87171; } .c-violet { --wc: #c084fc; } .c-gray { --wc: #cbd5e1; }
+:root[data-theme="light"] .c-blue { --wc: #0369a1; } :root[data-theme="light"] .c-green { --wc: #15803d; } :root[data-theme="light"] .c-yellow { --wc: #a16207; }
+:root[data-theme="light"] .c-red { --wc: #b91c1c; } :root[data-theme="light"] .c-violet { --wc: #7e22ce; } :root[data-theme="light"] .c-gray { --wc: #475569; }
+.wicon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; color: var(--wc); background: color-mix(in srgb, var(--wc) 16%, transparent); font-style: normal; }
+.wicon.letter { color: var(--mut); background: color-mix(in srgb, var(--mut) 18%, transparent); font-weight: 600; font-size: 17px; }
+.wicon svg, .icon-cell svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.wicon svg { width: 24px; height: 24px; }
+button.icon-choice .val { padding-inline-start: 2px; }
+.icon-top { position: sticky; top: -4px; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: -4px; padding: 6px 0 8px; background: var(--card); }
+.swatches { display: flex; gap: 6px; } button.swatch { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; background: var(--wc); border: 3px solid var(--card); }
+button.swatch[aria-pressed="true"] { outline: 3px solid var(--txt); outline-offset: -1px; }
+.icon-top button.sec.on { outline: 2px solid var(--txt); }
+.icon-group { margin: 12px 0 6px; color: var(--mut); font-size: 14px; font-weight: 600; }
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; }
+button.icon-cell { display: grid; place-items: center; min-height: 48px; padding: 0; background: var(--inset); border: 1px solid var(--line); color: var(--wc); -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+button.icon-cell svg { width: 30px; height: 30px; }
+button.icon-cell.on { border: 2px solid var(--wc); background: color-mix(in srgb, var(--wc) 24%, transparent); }
 button.contacts-rest { display: flex; gap: 8px; width: 100%; margin: 8px 0; background: var(--card); color: var(--txt); border: 1px solid var(--line); text-align: start; }
 [dir="rtl"] .contacts-rest[aria-expanded="false"] .mark { transform: scaleX(-1); }
 .site { display: flex; align-items: center; gap: 10px; } .site-text { flex: 1; min-width: 0; cursor: pointer; overflow-wrap: anywhere; }

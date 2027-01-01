@@ -66,20 +66,26 @@ const control = (label) => field(label).kids[1];
 const pickType = async (type) => { control('Тип работы').value = type; await control('Тип работы').fire('change'); };
 const rows = () => sheets().at(-1).all().filter((x) => x instanceof El && x.className.startsWith('work-row'));
 const tap = (text) => rows().find((r) => r.textContent.includes(text)).fire('click');
+// a row without its square (the icon or the letter), and the square
+const square = (r) => r.kids.find((k) => k.className?.startsWith('wicon'));
+const said = (r) => r.kids.filter((k) => k !== square(r)).map((k) => k.textContent).join('');
 
 test('the work chosen in the window is written: closed sections first, then the works without one', async (t) => {
   await start(t, LOOKS);
   addWorkForPoints([]); await pickType(X);
   assert.equal(control('Работа').textContent, 'Выберите…▾');
   await control('Работа').fire('click');
-  assert.deepEqual(rows().map((r) => r.textContent), ['▸Установки· 1', 'Гофра', 'Анкер'], 'the section is closed, the placed work first');
+  assert.deepEqual(rows().map(said), ['▸Установки· 1', 'Гофра', 'Анкер'], 'the section is closed, the placed work first');
   await tap('Установки');
-  assert.deepEqual(rows().map((r) => r.textContent), ['▾Установки· 1', 'Установка шкафа', 'Гофра', 'Анкер']);
+  assert.deepEqual(rows().map(said), ['▾Установки· 1', 'Установка шкафа', 'Гофра', 'Анкер']);
+  // no icon for these works: the square holds the first letter; the heading of a section has no square
+  // the letter is of the name as it is shown, and the page of this test is English (Node's navigator): «Установка шкафа» is translated, the others have no translation
+  assert.deepEqual(rows().map((r) => square(r)?.textContent), [undefined, 'C', 'Г', 'А']);
   await tap('Установка шкафа');
   assert.equal(sheets().length, 1, 'the window is closed, the form stays'); assert.equal(control('Работа').textContent, 'Установка шкафа▾');
   // opened again: the section with the chosen work is open
   await control('Работа').fire('click');
-  assert.deepEqual(rows().map((r) => [r.textContent, r.classList.contains('on')]), [['▾Установки· 1', false], ['Установка шкафа✓', true], ['Гофра', false], ['Анкер', false]]);
+  assert.deepEqual(rows().map((r) => [said(r), r.classList.contains('on')]), [['▾Установки· 1', false], ['Установка шкафа✓', true], ['Гофра', false], ['Анкер', false]]);
   await tap('Установка шкафа');
   await sheets()[0].all().find((x) => x.tagName === 'form').fire('submit'); await tick();
   assert.equal(sheets().length, 0);
@@ -94,7 +100,7 @@ test('the options follow the type; a single one is chosen by itself; without the
   await start(t, []);
   addWorkForPoints([]); await pickType(X);
   await control('Работа').fire('click');
-  assert.deepEqual(rows().map((r) => r.textContent), ['Анкер', 'Гофра', 'Установка шкафа']);
+  assert.deepEqual(rows().map(said), ['Анкер', 'Гофра', 'Установка шкафа']);
   await tap('Гофра'); assert.equal(control('Работа').textContent, 'Гофра▾');
   await pickType('Перенос'); assert.equal(control('Работа').textContent, 'Ожидание▾');
   await pickType(X); assert.equal(control('Работа').textContent, 'Выберите…▾', 'the work of another type is not kept');

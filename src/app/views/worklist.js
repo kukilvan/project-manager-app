@@ -1,4 +1,5 @@
 // The list of works on the screen (idea 035): the window «Работа» of the report form, «Каталог работ» with its sections and order, the field «Раздел» of a work's form, the form of a section.
+// The icon of a row and the field «Иконка» are workicon.js.
 // Reads `ctx.workLooks`, writes the shared list `workLooks` with repo.savePool (any member, for all projects at once); the order and the sections are rules of src/domain/worklook.js.
 // The name of a section is shown as it was typed (`data-notr`); works are translated like everywhere.
 //
@@ -6,13 +7,14 @@
 // - workWindow() — the window «Работа»: closed sections, then the works without one; a tap on a work chooses it
 // - sectionHead() — the heading of a section for «Несколько работ»
 // - workCatalog(), orderButton(), leaveWorkCatalog() — the rows of «Каталог работ», its button and the end of the visit
-// - sectionField(), saveSection() — «Раздел» in the form of a work
+// - sectionField(), saveLook() — «Раздел» in the form of a work; what that form writes into the shared list (the section and the icon)
 import { h, openModal, formModal, confirmDialog, moveArrows } from '../ui.js';
 import { state, getRepo, nav, redrawWhileOpen } from '../store.js';
 import { newId } from '../repo.js';
 import { looksRefused } from '../shared.js';
 import { isPocketBase } from '../../edition.js';
-import { workParts, sectionsOf, sectionOf, sectionByName, moveWork, moveSection, sectionPatch, newSection, REMOVED_SECTION } from '../../domain/index.js';
+import { workParts, sectionsOf, sectionOf, sectionByName, moveWork, moveSection, sectionPatch, iconPatch, newSection, REMOVED_SECTION } from '../../domain/index.js';
+import { workIcon } from './workicon.js';
 
 const typed = (text) => h('bdi', { 'data-notr': '' }, text);
 const looks = () => state.ctx?.workLooks;
@@ -26,7 +28,7 @@ export function workWindow(works, { value, choose }) {
   const open = new Set(parts.filter((p) => p.section && p.works.some((w) => w.id === value)).map((p) => p.section.id));
   const body = h('div', { class: 'works' }); let close = () => {};
   const row = (w, inside) => h('button', { type: 'button', class: `work-row${inside ? ' inside' : ''}${w.id === value ? ' on' : ''}`, 'aria-pressed': String(w.id === value), onclick: () => { close(); choose(w.id); } },
-    h('span', {}, w.name), w.id === value ? h('span', { class: 'mark' }, '✓') : null);
+    workIcon(w, looks()), h('span', { class: 'work-name' }, w.name), w.id === value ? h('span', { class: 'mark' }, '✓') : null);
   const paint = () => body.replaceChildren(...parts.flatMap(({ section, works: own }) => {
     if (!section) return own.map((w) => row(w, false));
     const isOpen = open.has(section.id);
@@ -59,7 +61,7 @@ export function workCatalog({ works, types, line, onOpen }) {
   const arrows = (list, x, move) => (ordering ? moveArrows({ first: list[0] === x, last: list[list.length - 1] === x, move }) : null);
   const workRow = (w, list) => {
     const [name, sub] = line(w);
-    return h('div', { class: 'item', onclick: () => onOpen(w) }, h('div', { class: 'name' }, name, h('div', { class: 'sub' }, sub)), arrows(list, w, (step) => write(moveWork(works, looks(), w.id, step))));
+    return h('div', { class: 'item', onclick: () => onOpen(w) }, workIcon(w, looks()), h('div', { class: 'name' }, name, h('div', { class: 'sub' }, sub)), arrows(list, w, (step) => write(moveWork(works, looks(), w.id, step))));
   };
   const headRow = (part, parts, sections) => {
     const text = sectionHead(part, parts); if (!text) return null;
@@ -116,8 +118,8 @@ export const sectionField = (work) => ({ values, changed }) => {
   paint(); redrawWhileOpen(el, paint);
   return { el, get: id, update: (v = values()) => { type = v.workType; paint(); } };
 };
-/** What the form of a work writes for «Раздел», when it was changed */
-export function saveSection(work, sectionId) {
-  const data = sectionPatch(work, looks(), sectionId);
-  if (data) write([{ id: work.id, data }]);
+/** What the form of a work writes for «Раздел» and «Иконка», when they were changed — one record of the shared list */
+export function saveLook(work, { sectionId, icon }) {
+  const data = { ...sectionPatch(work, looks(), sectionId), ...iconPatch(work, looks(), icon) };
+  if (Object.keys(data).length) write([{ id: work.id, data }]);
 }

@@ -1,14 +1,17 @@
-// The look of works: sections of a work type and the place of a work in the lists, one shared list for all projects (idea 035, ADR 0033).
-// Pure; reached through src/domain/index.js. The list is the pool kind `workLooks` (`ctx.workLooks`, Map id → record; a missing one is an empty list). Two kinds of records:
-//   a work     { id: <the work's id>, sectionId, order }
+// The look of works: the icon and color of a work, sections of a work type and the place of a work in the lists, one shared list for all projects (idea 035, ADR 0033).
+// Pure (the pictures are iconset.js); reached through src/domain/index.js. The list is the pool kind `workLooks` (`ctx.workLooks`, Map id → record; a missing one is an empty list). Two kinds of records:
+//   a work     { id: <the work's id>, sectionId, order, icon, color }   icon: an id of iconset.js, '' — «Без иконки», none — the starting one of START_ICONS
 //   a section  { id: 'sec_…', section: true, workType, name, order }
 // A section is taken away by an empty name, not by `deleted`: that mark belongs to the administrator (the rules of the shared lists), a section to everybody.
-// Used by batchworks.js, src/app/views/worklist.js (the window «Работа» and «Каталог работ») and the work's form in settings.js.
+// Used by batchworks.js, src/app/views/worklist.js (the window «Работа» and «Каталог работ»), workicon.js and the work's form in settings.js.
 //
 // Contents:
 // - sectionsOf(), sectionOf(), sectionByName() — the sections of a type, the one of a work
 // - workParts(), worksInOrder() — works of one type as the lists show them
 // - moveWork(), moveSection() — what «▲» and «▼» write; sectionPatch(), newSection(), REMOVED_SECTION — what the forms write
+// - WORK_COLORS, START_ICONS, iconOf(), iconPatch() — the icon of a work: the chosen one, else the starting one
+
+import { ICON_PATHS } from './iconset.js';
 
 const all = (looks) => (looks instanceof Map ? [...looks.values()] : looks || []);
 const rec = (looks, id) => (looks instanceof Map ? looks.get(id) : (looks || []).find((x) => x.id === id));
@@ -88,3 +91,41 @@ export function sectionPatch(work, looks, sectionId) {
 export const newSection = (looks, workType, name) => ({ section: true, workType, name: String(name).trim(), order: sectionsOf(looks, workType).reduce((n, s) => Math.max(n, place(s) ?? 0), 0) + 1, deleted: false });
 /** What «Удалить» of a section writes */
 export const REMOVED_SECTION = { name: '' };
+
+// ---------- icons ----------
+export const WORK_COLORS = ['blue', 'green', 'yellow', 'red', 'violet', 'gray'];
+
+/** Work id → [icon, color] while the shared list says nothing: the works of the starter pool and of the seed, and three the owner added in a project */
+export const START_ICONS = {
+  PR_PTS: ['cable-pull', 'blue'], PR_MAN: ['cable-reel', 'blue'], RE_PULL: ['again', 'yellow'],
+  MOVE_CAM: ['camera-bullet', 'yellow'], MOVE_PT: ['move', 'yellow'],
+  HIV_KEY: ['keystone', 'violet'], HIV_DEV: ['cabinet', 'violet'], W_poa7cm: ['keystone', 'blue'], W_cvncwo: ['phone-line', 'violet'], W_hgqfqw: ['krone', 'violet'],
+  INS_CAM: ['camera-bullet', 'blue'], INS_GALAI: ['motion', 'blue'], INS_AP: ['access-point', 'blue'], INS_BAKAR: ['chip', 'blue'], INS_INT: ['intercom', 'blue'],
+  INS_KORE: ['card-reader', 'blue'], INS_BIO: ['fingerprint', 'blue'], INS_KEYB: ['keypad', 'blue'], INS_MANUL: ['electric-lock', 'blue'], INS_EMAG: ['maglock', 'blue'],
+  INS_MAGNIT: ['door-contact', 'blue'], INS_LPTIHA: ['exit-button', 'blue'], INS_LNIPUTZ: ['break-glass', 'red'], INS_OB: ['panic-button', 'red'],
+  W_sbwydw: ['patch-panel', 'gray'], W_02aikc: ['din-rail', 'blue'],
+  CHK_FLUKE: ['cable-tester', 'green'], CHK_DOOR: ['door', 'green'], CHK_GALAI: ['motion', 'green'], T_KIVUN: ['lens', 'green'], SHL: ['tags', 'green'],
+  EX_MERIRON: ['mini-trunk', 'yellow'], EX_TAALA: ['trunk', 'yellow'], EX_COBRA: ['cobra', 'yellow'], EX_SHARSHUR: ['chain', 'yellow'],
+  EX_KIDUAH: ['drill', 'red'], EX_KIDUAH_D: ['drill-door', 'red'], EX_KUFSAT: ['junction-box', 'gray'], EX_KUFSAT_H: ['junction-box', 'violet'],
+  EX_TBOX: ['wall-outlet', 'gray'], W_lawvm2: ['wall-outlet', 'blue'], W_tghoc9: ['wall-outlet', 'green'],
+  EX_PANEL: ['patch-panel', 'blue'], EX_OPANEL: ['optic-panel', 'blue'], EX_BRUSH: ['brush-panel', 'blue'], EX_CABINET: ['cabinet', 'blue'], W_t655cs: ['switch', 'green'],
+  EX_BATT: ['battery', 'red'], EX_PAS: ['power-strip', 'red'], EX_SIREN: ['siren', 'red'],
+  EX_ARON_HIV: ['wire-ends', 'violet'], EX_ARON_MEG: ['patch-cord', 'violet'], EX_SW_MEG: ['switch', 'blue'],
+  T_WAIT: ['hourglass', 'gray'], T_MATERIAL: ['receive', 'gray'], T_SIYUR: ['tour', 'gray'], T_ADRAHA: ['lesson', 'gray'], T_FAULT: ['bug', 'gray'], T_REQUEST: ['person', 'gray'],
+  T_DOCS: ['table', 'gray'], T_DOOR: ['door', 'gray'], T_CABINET: ['cabinet-open', 'gray'], T_TASHTIT: ['tools', 'gray'], T_OTHER: ['other', 'gray'], W_ueagb1: ['other', 'gray'],
+  W_4rsb6f: ['krone', 'gray'], W_kh6lr8: ['cable-pull', 'gray'],
+};
+
+/** { icon, color } of a work; null — the first letter of its name: none chosen, «Без иконки», or an icon this build does not have */
+export function iconOf(work, looks) {
+  const r = rec(looks, work.id);
+  const [icon, color] = r?.icon === undefined ? START_ICONS[work.id] || [] : [r.icon, r.color];
+  return icon && ICON_PATHS.has(icon) ? { icon, color: WORK_COLORS.includes(color) ? color : WORK_COLORS[0] } : null;
+}
+/** «Иконка» of the work's form (chosen: { icon, color }, icon '' — «Без иконки»; null — not touched) → what to write, null — nothing changed */
+export function iconPatch(work, looks, chosen) {
+  if (!chosen) return null;
+  const now = iconOf(work, looks);
+  if (!chosen.icon) return now ? { icon: '' } : null;
+  return now?.icon === chosen.icon && now.color === chosen.color ? null : { icon: chosen.icon, color: chosen.color };
+}

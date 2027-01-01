@@ -30,6 +30,7 @@ import { searchField, findPoints, listLine } from './searchfield.js';
 import { hoursField } from './hourspad.js';
 import { timeField } from './timepad.js';
 import { workWindow, sectionHead } from './worklist.js';
+import { workIcon } from './workicon.js';
 import { h, formModal, openModal, confirmDialog, messageDialog, toast } from '../ui.js';
 import { hint } from './guide.js';
 import { state, getRepo, currentProject, pointsSorted, infoOf, allDays, liveProjects, subscribe } from '../store.js';
@@ -601,7 +602,7 @@ function batchForm(day, preset = null) {
       const workRow = ({ work: w, waiting }) => {
         const cb = h('input', { type: 'checkbox', onchange: () => { cb.checked ? selected.add(w.id) : selected.delete(w.id); sync(); } });
         marks.push(() => { cb.checked = selected.has(w.id); });
-        return h('label', { class: 'pickrow workitem' }, cb, h('span', {}, workText(w)), many ? h('small', {}, `точек: ${waiting}`) : null);
+        return h('label', { class: 'pickrow workitem' }, cb, workIcon(w, state.ctx.workLooks), h('span', { class: 'work-name' }, workText(w)), many ? h('small', {}, `точек: ${waiting}`) : null);
       };
       // the sections are headings here: a tick inside a closed one would not be seen
       return [head, ...g.parts.flatMap((p) => { const text = sectionHead(p, g.parts); return [text && h('div', { class: 'pickrow worksec' }, text), ...p.works.map(workRow)]; })].filter(Boolean);

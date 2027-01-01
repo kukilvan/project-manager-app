@@ -1,6 +1,6 @@
 # The icon, the section and the place of a work are one shared list, not fields of the work
 
-Status: accepted (the order and the sections built in ticket 13.18, the icons planned in 13.19)
+Status: accepted (the order and the sections built in ticket 13.18, the icons in 13.19)
 
 Decided on 2027-01-01 (idea 035). The owner wants the icons, the sections and the order of works set once for all projects. But a work lives in every project as its own catalog document, and taking from the pool writes only what a project lacks.
 

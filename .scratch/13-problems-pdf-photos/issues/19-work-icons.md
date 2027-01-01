@@ -1,4 +1,4 @@
-Status: accepted
+Status: in review
 Complexity: medium
 Blocked by: 18
 
@@ -37,3 +37,10 @@ On the NAS copy:
 1. «Добавить работу» → «Доп. работа» → «Работа»: every work has its picture.
 2. ☰ → «Каталог работ» → a work → «Иконка»: choose another one and a color → «Сохранить». It is in the report's list too, in every project.
 3. «➕ Добавить пункт»: a new work, its icon chosen at once.
+
+## Done
+
+- The set: Tabler Icons 3.65.0 (MIT), outline style; 192 pictures in 10 groups, 52 of them our own drawings in the same style (`src/domain/iconset.js`, the license in it and in the built site).
+- Size: the set adds about 39 KB minified (11 KB compressed), the window and the field about 3 KB, plus the names in the two dictionaries. No lazy load: the report and the catalog are in the main chunk, so the set is in it too and works offline from the first start.
+- The starting table also names three works the owner added in a project (ids only), so that they are not letters.
+- The owner sees the whole set before the push to `main`.

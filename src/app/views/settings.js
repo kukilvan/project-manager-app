@@ -28,7 +28,8 @@ import { doorConfigsView } from './doorcfgview.js';
 import { problemsRefView } from './problems.js';
 import { rolesList } from './roles.js';
 import { colorField } from './doorchips.js';
-import { workCatalog, orderButton, sectionField, saveSection } from './worklist.js';
+import { workCatalog, orderButton, sectionField, saveLook } from './worklist.js';
+import { iconField } from './workicon.js';
 import { looksRefused } from '../shared.js';
 
 export const WORK_TYPES = ['Протяжка', 'Перетяжка', 'Перенос', 'Хивут', 'Установка', 'Проверка', 'Шилют', 'Доп. работа', 'Время'];
@@ -101,6 +102,7 @@ export const REFS = {
         hint: 'Установка — влияет на статус «Установлено»; Протяжка, Хивут, Проверка, Шилют — на этапы точки; Время и Доп. работа — только в отчёт.' },
       // one list for all projects (ADR 0033), not a field of the work: the forms of the pool do not show it
       { key: 'sectionId', label: 'Раздел', type: 'custom', visible: (v) => !pool && !looksRefused() && !!v.workType, build: sectionField(existing), hint: 'Под этим заголовком работа стоит в отчёте, во всех проектах. Порядок — в «Каталоге работ», «↕ Порядок и разделы».' },
+      { key: 'icon', label: 'Иконка', type: 'custom', visible: () => !pool && !looksRefused(), build: iconField(existing), hint: 'Стоит рядом с названием в списках работ, во всех проектах.' },
       // a project setting (ADR 0018): hidden for «Протяжка» (it always counts) and in the pool administrator's forms
       { key: 'inPlanColour', label: 'Учитывать в готовности точки', type: 'checkbox', visible: (v) => !pool && v.workType !== 'Протяжка',
         hint: 'Снимите для работ, которые делаются отдельным этапом (например, подключение в шкафу): без них точка станет зелёной на плане и войдёт в готовые на вкладке «Проект». В отчёте и таблицах работа остаётся.' },
@@ -114,7 +116,7 @@ export const REFS = {
     toForm: (x) => ({ ...x, inPlanColour: x.planColour !== false }),
     prepare: (v, { existing, pool } = {}) => ({ name: v.name, nameHe: v.nameHe, ...nameEnPatch(v.nameEn, existing), workType: v.workType, unit: v.unit, multiplier: v.multiplier ?? 1, forTypes: v.forTypes || [],
       isDoorComponent: !!v.isDoorComponent && v.workType === 'Установка', active: v.active !== false, ...(pool ? {} : planColourPatch(v.inPlanColour !== false, existing, v.workType)) }),
-    after: (v, id) => saveSection({ id, workType: v.workType }, v.sectionId),
+    after: (v, id) => saveLook({ id, workType: v.workType }, v),
     usage: (x) => usesOf(ctx(), 'catalog', x.id).reduce((n, u) => n + u.n, 0), uses: (x) => usesOf(ctx(), 'catalog', x.id),
   },
   types: {

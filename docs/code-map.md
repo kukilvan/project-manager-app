@@ -189,6 +189,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/tohnitview.js` — «📐 Из чертежа»: parses a drawing (PDF) right in the app, without AI, by the caption catalog, and turns the captions into points.
 - `src/app/views/urgenttodos.js` — Urgent to-dos on the screen: the block of «Дела и заметки», the form with the deadline, «🔔 Напомнить», the window «Срочные дела» of all projects and «Время напоминаний» (spec 12 § 2.3–2.5, § 3).
 - `src/app/views/wizard.js` — New project wizard: the required steps from the project data to the «Создать проект» summary, then optional steps after the project is created.
+- `src/app/views/workicon.js` — The icon of a work on the screen (idea 035): the square beside its name, the window «Иконка» with the whole set by groups, the field «Иконка» of a work's form.
 - `src/app/views/worklist.js` — The list of works on the screen (idea 035): the window «Работа» of the report form, «Каталог работ» with its sections and order, the field «Раздел» of a work's form, the form of a section.
 - `src/domain/arrows.js` — Arrows on a photo: a new one, which part of an arrow is under the finger, pulling an end or the whole arrow, and the points it is drawn from (spec 13 § 8).
 - `src/domain/backupcheck.js` — Rules of the copy check: the seven weekly checks of the off-site copies in `polevoy-backups` and their Russian summary (stage 5 spec § 2.2, § 2.3; photos: spec 13 § 10).
@@ -214,6 +215,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/gesture.js` — Fingers on a drawing: one finger is left to the viewer, two fingers either zoom the drawing or scroll the page, decided once per gesture; and the glide of the page after the fingers are lifted.
 - `src/domain/googleauth.js` — Rules of the Google Drive and Sheets sign-in: which OAuth client and scopes, the authorization address, the return address and telling this flow's return from any other.
 - `src/domain/historysearch.js` — The search in the change history: which events belong to a point, the old names of points, the words of an event, and what a change changed (spec 11 § 7.2, § 7.3).
+- `src/domain/iconset.js` — The pictures of works (idea 035): 192 line icons of the trade by groups, each with an id that never changes, a Russian name and a path in a 24 × 24 box.
 - `src/domain/index.js` — Re-exports the pure domain modules as one import point for the app.
 - `src/domain/latin.js` — Cyrillic ↔ Latin in point names: look-alike letters, layout-independent search and quick-input shortcuts.
 - `src/domain/managers.js` — Small shared helpers of the management sheets: file names, dates for Google Sheets, the update stamp text and the data hash.
@@ -265,7 +267,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/timepad.js` — Time typed in hours and minutes (idea 015): the stored minutes split into the two boxes, one key applied to them and the boxes back to minutes.
 - `src/domain/typelib.js` — Shared pool of point types: the standard types + «my pool» (types saved from any project; kept in the personal settings).
 - `src/domain/urgent.js` — Urgent to-dos: Israel's clock, the deadline of a to-do, its color, order and words, the days of a reminder and the day of the morning window (spec 12 § 2.2).
-- `src/domain/worklook.js` — The look of works: sections of a work type and the place of a work in the lists, one shared list for all projects (idea 035, ADR 0033).
+- `src/domain/worklook.js` — The look of works: the icon and color of a work, sections of a work type and the place of a work in the lists, one shared list for all projects (idea 035, ADR 0033).
 - `src/edition.js` — Connection to the database, the work mode (Firebase or on this device) and the pool administrator.
 - `src/firebase.js` — Firebase connection: Google sign-in and a Firestore database with a persistent offline cache.
 - `src/i18n/index.js` — Interface languages: Russian (the source), English, Hebrew (right to left), and the translation layer over the screen.
