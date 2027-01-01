@@ -1,6 +1,6 @@
 # Idea 034: Favourite contacts and their order
 
-Status: planned — sliced into `.scratch/13-problems-pdf-photos/issues/16-favourite-contacts.md`
+Status: done — ticket 13.16, checked by the owner 2027-01-01; sliced into `.scratch/13-problems-pdf-photos/issues/16-favourite-contacts.md`
 Added: 2027-01-01
 
 ## Why

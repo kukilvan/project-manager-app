@@ -1,6 +1,6 @@
 # Idea 033: Photos on any place of the plan, in the gallery and in the PDF of the drawings
 
-Status: planned — sliced into `.scratch/13-problems-pdf-photos/issues/11-photo-on-plan.md`, `12-original-to-gallery.md`, `13-move-photo-mark.md`, `14-photos-in-drawing-pdf.md`
+Status: done — tickets 13.11–13.14, checked by the owner 2027-01-01; sliced into `.scratch/13-problems-pdf-photos/issues/11-photo-on-plan.md`, `12-original-to-gallery.md`, `13-move-photo-mark.md`, `14-photos-in-drawing-pdf.md`
 Added: 2026-12-27
 
 ## Why

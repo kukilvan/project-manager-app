@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-01 — Ticket 13.14: photos in the PDF of the drawings
+
+- Checked by the owner on the NAS copy and in Google Drive, build `2027-01-01 18:22` (commit 28d0e8c). Idea 033 done, ADR 0032 built; the last ticket of stage 13. The first night with photos in the drawings was not seen yet.
+- Before the code a sample PDF in Google Drive: links inside the file work on the computer and the iPhone as GoTo actions (what MuPDF's `createLink` writes), a plain destination not on the computer. Old versions of a replaced file do not take space on Drive.
+- `src/domain/drawingphotos.js` gives the cameras, the pictures and the fingerprint to the app and the night alike, `src/tohnit/photopages.js` draws the cameras (layer «Фото») and a page per photo after the legend. A drawing without photos gives the same bytes and fingerprint as before.
+- The owner's own file always has photos, the management copies with the box «Фото на чертежах», off at first. The cameras are drawn into the page in both: an annotation would swallow the click.
+- The night: a new photo alone makes the drawings anew and not the sheets; a file made without some photos (`numberedLost`, `managers.drawings[id].lost`) is looked at again every night. Files over 5 MB go to Drive as a resumable upload.
+- 150 photos: 12.2 MB, 185 MB of memory in Node on made-up pictures.
+
 ## 2027-01-01 — Ticket 13.13: a camera moved by a held finger
 
 - Checked by the owner on the iPhone, build `2027-01-01 17:20` (commit 6575719). The last part of idea 033 on the plan itself; the PDF of the drawings is ticket 13.14.
