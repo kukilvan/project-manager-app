@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-01 — Ticket 13.15: the squeezed drawing, the choice on the plan, points of other pulls, the button of problems
+
+- Checked by the owner on the iPhone, build `2027-01-01 07:28` (commit 7576ba4). Idea 036, KI-44 fixed.
+- KI-44 reproduced before the fix: a box that changes with no `resize` squeezed the letters, and «Протяжки» lost the listener for good on a `resize` during step 2. The viewer now watches its own box (`ResizeObserver`) and has no `resize` listener.
+- «☑ Выбрать на плане»: `drawingHeight` no longer counts the panel of the choice; switching the mode on scrolls to the drawing. To see the buttons, two fingers go down (the ticket said up).
+- Step 1 of a pull: `takenElsewhere` of `src/domain/pull.js` (chosen in another pull that is not deleted and not finished, not pulled in it); the box «Скрыть точки из других протяжек», the line with their number, the question of the search.
+- «⚠ Открытые проблемы» on «Проект» is a button (`.prob-btn`).
+
 ## 2027-01-01 — The NAS project's report 10 taken in
 
 - `.scratch/13-problems-pdf-photos/nas-report-10.md` answers message 12. The nightly zip of 2026-12-28 and the four after it hold the photos (8 photos, 32 files in `storage/`, 4.7 MB). `--photos` was tried at once in a throwaway PocketBase on the NAS: 8 written, none failed, none missing; the archive was made there from the nightly zip, not one our job had sent.
