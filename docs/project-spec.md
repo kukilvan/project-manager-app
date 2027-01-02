@@ -223,6 +223,7 @@ Description: `.scratch/14-live-page/description.md` with mockups (it overrides t
 - The owner sees at the end: a link they can switch off or change; on the page a choice of the language, the plan in colors, cards of points, problems with photos, everything loaded at once and usable without a network.
 - After stage 13: it needs the same file store.
 - The page shows all photos and the phone of who solves an open problem (ADR 0034).
+- Spec: `.scratch/14-live-page/spec.md`. Drawings are ready pictures made on the NAS (ADR 0035), the link lives on the server only (ADR 0036); schema 7.
 - For the NAS project: a public address with limits, a schedule for the extract.
 - Sessions (est.): ≈ 10.
 
