@@ -4,7 +4,7 @@ Current state only; budget 20,000 bytes (`wc -c`). Details of finished work live
 
 ## Next step
 
-«Тикеты 14» — stage 14 «Live page for management» cut into tickets, `.scratch/14-live-page/issues/MM-<slug>.md`, from the accepted `spec.md` (§ 15 proposes six: the server side; the card and the page; the drawings; points, problems and photos; the search; without a network). Model: Sonnet 5.6, effort high. Ticket 01 brings schema 7 with a migration (first on a copy of the real data) and `nas-message-13.md`: the page has no data until the NAS project runs the new job `live` every 5 minutes. Ticket 02 proves on the iPhone that an icon on the home screen keeps the key of the link (spec § 7.4).
+«Тикет 14.1» — `.scratch/14-live-page/issues/01-server-side.md`: the server side of the live page (the extract, schema 7 with a migration, the routes, the job `live`), then `nas-message-13.md` for the owner to give to the NAS project: the page has no data until it runs the job. Model: Opus 5.6, effort high. Six tickets, one after another (14.1 … 14.6).
 
 First look at the photo copy of ticket 13.9, a minute of work (in the folder of 2027-01-02: 14 files, 0 copied, as expected before the first upload): the owner made the Drive files on 2027-01-01 after that night's run, so the first real upload is the night of 2027-01-02. The `photos` of «ИТОГ.json» in the newest folder of `polevoy-backups` tell about the night before its own: from the folder of 2027-01-03 on `at` must be set and `copied` equal `files`; the «Проверка копий» of 2027-01-03 must have check 7 green. Not so — tell the owner and fix it first.
 

@@ -2,6 +2,12 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-02 — «Тикеты 14» accepted
+
+- Six tickets in `.scratch/14-live-page/issues/`, the split of spec § 15: the server side, the card and the page, the drawings, points with problems and photos, the search and the legend, without a network. The owner took them without remarks.
+- Settled in the tickets beyond the spec: ticket 02 writes all page texts at once and `scripts/i18n-extract.mjs` skips `src/live/`; only built tabs are shown until 03 and 04; check A16 gets its API part in 01 and the `/live/` part in 02; the list of several kept links is in 06.
+- The photo copy of ticket 13.9 was not checked: no folder of 2027-01-03 yet.
+
 ## 2027-01-02 — «Спека 14» accepted
 
 - `.scratch/14-live-page/spec.md`, ADR 0035 (drawings as ready pictures) and 0036 (the link on the server only), the trial code without data in `trial/`. The owner took it without remarks.
