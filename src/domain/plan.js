@@ -72,7 +72,7 @@ export function pointStages(point, ctx, info = pointInfo(point, ctx)) {
 }
 
 // The pull in cables: { done, total } — a composite point counts the quantity of its pull tasks (a «6005×3» task is three cables), a legacy one the counts of its cable kinds
-function pullCables(info) {
+export function pullCables(info) {
   if (info.composed) {
     const t = info.tasks.filter((x) => x.stage === 'Протяжка');
     return { done: t.filter((x) => x.done).reduce((n, x) => n + x.qty, 0), total: t.reduce((n, x) => n + x.qty, 0) };
@@ -171,6 +171,11 @@ export function waitingWorks(points, ctx, infoFn = pointInfo) {
   const pull = (k) => (k.startsWith('p:') || k === 's:Протяжка' || k === 's:Дотянуть' ? 0 : 1);
   return [...works.values()].sort((a, b) => pull(a.key) - pull(b.key) || a.label.localeCompare(b.label, 'ru'));
 }
+
+// a caption on the drawing — a frame around the text; an icon without a caption — a circle of its size
+export const isText = (pos) => { const w = pos.w || 0; const hh = pos.h || 0; return w && hh && Math.max(w, hh) / Math.min(w, hh) > 1.6; };
+/** Whether the points of one mark need a tag of their own: the drawing has no caption there, several points share it, or it is named otherwise */
+export const needsTag = ([p, ...others]) => !isText(p.pos) || others.length > 0 || !!(p.pos.text && p.pos.text !== p.label);
 
 export const onDrawing = (p, d) => !!p.pos && !p.deleted && (p.pos.sheet === d.name || (d.aliases || []).includes(p.pos.sheet));
 /** The drawings of a project that are not deleted, by the `order` field, without it in the order of adding */

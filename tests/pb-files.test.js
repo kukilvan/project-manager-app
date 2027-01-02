@@ -164,9 +164,9 @@ describe('the file store on a real PocketBase', { skip: missing || false }, () =
 test('schema 5 on a server with data: nothing else changes, a second start changes nothing', { skip: missing || false }, async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-schema5-')); const dataDir = path.join(root, 'data'); const old = path.join(root, 'migrations');
   fs.mkdirSync(old); const from = new URL('../pb/pb_migrations/', import.meta.url);
-  for (const f of fs.readdirSync(from)) if (!f.includes('schema_5')) fs.copyFileSync(new URL(f, from), path.join(old, f));
+  for (const f of fs.readdirSync(from)) if (Number(/schema_(\d+)/.exec(f)[1]) < 5) fs.copyFileSync(new URL(f, from), path.join(old, f));
   const look = async (srv) => {
-    const cols = (await srv.su('/api/collections?perPage=200')).json.items.filter((c) => c.name !== 'files').sort((a, b) => (a.name < b.name ? -1 : 1))
+    const cols = (await srv.su('/api/collections?perPage=200')).json.items.filter((c) => c.name !== 'files' && !c.name.startsWith('live_')).sort((a, b) => (a.name < b.name ? -1 : 1))
       .map((c) => ({ ...c, updated: undefined }));   // the start of the test server switches the password sign-in on anew
     const rows = {}; for (const c of ['projects', 'records', 'history', 'allowed']) rows[c] = await srv.all(c);
     return JSON.stringify([cols, rows]);

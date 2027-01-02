@@ -1,5 +1,5 @@
 // Re-exports the pure domain modules as one import point for the app.
-// Not re-exported: checkrecord.js (its solveOps closes a cable fault, the one of problems.js a problem), fbcheck.js, openrules.js and shilutsheet.js — callers import them directly.
+// Not re-exported: checkrecord.js (its solveOps closes a cable fault, the one of problems.js a problem), fbcheck.js, liveextract.js (made by the NAS job only), openrules.js and shilutsheet.js — callers import them directly.
 
 export * from './seed.js';
 export * from './points.js';

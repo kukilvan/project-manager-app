@@ -145,3 +145,11 @@ One rule per item: the rule, why, how it is checked. Reviews check against this 
 **Why.** Idea 036: typing a number or a capital by hand on site is a nuisance, and one control behaves the same everywhere.
 
 **Checked.** `tests/quantity.test.js` (the rules); review of new fields.
+
+## 19. The live page gets only the extract, and the extract is built field by field
+
+**Rule.** What a visitor of the live page can get is made by `src/domain/liveextract.js` alone: every object is written out field by field from the list of spec 14 § 2.1, no record is copied, spread or passed on whole. A new field for the page goes into that list, into the module and into `ALLOWED` of its test. The public routes of `pb/pb_hooks/pm/live.js` give the extract and the files it names, nothing else, and the key of a link stands in no address, log line or error text. The code of the page (`src/live/`, from ticket 14.2) reads nothing of the app: not its stores, its sign-in or its `localStorage`.
+
+**Why.** The page opens without a sign-in, and a link travels from chat to chat. A record gets new fields every month; one copied as a whole would publish them unnoticed. The page stands on the app's own address, where a member's sign-in is kept.
+
+**Checked.** `tests/liveextract.test.js`: a marked word in every other field of every record stays inside, and every object has only the allowed fields; `tests/pb-live.test.js`: the routes, and the key in no log of PocketBase.

@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// NAS check: probes the address of the owner's NAS copy and reports PASS, FAIL or SKIP for each acceptance check A1-A9 and A15 of docs/nas-requirements.md, plus the realtime cut time.
+// NAS check: probes the address of the owner's NAS copy and reports PASS, FAIL or SKIP for each acceptance check A1-A9, A15 and A16 of docs/nas-requirements.md, plus the realtime cut time.
 // Talks only to the given address over HTTP (built-in fetch); sends no credentials, creates nothing, reads and writes no file, needs no dependency.
-// Spec: .scratch/02-nas-requirements/spec.md, section 4; A15 (the app's hooks answer GET /api/pm/info): spec 4 § 4, ticket 4.3.
+// Spec: .scratch/02-nas-requirements/spec.md, section 4; A15 (the app's hooks answer GET /api/pm/info): spec 4 § 4, ticket 4.3; A16 (the public route of the live page): spec 14 § 10.
 //
 // Contents:
 // - parseArgs() — the command line: the address (https://, or http:// for 127.0.0.1 and localhost only), --quick, --hold, --help
-// - judgeA1() … judgeA9(), judgeA15() — pure: one stubbed or real response (or two) in, one result line out
+// - judgeA1() … judgeA9(), judgeA15(), judgeA16() — pure: one stubbed or real response (or two) in, one result line out
 // - checkRealtime() — A7 and A7i: connect to the realtime stream, hold it open, reconnect after a cut
-// - runChecks() — the network part: runs A1-A9 and A15 in order through a fetch function that tests can replace
+// - runChecks() — the network part: runs A1-A9, A15 and A16 in order through a fetch function that tests can replace
 // - formatResult(), summaryLine(), exitCode() — the output lines and the exit code
 // - main() and the CLI: node tools/nas-check.mjs https://<host> [--quick] [--hold <seconds>]
 // Exit codes: 0 — no check failed; 1 — a check failed; 2 — bad usage or the address cannot be reached.
@@ -30,7 +30,7 @@ const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost']);
 export const USAGE = [
   'Usage: node tools/nas-check.mjs https://<host> [--quick] [--hold <seconds>]',
   '',
-  'Checks a NAS address against the acceptance checks A1-A9 and A15 of docs/nas-requirements.md.',
+  'Checks a NAS address against the acceptance checks A1-A9, A15 and A16 of docs/nas-requirements.md.',
   'Sends no credentials and changes nothing.',
   '',
   '  https://<host>   the address of the NAS copy; plain http:// only for 127.0.0.1 and',
@@ -181,6 +181,17 @@ export function judgeA15(res, manifest) {
   return fail('A15', "the app's hooks do not answer /api/pm/info (install nas-pb.zip, R-PB-8)", expected, res);
 }
 
+// The live page's public address is there and gives nothing without the key of a link, and its answers may stay in no cache (R-SITE-3): else a switched-off link would go on working. Skipped like A15.
+export function judgeA16(res, manifest) {
+  const expected = '404 and {"code":"no_page"} with Cache-Control: no-store';
+  const closed = !res.error && res.status === 404 && asJson(res)?.code === 'no_page';
+  const cache = res.headers?.get('cache-control') || '';
+  if (closed && /\bno-store\b/i.test(cache)) return pass('A16', 'the live page answers nobody without a key (404 no_page, no-store)');
+  if (missingFile(manifest)) return skip('A16', 'no NAS build installed yet: /api/pm/live comes with schema 7');
+  if (closed) return fail('A16', 'the answers of the live page may be kept in a cache', expected, { status: res.status, text: `Cache-Control: ${cache || 'absent'}` });
+  return fail('A16', "the live page's address does not refuse a visitor without a key (install nas-pb.zip, R-PB-8)", expected, res);
+}
+
 // ---------- network ----------
 
 const TIMEOUT = Symbol('timeout');
@@ -273,7 +284,7 @@ export async function checkRealtime({ fetchFn, base, quick = false, hold = DEFAU
   return [pass('A7', 'realtime connects and reconnects after a cut'), cutLine];
 }
 
-// Runs A1-A9 and A15 in order → { results, unreachable }. onResult is called with each result as soon as it is known.
+// Runs A1-A9, A15 and A16 in order → { results, unreachable }. onResult is called with each result as soon as it is known.
 // unreachable: A1 got no HTTP answer at all (the tool stops there). fetch can be replaced by a stub.
 export async function runChecks({ base, local, quick = false, hold = DEFAULT_HOLD_S, fetch: fetchFn = globalThis.fetch, onResult = () => {}, onProgress = () => {}, requestTimeoutMs = REQUEST_TIMEOUT_MS, connectTimeoutMs = CONNECT_TIMEOUT_MS }) {
   const results = [];
@@ -315,6 +326,7 @@ export async function runChecks({ base, local, quick = false, hold = DEFAULT_HOL
   const [index, manifest] = [await get('/'), await get('/manifest.webmanifest')];
   emit(judgeA9(index, manifest));
   emit(judgeA15(await get('/api/pm/info'), manifest));
+  emit(judgeA16(await get('/api/pm/live'), manifest));
   return { results, unreachable: null };
 }
 

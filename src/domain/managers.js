@@ -1,5 +1,5 @@
 // Small shared helpers of the management sheets: file names, dates for Google Sheets, the update stamp text, the data hash and the choices kept through an update of the folder.
-// Used by report.js, the rack table (src/app/racktablecore.js) and the managers folder view.
+// Used by report.js, the rack table (src/app/racktablecore.js), the managers folder view, the night job and the live page (liveextract.js).
 export const TITLE_PREFIX = 'סטטוס נקודות – ';
 const s = (v) => (v === undefined || v === null ? '' : String(v).trim());
 
@@ -16,6 +16,9 @@ export function managerNames(p) {
   const display = parts.filter((x, i) => parts.indexOf(x) === i).join(' – ');
   return { display, title: TITLE_PREFIX + display };
 }
+
+/** The name of a drawing in the management folder and on the live page: its own one there (`m` — its entry in `project.managers.drawings`), else the title without «.pdf» */
+export const managerName = (d, m) => s(m?.name) || (d?.title || d?.name || '').replace(/\.pdf$/i, '');
 
 /**
  * `project.managers` after a long update of the folder: what was made, with the boxes and the names as they are now — a person may have changed them meanwhile.

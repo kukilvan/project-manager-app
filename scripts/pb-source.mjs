@@ -5,8 +5,9 @@
 // (no read quota on PocketBase). Cleanup deletes through the record API: a project with its records, history and invitations (cascade), single records.
 // The files of photos deleted long ago are erased through the record API of `files` after their records are marked `gone`.
 // A photo's file is protected: it is asked for with a short pass of PocketBase (`/api/files/token`), the superuser's own token is not enough.
+// The live page (`live_links` read without the key, `live_pages`) is read and written for scripts/live-job.mjs.
 // Used by scripts/job-source.mjs when PM_SOURCE=pocketbase; its HTTP client and superuser sign-in also by the restore tool scripts/pb-restore.mjs.
-// Checked against a real PocketBase by tests/pb-jobs.test.js and tests/pb-restore-live.test.js.
+// Checked against a real PocketBase by tests/pb-jobs.test.js, tests/pb-live.test.js and tests/pb-restore-live.test.js.
 import { PAGE_SIZE, pageFilter, nextAfter, quote, pbTime, pbMs, exportProject, exportCommon, EXPORT_SOURCE } from '../src/domain/pbread.js';
 import { PB_SCHEMA, MAX_OPS } from '../src/domain/pbwrite.js';
 import { applyPatches } from './server-tables-lib.mjs';
@@ -109,6 +110,27 @@ export function createPocketBaseSource({ url, token }) {
       if (rec && colls.length && (await listAll('records', `project = ${quote(rec.id)} && updated > ${at} && ${anyOf('coll', colls)}`, { max: 1, fields: 'id' })).length) return true;
       return !!kinds.length && (await listAll('pool', `updated > ${at} && ${anyOf('kind', kinds)}`, { max: 1, fields: 'id' })).length > 0;
     },
+    // ---------- the live page (spec 14 § 5) ----------
+    /** The projects whose live page is switched on. The key of the link is not asked for: the job has no use for it */
+    async livePageProjects() {
+      const on = await listAll('live_links', 'on = true', { fields: 'id,project,updated' }); if (!on.length) return [];
+      const keys = new Map((await listAll('projects', '', { fields: 'id,key,updated' })).map((r) => [r.id, r.key]));
+      return on.map((l) => keys.get(l.project)).filter(Boolean).sort();
+    },
+    /** What the job left about the page of a project, without the extract → { ref, tag, v, checkedAt, madeAt, fullAt } or null */
+    async livePage(id) {
+      const rec = await projectRec(id);
+      const [row] = rec ? await listAll('live_pages', `project = ${quote(rec.id)}`, { max: 1, fields: 'id,tag,v,checkedAt,madeAt,fullAt,updated' }) : [];
+      return row ? { ref: row.id, tag: row.tag, v: row.v, checkedAt: row.checkedAt, madeAt: row.madeAt, fullAt: row.fullAt } : null;
+    },
+    /** Writes the fields of a page; page — as livePage() gave it, null — the first one of the project */
+    async saveLivePage(id, page, fields) {
+      if (page) { await call(`/api/collections/live_pages/records/${page.ref}`, { method: 'PATCH', body: fields }); return; }
+      const rec = await projectRec(id);
+      if (rec) await call('/api/collections/live_pages/records', { method: 'POST', body: { project: rec.id, ...fields } });
+    },
+    /** Whether the project's own fields changed on the server: its `updatedAt` is the clock of a phone that may have been offline for a day */
+    async projectChanged(id, since) { return (await listAll('projects', `key = ${quote(id)} && updated > ${quote(pbTime(since))}`, { max: 1, fields: 'id,updated' })).length > 0; },
     setProject: (id, fields) => save([{ t: 'project', key: id, data: fields, mode: 'deep' }]),
     // one request: drawings and tables patched item by item on the server's current lists; a project without a `tables` list yet gets the whole list,
     // as the Firestore job writes it; managers and rackTable merge (their patch values are plain fields)

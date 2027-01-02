@@ -15,7 +15,8 @@ The site is built only from `main`. Other branches are return points; branches a
 | `rollback-2026-11-09b` | `2966523` | all checked: new drawing version, point merge, cables by label, own works, weak network |
 | `rollback-2026-11-10` | `172c588` | before stage 1 (comment translation, code map); code identical to `2966523`, only docs differ |
 | `rollback-2026-12-25` | `0e0642b` | before ticket 12.3 (schema 3, the first migration since the move); checked by the owner on the NAS copy. The two collections it adds may stay in the database: older code does not see them. An app of schema 2 works with hooks of schema 3 |
-| `rollback-2026-12-27` | `35531c5` | before ticket 13.6 (schema 5: the collection `files`, the photos); checked by the owner up to ticket 13.5. The collection and the records `photos` may stay in the database: older code does not see them. **Latest** |
+| `rollback-2026-12-27` | `35531c5` | before ticket 13.6 (schema 5: the collection `files`, the photos); checked by the owner up to ticket 13.5. The collection and the records `photos` may stay in the database: older code does not see them |
+| `rollback-2027-01-02` | `0fe313d` | before ticket 14.1 (schema 7: `live_links`, `live_pages`, `live_files`, the live page); stage 13 accepted by the owner. The three collections may stay in the database: older code does not see them. An app of schema 6 works with hooks of schema 7. After a rollback the NAS project takes `live` out of the agent's schedule. **Latest** |
 
 Why: a change broke something and a quick fix fails → return the site to a verified state; `release-*` are versions to restore from (`ВОССТАНОВЛЕНИЕ.md`); `rollback-*` the owner asks for before big reworks and knows by date.
 

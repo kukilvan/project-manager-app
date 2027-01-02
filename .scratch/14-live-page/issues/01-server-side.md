@@ -1,4 +1,4 @@
-Status: accepted
+Status: in review
 Complexity: complex
 Blocked by: —
 
@@ -49,3 +49,11 @@ Nothing new is seen in the app yet. Wrong: a banner «сервер…», or the 
 ## Not verified before the owner
 
 The job on the NAS itself (its time and memory), and Cloudflare in front of the new public address.
+
+## Done differently
+
+- `cabinetSettings` is read and watched (spec § 5 left it out): on an old point it says how many cables are to be pulled. `units` is left out instead.
+- `live_pages` and `live_files` have `created` and `updated` beside the fields of § 3.1: the job's reader goes page by page in that order.
+- «🔁 Сменить ссылку» sets `opened` to 0: nobody has opened the new link yet. `off` and `new` before the first «Включить» change nothing.
+- The methods of `live_files` in `scripts/pb-source.mjs` come with ticket 03, where the packs are; so does step 6 of § 5.
+- The extract of the current project on a copy of the real data: 725 points, 33 problems, 85 ready, 199 KB, 24 KB packed (§ 12 counted 118 KB, which is the points alone, without the marks on the sheets); the job 0.5 s for both projects, 117 MB at most.

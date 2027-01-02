@@ -168,9 +168,9 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **Live page** (planned, idea 026, ADR 0026, 0034; code: `src/live/`, `src/app/views/livecard.js`; UI: «Живая страница») — a view-only page of a project for management at `/live/`, opened by a secret link, usable without a network. _Avoid_: site, management folder.
 
-**Extract** (planned, stage 14; code: `src/domain/liveextract.js`, the collection `live_pages`) — the only data the live page gets: built field by field from a list of what is allowed, by the command `live` of the job runner every 5 minutes when something changed. _Avoid_: export (that is the JSON copy of the data).
+**Extract** (stage 14; code: `src/domain/liveextract.js`, `scripts/live-job.mjs`, the collection `live_pages`) — the only data the live page gets: built field by field from a list of what is allowed, by the command `live` of the job runner every 5 minutes when something changed. Its **fingerprint** (`tag`) says whether it changed. _Avoid_: export (that is the JSON copy of the data).
 
-**Live link** (planned, stage 14, ADR 0036; code: the collection `live_links`, `src/app/pb/livelink.js`; UI: «Ссылка», «🔁 Сменить ссылку») — the address of a live page with its **key** after «#»; kept on the server only, never in the project, its history or the backups outside the NAS. One per project. _Avoid_: connect link.
+**Live link** (stage 14, ADR 0036; code: the collection `live_links`, `pb/pb_hooks/pm/live.js`; the card in the app, `src/app/pb/livelink.js`, comes with ticket 14.2; UI: «Ссылка», «🔁 Сменить ссылку») — the address of a live page with its **key** after «#»; kept on the server only, never in the project, its history or the backups outside the NAS. One per project. _Avoid_: connect link.
 
 **Drawing pack** (planned, stage 14, ADR 0035; code: `src/tohnit/livepack.js`, the collection `live_files`) — one sheet of a drawing cut into ready pictures of three sizes, in one file, for the live page. _Avoid_: tile (that is one picture of it).
 
@@ -182,7 +182,7 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **NAS project** — the owner's separate private project that sets up the home NAS and does the move of the NAS copy: setup, the data move, running jobs and backups, the switch-over. All code stays in this repo (ADR 0019).
 
-**NAS document** (code: `docs/nas-requirements.md`) — what the app requires from the NAS: requirements `R-…` and acceptance checks A1–A15.
+**NAS document** (code: `docs/nas-requirements.md`) — what the app requires from the NAS: requirements `R-…` and acceptance checks A1–A16.
 
 **NAS check** (code: `tools/nas-check.mjs`) — the automated acceptance checks of the NAS copy.
 
@@ -206,7 +206,7 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **Memo** (code: `ВОССТАНОВЛЕНИЕ.md`; Russian) — the one file for an emergency: what is stored where, whom to ask, «что делать, если…» for each problem (how to notice it, what to do, whom to ask), the monthly look, the account steps and the developer commands. Not the move instructions (`ПЕРЕЕЗД.md`). _Avoid_: recovery guide, runbook.
 
-**Job runner** (code: `scripts/nas-jobs.mjs`) — the NAS copy's server jobs (`backup`, `tables`, `catch-up`), run by the NAS project's agent; each job's last result is in `state.json`.
+**Job runner** (code: `scripts/nas-jobs.mjs`) — the NAS copy's server jobs (`backup`, `tables`, `live`, `catch-up`), run by the NAS project's agent; each job's last result is in `state.json`.
 
 **Job source** (code: `scripts/job-source.mjs`, `fs-source.mjs`, `pb-source.mjs`; `PM_SOURCE=pocketbase|firestore`) — where the server jobs (backup, cleanup, night sheets) read and write: Firestore in GitHub Actions, PocketBase on the NAS. The backup folder format is the same either way; a PocketBase full copy carries `"source": "pocketbase"`.
 

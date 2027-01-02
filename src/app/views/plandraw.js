@@ -4,14 +4,14 @@
 //
 // Contents:
 // - openSheet() — the file and the pages of a drawing, with the layers switched off on this device
-// - shOf(), tagOf(), isText(), outline(), placeTags() — door short labels, frames, non-overlapping tags, circles of an unfinished pull
+// - shOf(), tagOf(), outline(), placeTags() — door short labels, frames, non-overlapping tags, circles of an unfinished pull
 // - drawPoints() — all points of a page, one frame per mark, in the caller's colors
 // - markBox(), drawCameras() — the box of a mark on the screen; the cameras of the photos («Значки фото»), placed by src/domain/photoplaces.js
 // - nearestMark(), chooseOnMark() — the point under a tap; the question «Точки на этой отметке»
 import { h, openModal } from '../ui.js';
 import { state, currentProject } from '../store.js';
 import { loadDrawing, posKey } from '../drawings.js';
-import { comparePoints, combineLabels, doorCfgOf, doorCfgShort, doorShortColor, PLAN_PALETTE } from '../../domain/index.js';
+import { comparePoints, combineLabels, doorCfgOf, doorCfgShort, doorShortColor, PLAN_PALETTE, isText, needsTag } from '../../domain/index.js';
 
 /** Opens a drawing in the worker → { buf, from, pages, t0, t1, t2, tw }: the file, where it came from, its pages and the times for the log line. onDownload() — it was not on this device */
 export async function openSheet(d, wk, { onDownload } = {}) {
@@ -29,8 +29,6 @@ export async function openSheet(d, wk, { onDownload } = {}) {
 // the point's tag on the plan: a door with a configuration also gets «ЭМ» / «МХ»
 export const shOf = (p) => { const c = doorCfgOf(p, state.ctx); const t = c ? doorCfgShort(state.ctx, c) : ''; return t ? { text: t, color: doorShortColor(state.ctx, c) || '#111' } : null; };
 export const tagOf = (p) => { const c = doorCfgOf(p, state.ctx); const sh = c ? doorCfgShort(state.ctx, c) : ''; return sh ? `${p.label} ${sh}` : p.label; };
-// a caption on the drawing — a frame around the text; an icon without a caption — a circle of its size
-export const isText = (pos) => { const w = pos.w || 0; const hh = pos.h || 0; return w && hh && Math.max(w, hh) / Math.min(w, hh) > 1.6; };
 export function outline(g, api, pos, color, { width = 1.5, pad = 1.5, fill = null } = {}) {
   const s = api.view.s; const [x, y] = api.toScr(pos.x, pos.y);
   g.strokeStyle = color; g.lineWidth = width; g.beginPath();
@@ -122,7 +120,7 @@ export function drawPoints(g, api, points, { look, lit = () => true, selected = 
     } else {
       // a caption on the drawing: no tag of our own is needed if there is one point and it is named the same; otherwise (several points, another name) — a tag
       const hw = (p.pos.w / 2 + 2) * api.view.s; const hh2 = (p.pos.h / 2 + 2) * api.view.s;
-      const need = grp.length > 1 || !!(p.pos.text && p.pos.text !== p.label);
+      const need = needsTag(grp);
       // no tag of its own: the circles of an unfinished pull go right under the caption's frame, and the tags keep that room
       const dots = on && big && !need && pc.pull; frames.push([x - hw, y - hh2, x + hw, y + hh2 + (dots ? dotsRow(tagFont(api)) : 0)]);
       if (dots) capDots.push({ pull: pc.pull, x: x - dotsWidth(pc.pull, tagFont(api)) / 2, y: y + hh2 + dotsRow(tagFont(api)) / 2 });

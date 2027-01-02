@@ -16,8 +16,8 @@
 // The server's schema version (CONTEXT.md «Schema version»); equals PM_SCHEMA of pb/pb_hooks/pm.pb.js and `schema` of nas-site.json
 // 2: an invitation (`invites.data`) carries the project's key, so the invited user can accept it (ticket 4.7); 3: the collections and routes of the reminders (ticket 12.3);
 // 4: the pool kind `roles` (ticket 12.4), no migration; 5: the collection and routes of the file store (ticket 13.6);
-// 6: the pool kind `workLooks` (ticket 13.18), no migration
-export const PB_SCHEMA = 6;
+// 6: the pool kind `workLooks` (ticket 13.18), no migration; 7: the collections and routes of the live page (ticket 14.1)
+export const PB_SCHEMA = 7;
 // The oldest app schema the server still serves; an older app gets 426 `app_old`
 export const MIN_CLIENT_SCHEMA = 1;
 // Kinds of the `pool` collection (spec § 2.1); a new kind needs a rule below and a schema step

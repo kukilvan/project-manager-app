@@ -2,7 +2,7 @@
 // It makes no network calls itself: Drive and Sheets go through the `api` object and the project data through a job source (scripts/fs-source.mjs, scripts/pb-source.mjs),
 // so tests can check it. `shared` — the pool's shared lists read once per run (ADR 0016). Called by server-tables.mjs (runTables) and the job sources (the list patches);
 // uses src/domain, src/app/managers.js, src/app/racktablecore.js and src/tohnit/ (numbered.js, rooms.js, photojpeg.js, problempdf.js).
-import { buildContext, tablesOf, numberedInput, numberedHash, nightlyOn, rowLinks, withRowLinks, managerExtra, folderProblems, folderHash, folderInput, drawingPhotos, drawingPictures, photosExtra, photosWanted } from '../src/domain/index.js';
+import { buildContext, tablesOf, numberedInput, numberedHash, nightlyOn, rowLinks, withRowLinks, managerExtra, folderProblems, folderHash, folderInput, drawingPhotos, drawingPictures, photosExtra, photosWanted, managerName } from '../src/domain/index.js';
 import { numberedPdf } from '../src/tohnit/numbered.js';
 import { prepareRooms, roomOf } from '../src/tohnit/rooms.js';
 import { problemPdf } from '../src/tohnit/problempdf.js';
@@ -68,7 +68,7 @@ export async function updateProjectNumbered(api, mupdf, project, data, now = new
   for (const d of (project.drawings || []).filter((x) => !x.deleted && x.fileId)) {
     if (d.numberedFileId) jobs.push({ d, fileId: d.numberedFileId, old: d.numberedHash, title: d.title || d.name, lang: 'ru', what: 'PDF с номерами', put: (pt) => { patches[d.id] = pt.ok ? { numberedHash: pt.hash, numberedAt: pt.at, numberedError: '', numberedLost: pt.lost } : { numberedError: pt.error, numberedTried: pt.at }; } });
     const md = project.managers?.drawings?.[d.id];
-    if (md?.on && md.fileId) jobs.push({ d, fileId: md.fileId, old: md.hash, title: (md.name || '').trim() || (d.title || d.name).replace(/\.pdf$/i, ''), lang: md.lang || 'ru', manager: true, what: 'для руководства', put: (pt) => { mgrPatches[d.id] = pt.ok ? { hash: pt.hash, at: pt.at, error: '', lost: pt.lost } : { error: pt.error }; } });
+    if (md?.on && md.fileId) jobs.push({ d, fileId: md.fileId, old: md.hash, title: managerName(d, md), lang: md.lang || 'ru', manager: true, what: 'для руководства', put: (pt) => { mgrPatches[d.id] = pt.ok ? { hash: pt.hash, at: pt.at, error: '', lost: pt.lost } : { error: pt.error }; } });
   }
   const links = jobs.some((j) => j.manager) ? rowLinks(project, ctx) : null; // the management copies open the rows of the main sheet
   // the small pictures of one drawing, for its own file and its copy

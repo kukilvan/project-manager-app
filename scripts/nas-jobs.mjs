@@ -1,8 +1,8 @@
-// The job runner of the NAS copy: `backup` (export, git push, cleanup, the copies on the owner's Drive), `tables` (the night sheets) and `catch-up`.
+// The job runner of the NAS copy: `backup` (export, git push, cleanup, the copies on the owner's Drive), `tables` (the night sheets), `live` (the live page) and `catch-up`.
 // The NAS project's agent runs it from nas-jobs.zip as `node scripts/nas-jobs.mjs <command>` (spec 4 § 5.1; R-JOB-1, R-JOB-2 of docs/nas-requirements.md):
 // Node 22, `git` and the network, no npm install. The work itself is shared with GitHub Actions: job-source.mjs (PocketBase), server-backup-lib.mjs,
-// server-tables-lib.mjs, google-api.mjs, drive-backup-lib.mjs, photo-copy.mjs (photos, the NAS only); git is nas-git.mjs. Exit code 0 on success, 1 on any failure with a one-line reason.
-// state.json keeps {backup, tables}: {ok, at, error, okAt — the last success}, written after every run that did something. No secret is ever logged.
+// server-tables-lib.mjs, google-api.mjs, drive-backup-lib.mjs, photo-copy.mjs (photos, the NAS only), live-job.mjs (the live page, the NAS only); git is nas-git.mjs. Exit code 0 on success, 1 on any failure with a one-line reason.
+// state.json keeps {backup, tables, live}: {ok, at, error, okAt — the last success}, written after every run that did something (`live`: after every run). No secret is ever logged.
 //
 // Environment: PB_URL (default http://pocketbase:8090), PB_JOBS_EMAIL; secrets as files in PM_SECRETS (default /run/secrets): pb_jobs_password,
 // google_service_account.json, github_token; PM_STATE (default /data) for the clone of the backups, state.json and `backups-local` (the export when there is
@@ -14,7 +14,7 @@
 // - COMMANDS, USAGE, config() — the commands and the settings
 // - readState(), recordState(), backupDue() — state.json and whether `catch-up` has work
 // - scrubber(), secretsOf() — what may never reach a log or state.json
-// - withLock() — one backup at a time
+// - withLock() — one backup at a time, one `live` at a time
 // - main() — one command; the Google calls and the source are in DEPS, which tests replace
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,17 +25,21 @@ import { runTables } from './server-tables-lib.mjs';
 import { createTablesApi, TABLES_SCOPES } from './google-api.mjs';
 import { zipBackup, uploadDriveBackup } from './drive-backup-lib.mjs';
 import { runPhotoCopy, openPhotoDrive } from './photo-copy.mjs';
+import { runLive } from './live-job.mjs';
 import { syncClone, publish } from './nas-git.mjs';
 
-export const COMMANDS = ['backup', 'tables', 'catch-up'];
+export const COMMANDS = ['backup', 'tables', 'live', 'catch-up'];
 export const USAGE = `Usage: node scripts/nas-jobs.mjs <command>
   backup    export into the backup repository, push; clean up; zip the new copy and the changed months of photos to the owner's Google Drive
   tables    the night management sheets, rack tables and numbered drawings
+  live      what the live pages show, when something changed; every 5 minutes, silent when there is nothing to do
   catch-up  backup, when the last successful one is over 24 hours old or there is none
 Settings: PB_URL, PB_JOBS_EMAIL, PM_SECRETS, PM_STATE, BACKUP_REPO, FULL=1, DRY_RUN=1 (see the header of this file).`;
 export const CATCH_UP_AGE = 24 * 3600e3;
 const CLOCK_SLACK = 5 * 60e3;
 const MAX_PER_COLLECTION = 5000; // the cleanup's limit, as in server-cleanup.mjs
+// the record of state.json a command writes
+const jobOf = (command) => (command === 'tables' || command === 'live' ? command : 'backup');
 
 export function config(env = process.env) {
   const pbUrl = env.PB_URL || 'http://pocketbase:8090';
@@ -52,6 +56,7 @@ export function config(env = process.env) {
     local: path.join(state, 'backups-local'),
     photos: path.join(state, 'photo-copy'),
     lock: path.join(state, 'backup.lock'),
+    liveLock: path.join(state, 'live.lock'),
     full: env.FULL === '1',
     dry: env.DRY_RUN === '1',
     // what job-source.mjs reads: this runner is the PocketBase one
@@ -111,7 +116,7 @@ export async function withLock(file, fn, { staleMs = 2 * 60e3, waitMs = 30 * 60e
     let age = 0;
     try { age = Date.now() - fs.statSync(file).mtimeMs; } catch { continue; }
     if (age > staleMs) { fs.rmSync(file, { force: true }); continue; }
-    if (Date.now() >= until) throw new Error('другая копия ещё выполняется');
+    if (Date.now() >= until) throw Object.assign(new Error('другая копия ещё выполняется'), { code: 'LOCKED' });
     await sleep(pollMs);
   }
   const beat = setInterval(() => { const t = new Date(); try { fs.utimesSync(file, t, t); } catch { /* gone */ } }, beatMs);
@@ -208,6 +213,18 @@ async function runNightTables({ cfg, deps, log }) {
   if (errors.length) throw new Error(`ошибок: ${errors.length}, первая — ${errors[0]}`);
 }
 
+// The live pages (live-job.mjs) → how many were made, or null: another run is still at work, this one ends quietly and the next comes in five minutes. It waits for no other job
+async function runLivePages({ cfg, deps, log }) {
+  try {
+    return await withLock(cfg.liveLock, async () => {
+      const source = await step('вход в PocketBase', () => deps.openSource(cfg.jobEnv));
+      const { made, errors } = await runLive(source, { now: () => deps.now().getTime(), log });
+      if (errors.length) throw new Error(`ошибок: ${errors.length}, первая — ${errors[0]}`);
+      return made;
+    }, { ...deps.lock, waitMs: 0 });
+  } catch (e) { if (e.code === 'LOCKED') return null; throw e; }
+}
+
 const oneLine = (text) => String(text).replace(/\s*[\r\n]+\s*/g, ' ').slice(0, 500);
 
 // One command → the exit code. `catch-up` records its backup under `backup` and writes nothing when there is nothing to do.
@@ -225,13 +242,17 @@ export async function main(argv, { env = process.env, deps: replaced = {}, log: 
   // the libraries print GitHub's annotation marks; here they are plain words
   const log = (line) => out(scrub(line).replace(/^::(notice|warning|error)::/, (_, kind) => (kind === 'notice' ? '' : `${kind.toUpperCase()}: `)));
   const ctx = { cfg, deps, log };
-  const job = command === 'tables' ? 'tables' : 'backup';
   const due = () => backupDue(readState(cfg.stateFile), deps.now().getTime());
   const idle = () => { log(`catch-up: последняя удачная копия ${readState(cfg.stateFile).backup.okAt}, моложе суток — делать нечего`); return 0; };
-  const record = (result) => recordState(cfg.stateFile, job, { at: deps.now().toISOString(), ...result });
+  const record = (result) => recordState(cfg.stateFile, jobOf(command), { at: deps.now().toISOString(), ...result });
+  let quiet = false;
   try {
     if (command === 'tables') await runNightTables(ctx);
-    else {
+    else if (command === 'live') {
+      const made = await runLivePages(ctx);
+      if (made === null) return 0;
+      quiet = !made;   // every five minutes: no line when there was nothing to do
+    } else {
       if (command === 'catch-up' && !due()) return idle();
       const ran = await withLock(cfg.lock, async () => {
         // another run may have made the copy while this one waited
@@ -251,7 +272,7 @@ export async function main(argv, { env = process.env, deps: replaced = {}, log: 
     log(`${command}: failed — ${reason}`);
     return 1;
   }
-  log(`${command}: ok`);
+  if (!quiet) log(`${command}: ok`);
   return 0;
 }
 
@@ -261,7 +282,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const argv = process.argv.slice(2);
     const cfg = config();
     const reason = oneLine(scrubber(secretsOf(cfg))(String(e?.message || e)));
-    try { if (COMMANDS.includes(argv[0])) recordState(cfg.stateFile, argv[0] === 'tables' ? 'tables' : 'backup', { ok: false, at: new Date().toISOString(), error: reason }); } catch { /* the line below still says why */ }
+    try { if (COMMANDS.includes(argv[0])) recordState(cfg.stateFile, jobOf(argv[0]), { ok: false, at: new Date().toISOString(), error: reason }); } catch { /* the line below still says why */ }
     console.log(`${argv[0]}: failed — ${reason}`);
     process.exit(1);
   };

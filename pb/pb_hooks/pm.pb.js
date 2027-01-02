@@ -1,14 +1,14 @@
 /// <reference path="../pb_data/types.d.ts" />
-// The app's server routes on the NAS copy: the write route POST /api/pm/save, GET /api/pm/info, POST /api/pm/admin, the phones of the reminders /api/pm/push, the photos' files /api/pm/file, and two crons.
+// The app's server routes on the NAS copy: the write route POST /api/pm/save, GET /api/pm/info, POST /api/pm/admin, the phones of the reminders /api/pm/push, the photos' files /api/pm/file, the live page /api/pm/live with its link /api/pm/live-link, and two crons.
 // Spec 4 § 2.4–2.6, ADR 0020. The route runs runSave of the generated pm/pbwrite.js (src/domain/pbwrite.js, coding-standards rule 15)
 // over the PocketBase store of pm/pbstore.js in one transaction, and answers with its own JSON (200, 409, 422, 426).
-// The reminders of urgent to-dos (spec 12 § 3.3, ADR 0028) are in pm/push.js, the file store (spec 13 § 7.2, ADR 0030) in pm/files.js.
+// The reminders of urgent to-dos (spec 12 § 3.3, ADR 0028) are in pm/push.js, the file store (spec 13 § 7.2, ADR 0030) in pm/files.js, the live page (spec 14 § 4, ADR 0036) in pm/live.js.
 // Top-level names of a hook file are not visible inside handlers, so every handler loads its modules with require() itself;
 // PM_SCHEMA below states the version this file serves and a test keeps it equal to PB_SCHEMA, which the handlers read from pbwrite.js.
-// Checked by tests/pb-server.test.js, tests/pb-push.test.js and tests/pb-files.test.js against a real PocketBase.
+// Checked by tests/pb-server.test.js, tests/pb-push.test.js, tests/pb-files.test.js and tests/pb-live.test.js against a real PocketBase.
 
 // The server's schema version (CONTEXT.md «Schema version»); equals PB_SCHEMA of src/domain/pbwrite.js
-const PM_SCHEMA = 6;
+const PM_SCHEMA = 7;
 
 // Users write only here (coding-standards rule 14). Body { schema, ops }: at most 500 ops (runSave) and 4 MB (413 above).
 // A refused op rolls back the whole request: runSave's answer is kept, the transaction is aborted by a throw, the answer is sent.
@@ -113,3 +113,15 @@ routerAdd('POST', '/api/pm/file', (e) => {
 routerAdd('GET', '/api/pm/file/{key}', (e) => {
   if (!require(`${__hooks}/pm/files.js`).give($app, e)) return e.json(404, { status: 404, code: 'no_file' });
 }, $apis.requireAuth('users'));
+
+// ---------- the live page ----------
+
+// Public, without a sign-in: the key of the link comes in the header X-Live-Key, never in the address. What the page shows
+routerAdd('GET', '/api/pm/live', (e) => require(`${__hooks}/pm/live.js`).page($app, e, Date.now()));
+
+// A file the page shows: a drawing pack or a photo, `?small=1` — its small picture
+routerAdd('GET', '/api/pm/live/file/{name}', (e) => require(`${__hooks}/pm/live.js`).file($app, e));
+
+// The link for a member of the project; POST { do: 'on' | 'off' | 'new' } changes it and answers the same
+routerAdd('GET', '/api/pm/live-link/{project}', (e) => require(`${__hooks}/pm/live.js`).link($app, e), $apis.requireAuth('users'));
+routerAdd('POST', '/api/pm/live-link/{project}', (e) => require(`${__hooks}/pm/live.js`).change($app, e, Date.now()), $apis.requireAuth('users'), $apis.bodyLimit(1024));

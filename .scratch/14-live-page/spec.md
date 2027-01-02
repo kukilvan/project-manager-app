@@ -100,6 +100,8 @@ Three collections, every API rule `null` (rule 14), each row with its `project` 
 | `live_pages` | `project` (unique), `extract` (JSON, up to 5 MB), `names`, `tag`, `checkedAt`, `madeAt`, `fullAt` (ms), `v`, `report` | the job |
 | `live_files` | `project` + `name` (unique), `file` (up to 30 MB, protected), `created` | the job |
 
+`live_pages` and `live_files` also have `created` and `updated` (ticket 01): the job's reader goes page by page in that order.
+
 - The key: 22 letters and digits from PocketBase's `$security.randomString`, about 131 bits. It is kept as it is, because the card has to show it again.
 - `live_files` is apart from `files`, so the night cleaning of photos never sees the drawings.
 - `PB_SCHEMA` = 7. An app with schema 7 on a server with 6 gets the answer it knows («server older»).
@@ -151,7 +153,7 @@ The key comes in the header `X-Live-Key`. Every answer has `Cache-Control: no-st
 
 1. A lock `live.lock` in `PM_STATE`; another `live` still working — end quietly with 0. It does not wait for `backup` or `tables`.
 2. The links that are on. None — end, print nothing.
-3. Per project, whether anything changed since `checkedAt` minus 10 minutes: the project itself, `changedSince` over the collections the extract reads (those of the night sheets without `culprits`, `delayReasons` and `cabinetSettings`, plus `photos`), the pool's `problems` and `roles`. Made anew without asking: no page yet, another `v`, a pack is missing, `fullAt` is over 24 hours old.
+3. Per project, whether anything changed since `checkedAt` minus 10 minutes: the project itself, `changedSince` over the collections the extract reads (those of the night sheets without `culprits`, `delayReasons` and `units`, plus `photos`; `cabinetSettings` stays, ticket 01: on an old point it says how many cables are to be pulled), the pool's `problems` and `roles`. Made anew without asking: no page yet, another `v`, a pack is missing, `fullAt` is over 24 hours old.
 4. Changed: read, build, compare the fingerprint, write `live_pages`. Not changed: only `checkedAt`.
 5. Packs that are missing, one at a time (§ 5.1). The extract goes out first with `pack: null`, so points are seen at once, and again after each pack.
 6. Packs no extract names any more are erased 24 hours after they were made.

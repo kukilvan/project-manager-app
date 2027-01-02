@@ -4,7 +4,7 @@
 // The drawings carry their photos only with the box «Фото на чертежах» (`managers.photos`, ADR 0032): whoever has the link sees them.
 import { h, toast } from '../ui.js';
 import { state, getRepo, currentProject } from '../store.js';
-import { tablesOf, withTable, rowLinks, PROBLEMS_FILE, folderProblems, folderHash, folderInput, withPresentChoices } from '../../domain/index.js';
+import { tablesOf, withTable, rowLinks, PROBLEMS_FILE, folderProblems, folderHash, folderInput, withPresentChoices, managerName } from '../../domain/index.js';
 import { getToken, realApi, clearToken, storedTokenValid } from '../google.js';
 import { syncTable } from '../managers.js';
 import { syncRackTable, rackAuto, RACK_TITLE } from '../racktablecore.js';
@@ -19,7 +19,6 @@ export const HE_LEGEND = true;  // translations checked by Ivan on 2026-10-17
 const D = 'https://www.googleapis.com/drive/v3/files';
 const mgr = (p) => p.managers || {};
 const when = (iso) => new Date(iso).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
-export const managerName = (d, m) => (m?.name || '').trim() || drawingTitle(d).replace(/\.pdf$/i, '');
 
 function saveMgr(patch) { const p = currentProject(); getRepo().saveProject(p.id, { managers: { ...mgr(p), ...patch } }); }
 function saveMgrDrawing(id, patch) { const p = currentProject(); const ds = { ...(mgr(p).drawings || {}) }; ds[id] = { ...(ds[id] || {}), ...patch }; saveMgr({ drawings: ds }); }
