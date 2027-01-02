@@ -16,6 +16,8 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 
 **Data paths.** Firestore: `projects/{pid}` (`memberUids`, `invitedEmails`, `drawings`, `rackTable`…) with subcollections from `COLLECTIONS` in `repo.js` plus `history`; the shared pool `pool_types`, `pool_devices`, `pool_cables`, `pool_catalog`, `pool_manuals`, `pool_doorcfg` and the administrator's inbox `pool_inbox` (`src/app/pool.js`, `src/domain/pool.js`); `allowed/{email}`, `users/{uid}/prefs/main` (personal settings: glossary, `tohnitLearned`, patch-panel models), `meta/admin`, `meta/probe` (wizard check). Rules: `firestore.rules`; `firestore.open.rules` is generated from it by `src/domain/openrules.js`, and a test compares them. Journal: a row is point × work (its ids: `CONTEXT.md`, «Journal row»); one row closes a point task (`done`), quantities reach the report through `taskQty`, `entry.portQty: [{id, v}]` is the own quantity per point. Device keys: `PROJECT_CONTEXT.md`, Environment.
 
+**The live page.** `src/live/` is a second, small site on the NAS copy, at `/live/`: its own build, service worker (`sw.js`) and store (`keep.js`); `main.js` opens the link of the address, `session.js` decides what each answer of `/api/pm/live` means, `view.js` draws. Its data is the extract the NAS job `live` makes; the app only switches the link (`views/livecard.js`, `pb/livelink.js`).
+
 **Google Drive and Sheets.** User OAuth on a button press (`src/app/google.js`): a database with its own Client ID gets full Drive and Sheets scopes through Firebase re-auth; the rest get `drive.file` with the shared client. The NAS copy gets the full scopes without Firebase: the owner's Client ID comes from PocketBase's `auth-methods` (`pb/drive.js`). Client, scopes, addresses and the return are rules in `src/domain/googleauth.js`. Token in `pz_gtoken`; `realApi` is the Drive/Sheets object the rest uses. `drivefolders.js` finds the app's folders by `appProperties` («Менеджер проектов» → project → «Чертежи», «Резервные копии»). On top: drawings (`drawings.js`), manuals (`manuals.js`), the daily JSON backup (`backup.js`, format `polevoy-import-1`), management sheets (`managers.js` with `src/domain/report.js`, ADR 0009), the rack table (`racktablecore.js`, `racksheet.js`, `src/domain/shilutsheet.js`), the «Для руководства» folder (`views/managersfolder.js`). Sheets get values only, no formulas.
 
 **Server jobs.** GitHub Actions run Node scripts with the `FIREBASE_SERVICE_ACCOUNT` secret (firebase-admin; Drive and Sheets by REST as the service account). `server-tables.yml` → `scripts/server-tables.mjs`: every night refreshes the management sheets, rack tables and «PDF с номерами» with auto-update on, reusing `managers.js`, `racktablecore.js` and `src/tohnit/numbered.js` through `server-tables-lib.mjs`. `server-backup.yml` → `server-backup.mjs` (all projects into the private repo `polevoy-backups`), then `server-cleanup.mjs` (hard-deletes what was soft-deleted over a year ago, by `src/domain/sync.js`), then `server-drive-backup.mjs` (a zip to the owner's Drive). `export-pool.yml` → `starter-from-backup.mjs`: the starter pool `src/data/starter-pool.json` from the latest backup, committed to `main`. `server-restore.mjs` is run by hand. `*-lib.mjs` hold the testable parts. On the NAS the same work runs on PocketBase through one program, `scripts/nas-jobs.mjs` (`backup`, `tables`, `catch-up`, and every five minutes `live`, the extract of the live page: `live-job.mjs` with `src/domain/liveextract.js`; git in `nas-git.mjs`; the photos to the Drive in `photo-copy.mjs`), shipped in `nas-jobs.zip`.
@@ -26,6 +28,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 
 - `firestore.rules` — rules of the owner's database; `firestore.open.rules` — generated rules for everyone (the wizard shows them).
 - `vite.config.js` — base path (`VITE_BASE`), PWA manifest in three languages, build stamp and `build.json`. `package.json`, `package-lock.json` — dependencies and npm scripts.
+- `vite.live.config.js` — the build of the live page into `dist-nas/live/`, run by `scripts/build-nas.mjs`; `src/live/index.html`, `style.css`, `public/live-180.png` — its page, styles and icon.
 - `index.html` — entry page; icons linked with `%BASE_URL%`. `public/` — icons (`*-v2.png`), `privacy.html`.
 - `src/data/starter-pool.json` — starter reference lists for a new database, refreshed weekly by the pool bot.
 - `src/i18n/src/*.json` — translation sources; `src/i18n/en.json`, `he.json` — built from them, in git.
@@ -42,7 +45,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 
 <!-- code-map:start (built by tools/code-map.mjs from the header comments; do not edit by hand) -->
 - `scripts/backup-check.mjs` — The copy check: restores the newest folder of the off-site copies into a throwaway PocketBase, compares every document and writes the Russian summary.
-- `scripts/build-nas.mjs` — NAS build: runs Vite for the NAS copy with base `/` and `VITE_BACKEND=pocketbase` into dist-nas/ (`npm run build:nas`).
+- `scripts/build-nas.mjs` — NAS build: runs Vite for the NAS copy with base `/` and `VITE_BACKEND=pocketbase` into dist-nas/, then the live page into dist-nas/live/ (`npm run build:nas`).
 - `scripts/drive-backup-lib.mjs` — The Drive copy of the server backup: which folder is the newest, its zip without a `zip` program, and the upload into the owner's Drive file.
 - `scripts/drive-resumable.mjs` — A large file sent to Google Drive in parts: the resumable upload of the Drive API into a file that is already there, going on after a cut from the byte Google has (spec 13 § 10).
 - `scripts/export-pool.mjs` — Starter set for the open edition: a copy of the shared pool (types, devices, cables, works, door configurations, shared lists) without service fields.
@@ -91,6 +94,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/pb/client.js` — The PocketBase clients of the NAS copy: the one signed-in client for the page's own origin (sign-in kept under the SDK's own key `pocketbase_auth`) and a guest client for sign-in requests.
 - `src/app/pb/drive.js` — Google Drive and Sheets on the NAS copy: the owner's Client ID from PocketBase's `auth-methods`, kept on the device, with the user's e-mail.
 - `src/app/pb/files.js` — The phone's side of the file store on the NAS copy: photos kept in IndexedDB `pm-files`, sent one by one after the write queue, fetched from the server when not here (spec 13 § 7.3, ADR 0030).
+- `src/app/pb/livelink.js` — The link of the live page on the NAS copy: asks the members' routes for its state, switches it on and off and changes its key (spec 14 § 4.2, ADR 0036).
 - `src/app/pb/localcopy.js` — The local copy of the NAS copy: IndexedDB `pm-pb` with the stores docs, queue, meta and history, held in memory with listeners per scope.
 - `src/app/pb/push.js` — This phone's subscription to the reminders on the NAS copy: the permission, subscribing, the repair at every start, «Проверить уведомление», sign-out (spec 12 § 3.2).
 - `src/app/pb/reader.js` — The reader of the NAS copy: one realtime connection with the keep-alive, the reads after every (re)connect (full, delta, Saturday, rollback check), new and removed projects, history and one-off reads.
@@ -141,6 +145,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/import.js` — One-off import of a project's data from a polevoy-import-1 file (prepared from the AppSheet table) and its screen (opened by shell.js).
 - `src/app/views/journal.js` — «История» tab: journal rows (point × work, from which statuses are computed) and the «Правка» form that adds or removes rows without a daily report entry.
 - `src/app/views/latinfix.js` — Quick input in Latin letters: the shortcut list («тв = TV») kept in user preferences, and the settings dialog that edits it.
+- `src/app/views/livecard.js` — The card «🌐 Живая страница» on «Ещё → Для руководства»: the switch of the live page, its link and the buttons for it, the time of its data and of the last visit (spec 14 § 1).
 - `src/app/views/log.js` — Event log screen: build and device diagnostics plus the lines of the on-device event log, with copy and clear.
 - `src/app/views/managersfolder.js` — Management folder «Для руководства»: a view-only shared Google Drive folder of a project with its management sheets, numbered drawings and problem list.
 - `src/app/views/manualsview.js` — «Инструкции» card in the guide: a list by section, adding (title, section, file) and viewing photos and PDFs inside the app.
@@ -220,6 +225,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/domain/iconset.js` — The pictures of works (idea 035): 192 line icons of the trade by groups, each with an id that never changes, a Russian name and a path in a 24 × 24 box.
 - `src/domain/index.js` — Re-exports the pure domain modules as one import point for the app.
 - `src/domain/latin.js` — Cyrillic ↔ Latin in point names: look-alike letters, layout-independent search and quick-input shortcuts.
+- `src/domain/livecard.js` — What the card «Живая страница» says (spec 14 § 1): the address of the live page for a key, and the state of the page from the server's answer and the clock.
 - `src/domain/liveextract.js` — The extract: the only data the live page of a project gets, built field by field from its records, and the fingerprint that says whether it changed (spec 14 § 2, ADR 0026).
 - `src/domain/managers.js` — Small shared helpers of the management sheets: file names, dates for Google Sheets, the update stamp text, the data hash and the choices kept through an update of the folder.
 - `src/domain/manuals.js` — Manuals of the guide: photos of diagrams, PDFs, tables.
@@ -275,6 +281,14 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/edition.js` — Connection to the database, the work mode (Firebase or on this device) and the pool administrator.
 - `src/firebase.js` — Firebase connection: Google sign-in and a Firestore database with a persistent offline cache.
 - `src/i18n/index.js` — Interface languages: Russian (the source), English, Hebrew (right to left), and the translation layer over the screen.
+- `src/live/keep.js` — What the live page keeps on the phone: IndexedDB `pm-live` with the links that were opened and what they showed, and the settings of the page (spec 14 § 7.1).
+- `src/live/main.js` — The live page at /live/: takes the key from the address, opens its link (session.js) on what the phone keeps (keep.js), and puts the screen together (view.js) — spec 14 § 6, ADR 0026, 0036.
+- `src/live/progress.js` — The numbers of «Готовность» on the live page: how many points are ready in all, by rack and by type (spec 14 § 6.5).
+- `src/live/server.js` — What the live page asks the server and how an answer is understood: the one request for the extract with the key of the link in a header (spec 14 § 4.1, § 6.2, ADR 0036).
+- `src/live/session.js` — One link that is open on the live page: shows what is kept, asks the server, and decides what each answer means for the screen and for what is kept (spec 14 § 6.2).
+- `src/live/sw.js` — The service worker of the live page: keeps the page's own files, so that it opens without a network, and nothing else (spec 14 § 7.3, D6).
+- `src/live/texts.js` — Every text of the live page in Russian, Hebrew and English, and the two small functions that put them together (spec 14 § 11.2, § 11.3, D8).
+- `src/live/view.js` — The screen of the live page: the choice of the language, the texts of a page that cannot be shown, the top with the time of the data, the tabs and «Готовность» (spec 14 § 6.2, § 6.5).
 - `src/log.js` — Event log for debugging: kept in memory and in localStorage (`pz.log.v1`, the last 300 lines).
 - `src/main.js` — App entry point: starts the language, theme and device helpers, decides what to show (the first-launch screens, the on-device mode or the Firebase sign-in) and starts the shell.
 - `src/push-sw.js` — The push part of the service worker on the NAS copy: shows a reminder, sets the number on the icon, opens «Дела и заметки» at a tap.

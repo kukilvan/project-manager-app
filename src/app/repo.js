@@ -395,6 +395,8 @@ export function createRepo(backend, user) {
     backend, user, by,
     /** The file store of the photos (src/app/pb/files.js), null where there is none: no photo button is drawn */
     files: backend.files || null,
+    /** The link of the live page (src/app/pb/livelink.js), null where there is none: no card «Живая страница» */
+    live: backend.live || null,
     /** Retry this account's writes that were not accepted (after the cause is removed); those sent successfully leave the list */
     retryRejected(ids = null) {
       const list = ownRejected(rejected, user.uid).filter((x) => !ids || ids.includes(x.id));

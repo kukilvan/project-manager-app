@@ -178,7 +178,9 @@ test('A15: the app\'s hooks answer /api/pm/info; skipped while no NAS build is i
 
 test('A16: the live page answers nobody without a key, and no cache may keep the answer; skipped while no NAS build is installed', () => {
   const site = json(200, { start_url: '/' }); const noSite = res(404, 'nf'); const closed = (cache) => json(404, { status: 404, code: 'no_page' }, cache ? { 'cache-control': cache } : {});
-  assert.equal(judgeA16(closed('no-store'), site).status, 'PASS'); assert.equal(judgeA16(closed('no-store'), noSite).status, 'PASS');
+  const page = res(200, `<html><head>${/<title>.*<\/title>/.exec(fs.readFileSync(new URL('../src/live/index.html', import.meta.url), 'utf8'))[0]}</head></html>`, { 'content-type': 'text/html' });
+  assert.equal(judgeA16(closed('no-store'), site, page).status, 'PASS'); assert.equal(judgeA16(closed('no-store'), noSite, noSite).status, 'PASS');
+  for (const other of [res(200, '<title>Менеджер проектов</title>', { 'content-type': 'text/html' }), noSite, { error: 'timeout' }]) { const r = judgeA16(closed('no-store'), site, other); assert.equal(r.status, 'FAIL'); assert.match(r.text, /not the live page/); }
   const old = json(404, { message: "The requested resource wasn't found." });
   assert.equal(judgeA16(old, noSite).status, 'SKIP'); assert.equal(judgeA16(old, site).status, 'FAIL', 'the hooks are older than schema 7');
   for (const cache of ['', 'max-age=14400']) { const r = judgeA16(closed(cache), site); assert.equal(r.status, 'FAIL'); assert.match(r.text, /kept in a cache/); }
@@ -301,6 +303,7 @@ function nasFetch({ site = false, overrides = {} } = {}) {
     'GET https://pm.example.com/manifest.webmanifest': () => (site ? jsonRes(200, { start_url: '/' }) : new Response('nf', { status: 404 })),
     'GET https://pm.example.com/api/pm/info': () => (site ? jsonRes(200, { app: 'pm', schema: 1 }) : jsonRes(404, { message: "The requested resource wasn't found." })),
     'GET https://pm.example.com/api/pm/live': () => (site ? new Response('{"status":404,"code":"no_page"}', { status: 404, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }) : jsonRes(404, { message: "The requested resource wasn't found." })),
+    'GET https://pm.example.com/live/': () => (site ? new Response('<title>Site plan</title>', { status: 200, headers: { 'content-type': 'text/html' } }) : new Response('nf', { status: 404 })),
     ...overrides,
   };
   const rt = realtimeFetch([{}]);

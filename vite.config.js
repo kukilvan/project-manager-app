@@ -92,10 +92,11 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: BASE + 'index.html',
         // never answer these with the app: Firebase/Google (`__/`), and on the NAS copy PocketBase's API with its OAuth redirect page (`api/`) and dashboard (`_/`), spec 4 § 3.9
-        navigateFallbackDenylist: [/^\/__\//, new RegExp(`^${BASE}__/`), new RegExp(`^${BASE}api/`), new RegExp(`^${BASE}_/`)],
+        // nor `live`: the live page has a build and a service worker of its own (vite.live.config.js, spec 14 § 6.1)
+        navigateFallbackDenylist: [/^\/__\//, new RegExp(`^${BASE}__/`), new RegExp(`^${BASE}api/`), new RegExp(`^${BASE}_/`), new RegExp(`^${BASE}live(/|$)`)],
         cleanupOutdatedCaches: true,
         ...(PUSH_SW ? { importScripts: [PUSH_SW_URL] } : {}),
-        globIgnores: ['**/mupdf*', 'push-sw.js'],  // the PDF reader module (≈10 MB) is fetched at the first drawing parse, not at install
+        globIgnores: ['**/mupdf*', 'push-sw.js', 'live/**'],  // the PDF reader module (≈10 MB) is fetched at the first drawing parse, not at install
         runtimeCaching: [{ urlPattern: /mupdf.*\.(?:wasm|js)$/, handler: 'CacheFirst', options: { cacheName: 'mupdf', expiration: { maxEntries: 6 } } }],
       },
       manifest: MANIFEST,

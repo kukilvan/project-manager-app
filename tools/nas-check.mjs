@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // NAS check: probes the address of the owner's NAS copy and reports PASS, FAIL or SKIP for each acceptance check A1-A9, A15 and A16 of docs/nas-requirements.md, plus the realtime cut time.
 // Talks only to the given address over HTTP (built-in fetch); sends no credentials, creates nothing, reads and writes no file, needs no dependency.
-// Spec: .scratch/02-nas-requirements/spec.md, section 4; A15 (the app's hooks answer GET /api/pm/info): spec 4 § 4, ticket 4.3; A16 (the public route of the live page): spec 14 § 10.
+// Spec: .scratch/02-nas-requirements/spec.md, section 4; A15 (the app's hooks answer GET /api/pm/info): spec 4 § 4, ticket 4.3; A16 (the live page and its public route): spec 14 § 10.
 //
 // Contents:
 // - parseArgs() — the command line: the address (https://, or http:// for 127.0.0.1 and localhost only), --quick, --hold, --help
@@ -182,11 +182,15 @@ export function judgeA15(res, manifest) {
 }
 
 // The live page's public address is there and gives nothing without the key of a link, and its answers may stay in no cache (R-SITE-3): else a switched-off link would go on working. Skipped like A15.
-export function judgeA16(res, manifest) {
+// page: the answer of /live/, which is the page itself (known by its neutral title) and not the app PocketBase gives for an unknown path.
+export function judgeA16(res, manifest, page) {
   const expected = '404 and {"code":"no_page"} with Cache-Control: no-store';
   const closed = !res.error && res.status === 404 && asJson(res)?.code === 'no_page';
   const cache = res.headers?.get('cache-control') || '';
-  if (closed && /\bno-store\b/i.test(cache)) return pass('A16', 'the live page answers nobody without a key (404 no_page, no-store)');
+  if (closed && /\bno-store\b/i.test(cache)) {
+    if (missingFile(manifest) || (!page.error && page.status === 200 && /<title>[^<]*Site plan/.test(page.text))) return pass('A16', 'the live page answers nobody without a key (404 no_page, no-store)');
+    return fail('A16', '/live/ is not the live page (an older nas-site.zip, R-SITE-1)', '200 and the page with the title "Site plan"', page);
+  }
   if (missingFile(manifest)) return skip('A16', 'no NAS build installed yet: /api/pm/live comes with schema 7');
   if (closed) return fail('A16', 'the answers of the live page may be kept in a cache', expected, { status: res.status, text: `Cache-Control: ${cache || 'absent'}` });
   return fail('A16', "the live page's address does not refuse a visitor without a key (install nas-pb.zip, R-PB-8)", expected, res);
@@ -326,7 +330,7 @@ export async function runChecks({ base, local, quick = false, hold = DEFAULT_HOL
   const [index, manifest] = [await get('/'), await get('/manifest.webmanifest')];
   emit(judgeA9(index, manifest));
   emit(judgeA15(await get('/api/pm/info'), manifest));
-  emit(judgeA16(await get('/api/pm/live'), manifest));
+  emit(judgeA16(await get('/api/pm/live'), manifest, await get('/live/')));
   return { results, unreachable: null };
 }
 

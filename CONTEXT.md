@@ -166,11 +166,11 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **Row link** (code: `src/domain/rowlinks.js`) — a click on a point's frame, circle or tag in a management drawing opens the point's row in the main management sheet: the main sheet only, by point id, and only while that sheet is in the management folder and refreshed every night.
 
-**Live page** (planned, idea 026, ADR 0026, 0034; code: `src/live/`, `src/app/views/livecard.js`; UI: «Живая страница») — a view-only page of a project for management at `/live/`, opened by a secret link, usable without a network. _Avoid_: site, management folder.
+**Live page** (stage 14, ADR 0026, 0034; code: `src/live/`, built by `vite.live.config.js`, the card in the app `src/app/views/livecard.js`; UI: «Живая страница») — a view-only page of a project for management at `/live/`, opened by a secret link, usable without a network. Only on the NAS copy. So far it has «Готовность»; «План» and «Проблемы» come with tickets 14.3 and 14.4. _Avoid_: site, management folder.
 
 **Extract** (stage 14; code: `src/domain/liveextract.js`, `scripts/live-job.mjs`, the collection `live_pages`) — the only data the live page gets: built field by field from a list of what is allowed, by the command `live` of the job runner every 5 minutes when something changed. Its **fingerprint** (`tag`) says whether it changed. _Avoid_: export (that is the JSON copy of the data).
 
-**Live link** (stage 14, ADR 0036; code: the collection `live_links`, `pb/pb_hooks/pm/live.js`; the card in the app, `src/app/pb/livelink.js`, comes with ticket 14.2; UI: «Ссылка», «🔁 Сменить ссылку») — the address of a live page with its **key** after «#»; kept on the server only, never in the project, its history or the backups outside the NAS. One per project. _Avoid_: connect link.
+**Live link** (stage 14, ADR 0036; code: the collection `live_links`, `pb/pb_hooks/pm/live.js`, `src/app/pb/livelink.js`; UI: «Ссылка», «🔁 Сменить ссылку») — the address of a live page with its **key** after «#»; kept on the server only, never in the project, its history or the backups outside the NAS. One per project. _Avoid_: connect link.
 
 **Drawing pack** (planned, stage 14, ADR 0035; code: `src/tohnit/livepack.js`, the collection `live_files`) — one sheet of a drawing cut into ready pictures of three sizes, in one file, for the live page. _Avoid_: tile (that is one picture of it).
 

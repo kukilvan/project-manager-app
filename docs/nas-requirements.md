@@ -1,6 +1,6 @@
 # What the Project Manager app needs from the NAS
 
-Version: 2027-01-02, stage 14: a new job `live` every 5 minutes (R-JOB-1), `schema` 7 with the first public routes that give project data (R-PB-8), `/live/` (R-SITE-1, R-SITE-3), check A16. Before it, 2027-01-01: photos to the owner's Drive (R-BAK-2). Owned by this repo (`kukilvan/project-manager-app`); the NAS project proposes changes through the owner.
+Version: 2027-01-02, stage 14: a new job `live` every 5 minutes (R-JOB-1), `schema` 7 with the first public routes that give project data (R-PB-8), `/live/` (R-SITE-1, R-SITE-3), check A16; later the same day: `/live/` is in `nas-site.zip`, and A16 looks at it too. Before it, 2027-01-01: photos to the owner's Drive (R-BAK-2). Owned by this repo (`kukilvan/project-manager-app`); the NAS project proposes changes through the owner.
 
 This document tells the NAS project exactly what to set up so the owner's copy of the app (the **NAS copy**) can run on the home NAS, how to move the owner's data there, and how to check it. The decisions behind it are in ADR 0013, ADR 0014 and ADR 0019 of this repo.
 
@@ -144,7 +144,7 @@ The `.env` file next to it holds `PB_ENCRYPTION_KEY` and `TUNNEL_TOKEN`, readabl
 
 Why: the owner wants the site at home too, on the same hostname as the data, and it must update itself when this repo changes. From stage 4 the owner checks the app's PocketBase storage there.
 
-- **R-SITE-1 (stage 4)** The site is this app built with `VITE_BASE=/`, served by PocketBase from `pb_public` at `https://<host>/`. Unknown paths fall back to `index.html`. `/live/` is the live page, a view-only page for management opened by a secret link without a sign-in; it comes in the same zip with a later release of stage 14. One hostname for the site and the API: no CORS, one tunnel route, one Google origin; the app finds PocketBase at its own origin.
+- **R-SITE-1 (stage 4)** The site is this app built with `VITE_BASE=/`, served by PocketBase from `pb_public` at `https://<host>/`. Unknown paths fall back to `index.html`. `/live/` is the live page, a view-only page for management opened by a secret link without a sign-in; it comes in the same zip, in the folder `live/`, with a service worker of its own. One hostname for the site and the API: no CORS, one tunnel route, one Google origin; the app finds PocketBase at its own origin.
 - **R-SITE-2 (stage 4)** Delivery by pull, by the NAS project's own updater (no app knowledge needed). It checks `https://github.com/kukilvan/project-manager-app/releases/download/nas-build/nas-site.json` every 10 minutes: `{"commit", "version", "builtAt", "sha256" (of nas-site.zip), "schema", "pocketbase" (the tested version: warn the owner when the running one differs), "pb": {"file": "nas-pb.zip", "sha256"}, "jobs": {"file": "nas-jobs.zip", "sha256"}}`. Zips are uploaded first, the JSON last; unchanged contents keep their checksum (deterministic zips). A checksum mismatch right after a push is normal: retry at the next check.
   - On a new `commit` it downloads `nas-site.zip`, checks `sha256`, unpacks into `site-<commit>/` and switches the folder PocketBase serves (a symlink swap or a rename); no restart is needed.
   - If `schema` is higher than the installed one, the migrations go first (R-PB-8); an updater that does not install them must hold the old site and alert the owner.
@@ -268,7 +268,7 @@ The tool is `tools/nas-check.mjs` in this repo: Node 22, no dependencies, no cre
 | A13 | the dashboard opens from the home network | by hand | now |
 | A14 | Google sign-in from the installed iPhone app | by hand | stage 4 |
 | A15 | the app's hooks answer `/api/pm/info` with `"app":"pm"` and a `schema` ≥ 1 (R-PB-8) | `nas-check` | stage 4 (skipped before the first NAS build) |
-| A16 | `/api/pm/live` without a key answers 404 `no_page` with `no-store` (R-PB-8, R-SITE-3) | `nas-check` | stage 14 |
+| A16 | `/api/pm/live` without a key answers 404 `no_page` with `no-store`, and `/live/` is the live page, not the app (R-PB-8, R-SITE-1, R-SITE-3) | `nas-check` | stage 14 |
 
 Everything marked "now" works on an empty PocketBase: A1–A7 pass with no app collections (`users` exists by default); A8, A9, A15 and A16 skip until the site is there.
 

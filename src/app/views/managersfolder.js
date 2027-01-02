@@ -11,6 +11,7 @@ import { syncRackTable, rackAuto, RACK_TITLE } from '../racktablecore.js';
 import { memberNameByUid } from './members.js';
 import { drawingsOf, drawingTitle, loadDrawing, putNumbered, shareWithServer, updateDrawing } from '../drawings.js';
 import { build, withLost } from './plannumbers.js';
+import { liveCard } from './livecard.js';
 import { makeWorker } from './tohnitview.js';
 import { info, warn } from '../../log.js';
 
@@ -153,7 +154,7 @@ export async function updateManagersFolder(retried = false) {
   } finally { busy = false; }
 }
 
-/** The block on the «Для руководства» screen */
+/** The block on the «Для руководства» screen, with the card of the live page on top */
 export function managersFolderCard(ui) {
   const p = currentProject(); const m = mgr(p);
   const copy = async () => { try { await navigator.clipboard.writeText(m.link); toast('Ссылка скопирована'); } catch { prompt('Скопируйте ссылку', m.link); } };
@@ -173,6 +174,7 @@ export function managersFolderCard(ui) {
   const listState = !mp.on ? (mp.fileId ? 'Больше не обновляется, но файл остался в папке. Если он там не нужен, удалите его на Диске.' : 'Не в папке')
     : mp.error ? `Ошибка: ${mp.error}` : mp.at ? `В папке, обновлён ${when(mp.at)}` : 'Появится в папке после «🔄 Обновить всё сейчас»';
   return h('div', {},
+    liveCard(),
     h('div', { class: 'card' },
       h('div', { style: { fontWeight: 700, fontSize: '16px' } }, '📁 Папка для руководства'),
       h('div', { class: 'mut', style: { margin: '4px 0' } }, 'Одна ссылка на папку Google Диска: в ней отмеченные ниже таблицы, тохниты с номерами и список проблем. ⚠ Таблицы при каждом обновлении пересобираются заново: то, что вы добавили в них руками, пропадёт. Смотреть может любой, у кого есть ссылка. Каждую ночь сервер обновляет их, если что-то поменялось.'),
@@ -184,6 +186,7 @@ export function managersFolderCard(ui) {
     h('div', { class: 'card' },
       h('div', { style: { fontWeight: 700 } }, '🗺 Тохниты в папке'),
       h('div', { class: 'mut', style: { margin: '4px 0' } }, 'Отметьте, какие тохниты с номерами положить в папку, и задайте им название (можно на иврите). Это отдельные копии — ваши «Чертежи с номерами» не меняются.'),
+      getRepo().live ? h('div', { class: 'mut', style: { margin: '4px 0' } }, 'Эти же чертежи и названия видны на живой странице.') : null,
       rows.length && getRepo().files ? h('div', { style: { padding: '8px 0', borderTop: '1px solid var(--line)' } },
         h('label', { class: 'pickrow', style: { margin: 0 } }, photoBox, h('span', { style: { fontWeight: 700 } }, 'Фото на чертежах')),
         h('small', { class: 'mut' }, 'Фото увидит каждый, у кого есть ссылка на папку.')) : null,

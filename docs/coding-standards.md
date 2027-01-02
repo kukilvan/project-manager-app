@@ -92,11 +92,11 @@ One rule per item: the rule, why, how it is checked. Reviews check against this 
 
 ## 12. Every UI string has English and Hebrew
 
-**Rule.** A ticket or quick fix that adds a Russian UI string adds its English and Hebrew to `src/i18n/src/*.json` (`{ "<Russian>": ["<English>", "<Hebrew>"] }`, `{}` for each inserted value) and runs `node scripts/i18n-build.mjs`. A line of the guide is a key without its leading «• » / «# ». A Russian string that is not UI (a report text sent to the employer, a stored identifier, a file or folder name on Drive, a sheet caption) goes to `src/i18n/not-ui.json` with the reason; texts that go only to the event log or the console (`info`, `warn`, `error`, `console.*`) need nothing. A sentence built from parts is translated part by part with `tr()` from `src/i18n/index.js`, never by a key for the joined text.
+**Rule.** A ticket or quick fix that adds a Russian UI string adds its English and Hebrew to `src/i18n/src/*.json` (`{ "<Russian>": ["<English>", "<Hebrew>"] }`, `{}` for each inserted value) and runs `node scripts/i18n-build.mjs`. A line of the guide is a key without its leading «• » / «# ». A Russian string that is not UI (a report text sent to the employer, a stored identifier, a file or folder name on Drive, a sheet caption) goes to `src/i18n/not-ui.json` with the reason; texts that go only to the event log or the console (`info`, `warn`, `error`, `console.*`) need nothing. A sentence built from parts is translated part by part with `tr()` from `src/i18n/index.js`, never by a key for the joined text. The live page does not use the dictionaries: its texts are in `src/live/texts.js`, each in the three languages at once.
 
 **Why.** The English and Hebrew UI showed Russian for months; the owner's colleagues and managers read Hebrew.
 
-**Checked.** `tests/i18n-coverage.test.js` (part of `npm test`, so the deploy stops): every Russian string found by `scripts/i18n-extract.mjs` is translated in both dictionaries or listed in `not-ui.json`; an entry of `not-ui.json` that is no longer in `src/` fails it too.
+**Checked.** `tests/i18n-coverage.test.js` (part of `npm test`, so the deploy stops): every Russian string found by `scripts/i18n-extract.mjs` is translated in both dictionaries or listed in `not-ui.json`; an entry of `not-ui.json` that is no longer in `src/` fails it too. `tests/live-texts.test.js`: the texts of the live page.
 
 ## 13. Point filters use `multiFilter`
 
@@ -148,8 +148,8 @@ One rule per item: the rule, why, how it is checked. Reviews check against this 
 
 ## 19. The live page gets only the extract, and the extract is built field by field
 
-**Rule.** What a visitor of the live page can get is made by `src/domain/liveextract.js` alone: every object is written out field by field from the list of spec 14 § 2.1, no record is copied, spread or passed on whole. A new field for the page goes into that list, into the module and into `ALLOWED` of its test. The public routes of `pb/pb_hooks/pm/live.js` give the extract and the files it names, nothing else, and the key of a link stands in no address, log line or error text. The code of the page (`src/live/`, from ticket 14.2) reads nothing of the app: not its stores, its sign-in or its `localStorage`.
+**Rule.** What a visitor of the live page can get is made by `src/domain/liveextract.js` alone: every object is written out field by field from the list of spec 14 § 2.1, no record is copied, spread or passed on whole. A new field for the page goes into that list, into the module and into `ALLOWED` of its test. The public routes of `pb/pb_hooks/pm/live.js` give the extract and the files it names, nothing else, and the key of a link stands in no address, log line or error text. The code of the page (`src/live/`) reads nothing of the app: not its stores, its sign-in or its `localStorage`; from the app it takes only `src/domain/`, `h()` of `src/app/ui.js` and the drawing helpers. It puts names and texts on the screen as text, never as markup.
 
 **Why.** The page opens without a sign-in, and a link travels from chat to chat. A record gets new fields every month; one copied as a whole would publish them unnoticed. The page stands on the app's own address, where a member's sign-in is kept.
 
-**Checked.** `tests/liveextract.test.js`: a marked word in every other field of every record stays inside, and every object has only the allowed fields; `tests/pb-live.test.js`: the routes, and the key in no log of PocketBase.
+**Checked.** `tests/liveextract.test.js`: a marked word in every other field of every record stays inside, and every object has only the allowed fields; `tests/pb-live.test.js`: the routes, and the key in no log of PocketBase; `tests/live-page.test.js`: the walk over the imports of `src/live/`.

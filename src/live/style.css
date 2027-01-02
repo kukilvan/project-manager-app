@@ -1,0 +1,40 @@
+/* The styles of the live page, apart from those of the app: light, and dark when the phone is */
+:root { --bg: #eef2f7; --card: #fff; --line: #cbd5e1; --txt: #0f172a; --mut: #5b6b82; --acc: #0284c7; --on-acc: #fff; --ready: #2e9e45; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0f172a; --card: #1e293b; --line: #334155; --txt: #f1f5f9; --mut: #94a3b8; --acc: #0ea5e9; --on-acc: #04121c; } }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt); font: 16px/1.4 -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif; }
+#live { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+button { font: inherit; font-weight: 600; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--txt); padding: 10px 12px; }
+.grow { flex: 1; min-width: 0; }
+.mut { color: var(--mut); font-size: 13.5px; }
+
+/* the top stays dark in both themes, as the strip of the iPhone's status bar over it */
+.top { flex: none; display: flex; gap: 8px; align-items: center; background: #0f172a; color: #f1f5f9; border-bottom: 1px solid #334155;
+  padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 7px calc(12px + env(safe-area-inset-left)); }
+.top b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top small { display: block; color: #94a3b8; font-size: 12.5px; }
+.top small.old { color: #fbbf24; }
+.top button { flex: none; color: #f1f5f9; border-color: #334155; padding: 6px 10px; font-size: 14px; }
+
+.page { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px calc(12px + env(safe-area-inset-right)) 24px calc(12px + env(safe-area-inset-left)); }
+.page > * { max-width: 640px; margin: 0 auto; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; margin-bottom: 9px; }
+.row { margin: 11px 0; }
+.head { display: flex; gap: 8px; align-items: baseline; }
+.head b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.head .mut { flex: none; }
+.bar { height: 12px; border-radius: 9px; background: var(--line); overflow: hidden; margin-top: 6px; }
+.bar i { display: block; height: 100%; background: var(--ready); }
+
+nav { flex: none; display: flex; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+nav button { flex: 1; border: 0; border-radius: 0; color: var(--mut); padding: 8px 2px 9px; font-size: 13px; line-height: 1.3; }
+nav button.on { color: var(--acc); }
+nav i { display: block; font-style: normal; font-size: 18px; }
+
+/* a screen of one message: the choice of the language, a dead link, no answer */
+.big { flex: 1; width: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 12px; text-align: center; padding: 26px 22px; }
+.big h1 { font-size: 22px; margin: 0; overflow-wrap: anywhere; }
+.big .main { background: var(--acc); border-color: var(--acc); color: var(--on-acc); padding: 15px; font-size: 18px; }
+.note { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.wait { align-self: center; width: 34px; height: 34px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--acc); animation: turn 1s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }

@@ -228,7 +228,7 @@ The title and the icon's name become the name of the project after the data has 
 
 ### 7.1 The store
 
-IndexedDB `pm-live`, nothing else: `links` (by key: the extract, its fingerprint, the time, `own`, last opened), `files` (by key and name: packs and photos), `meta` (the language). No sign-in, no `localStorage`. Where the browser refuses a store (private window) the page works and keeps nothing.
+IndexedDB `pm-live`, nothing else: `links` (by key: the extract, its fingerprint, the time, last opened), `files` (by key and name: packs and photos), `meta` (the language; `own`, which belongs to the device and not to one link, ticket 02: it outlives «Сменить ссылку» and a page that was off). No sign-in, no `localStorage`. Where the browser refuses a store (private window) the page works and keeps nothing.
 
 ### 7.2 Loading everything
 
@@ -242,7 +242,7 @@ In this order, and again after every change of the extract: the sheet on the scr
 
 ### 7.3 The service worker — `src/live/sw.js`
 
-Address `/live/sw.js`, scope `/live/`. Keeps only the page's own files, in the cache `pm-live-shell-<build>` (the name must never contain `-precache-`, D6). A navigation under `/live/` gets the kept `index.html`; requests to `/api/` are never touched. A new build is taken at the next opening. An extract with a `v` the page does not know: the page asks for the new build, starts anew once, and if that does not help shows what it had.
+Address `/live/sw.js`, scope `/live/`. Keeps only the page's own files, in the cache `pm-live-shell-<build>` (the name must never contain `-precache-`, D6); `<build>` is a fingerprint of the page's files (ticket 02), so a release of the app alone does not make the phones take the page again. A navigation under `/live/` gets the kept `index.html`; requests to `/api/` are never touched. A new build is taken at the next opening. An extract with a `v` the page does not know: the page asks for the new build, starts anew once, and if that does not help shows what it had.
 
 ### 7.4 The home screen
 
@@ -321,7 +321,7 @@ A link that got to the wrong person: «🔁 Сменить ссылку» closes
 | Старая ссылка перестанет работать у всех. Новую нужно будет отправить заново. | The old link will stop working for everyone. The new one will have to be sent again. | הקישור הישן יפסיק לעבוד אצל כולם. את החדש צריך לשלוח מחדש. |
 | Выключить страницу? | Switch the page off? | לכבות את הדף? |
 | Страница перестанет открываться у всех. Если включить её снова, ссылка останется прежней. | The page will stop opening for everyone. If you switch it on again, the link stays the same. | הדף יפסיק להיפתח אצל כולם. אם תפעילו אותו שוב, הקישור יישאר אותו קישור. |
-| Сменить · Выключить | Change · Switch off | להחליף · לכבות |
+| Сменить · Выключить (there already, ticket 02) | Change · Turn off | להחליף · כיבוי |
 | Новая ссылка готова, старая не действует | The new link is ready, the old one does not work | הקישור החדש מוכן, הישן לא פעיל |
 
 Names of other buttons and blocks inside these texts are written as the app's dictionaries have them; the ticket checks it. «➡️ Отправить», «📋 Скопировать ссылку», «🔗 Открыть», «Ссылка скопирована», «Отмена» are there already.

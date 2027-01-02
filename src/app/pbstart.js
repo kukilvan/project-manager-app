@@ -1,7 +1,7 @@
 // NAS build start: the sign-in (src/app/pb/auth.js, src/app/pb/signin.js), then the real app on the PocketBase backend with the local copy, the write queue and the reader.
 // Loaded lazily by src/main.js only when isPocketBase() (the NAS build); absent from the GitHub Pages build (tests/pb-import.test.js). Spec 4 § 3.1–3.4.
 // Opens the local copy (src/app/pb/localcopy.js) for the signed-in user, builds the reader (src/app/pb/reader.js), the backend (src/app/pb/backend.js) and the sender
-// (src/app/pb/sender.js), the file store of the photos (src/app/pb/files.js), then starts store.js and the shell as main.js does for Firestore, with the server screens of src/app/pb/screens.js;
+// (src/app/pb/sender.js), the file store of the photos (src/app/pb/files.js), the link of the live page (src/app/pb/livelink.js), then starts store.js and the shell as main.js does for Firestore, with the server screens of src/app/pb/screens.js;
 // plugs the NAS client of Google Drive (src/app/pb/drive.js) into src/app/google.js and this phone's reminders (src/app/pb/push.js) into src/app/urgent.js.
 // A tap on a reminder starts the app at `/?open=urgent`: the parameter leaves the address and «Дела и заметки» opens.
 // `window.__pmPb` gives browser checks the sign-in state, the copy, the sender, the reader, the backend and the files.
@@ -22,6 +22,7 @@ import { createSender } from './pb/sender.js';
 import { createReader } from './pb/reader.js';
 import { openFiles } from './pb/files.js';
 import { createPush, onNotificationTap } from './pb/push.js';
+import { createLiveLink } from './pb/livelink.js';
 import { setReminders } from './urgent.js';
 import { lang } from '../i18n/index.js';
 import { isAdminEmail, setAdminEmail, adminEmail } from '../edition.js';
@@ -98,8 +99,10 @@ async function enter(app, diag, message = '') {
   let wasOlder = reader.readState().serverOlder;
   reader.onReadState((s) => { if (wasOlder && !s.serverOlder) { sender.wake(); files.kick(); } wasOlder = s.serverOlder; });
 
+  const call = (method, path, body) => getPb().send(path, { method, body });
+  backend.live = createLiveLink({ call });
   const repo = createRepo(backend, user);
-  const push = createPush({ uid: () => auth.user?.uid || user.uid, lang, call: (method, path, body) => getPb().send(path, { method, body }) });
+  const push = createPush({ uid: () => auth.user?.uid || user.uid, lang, call });
   setReminders(push);
   window.__pmPb = { ...window.__pmPb, copy, sender, reader, backend, repo, files, google, push };
   store.start(repo);

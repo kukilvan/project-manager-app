@@ -9,13 +9,13 @@ import * as walk from 'acorn-walk';
 const CYR = /[А-Яа-яЁё]/;
 const LOG_CALLS = new Set(['info', 'warn', 'error']); // src/log.js; the event log is always Russian
 
-/** Source files of `dir` (the same folders the translation covers: not tohnit, data, i18n) */
+/** Source files of `dir` (the folders the translation covers: not tohnit, data, i18n, nor the live page, whose texts.js has all three languages) */
 function sourceFiles(dir) {
   const files = [];
   (function scan(d) {
     for (const f of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, f.name);
-      if (f.isDirectory()) { if (!['tohnit', 'data', 'i18n'].includes(f.name)) scan(p); } else if (p.endsWith('.js')) files.push(p);
+      if (f.isDirectory()) { if (!['tohnit', 'data', 'i18n', 'live'].includes(f.name)) scan(p); } else if (p.endsWith('.js')) files.push(p);
     }
   })(dir);
   return files;
