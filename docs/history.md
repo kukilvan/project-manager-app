@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-02 — «Тикет 14.5» accepted
+
+- The search of points and the legend as a filter on the live page, commits `e97e712` and `794e9ad`, build 2027-01-02 16:39, checked by the owner on the iPhone. New: `src/live/find.js` (pure: the rule of `pointsearch.js` over the extract), `searchbox.js`; the filter and the way to a found point in `plan.js`.
+- At the check the owner asked for a line that says the legend can be tapped: it was not seen by itself. Added under the legend.
+- What differs from the spec is in the ticket, "Done differently".
+- `pointsearch.js` brought the starter lists of `seed.js` into the script of the page (83 KB of 85); two `/* @__PURE__ */` marks took them out (76 KB).
+- Two server tests failed once each in two full runs on the PC and passed in the next ones (KI-17).
+- The photo copy of ticket 13.9 was not checked: no folder of 2027-01-03 yet.
+
 ## 2027-01-02 — «Тикет 14.4» accepted
 
 - The card of a point, «Проблемы», phones, photos and cameras on the live page, commit `7872baf`, build 2027-01-02 13:40, checked by the owner on the iPhone. New: `src/live/points.js` (pure: the card, the rows, the order of the photos), `card.js`, `problems.js`, `photos.js`; taps, cameras and the way to a point in `plan.js`; the photos in `loading.js`. ADR 0034 built.

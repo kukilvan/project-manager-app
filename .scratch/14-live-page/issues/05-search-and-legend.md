@@ -1,4 +1,4 @@
-Status: in review
+Status: accepted
 Complexity: medium
 Blocked by: 04
 
@@ -34,6 +34,19 @@ On the iPhone, the icon of the page:
 3. Tap a line of the legend: only those points stay bright; tap again.
 
 Wrong: the keyboard covers the answers; a point found in the app is not found on the page.
+
+## Not verified before the owner
+
+The iPhone keyboard.
+
+
+## Done differently
+
+- The legend has a line under it that says its colors can be tapped, and another text while one is chosen (the owner's wish at the check).
+- More than 50 answers: a last line «50 из N». After an answer is chosen the typed text stays, and a tap on the field brings the list back.
+- The card is lower on a short screen (at least 260 px stay above it), and the found point stands in the middle of what is left of the sheet.
+- The page looks for nothing it does not hold: notes, cables, panel ports and door configurations find in the app only.
+- `seed.js` marks its two built lists as droppable, so they no longer get into the script of the page: 76 KB.
 
 ## Not verified before the owner
 
