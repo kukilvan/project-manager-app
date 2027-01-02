@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-02 — «Тикет 14.3» accepted
+
+- The drawings on the live page, commit `beed5ba`, build 2027-01-02 12:01, checked by the owner on the iPhone. New: `src/tohnit/livepack.js` (the pack), `src/live/pack.js`, `plan.js`, `loading.js`, `src/app/views/markdraw.js`; the job `live` makes, retries and erases packs (`scripts/live-job.mjs`, three methods in `pb-source.mjs`); `tools/live-dev.mjs --drawings`. ADR 0035 built.
+- What differs from the spec is in the ticket, "Done differently".
+- On a copy of the real data: packs of 3.0 and 3.9 MB, the whole job 25 s and 275 MB on the PC; the marks on their places on both drawings.
+- The app's plan was compared with the one before call by call (`drawPoints` on the test drawing, four zooms, icons and door letters): the same.
+- Found in the self-check: without a network the marks were shown but not the kept drawing, because the loader began only after an answer of the server; MuPDF opens an HTML page given to it as a PDF, so the pack checks for a real one.
+- Not measured: the time and memory of the job on the NAS. The photo copy of ticket 13.9 was not checked: no folder of 2027-01-03 yet.
+
 ## 2027-01-02 — «Тикет 14.2» accepted
 
 - The live page opens by its link, commits `5d1c3be` and `8c7a373`, build 2027-01-02 11:26, checked by the owner on the iPhone. New: `src/live/` (the page, its store `keep.js`, the link `session.js`, the service worker `sw.js`, `texts.js`), `vite.live.config.js`, the card `src/app/views/livecard.js` with `src/app/pb/livelink.js` and `src/domain/livecard.js`, `shareLink` in `src/app/share.js`, a guide section, § 3.15 of `ВОССТАНОВЛЕНИЕ.md`. NAS check A16 also looks at `/live/`.
