@@ -58,6 +58,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-43 | a restore from the JSON export brings back the records of photos, not their files | `scripts/pb-restore.mjs`, the collection `files` | fixed | ticket 13.9 |
 | KI-44 | the drawing is squeezed out of shape when something opens over it or its window changes | `createViewer` in `src/app/views/planview.js` | fixed | stage 13, ticket 13.15 |
 | KI-45 | when only the archives of photos fail, the whole `backup` counts as failed: after 26 hours the NAS tells the owner there is no copy outside the home, which is not true | `runBackup`, `recordState` in `scripts/nas-jobs.mjs` | open | — (owner, 2027-01-01: left for now) |
+| KI-46 | two jobs of the NAS that end in the same moment can put one record of `state.json` back to its old value | `recordState` in `scripts/nas-jobs.mjs` | open | — |
 
 ## Entries
 
@@ -510,3 +511,13 @@ Entry format:
 - Fix idea (the NAS project's proposal; the owner left it for now, 2027-01-01): a third key `photos` with the same `{ok, at, error, okAt}`; `backup` speaks only of the data. To settle with it: the exit code of a run where only the photos failed (1 today). Changes R-JOB-1 and needs a message to the NAS project, whose watcher must read the new key before a failed photo copy stops failing `backup`, or nobody hears of it between the weekly checks.
 - Status: open
 - Found: 2027-01-01, the NAS project's report 10.
+
+## KI-46. Two jobs writing `state.json` at once
+
+- Where: `recordState` in `scripts/nas-jobs.mjs`; the NAS project's agent writes the same file when it records a failure.
+- What's wrong: the whole file is read, one record changed and a new file renamed over it, without a lock. Since ticket 14.1 `live` writes every five minutes beside `tables` and `backup`; when two end within about a millisecond, the later rename brings back the other one's old record.
+- How to reproduce: not seen; found by reading the code.
+- Likelihood / impact: very rare; at worst one false alert about an old copy and one `backup` more at a start of the agent. No data is touched.
+- Fix idea: a short lock around the read and the write; the NAS project takes the same one into its agent, so it must be told the name.
+- Status: open
+- Found: 2027-01-02, the NAS project's report 11.

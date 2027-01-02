@@ -2,6 +2,16 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-02 — «Тикет 14.1» accepted
+
+- The server side of the live page, commit `d5f01ed`, build 2027-01-02 07:35, checked by the owner on the NAS copy. New: `src/domain/liveextract.js`, `scripts/live-job.mjs`, `pb/pb_hooks/pm/live.js`, migration `1764000004_pm_schema_7.js`, `tools/live-dev.mjs`, NAS check A16, coding standard 19. Rollback branch `rollback-2027-01-02`.
+- What differs from the spec is in the ticket, "Done differently": `cabinetSettings` is read, a new link sets `opened` to 0, the methods of `live_files` come with 14.3.
+- On a copy of the real data (backup of 2027-01-02): every collection the same before and after the migration; 725 points, 33 problems, 85 ready, as on «Проект»; 199 KB, 24 KB packed; the job 0.5 s for both projects.
+- `isText` and the rule of a point's own tag (`needsTag`) moved from `plandraw.js` to `src/domain/plan.js`, `managerName` from `managersfolder.js` to `src/domain/managers.js`; the app looks the same.
+- The owner was told about the backup only after the push, not before it, as the ticket asked; the NAS had its own copy (`before-update`).
+- The NAS project answered the same day (`.scratch/14-live-page/nas-report-11.md`): the job is in the schedule, A16 passes through Cloudflare, no key in its logs. Its finding about `state.json` is KI-46. The first archives of photos went to the Drive in the night of 2027-01-02: 8 and 6 photos, 25 s in all.
+- The first night with photos in the drawings (13.14), 2027-01-02, was clean: «PDF с номерами» and the management copy of the changed drawing made anew at 00:00 UTC, no error.
+
 ## 2027-01-02 — «Тикеты 14» accepted
 
 - Six tickets in `.scratch/14-live-page/issues/`, the split of spec § 15: the server side, the card and the page, the drawings, points with problems and photos, the search and the legend, without a network. The owner took them without remarks.
