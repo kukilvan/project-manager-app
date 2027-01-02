@@ -32,12 +32,25 @@ nav button.on { color: var(--acc); }
 nav i { display: block; font-style: normal; font-size: 18px; }
 
 /* a screen of one message: the choice of the language, a dead link, no answer */
-.big { flex: 1; width: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 12px; text-align: center; padding: 26px 22px; }
+.big { flex: 1; min-height: 0; overflow: auto; width: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; text-align: center; padding: 26px 22px; }
+/* in the middle of the screen, and scrolled from its top when it is higher than that */
+.big > :first-child { margin-top: auto; }
+.big > :last-child { margin-bottom: auto; }
 .big h1 { font-size: 22px; margin: 0; overflow-wrap: anywhere; }
 .big .main { background: var(--acc); border-color: var(--acc); color: var(--on-acc); padding: 15px; font-size: 18px; }
 .note { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+/* the list of the kept links: it scrolls when there are many */
+.big .link { display: flex; flex-direction: column; gap: 2px; background: var(--card); padding: 13px; overflow-wrap: anywhere; }
+.link b { font-weight: 700; }   /* not «bolder» than the button: Hebrew has no such weight */
+.link .mut { font-weight: 400; }
 .wait { align-self: center; width: 34px; height: 34px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--acc); animation: turn 1s linear infinite; }
 @keyframes turn { to { transform: rotate(360deg); } }
+
+/* the hint under the top, with its ✕ */
+.hint { flex: none; display: flex; gap: 8px; align-items: center; background: var(--card); border-bottom: 1px solid var(--line); padding: 4px 6px 4px 12px; font-size: 13.5px; overflow-wrap: anywhere; }
+[dir=rtl] .hint { padding: 4px 12px 4px 6px; }
+.hint[hidden] { display: none; }
+.hint button { flex: none; border: 0; color: var(--mut); min-width: 44px; min-height: 44px; padding: 0; }
 
 /* the line of the loading, under the top */
 .load { flex: none; background: var(--card); border-bottom: 1px solid var(--line); padding: 7px 12px; font-size: 14px; }

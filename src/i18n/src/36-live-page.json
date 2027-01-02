@@ -106,5 +106,9 @@
  "Ссылка для руководства: смотреть проект без входа и без приложения.": [
   "A link for management: to look at the project without a sign-in and without the app.",
   "קישור להנהלה: לראות את הפרויקט בלי כניסה ובלי האפליקציה."
+ ],
+ "Живая страница: на экран «Домой» телефона её помогает положить подсказка под верхней строкой, «✕» убирает подсказку навсегда. Если без интернета она внутри другого приложения не работает, откройте ссылку в Safari или Chrome. Если открыть адрес без ссылки, а на телефоне их несколько, страница покажет список проектов. Выключенную или сменённую ссылку, а также ту, что не открывали 60 дней, телефон забывает вместе с чертежами, фото и номерами телефонов. Когда на телефоне мало места, страница пишет это, и без интернета откроется не всё.": [
+  "Live page: the hint under the top line helps to put it on the phone’s home screen, “✕” removes the hint for good. If it does not work without internet inside another app, open the link in Safari or Chrome. If you open the address without a link and the phone has several of them, the page shows a list of projects. A link that was turned off or changed, and one not opened for 60 days, is forgotten by the phone together with its drawings, photos and phone numbers. When the phone is low on space, the page says so, and not everything will open without internet.",
+  "דף חי: הרמז מתחת לשורה העליונה עוזר להוסיף אותו למסך הבית של הטלפון, „✕” מסיר את הרמז לתמיד. אם בתוך אפליקציה אחרת הוא לא עובד בלי אינטרנט, פתחו את הקישור ב-Safari או ב-Chrome. אם פותחים את הכתובת בלי קישור ובטלפון יש כמה קישורים, הדף מציג רשימת פרויקטים. קישור שכובה או הוחלף, וגם קישור שלא נפתח 60 ימים, הטלפון שוכח יחד עם התוכניות, התמונות ומספרי הטלפון. כשאין מספיק מקום בטלפון, הדף אומר זאת, ובלי אינטרנט לא הכול ייפתח."
  ]
 }

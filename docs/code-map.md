@@ -284,9 +284,11 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/i18n/index.js` — Interface languages: Russian (the source), English, Hebrew (right to left), and the translation layer over the screen.
 - `src/live/card.js` — The card of a point on the live page, a sheet over the lower part of the screen, and the list «Точки на этой отметке» (spec 14 § 6.4).
 - `src/live/find.js` — The search of points on the live page: the app's rule over a point's label, rack, type, floor and open problems, in all three languages.
+- `src/live/hint.js` — Which hint stands under the top of the live page: how to put it on the home screen, or to open the link in a real browser when this one cannot keep it (spec 14 § 7.4).
 - `src/live/keep.js` — What the live page keeps on the phone: IndexedDB `pm-live` with the links that were opened and what they showed, the files of their pages, and the settings of the page (spec 14 § 7.1).
 - `src/live/loading.js` — Loads the files of an open live page to the phone, so that it works without a network: the drawing packs, the small photos, the full photos of open problems (spec 14 § 7.2).
 - `src/live/main.js` — The live page at /live/: takes the key from the address, opens its link, loads its files and puts the screen together (spec 14 § 6, ADR 0026, 0036).
+- `src/live/others.js` — The links the live page keeps beside the open one: which are listed, those not opened for 60 days and those the server calls dead are erased with their files (spec 14 § 6.2, § 7.2, D16).
 - `src/live/pack.js` — Reads a drawing pack on the live page: finds the ready pictures of a piece of the sheet and puts them together on a canvas (spec 14 § 5.1, § 6.3, ADR 0035).
 - `src/live/photos.js` — Photos on the live page: the small pictures of a card and of «Проблемы», and the full screen with left and right, zoom and the red arrows (spec 14 § 6.4).
 - `src/live/plan.js` — «План» of the live page: the search of a point, a tab per sheet, the sheet under the fingers with the marks of its points and the cameras of its photos, and the legend as a filter (spec 14 § 6.3).
@@ -298,7 +300,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/live/session.js` — One link that is open on the live page: shows what is kept, asks the server, and decides what each answer means for the screen and for what is kept (spec 14 § 6.2).
 - `src/live/sw.js` — The service worker of the live page: keeps the page's own files, so that it opens without a network, and nothing else (spec 14 § 7.3, D6).
 - `src/live/texts.js` — Every text of the live page in Russian, Hebrew and English, and the two small functions that put them together (spec 14 § 11.2, § 11.3, D8).
-- `src/live/view.js` — The screen of the live page: the choice of the language, the texts of a page that cannot be shown, the time of the data, the line of the loading, the tabs, «Готовность» (spec 14 § 6.2, § 6.5, § 7.2).
+- `src/live/view.js` — The screen of the live page: the language, the list of kept links, the texts of a page that cannot be shown, the time of the data, the hint, the loading, the tabs, «Готовность» (spec 14 § 6, § 7).
 - `src/log.js` — Event log for debugging: kept in memory and in localStorage (`pz.log.v1`, the last 300 lines).
 - `src/main.js` — App entry point: starts the language, theme and device helpers, decides what to show (the first-launch screens, the on-device mode or the Firebase sign-in) and starts the shell.
 - `src/push-sw.js` — The push part of the service worker on the NAS copy: shows a reminder, sets the number on the icon, opens «Дела и заметки» at a tap.

@@ -1,5 +1,5 @@
 // Checks what the live page does with its link (spec 14 § 6.2, § 7.1): the key in the address, each answer of the server with what is seen and what is erased, when it asks again, the store it keeps and a browser that refuses one,
-// the time line, «Готовность» against the bars of the app, the loading of the files (their order, tries, what is erased), the marks of «План» against the plan of the app; and the walk over the imports of src/live/, which may take nothing of the app's data (coding standard 19).
+// the time line, «Готовность» against the bars of the app, the loading of the files (their order, tries, what is erased, no room), the other kept links and the hints, the marks of «План» against the plan of the app; and the walk over the imports of src/live/, which may take nothing of the app's data (coding standard 19).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,6 +9,8 @@ import * as acorn from 'acorn';
 import * as walk from 'acorn-walk';
 import { keyOf, answerOf, createAsk, createTake, KNOWN_V } from '../src/live/server.js';
 import { createSession, freshness, ASK_MS, SOON_MS, STALE_MS } from '../src/live/session.js';
+import { askOthers, keptLinks, KEEP_MS } from '../src/live/others.js';
+import { hintOf } from '../src/live/hint.js';
 import { openKeep } from '../src/live/keep.js';
 import { progressOf } from '../src/live/progress.js';
 import { createLoader, loadLine, packsOf, smallOf, TRIES, AGAIN_MS, BUSY_MS, DONE_MS } from '../src/live/loading.js';
@@ -342,4 +344,43 @@ test('the page takes nothing of the app’s data, sign-in, log or translations, 
     const names = []; walk.simple(acorn.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'), { ecmaVersion: 'latest', sourceType: 'module' }), { Identifier: (n) => names.push(n.name), MemberExpression: (n) => names.push(n.property.name) });
     for (const bad of ['localStorage', 'sessionStorage', 'innerHTML', 'outerHTML', 'insertAdjacentHTML', 'cookie']) assert.ok(!names.includes(bad), `${f}: ${bad}`);
   }
+});
+
+// ---------- several links, the hints, room on the phone ----------
+const DAY = 24 * 60 * MIN; const OTHER = 'o'.repeat(22); const THIRD = 't'.repeat(22);
+const link = (key, opened, tag = `tag-${key[0]}`) => ({ key, extract: extract(key[0]), tag, at: T0, opened });
+const holding = async (...rows) => { const keep = memory(); for (const r of rows) await keep.putLink(r); return keep; };
+
+test('the kept links: the last opened first; one not opened for 60 days is erased, but not the one being opened now', async () => {
+  const rows = [link(KEY, T0 - KEEP_MS - 1), link(OTHER, T0 - KEEP_MS), link(THIRD, T0 - DAY)];
+  const a = await holding(...rows); assert.deepEqual((await keptLinks(a, { now: T0 })).map((r) => r.key), [THIRD, OTHER]); assert.deepEqual([...a.rows.keys()], [OTHER, THIRD]);
+  const b = await holding(...rows); assert.deepEqual((await keptLinks(b, { except: KEY, now: T0 })).map((r) => r.key), [THIRD, OTHER, KEY]); assert.equal(b.rows.size, 3);
+  assert.deepEqual(await keptLinks(memory(), { now: T0 }), []);
+});
+test('the other links are asked with what is kept of them; only our own «no page» erases one, and no opening is reported', async () => {
+  const keep = await holding(link(KEY, T0), link(OTHER, T0), link(THIRD, T0)); const asked = [];
+  const answers = { [OTHER]: { kind: 'dead' }, [THIRD]: { kind: 'offline' } };
+  const ask = async (key, o) => { asked.push([key, o]); return answers[key]; };
+  assert.equal(await askOthers(keep, ask, { except: KEY }), 1); assert.deepEqual(asked, [[OTHER, { have: 'tag-o' }], [THIRD, { have: 'tag-t' }]]); assert.deepEqual([...keep.rows.keys()], [KEY, THIRD]);
+  for (const kind of ['same', 'data', 'unknown', 'notReady']) { assert.equal(await askOthers(keep, async () => ({ kind }), { except: KEY }), 0, kind); assert.equal(keep.rows.size, 2); }
+  asked.length = 0; assert.equal(await askOthers(keep, ask, { stopped: () => true }), 0); assert.deepEqual(asked, [], 'another link was opened meanwhile');
+});
+test('the session says once in an opening that the server answers: not without a network, and also when its own link is dead', async () => {
+  let n = 0; const onReached = () => { n += 1; };
+  const x = open({ answers: [{ kind: 'offline' }, DATA(), SAME(T0)], onReached }); await x.session.start(); assert.equal(n, 0); await x.tick(); await x.tick(); assert.equal(n, 1);
+  const y = open({ answers: [{ kind: 'dead' }], onReached }); await y.session.start(); assert.equal(n, 2);
+});
+test('the hint: how to put the page on the home screen of a phone; in a browser that keeps nothing — to open it in a real one; never on a computer, from an icon or from the app', () => {
+  const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'; const android = 'Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 Chrome/130 Mobile';
+  const ipad = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15';
+  assert.equal(hintOf({ ua: iphone, touch: 5 }), 'homeIphone'); assert.equal(hintOf({ ua: android, touch: 5 }), 'homeAndroid'); assert.equal(hintOf({ ua: ipad, touch: 5 }), 'homeIphone'); assert.equal(hintOf({ ua: ipad, touch: 0 }), null, 'a Mac');
+  for (const ua of [iphone, android]) assert.equal(hintOf({ ua, noOffline: true }), 'inBrowser');
+  for (const not of [{ standalone: true }, { pc: true }, { fromApp: true }, { closed: true }]) { assert.equal(hintOf({ ua: iphone, ...not }), null); assert.equal(hintOf({ ua: android, noOffline: true, ...not }), null); }
+  assert.equal(hintOf({ ua: 'Mozilla/5.0 (Windows NT 10.0) Chrome/130', noOffline: true }), null); assert.equal(hintOf(), null);
+});
+test('no room on the phone: the line says so and stays, the page shows what it has; a browser that keeps nothing at all is not called full', async () => {
+  const noRoom = () => loadLine({ phase: 'idle', what: 'drawings', done: 0, total: 0, part: 0, full: true });
+  assert.deepEqual(noRoom(), { id: 'noRoom' }); assert.equal(loadLine({ phase: 'loading', what: 'drawings', done: 0, total: 1, part: 0, full: true }).id, 'drawings', 'while it loads — how far it is');
+  const x = loading({ room: false }); await x.loader.run(drawings(['dw_a'], ['dw_b'])); assert.deepEqual(loadLine(x.loader.state), { id: 'noRoom' }); assert.ok(!x.lines.includes('all')); assert.equal((await x.loader.get('dw_b')).byteLength, 4);
+  const none = createLoader({ key: KEY, keep: await openKeep({ idb: null }), take: async () => ({ kind: 'file', bytes: new ArrayBuffer(4) }) }); await none.run(drawings(['dw_a'])); assert.equal(loadLine(none.state), null); assert.equal((await none.get('dw_a')).byteLength, 4);
 });

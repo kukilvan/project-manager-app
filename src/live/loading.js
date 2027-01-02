@@ -21,19 +21,20 @@ export const packsOf = (extract) => extract.drawings.flatMap((d, drawing) => d.p
 export const smallOf = (file) => `small:${file}`;
 const photoItem = (file, small) => ({ id: small ? smallOf(file) : file, name: file, kind: small ? 'small' : 'full' });
 
-/** → null — no line; { id: 'drawings' | 'photos', done, total, part: 0 … 1 }; { id: 'all' } */
-export function loadLine({ phase, what, done, total, part }) {
+/** → null — no line; { id: 'drawings' | 'photos', done, total, part: 0 … 1 }; { id: 'noRoom' }; { id: 'all' } */
+export function loadLine({ phase, what, done, total, part, full }) {
   if (phase === 'loading') return { id: what, done, total, part };
+  if (full) return { id: 'noRoom' };
   return phase === 'all' ? { id: 'all' } : null;
 }
 
 /**
  * good(bytes, kind) — whether a file is whole, kind: 'pack' | 'small' | 'full'; offline() → whether the page itself will open without a network (the service worker); saveData() — the phone is asked to spare the network: no full photos;
  * onFile(id) — a file is here; onChange() — the state changed.
- * state: { phase: 'idle' | 'loading' | 'all', what: 'drawings' | 'photos', done, total — of them, part — how much of the line is filled }
+ * state: { phase: 'idle' | 'loading' | 'all', what: 'drawings' | 'photos', done, total — of them, part — how much of the line is filled, full — the phone has no room for a file }
  */
 export function createLoader({ key, keep, take, good = () => true, offline = async () => true, saveData = () => false, most = FULL_BYTES, onFile = () => {}, onChange = () => {}, timers = { set: (f, ms) => setTimeout(f, ms), clear: (t) => clearTimeout(t) } }) {
-  let state = { phase: 'idle', what: 'drawings', done: 0, total: 0, part: 0 }; let stopped = false; let working = false; let first = '';
+  let state = { phase: 'idle', what: 'drawings', done: 0, total: 0, part: 0, full: false }; let stopped = false; let working = false; let first = '';
   let sheets = []; let packs = []; let smalls = []; let fulls = []; let names = new Set();   // what the extract names, in the order of loading; names — all of it
   let here = new Set(); let tries = new Map(); let room = keep.kept !== false;
   const memory = new Map(); const seen = new Map();   // the files the phone did not keep; the last full photos opened by a tap
@@ -82,7 +83,11 @@ export function createLoader({ key, keep, take, good = () => true, offline = asy
     absent.delete(item.id);
     if (item.kind === 'full' && !enough().some((f) => f.id === item.id)) { remember(item.id, a.bytes); return a; }   // opened by a tap
     if (!names.has(item.id)) return a;   // a new extract came meanwhile, without this file
-    if (!(await keep.putFile(key, item.id, a.bytes))) { room = false; if (item.kind === 'full') { remember(item.id, a.bytes); return a; } memory.set(item.id, a.bytes); }
+    if (!(await keep.putFile(key, item.id, a.bytes))) {
+      // a browser that keeps nothing at all is not a full phone
+      room = false; if (keep.kept !== false && !stopped) set({ full: true });
+      if (item.kind === 'full') { remember(item.id, a.bytes); return a; } memory.set(item.id, a.bytes);
+    }
     if (stopped) return a;
     if (item.kind === 'full') sizes.set(item.id, a.bytes.byteLength);
     seen.delete(item.id); here.add(item.id); onFile(item.id); return a;

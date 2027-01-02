@@ -1,6 +1,6 @@
 # Management gets a view-only live page by a secret link, fed by a ready extract
 
-Status: accepted (planned, stage 14)
+Status: accepted
 
 Decided with the owner on 2026-12-24 (idea 026). Until now management saw only Google files refreshed at night or by a button (ADR 0009) and never opened the app. The owner wants to give them the plan to tap on, always fresh and usable without a network. The page is view-only, needs no sign-in and no password: whoever has the link sees it, which is what the management folder on Google Drive already does. The link can be switched off or changed. The page never gets the project's data: a function with a list of allowed fields makes an extract, and the public address serves only that.
 

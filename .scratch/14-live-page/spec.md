@@ -290,7 +290,7 @@ A link that got to the wrong person: «🔁 Сменить ссылку» closes
 
 ## 10. Numbers the NAS project needs
 
-- A new line in the agent's schedule: `*/5 * * * *`, `node scripts/nas-jobs.mjs live`. Expected, not measured on the NAS: nothing changed — about 2 s and no line in the log; changed — a few seconds; a new drawing — about a minute, once.
+- A new line in the agent's schedule: `*/5 * * * *`, `node scripts/nas-jobs.mjs live`. Expected, not measured on the NAS: nothing changed — about 2 s and no line in the log; changed — a few seconds; a new drawing — about a minute, once. Measured on the NAS (report 11, 2027-01-02): nothing to do — 0.3 s, 79 MiB; a run that makes a page is not measured yet; the alert on `okAt` is set up.
 - Memory: 218 MB at most on the owner's heavier drawing, on the PC. It may run beside `tables` (501 MiB at most): together inside the 1 GiB.
 - `state.json` has `live`. Please alert when `okAt` is over an hour old while the agent runs, not on a single failure.
 - The first address that answers without a sign-in, apart from the site: `GET /api/pm/live`, `GET /api/pm/live/file/…`. R-PB-6 stays. R-SITE-3 (no cache at Cloudflare) now also guards a switched-off link.
@@ -336,6 +336,7 @@ Names of other buttons and blocks inside these texts are written as the app's di
 | Данные на {} | Data as of {} | הנתונים משעה {} (of another day: הנתונים מ-{}) |
 | ⚠ Нет связи. Данные на {} | ⚠ No connection. Data as of {} | ⚠ אין חיבור. הנתונים משעה {} |
 | ← Вернуться в приложение (ticket 02, § 1) | ← Back to the app | → חזרה לאפליקציה |
+| Проекты (the list of several kept links, ticket 06) | Projects | פרויקטים |
 | Выберите язык | Choose a language | בחרו שפה |
 | Ссылка больше не действует. Попросите новую. | This link no longer works. Ask for a new one. | הקישור כבר לא פעיל. בקשו קישור חדש. |
 | Сервер не отвечает, попробуйте позже | The server does not answer, try again later | השרת לא מגיב, נסו מאוחר יותר |

@@ -1,11 +1,13 @@
 // The live page at /live/: takes the key from the address, opens its link, loads its files and puts the screen together (spec 14 § 6, ADR 0026, 0036).
-// The link is session.js, what the phone keeps keep.js, the files loading.js, the screen view.js, plan.js (with the search), card.js and photos.js.
+// The link is session.js, the other kept links others.js, what the phone keeps keep.js, the files loading.js, the screen view.js, plan.js (with the search), card.js, photos.js and hint.js.
 // A page apart from the app on the same address: it has its own build (vite.live.config.js), its own service worker (sw.js) and store, and takes from the app only src/domain/ and the drawing helpers (coding standard 19).
 // The key stays after «#» in the address: the icon on the home screen needs it there. `history.state` remembers through a restart that the page was started anew for a format it does not know, and that it was opened by «🔗 Открыть» of the app.
 import './style.css';
 import { openKeep } from './keep.js';
 import { createAsk, createTake, keyOf } from './server.js';
 import { createSession } from './session.js';
+import { askOthers, keptLinks } from './others.js';
+import { hintOf } from './hint.js';
 import { createLoader, loadLine } from './loading.js';
 import { readPack } from './pack.js';
 import { createPlan } from './plan.js';
@@ -23,6 +25,7 @@ const visible = () => document.visibilityState !== 'hidden';
 
 const ask = createAsk(); const take = createTake();
 let keep = null; let session = null; let loader = null; let state = { phase: 'loading' }; let lang = null; let tab = '';   // tab: '' — not chosen yet
+let noHint = false; let noWorker = !navigator.serviceWorker;   // noWorker — this browser cannot keep the page itself, as many browsers inside other apps
 let ids = []; let onTop = [];   // the points of the open card, [] — none; of several points on a mark the list comes first. onTop — the points with the blue frame
 const over = document.body.appendChild(document.createElement('div')); over.className = 'over';   // the card and the photos, above the screen
 const photos = createPhotos({ root: over, load: async (file, small) => (loader ? loader.photo(file, small) : { lost: 'offline' }) });
@@ -43,12 +46,17 @@ const view = createView(document.getElementById('live'), {
   onTab(id) { tab = id; openCard([]); },
   onOpen: openPlace,
   onBack() { location.href = '/'; },
+  onLink(key) { location.hash = key; },
+  onNoHint() { noHint = true; keep.put('noHint', true); draw(); },
 });
+// the phone and how the page was opened
+const hintNow = () => hintOf({ ua: navigator.userAgent, touch: navigator.maxTouchPoints, standalone: navigator.standalone === true || matchMedia('(display-mode: standalone)').matches,
+  pc: mousePc(), fromApp: history.state?.fromApp === true, noOffline: noWorker || keep?.kept === false, closed: noHint });
 function draw() {
   if (state.phase === 'data') tab ||= firstTab(state.extract);
   // the iPhone opens the page in the window of the app itself, where nothing leads back; a computer opens a tab of its own
   const today = israelNow(Date.now() + (state.skew || 0)).day; const shown = state.phase === 'data' && !!lang;
-  view.draw({ state, lang, tab, now: Date.now(), today, back: history.state?.fromApp === true && !mousePc(), load: loader && loadLine(loader.state) });
+  view.draw({ state, lang, tab, now: Date.now(), today, back: history.state?.fromApp === true && !mousePc(), load: loader && loadLine(loader.state), hint: shown ? hintNow() : null });
   plan.select(shown ? onTop : []);
   if (shown && ids.length) card.show({ extract: state.extract, tag: state.tag, lang, today, ids }); else card.hide();
   if (!shown) photos.close();
@@ -88,8 +96,10 @@ async function open() {
   let found = keyOf(location.hash);
   // «🔗 Открыть» of the app: a device of the owner, whose openings say nothing about the managers
   if (found?.own) { history.replaceState({ ...history.state, fromApp: true }, ''); await keep.put('own', true); }
-  if (!found) { const last = (await keep.links()).sort((a, b) => b.opened - a.opened)[0]; if (last) found = { key: last.key, own: false }; }
+  const links = await keptLinks(keep, { except: found?.key });
   if (mine !== opening) return;
+  if (!found && links.length === 1) found = { key: links[0].key, own: false };
+  if (!found && links.length) { state = { phase: 'list', links }; draw(); await askAll(mine); return; }
   if (!found?.key) { state = { phase: found ? 'dead' : 'noKey' }; draw(); return; }
   if (location.hash !== `#${found.key}`) history.replaceState(history.state, '', `${location.pathname}${location.search}#${found.key}`);
   const own = found.own || await keep.get('own') === true;
@@ -105,7 +115,7 @@ async function open() {
     if (!loader || loader.stopped) loader = files();   // a page that was off and is on again
     loader.run(extract);
   };
-  session = createSession({ key, own, keep, ask, restart, visible, onFresh: load, onChange: (s) => {
+  session = createSession({ key, own, keep, ask, restart, visible, onFresh: load, onReached: () => askOthers(keep, ask, { except: key, stopped: () => mine !== opening }), onChange: (s) => {
     if (mine !== opening) return;
     if (s.phase === 'dead') { loader?.stop(); loader = null; forget(); }   // before the store forgets the link
     state = s; draw();
@@ -113,16 +123,25 @@ async function open() {
   session.start();
 }
 
+// on the list of projects nothing else asks the server: the dead ones leave it
+async function askAll(mine) {
+  if (!(await askOthers(keep, ask, { stopped: () => mine !== opening })) || mine !== opening) return;
+  const links = await keptLinks(keep);
+  if (mine !== opening) return;
+  state = links.length ? { phase: 'list', links } : { phase: 'noKey' }; draw();
+}
+
 async function start() {
   draw();
   keep = await openKeep();
   const kept = await keep.get('lang'); lang = LANGS.includes(kept) ? kept : null;
+  noHint = await keep.get('noHint') === true;
   window.addEventListener('hashchange', open);
-  const wake = () => { if (visible()) session?.wake(); };
+  const wake = () => { if (!visible()) return; session?.wake(); if (state.phase === 'list') askAll(opening); };
   document.addEventListener('visibilitychange', wake); window.addEventListener('pageshow', wake); window.addEventListener('online', wake);
   await open();
 }
 start();
 
 // after the page itself, so that a first visitor sees it sooner; refused in a private window and in the browsers of some other apps
-window.addEventListener('load', () => navigator.serviceWorker?.register(`${BASE}sw.js`, { scope: BASE, updateViaCache: 'none' }).catch(() => {}));
+window.addEventListener('load', () => navigator.serviceWorker?.register(`${BASE}sw.js`, { scope: BASE, updateViaCache: 'none' }).catch(() => { noWorker = true; draw(); }));

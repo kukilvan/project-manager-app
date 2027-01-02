@@ -1,11 +1,11 @@
-// The screen of the live page: the choice of the language, the texts of a page that cannot be shown, the time of the data, the line of the loading, the tabs, «Готовность» (spec 14 § 6.2, § 6.5, § 7.2).
+// The screen of the live page: the language, the list of kept links, the texts of a page that cannot be shown, the time of the data, the hint, the loading, the tabs, «Готовность» (spec 14 § 6, § 7).
 // «Проблемы» is drawn by problems.js.
 // Every text and name gets onto the screen as text, never as markup (coding standard 19): names of projects and points are typed by people, and the page stands on the app's address.
 // «План» is a part of its own (plan.js) that stays in place while new data comes, so a finger on the drawing is not interrupted. Draws what src/live/main.js gives; the words are in texts.js.
 //
 // Contents:
 // - firstTab(extract) — the tab a page opens on
-// - createView(root, { plan, photos, onLang, onRelang, onTab, onOpen, onBack }) → { draw({ state, lang, tab, now, today, back, load }) }; onOpen(id) — a point of «Проблемы»; back — the page took the window of the app, so every screen has a way back to it; load — of loadLine()
+// - createView(root, { plan, photos, onLang, onRelang, onTab, onOpen, onBack, onLink, onNoHint }) → { draw({ state, lang, tab, now, today, back, load, hint }) }; onOpen(id) — a point of «Проблемы»; onLink(key) — a project of the list; back — the page took the window of the app, so every screen has a way back to it; load — of loadLine(); hint — of hintOf()
 import { h } from '../app/ui.js';
 import { CHOICE, LANGS, dirOf, say } from './texts.js';
 import { freshness } from './session.js';
@@ -38,14 +38,28 @@ const TABS = [['plan', '🗺'], ['problems', '⚠', problemsTab], ['progress', '
 const openCount = (extract) => { const n = extract.points.reduce((sum, p) => sum + (p.problems?.length || 0), 0); return n ? ` ${n}` : ''; };
 export const firstTab = (extract) => (extract.drawings.length ? 'plan' : 'problems');
 
+function hintLine(hint, lang, onClose) {
+  if (!hint) return h('div', { hidden: true });
+  return h('div', { class: 'hint' }, h('div', { class: 'grow' }, say(lang, hint)), h('button', { type: 'button', 'aria-label': say(lang, 'close'), onclick: onClose }, '✕'));
+}
+
+// several links on this phone and no key in the address: the projects, each with the time of what is kept of it
+function linkList({ state, lang, now }, onLink) {
+  return h('div', { class: 'big', dir: dirOf(lang) }, h('h1', {}, say(lang, 'projects')), state.links.map((row) => {
+    const f = freshness({ at: row.at, behind: true }, now);
+    return h('button', { type: 'button', class: 'link', onclick: () => onLink(row.key) }, h('b', {}, h('bdi', {}, row.extract ? projectName(row.extract, lang) : '')),
+      h('span', { class: 'mut' }, say(lang, f.today ? 'dataAt' : 'dataOn', f.today ? f.time : `${f.date}, ${f.time}`)));
+  }));
+}
+
 function loadingLine(load, lang) {
   if (!load) return h('div', { hidden: true });
-  if (load.id === 'all') return h('div', { class: 'load' }, say(lang, 'gotAll'));
+  if (load.id === 'all' || load.id === 'noRoom') return h('div', { class: 'load' }, say(lang, load.id === 'all' ? 'gotAll' : 'noRoom'));
   return h('div', { class: 'load' }, say(lang, load.id === 'photos' ? 'gotPhotos' : 'gotDrawings', load.done, load.total), h('div', { class: 'bar' }, h('i', { style: { width: `${Math.round(load.part * 100)}%` } })));
 }
 
-export function createView(root, { plan, photos, onLang, onRelang, onTab, onOpen, onBack }) {
-  let drawn = ''; let top = null; let line = null; let page = null; let number = null;
+export function createView(root, { plan, photos, onLang, onRelang, onTab, onOpen, onBack, onLink, onNoHint }) {
+  let drawn = ''; let top = null; let line = null; let tip = null; let page = null; let number = null;
 
   function head({ state, lang, now, back }) {
     return h('div', { class: 'top' },
@@ -54,14 +68,14 @@ export function createView(root, { plan, photos, onLang, onRelang, onTab, onOpen
       h('button', { type: 'button', onclick: onRelang }, `🌐 ${CHOICE.find(([l]) => l === lang)[2]}`));
   }
   function choice(extract) {
-    return h('div', { class: 'big' }, h('h1', {}, h('bdi', {}, extract.name.ru)), extract.name.he && extract.name.he !== extract.name.ru ? h('h1', {}, h('bdi', {}, extract.name.he)) : null,
+    return h('div', { class: 'big' }, extract ? [h('h1', {}, h('bdi', {}, extract.name.ru)), extract.name.he && extract.name.he !== extract.name.ru ? h('h1', {}, h('bdi', {}, extract.name.he)) : null] : null,
       h('div', { class: 'mut' }, CHOICE.map(([l]) => say(l, 'choose')).join(' · ')),
       CHOICE.map(([l, name]) => h('button', { type: 'button', class: 'main', lang: l, onclick: () => onLang(l) }, name)));
   }
   function screen(at) {
     const { state, lang } = at;
     if (state.phase === 'data' && lang) return tabs(at);
-    const big = message(state, lang);
+    const big = state.phase === 'list' ? (lang ? linkList(at, onLink) : choice(null)) : message(state, lang);
     if (at.back) big.append(h('button', { type: 'button', dir: dirOf(lang || 'ru'), onclick: onBack }, say(lang || 'ru', 'toApp')));
     return [big];
   }
@@ -73,24 +87,24 @@ export function createView(root, { plan, photos, onLang, onRelang, onTab, onOpen
   function tabs(at) {
     const { state, lang, tab } = at;
     const now = TABS.find(([id]) => id === tab) || TABS[0];
-    top = head(at); line = loadingLine(at.load, lang); page = now[2] ? h('div', { class: 'page' }, now[2]({ extract: state.extract, lang, today: at.today, photos, onOpen })) : plan.el; number = h('span', {}, openCount(state.extract));
-    return [top, line, page, h('nav', {}, TABS.map(([id, icon]) => h('button', { type: 'button', class: id === now[0] ? 'on' : '', onclick: () => onTab(id) }, h('i', {}, icon), say(lang, id), id === 'problems' ? number : null)))];
+    top = head(at); tip = hintLine(at.hint, lang, onNoHint); line = loadingLine(at.load, lang); page = now[2] ? h('div', { class: 'page' }, now[2]({ extract: state.extract, lang, today: at.today, photos, onOpen })) : plan.el; number = h('span', {}, openCount(state.extract));
+    return [top, tip, line, page, h('nav', {}, TABS.map(([id, icon]) => h('button', { type: 'button', class: id === now[0] ? 'on' : '', onclick: () => onTab(id) }, h('i', {}, icon), say(lang, id), id === 'problems' ? number : null)))];
   }
 
   return {
     /** lang — null while it is not chosen; now — the phone's clock */
     draw(at) {
       const { state, lang, tab } = at;
-      const dir = lang && LANGS.includes(lang) && (state.phase === 'data' || state.phase === 'notReady') ? dirOf(lang) : 'ltr';
+      const dir = lang && LANGS.includes(lang) && ['data', 'notReady', 'list'].includes(state.phase) ? dirOf(lang) : 'ltr';
       document.documentElement.dir = dir; document.documentElement.lang = lang || 'he';
       const onPlan = state.phase === 'data' && !!lang && tab === 'plan'; if (onPlan) plan.show(state.extract, lang, at.load?.id === 'drawings');
-      const key = [state.phase, lang, tab, onPlan ? '' : state.tag, at.back, tab === 'problems' ? at.today : ''].join('|');
+      const key = [state.phase, lang, tab, onPlan ? '' : state.tag, at.back, tab === 'problems' ? at.today : '', state.links?.map((l) => l.key).join()].join('|');
       if (key === drawn && top) {   // the same data, or the plan, which shows new data by itself: only the time and the loading have changed
-        const fresh = [head(at), loadingLine(at.load, lang)]; top.replaceWith(fresh[0]); line.replaceWith(fresh[1]); [top, line] = fresh; number.textContent = openCount(state.extract); return;
+        const fresh = [head(at), hintLine(at.hint, lang, onNoHint), loadingLine(at.load, lang)]; top.replaceWith(fresh[0]); tip.replaceWith(fresh[1]); line.replaceWith(fresh[2]); [top, tip, line] = fresh; number.textContent = openCount(state.extract); return;
       }
       if (key === drawn) return;
       const place = page?.scrollTop || 0; const same = drawn.split('|').slice(0, 3).join() === key.split('|').slice(0, 3).join();
-      top = null; line = null; page = null;
+      top = null; tip = null; line = null; page = null;
       root.replaceChildren(...screen(at)); drawn = key; if (onPlan) plan.shown();
       if (same && page) page.scrollTop = place;   // new data does not throw the reader to the top
     },

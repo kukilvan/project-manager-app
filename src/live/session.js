@@ -20,11 +20,12 @@ export function freshness({ at, offline, behind, skew = 0 }, now) {
 
 /**
  * onFresh(extract) — the server has just confirmed this very extract, and it is kept: its files may be loaded.
+ * onReached() — the server has answered for the first time in this opening: the network is there (others.js).
  * own — the openings of this device are not reported; restart(v) — the extract is of a format this build does not know: starts the page anew once and answers true, or false when that was done already.
  * state.phase: 'loading' | 'data' | 'notReady' | 'dead' | 'noServer'; with 'data' also extract, tag, at, offline, behind (the server has something newer that cannot be shown), skew (the server's clock minus the phone's).
  */
-export function createSession({ key, own = false, keep, ask, restart = async () => false, onChange = () => {}, onFresh = () => {}, now = Date.now, visible = () => true, timers = { set: (f, ms) => setTimeout(f, ms), clear: (t) => clearTimeout(t) } }) {
-  let state = { phase: 'loading' }; let timer = null; let asking = false; let stopped = false; let told = own; let opened = 0;
+export function createSession({ key, own = false, keep, ask, restart = async () => false, onChange = () => {}, onFresh = () => {}, onReached = () => {}, now = Date.now, visible = () => true, timers = { set: (f, ms) => setTimeout(f, ms), clear: (t) => clearTimeout(t) } }) {
+  let state = { phase: 'loading' }; let timer = null; let asking = false; let stopped = false; let told = own; let reached = false; let opened = 0;
   const set = (next) => { state = next; onChange(state); };
   const save = () => keep.putLink({ key, extract: state.extract, tag: state.tag, at: state.at, opened });
   const shown = () => state.phase === 'data';
@@ -54,6 +55,7 @@ export function createSession({ key, own = false, keep, ask, restart = async () 
     if (!stopped) {
       if (a.kind !== 'offline') told = true;
       await take(a);
+      if (a.kind !== 'offline' && !reached && !stopped) { reached = true; onReached(); }
     }
     asking = false;
     if (!stopped) timer = timers.set(() => { if (visible()) look(); }, shown() || state.phase === 'dead' ? ASK_MS : SOON_MS);
