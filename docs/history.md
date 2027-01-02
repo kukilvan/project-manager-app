@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-02 — «Спека 14» accepted
+
+- `.scratch/14-live-page/spec.md`, ADR 0035 (drawings as ready pictures) and 0036 (the link on the server only), the trial code without data in `trial/`. The owner took it without remarks.
+- Decided by the agent and told to the owner: the job runner makes the extract every 5 minutes; works with `planColour: false` are not on the page; an archived project goes on, a deleted one answers as a dead link; the owner's own «🔗 Открыть» is not counted; full photos only of open problems, up to 40 MB.
+- Measured on the owner's two drawings: packs of 2.9 and 3.8 MB (1, 2 and 4 pixels per point) made in 6 and 18 s on the PC with at most 218 MB of memory, against 8.0 MB for the PDFs with the reader. The extract of 725 points: 118 KB, 21 KB packed, 31 ms.
+- Tried on a real PocketBase 0.42.3: the public routes, the change of the key at the same moment as the job writes, a deleted project, the key absent from the log.
+- Found in the code: Workbox of the app would delete the offline cache of a page under `/live/` at every update, so the page gets a service worker of its own; an `ETag` may be rewritten by Cloudflare, so the fingerprint goes in our own headers.
+- Not known yet: whether an icon on the iPhone keeps the part of the address after «#» (ticket 02), the speed of the job on the NAS.
+
 ## 2027-01-02 — «Описание 14» accepted
 
 - `.scratch/14-live-page/description.md` with two mockups (`mockups/live-page.html`, `live-card.html`), idea 026 taken in, ADR 0034.
