@@ -5,7 +5,7 @@
 // Contents:
 // - LANGS, CHOICE — the languages, and as the page offers them
 // - TEXTS, STATUS, LEGEND — the texts; the codes of a status and the lines of the legend are those of the extract
-// - say(lang, id, ...values), nameIn(lang, names)
+// - say(lang, id, ...values), sayWith(lang, id, ...nodes), statusText(lang, status), nameIn(lang, names)
 
 export const LANGS = ['ru', 'he', 'en'];
 export const CHOICE = [['he', 'עברית', 'עב'], ['ru', 'Русский', 'Рус'], ['en', 'English', 'Eng']];
@@ -59,6 +59,8 @@ export const TEXTS = {
   noProblems: ['Открытых проблем нет', 'אין תקלות פתוחות', 'No open problems'],
   ready: ['Готово точек: {} из {}', 'נקודות מוכנות: {} מתוך {}', 'Points ready: {} of {}'],
   since: ['с {}', 'מ-{}', 'since {}'],
+  photo: ['Фото', 'תמונה', 'Photo'],
+  close: ['Закрыть', 'סגירה', 'Close'],
 };
 
 /** The codes of statusCode() of the extract, and `ready` for a point that is dark green on the plan */
@@ -87,8 +89,10 @@ export const LEGEND = {
 
 /** A name of the extract, [Russian, Hebrew, English], in the language of the page */
 export const nameIn = (lang, names) => names[LANGS.indexOf(lang)];
+const fill = (text, values) => { let i = 0; return text.replace(/\{\}/g, () => String(values[i++])); };
 /** The text `id` of TEXTS with the values in the places of «{}» */
-export function say(lang, id, ...values) {
-  let i = 0;
-  return nameIn(lang, TEXTS[id]).replace(/\{\}/g, () => String(values[i++]));
-}
+export const say = (lang, id, ...values) => fill(nameIn(lang, TEXTS[id]), values);
+/** The same in pieces for h(): a name or a number with a direction of its own stands in its place as a node */
+export const sayWith = (lang, id, ...nodes) => nameIn(lang, TEXTS[id]).split('{}').flatMap((piece, i) => (i ? [nodes[i - 1], piece] : [piece])).filter((x) => x !== '');
+/** `status` of the extract, [code] or [code, done, total], in words */
+export const statusText = (lang, [code, ...parts]) => fill(nameIn(lang, STATUS[code]), parts);

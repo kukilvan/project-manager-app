@@ -1,5 +1,5 @@
 // The live page at /live/: takes the key from the address, opens its link, loads its files and puts the screen together (spec 14 § 6, ADR 0026, 0036).
-// The link is session.js, what the phone keeps keep.js, the files loading.js, the screen view.js and plan.js.
+// The link is session.js, what the phone keeps keep.js, the files loading.js, the screen view.js, plan.js, card.js and photos.js.
 // A page apart from the app on the same address: it has its own build (vite.live.config.js), its own service worker (sw.js) and store, and takes from the app only src/domain/ and the drawing helpers (coding standard 19).
 // The key stays after «#» in the address: the icon on the home screen needs it there. `history.state` remembers through a restart that the page was started anew for a format it does not know, and that it was opened by «🔗 Открыть» of the app.
 import './style.css';
@@ -9,9 +9,12 @@ import { createSession } from './session.js';
 import { createLoader, loadLine } from './loading.js';
 import { readPack } from './pack.js';
 import { createPlan } from './plan.js';
+import { createCard } from './card.js';
+import { createPhotos, isPhoto } from './photos.js';
 import { createView, firstTab } from './view.js';
 import { LANGS } from './texts.js';
 import { mousePc } from '../app/ui.js';
+import { israelNow } from '../domain/urgent.js';
 
 const BASE = import.meta.env.BASE_URL;
 const NEUTRAL = document.title;
@@ -20,19 +23,34 @@ const visible = () => document.visibilityState !== 'hidden';
 
 const ask = createAsk(); const take = createTake();
 let keep = null; let session = null; let loader = null; let state = { phase: 'loading' }; let lang = null; let tab = '';   // tab: '' — not chosen yet
-const plan = createPlan({ file: async (name) => loader?.get(name) || null, onSheet: (name) => loader?.first(name) });
+let ids = []; let onTop = [];   // the points of the open card, [] — none; of several points on a mark the list comes first. onTop — the points with the blue frame
+const over = document.body.appendChild(document.createElement('div')); over.className = 'over';   // the card and the photos, above the screen
+const photos = createPhotos({ root: over, load: async (file, small) => (loader ? loader.photo(file, small) : { lost: 'offline' }) });
+const plan = createPlan({ file: async (name) => loader?.get(name) || null, onSheet: (name) => loader?.first(name), onMark: (list) => openCard(list), onPhotos: (shots) => photos.open(shots, shots.length - 1, lang) });
+const card = createCard({ root: over, photos, onPick: (id) => openCard([id], onTop), onClose: () => openCard([]) });
+function openCard(list, marked = list) { ids = list; onTop = marked; draw(); }
+// «Проблемы»: the place on the plan with the card; without a place the card alone
+function openPlace(id) {
+  const n = state.extract.points.findIndex((p) => p.id === id); ids = [id]; onTop = ids;
+  if (state.extract.marks.some((m) => m.points.includes(n))) { tab = 'plan'; draw(); plan.go(n); } else draw();
+}
 
 const view = createView(document.getElementById('live'), {
-  plan,
+  plan, photos,
   onLang(l) { lang = l; keep.put('lang', l); draw(); },
   onRelang() { lang = null; draw(); },
-  onTab(id) { tab = id; draw(); },
+  onTab(id) { tab = id; openCard([]); },
+  onOpen: openPlace,
   onBack() { location.href = '/'; },
 });
 function draw() {
   if (state.phase === 'data') tab ||= firstTab(state.extract);
   // the iPhone opens the page in the window of the app itself, where nothing leads back; a computer opens a tab of its own
-  view.draw({ state, lang, tab, now: Date.now(), back: history.state?.fromApp === true && !mousePc(), load: loader && loadLine(loader.state) });
+  const today = israelNow(Date.now() + (state.skew || 0)).day; const shown = state.phase === 'data' && !!lang;
+  view.draw({ state, lang, tab, now: Date.now(), today, back: history.state?.fromApp === true && !mousePc(), load: loader && loadLine(loader.state) });
+  plan.select(shown ? onTop : []);
+  if (shown && ids.length) card.show({ extract: state.extract, tag: state.tag, lang, today, ids }); else card.hide();
+  if (!shown) photos.close();
   const title = view.title(state, lang) || NEUTRAL;
   document.title = title;
   document.querySelector('meta[name="apple-mobile-web-app-title"]').content = title;
@@ -59,9 +77,12 @@ async function offline() {
   return Promise.race([worker.ready.then(() => true, () => false), new Promise((done) => { setTimeout(() => done(false), WORKER_MS); })]);
 }
 
+// Another link, or a dead one: nothing of it stays on the screen
+function forget() { plan.reset(); photos.reset(); ids = []; onTop = []; }
+
 let opening = 0;
 async function open() {
-  const mine = ++opening; session?.stop(); session = null; loader?.stop(); loader = null; plan.reset(); tab = '';
+  const mine = ++opening; session?.stop(); session = null; loader?.stop(); loader = null; forget(); tab = '';
   state = { phase: 'loading' }; draw();
   let found = keyOf(location.hash);
   // «🔗 Открыть» of the app: a device of the owner, whose openings say nothing about the managers
@@ -74,7 +95,7 @@ async function open() {
   if (mine !== opening) return;
   const { key } = found;
   const files = () => {
-    const one = createLoader({ key, keep, take, offline, good: (bytes) => !!readPack(bytes), onFile: (name) => plan.arrived(name), onChange: () => { if (loader === one) draw(); } });
+    const one = createLoader({ key, keep, take, offline, saveData: () => navigator.connection?.saveData === true, good: (bytes, kind) => (kind === 'pack' ? !!readPack(bytes) : isPhoto(bytes)), onFile: (name) => { plan.arrived(name); photos.arrived(name); }, onChange: () => { if (loader === one) draw(); } });
     return one;
   };
   loader = files();   // from the start: without a network it gives what is kept
@@ -85,7 +106,7 @@ async function open() {
   };
   session = createSession({ key, own, keep, ask, restart, visible, onFresh: load, onChange: (s) => {
     if (mine !== opening) return;
-    if (s.phase === 'dead') { loader?.stop(); loader = null; plan.reset(); }   // before the store forgets the link
+    if (s.phase === 'dead') { loader?.stop(); loader = null; forget(); }   // before the store forgets the link
     state = s; draw();
   } });
   session.start();

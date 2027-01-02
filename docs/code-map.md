@@ -282,11 +282,15 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/edition.js` — Connection to the database, the work mode (Firebase or on this device) and the pool administrator.
 - `src/firebase.js` — Firebase connection: Google sign-in and a Firestore database with a persistent offline cache.
 - `src/i18n/index.js` — Interface languages: Russian (the source), English, Hebrew (right to left), and the translation layer over the screen.
+- `src/live/card.js` — The card of a point on the live page, a sheet over the lower part of the screen, and the list «Точки на этой отметке» (spec 14 § 6.4).
 - `src/live/keep.js` — What the live page keeps on the phone: IndexedDB `pm-live` with the links that were opened and what they showed, the files of their pages, and the settings of the page (spec 14 § 7.1).
-- `src/live/loading.js` — Loads the files of an open live page to the phone, so that it works without a network: the drawing packs, the sheet on the screen first, one request at a time (spec 14 § 7.2).
+- `src/live/loading.js` — Loads the files of an open live page to the phone, so that it works without a network: the drawing packs, the small photos, the full photos of open problems (spec 14 § 7.2).
 - `src/live/main.js` — The live page at /live/: takes the key from the address, opens its link, loads its files and puts the screen together (spec 14 § 6, ADR 0026, 0036).
 - `src/live/pack.js` — Reads a drawing pack on the live page: finds the ready pictures of a piece of the sheet and puts them together on a canvas (spec 14 § 5.1, § 6.3, ADR 0035).
-- `src/live/plan.js` — «План» of the live page: a tab per sheet, the sheet under the fingers with the marks of its points, and the legend (spec 14 § 6.3).
+- `src/live/photos.js` — Photos on the live page: the small pictures of a card and of «Проблемы», and the full screen with left and right, zoom and the red arrows (spec 14 § 6.4).
+- `src/live/plan.js` — «План» of the live page: a tab per sheet, the sheet under the fingers with the marks of its points and the cameras of its photos, and the legend (spec 14 § 6.3).
+- `src/live/points.js` — What the live page says about a point, a problem and a photo, as plain data: a card, the rows of «Проблемы», the photos behind a camera, the files worth loading (spec 14 § 6.4, § 7.2).
+- `src/live/problems.js` — The tab «Проблемы» of the live page: a row per open problem of a point, the newest on top (spec 14 § 6.5).
 - `src/live/progress.js` — The numbers of «Готовность» on the live page: how many points are ready in all, by rack and by type (spec 14 § 6.5).
 - `src/live/server.js` — What the live page asks the server and how an answer is understood: the extract and the files it names, with the key of the link in a header (spec 14 § 4.1, § 6.2, ADR 0036).
 - `src/live/session.js` — One link that is open on the live page: shows what is kept, asks the server, and decides what each answer means for the screen and for what is kept (spec 14 § 6.2).

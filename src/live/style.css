@@ -1,6 +1,6 @@
 /* The styles of the live page, apart from those of the app: light, and dark when the phone is */
-:root { --bg: #eef2f7; --card: #fff; --line: #cbd5e1; --txt: #0f172a; --mut: #5b6b82; --acc: #0284c7; --on-acc: #fff; --ready: #2e9e45; }
-@media (prefers-color-scheme: dark) { :root { --bg: #0f172a; --card: #1e293b; --line: #334155; --txt: #f1f5f9; --mut: #94a3b8; --acc: #0ea5e9; --on-acc: #04121c; } }
+:root { --bg: #eef2f7; --card: #fff; --line: #cbd5e1; --txt: #0f172a; --mut: #5b6b82; --acc: #0284c7; --on-acc: #fff; --ready: #2e9e45; --ok: #15803d; --err: #dc2626; --errbg: #fef2f2; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0f172a; --card: #1e293b; --line: #334155; --txt: #f1f5f9; --mut: #94a3b8; --acc: #0ea5e9; --on-acc: #04121c; --ok: #22c55e; --err: #f87171; --errbg: #3b1a1f; } }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt); font: 16px/1.4 -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif; }
 #live { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
@@ -60,3 +60,53 @@ nav i { display: block; font-style: normal; font-size: 18px; }
 .legend i { flex: none; width: 13px; height: 13px; border-radius: 2px; background: #fff; }
 .legend i.strip { width: 30px; height: 11px; }
 .planpage > .note { margin: 24px 16px; text-align: center; }
+
+/* the card of a point over the lower part of the screen; the plan above it stays under the fingers */
+.sheet { position: fixed; inset-inline: 0; bottom: 0; z-index: 5; max-width: 560px; margin: 0 auto; max-height: 68vh; max-height: 68dvh; display: flex; flex-direction: column; background: var(--card);
+  border: 1px solid var(--line); border-bottom: 0; border-radius: 16px 16px 0 0; box-shadow: 0 -10px 34px #0006; }
+.sheet.up { animation: up .18s ease-out; }
+@keyframes up { from { transform: translateY(40%); opacity: 0; } }
+.sheet-top { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px 4px; }
+.sheet-top b { font-size: 19px; overflow-wrap: anywhere; }
+.sheet-top button { border: 0; color: var(--mut); font-size: 18px; min-width: 44px; min-height: 44px; margin-inline-end: -10px; }
+.sheet-body { overflow: auto; overscroll-behavior: contain; padding: 0 calc(14px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); overflow-wrap: anywhere; }
+.sheet h4 { margin: 14px 0 6px; font-size: 13.5px; color: var(--mut); font-weight: 600; }
+.sw { flex: none; width: 22px; height: 16px; border-radius: 3px; background: #fff; }
+.pick { display: flex; width: 100%; gap: 10px; align-items: center; text-align: start; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 12px 2px; }
+.pick .mut { font-weight: 400; }
+.pbox { border: 1px solid var(--err); background: var(--errbg); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+.pr { color: var(--err); font-weight: 600; }
+.words { white-space: pre-line; }
+.call { display: inline-block; margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; font-weight: 600; color: inherit; text-decoration: none; background: var(--card); }
+.w { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+.w i { flex: none; width: 20px; text-align: center; font-style: normal; font-weight: 700; color: var(--ok); }
+.w.no, .w.no i { color: var(--mut); }
+.said { position: fixed; inset-inline: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 8; width: fit-content; margin: 0 auto; background: #0f172a; color: #f1f5f9; border: 1px solid #334155; border-radius: 99px; padding: 9px 18px; }
+
+/* «Проблемы» */
+.count { margin: 0 2px 8px; }
+.prob { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; overflow-wrap: anywhere; }
+
+/* small pictures; the drawing of the arrows is cut exactly as the picture is */
+.ths { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.th { position: relative; flex: none; width: 92px; height: 72px; padding: 0; border-radius: 8px; overflow: hidden; background: var(--bg); direction: ltr; }
+.prob .th { width: 72px; height: 60px; }
+.th img, .th svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.th.lost img { visibility: hidden; }
+.th em { position: absolute; right: 3px; bottom: 3px; background: #000a; color: #fff; border-radius: 6px; font: 11px system-ui; padding: 1px 5px; }
+.th-note { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 3px; font-size: 11px; line-height: 1.2; font-weight: 400; color: var(--mut); }
+
+/* a photo on the full screen, dark in both themes */
+.full { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; background: #020617; color: #f1f5f9;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.full button { color: #f1f5f9; border-color: #334155; min-width: 48px; min-height: 44px; }
+.full button:disabled { opacity: .35; }
+.full-top { flex: none; display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; }
+.full-about { font-size: 14px; max-height: 5.6em; overflow: auto; overflow-wrap: anywhere; }
+.full-top small { color: #94a3b8; }
+.full-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.full-stage img { position: absolute; left: 50%; top: 50%; max-width: none; pointer-events: none; -webkit-touch-callout: none; }
+.full-arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.full-note { flex: none; text-align: center; font-size: 14px; color: #fbbf24; min-height: 1.5em; padding: 4px 14px; }
+.full-steps { flex: none; display: flex; justify-content: center; align-items: center; gap: 18px; padding: 4px 14px 12px; }
+.full-steps[hidden] { display: none; }

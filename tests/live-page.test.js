@@ -11,12 +11,15 @@ import { keyOf, answerOf, createAsk, createTake, KNOWN_V } from '../src/live/ser
 import { createSession, freshness, ASK_MS, SOON_MS, STALE_MS } from '../src/live/session.js';
 import { openKeep } from '../src/live/keep.js';
 import { progressOf } from '../src/live/progress.js';
-import { createLoader, loadLine, packsOf, TRIES, AGAIN_MS, BUSY_MS, DONE_MS } from '../src/live/loading.js';
-import { sheetsOf, marksOf } from '../src/live/plan.js';
+import { createLoader, loadLine, packsOf, smallOf, TRIES, AGAIN_MS, BUSY_MS, DONE_MS } from '../src/live/loading.js';
+import { sheetsOf, marksOf, placesOf } from '../src/live/plan.js';
+import { ageOf, cardOf, filesOf, markShots, placeOf, placeShots, problemRows, rowOf } from '../src/live/points.js';
+import { isPhoto } from '../src/live/photos.js';
+import { firstTab } from '../src/live/view.js';
 import { drawMarks } from '../src/app/views/markdraw.js';
 import { LIVE_V, liveExtract } from '../src/domain/liveextract.js';
 import { liveAddress, liveState, LIVE_LATE_MS } from '../src/domain/livecard.js';
-import { buildContext, readinessByCabinet, markColor, needsTag, onDrawing, composedTypes, POINT_TYPES, DEVICES, CATALOG, CABLES } from '../src/domain/index.js';
+import { buildContext, problemRows as appRows, cameraPhotos, placesOn, readinessByCabinet, markColor, needsTag, onDrawing, composedTypes, POINT_TYPES, DEVICES, CATALOG, CABLES } from '../src/domain/index.js';
 import { testPlanData } from '../src/domain/testplan.js';
 
 // src/log.js listens to the window's errors
@@ -136,20 +139,21 @@ test('a browser without a store, one that throws, refuses or never answers: noth
 
 // ---------- the files ----------
 test('a question for a file: what came, the server’s own «no such file», a dead link, too many requests; a page of somebody else is no file', async () => {
-  const seen = []; const take = (make) => createTake({ fetchFn: async (url, o) => { seen.push([url, o.headers]); return make(); } })(KEY, 'dw_1', { onPart: (n) => seen.push(n) });
+  const seen = []; const take = (make, more) => createTake({ fetchFn: async (url, o) => { seen.push([url, o.headers]); return make(); } })(KEY, 'dw_1', { onPart: (n) => seen.push(n), ...more });
   const a = await take(() => new Response(new Uint8Array([1, 2, 3]))); assert.equal(a.kind, 'file'); assert.deepEqual([...new Uint8Array(a.bytes)], [1, 2, 3]); assert.deepEqual(seen, [['/api/pm/live/file/dw_1', { 'X-Live-Key': KEY }], 3]);
+  seen.length = 0; await take(() => new Response('x'), { small: true }); assert.equal(seen[0][0], '/api/pm/live/file/dw_1?small=1');
   for (const [status, body, kind] of [[404, '{"code":"no_file"}', 'missing'], [404, '{"code":"no_page"}', 'dead'], [404, '<html>', 'offline'], [429, '', 'busy'], [502, '<html>', 'offline']]) assert.deepEqual(await take(() => new Response(body, { status })), { kind }, `${status} ${body}`);
   assert.deepEqual(await take(() => { throw new TypeError('Failed to fetch'); }), { kind: 'offline' });
   const still = createTake({ quietMs: 5, fetchFn: (_u, o) => new Promise((_, no) => { o.signal.addEventListener('abort', () => no(new Error('aborted'))); }) }); assert.deepEqual(await still(KEY, 'x'), { kind: 'offline' });
 });
 
 const tick = () => new Promise((r) => { setTimeout(r, 0); });
-const drawings = (...list) => ({ drawings: list.map((packs, i) => ({ id: `D${i}`, name: `d${i}`, pages: packs.map((pack, page) => ({ page, w: 1, h: 1, pack, size: pack ? 100 : 0 })) })) });
-// A loader with a store and a server of its own: answers[name] — what the server says, one after another, the last one stays; at once — whether pauses pass by themselves
-function loading({ answers = {}, kept = [], room = true, offline = async () => true, more = {} } = {}) {
-  const store = new Map(kept.map((n) => [n, new ArrayBuffer(1)])); const asked = []; const pauses = []; const lines = []; const files = []; let most = 0; let now = 0;
+const drawings = (...list) => ({ points: [], places: [], drawings: list.map((packs, i) => ({ id: `D${i}`, name: `d${i}`, pages: packs.map((pack, page) => ({ page, w: 1, h: 1, pack, size: pack ? 100 : 0 })) })) });
+// A loader with a store and a server of its own: answers[name] — what the server says, one after another, the last one stays, a small photo is «small:<name>»; weight — bytes of a full photo; onAsk(id) — a question begins
+function loading({ answers = {}, kept = [], room = true, offline = async () => true, weight = 4, onAsk = () => {}, more = {} } = {}) {
+  const store = new Map(kept.map((n) => [n, new ArrayBuffer(/^ph/.test(n) ? weight : 1)])); const asked = []; const pauses = []; const lines = []; const files = []; let most = 0; let now = 0;
   const keep = { names: async () => [...store.keys()], file: async (_k, n) => store.get(n) || null, putFile: async (_k, n, b) => { if (room) store.set(n, b); return room; }, dropFiles: async (_k, names) => names.forEach((n) => store.delete(n)) };
-  const take = async (key, name) => { asked.push(name); now += 1; most = Math.max(most, now); await tick(); now -= 1; const list = answers[name]; const a = !list ? 'file' : list.length > 1 ? list.shift() : list[0]; return a === 'file' ? { kind: 'file', bytes: new ArrayBuffer(4) } : { kind: a }; };
+  const take = async (key, file, { small }) => { const name = small ? smallOf(file) : file; asked.push(name); onAsk(name); now += 1; most = Math.max(most, now); await tick(); now -= 1; const list = answers[name]; const a = !list ? 'file' : list.length > 1 ? list.shift() : list[0]; return a === 'file' ? { kind: 'file', bytes: new ArrayBuffer(/^ph/.test(name) ? weight : 4) } : { kind: a }; };
   const loader = createLoader({ key: KEY, keep, take, offline, onFile: (n) => files.push(n), onChange: () => { const l = loadLine(loader.state); lines.push(l ? (l.id === 'all' ? 'all' : `${l.done}/${l.total}`) : '-'); }, timers: { set: (f, ms) => { pauses.push(ms); return ms === DONE_MS ? 0 : setTimeout(f, 0); }, clear: () => {} }, ...more });
   return { loader, store, asked, pauses, lines, files, most: () => most };
 }
@@ -188,6 +192,83 @@ test('the session gives the files their turn only after an answer of the server,
   const keep = memory(); await keep.putLink({ key: KEY, extract: extract('Старое'), tag: 'old', at: T0, opened: 1 }); const fresh = [];
   const x = open({ keep, answers: [{ kind: 'offline' }, DATA('Новое'), SAME(T0), { kind: 'dead' }], onFresh: (e) => fresh.push([e.name.ru, keep.rows.get(KEY).tag]) });
   await x.session.start(); assert.deepEqual(fresh, []); await x.tick(); await x.tick(); await x.tick(); assert.deepEqual(fresh, [['Новое', 'tag1'], ['Новое', 'tag1']]);
+});
+
+// A page with photos: of open problems of three points, of a point and of a place; the newest problem is P2's
+const shot = (file, day) => ({ file, w: 4, h: 3, day });
+const PHOTOS = (more = {}) => ({
+  ...drawings(['dw_a']), places: [{ drawing: 0, page: 0, x: 1, y: 1, photos: [shot('ph_place', '2027-01-02')] }], ...more,
+  points: [{ id: 'P1', label: 'C1', problems: [{ id: 'm1', kind: 0, since: '2026-12-20', photos: [shot('ph_old', '2026-12-20'), shot('ph_both', '2026-12-29')] }], photos: [shot('ph_point', '2026-12-31')] },
+    { id: 'P2', label: 'C2', problems: [{ id: 'm2', kind: 0, since: '2027-01-01', photos: [shot('ph_new', '2027-01-01'), shot('ph_both', '2026-12-29')] }] }, { id: 'P3', label: 'C3' }],
+});
+test('the order of the photos: all small ones, those of the newest problems first; full ones only of open problems, the newest photo first; each file once', () => {
+  assert.deepEqual(filesOf(PHOTOS()), { small: ['ph_new', 'ph_both', 'ph_old', 'ph_point', 'ph_place'], full: ['ph_new', 'ph_both', 'ph_old'] });
+});
+const smalls = filesOf(PHOTOS()).small.map(smallOf);
+test('loading the photos: after the drawings, two at a time, small before full; the line counts them; then «all downloaded», and nothing is asked for twice', async () => {
+  const x = loading(); await x.loader.run(PHOTOS()); assert.equal(x.asked[0], 'dw_a'); assert.deepEqual(x.asked.slice(1, 6), smalls); assert.deepEqual(x.asked.slice(6), ['ph_new', 'ph_both', 'ph_old']); assert.equal(x.most(), 2);
+  assert.deepEqual([...x.store.keys()].sort(), ['dw_a', ...smalls, 'ph_new', 'ph_both', 'ph_old'].sort()); assert.deepEqual([...new Set(x.lines)], ['0/1', '1/1', '0/5', '1/5', '2/5', '3/5', '4/5', '5/5', 'all']);
+  const { length } = x.lines; await x.loader.run(PHOTOS()); assert.equal(x.asked.length, 9); assert.equal(x.lines.length, length);
+  assert.deepEqual([loadLine({ phase: 'loading', what: 'photos', done: 1, total: 5, part: 0.5 }).id, loadLine({ phase: 'loading', what: 'drawings', done: 0, total: 1, part: 0 }).id], ['photos', 'drawings']);
+});
+test('loading the photos: full ones until 40 MB, from the newest on; a newer one pushes the oldest out; «save data» and a phone without room — none', async () => {
+  const x = loading({ weight: 15, more: { most: 20 } }); await x.loader.run(PHOTOS()); assert.deepEqual([...x.store.keys()].filter((n) => /^ph/.test(n)).sort(), ['ph_both', 'ph_new'], 'the second one passes the limit, the third is not kept'); assert.equal(x.lines.at(-1), 'all');
+  // the page is opened again: what is kept is weighed, not loaded
+  const again = loading({ weight: 15, kept: [...x.store.keys()], more: { most: 20 } }); await again.loader.run(PHOTOS()); assert.deepEqual(again.asked, []);
+  const fresh = PHOTOS(); fresh.points[2].problems = [{ id: 'm3', kind: 0, since: '2027-01-02', photos: [shot('ph_last', '2027-01-02')] }]; await again.loader.run(fresh); assert.deepEqual(again.asked, [smallOf('ph_last'), 'ph_last']);
+  assert.deepEqual([...again.store.keys()].filter((n) => /^ph/.test(n)).sort(), ['ph_last', 'ph_new'], 'ph_both has left'); again.asked.length = 0; await again.loader.run(fresh); assert.deepEqual(again.asked, [], 'and is not loaded again');
+  const save = loading({ more: { saveData: () => true } }); await save.loader.run(PHOTOS()); assert.deepEqual(save.asked, ['dw_a', ...smalls]); assert.equal(save.lines.at(-1), 'all');
+  const full = loading({ room: false }); await full.loader.run(PHOTOS()); assert.deepEqual(full.asked, ['dw_a', ...smalls]); assert.ok(!full.lines.includes('all')); assert.equal((await full.loader.get(smallOf('ph_new'))).byteLength, 4);
+});
+test('a photo that has not come from its phone: no obstacle for «all downloaded», asked for once after every answer and without a line; it comes later by itself', async () => {
+  const answers = { [smallOf('ph_new')]: ['missing', 'missing', 'file'] }; const x = loading({ answers }); await x.loader.run(PHOTOS()); assert.equal(x.asked.filter((n) => /ph_new/.test(n)).length, 1, 'the full one is not asked for'); assert.equal(x.lines.at(-1), 'all'); assert.ok(x.lines.includes('4/4'));
+  const { length } = x.lines; x.asked.length = 0; await x.loader.run(PHOTOS()); assert.deepEqual(x.asked, [smallOf('ph_new')]); assert.equal(x.lines.length, length);
+  await x.loader.run(PHOTOS()); assert.ok(x.files.includes(smallOf('ph_new')) && x.store.has('ph_new'));
+});
+test('a photo on the screen does not wait for its turn: asked for beside the drawing, kept when it belongs to the page; a full one of a point stays in memory; what could not come is named', async () => {
+  let x; const got = []; x = loading({ onAsk: (n) => { if (n === 'dw_a') got.push(x.loader.photo('ph_place', true), x.loader.photo('ph_point', false)); } }); await x.loader.run(PHOTOS());
+  for (const a of await Promise.all(got)) assert.equal(a.bytes.byteLength, 4); assert.deepEqual(x.asked.slice(0, 2), ['dw_a', smallOf('ph_place')]); assert.equal(x.asked.filter((n) => n === 'ph_point').length, 1); assert.equal(x.asked.filter((n) => n === smallOf('ph_place')).length, 1); assert.ok(x.store.has(smallOf('ph_place')) && !x.store.has('ph_point'));
+  const { length } = x.asked; await x.loader.photo('ph_point', false); await x.loader.photo('ph_new', false); assert.equal(x.asked.length, length, 'from memory, from the phone');
+  const no = loading({ answers: { ph_point: ['missing'], ph_x: ['offline'] } }); assert.deepEqual(await no.loader.photo('ph_point', false), { lost: 'missing' }); assert.deepEqual(await no.loader.photo('ph_x', false), { lost: 'offline' }); no.loader.stop(); assert.deepEqual(await no.loader.photo('ph_y', false), { lost: 'offline' });
+  assert.ok(isPhoto(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]).buffer)); for (const bad of ['<html>', '', 'x']) assert.ok(!isPhoto(new TextEncoder().encode(bad).buffer));
+});
+
+// ---------- the card and «Проблемы» ----------
+const CARD = {
+  types: [['Камера', 'מצלמה', 'Camera']], works: [['Протяжка', 'השחלה', 'Pull'], ['Хивут', 'חיווט', 'Termination'], ['Установка', 'התקנה', 'Installation']], kinds: [['Потолок', 'תקרה', 'Ceiling']], roles: [['Электрик', 'חשמלאי', 'Electrician']],
+  drawings: [{ id: 'D', name: 'קומה 0', pages: [{ page: 0 }] }], marks: [{ drawing: 0, page: 0, x: 5, y: 6, points: [1, 0] }], places: [{ drawing: 0, page: 0, x: 1, y: 2, photos: [shot('ph_p', '2027-01-02')] }],
+  points: [
+    { id: 'A', label: 'C1', type: 0, rack: 'FC', floor: '0', status: ['pullPart', 1, 2], kind: 'problem', color: '#ff1744', works: [[0, 1, 2], [1, 1, 1], [2, 0, 1]], photos: [shot('ph_a', '2026-12-30')], problems: [
+      { id: 'm1', kind: 0, text: '<b>התקרה</b> & סגורה', role: 0, name: 'Моше', nameHe: 'משה', phone: '050-123 45 67', call: '+972501234567', since: '2026-12-28', photos: [shot('ph_m', '2026-12-28'), shot('ph_a', '2026-12-30')] },
+      { id: 'm2', kind: 0, desc: ['Закрыт', 'סגור', 'Closed'], role: 0, since: '2027-01-02' }, { id: 'm3', kind: 0, name: 'Моше', since: '2027-01-01' }, { id: 'm4', kind: 0 }] },
+    { id: 'B', label: 'C2', status: ['ready'], kind: 'ready', color: '#1b5e20' }, { id: 'C', label: 'C3', status: ['new'], kind: 'new', color: '#9e9e9e', problems: [{ id: 'm5', kind: 0, since: '2027-01-02' }] }],
+};
+test('the card: type, rack, floor, status; each problem with who solves it, the age and a number only when it can be called; works with what is done; what is empty is empty', () => {
+  const c = cardOf(CARD, 0, 'ru', '2027-01-02'); assert.deepEqual([c.label, c.type, c.rack, c.floor, c.status, c.placed, c.ready], ['C1', 'Камера', 'FC', '0', 'протянуто 1 из 2', true, false]);
+  assert.deepEqual(c.works, { done: 1, total: 3, list: [{ name: 'Протяжка', done: false, part: [1, 2] }, { name: 'Хивут', done: true, part: null }, { name: 'Установка', done: false, part: null }] });
+  assert.deepEqual(c.problems.map((m) => m.solver), [{ who: 'Электрик, Моше', phone: '050-123 45 67', call: '+972501234567' }, { who: 'Электрик', phone: '', call: '' }, { who: 'Моше', phone: '', call: '' }, null]);
+  assert.deepEqual(c.problems.map((m) => m.text), ['<b>התקרה</b> & סגורה', 'Закрыт', '', '']); assert.deepEqual(c.problems.map((m) => m.age), [{ age: '5 дней', since: '28.12.2026' }, { age: 'сегодня', since: '' }, { age: '1 день', since: '' }, null]);
+  assert.deepEqual(c.problems[0].shots[0], { photo: shot('ph_m', '2026-12-28'), label: 'C1', problem: 'Потолок · <b>התקרה</b> & סגורה' }); assert.deepEqual(c.shots, [{ photo: shot('ph_a', '2026-12-30'), label: 'C1', problem: '' }]);
+  const he = cardOf(CARD, 0, 'he', '2027-01-02'); assert.equal(he.problems[0].solver.who, 'חשמלאי, משה'); assert.equal(he.problems[2].solver.who, 'Моше', 'a name without Hebrew as it was typed'); assert.equal(he.problems[0].age.age, '5 ימים');
+  const bare = cardOf(CARD, 2, 'en', '2027-01-02'); assert.deepEqual([bare.type, bare.rack, bare.floor, bare.status, bare.placed, bare.works, bare.shots], ['', '', '', 'new', false, null, []]); assert.ok(cardOf(CARD, 1, 'ru', '2027-01-02').ready);
+  assert.deepEqual(ageOf('2027-01-05', '2027-01-02', 'ru'), { age: 'сегодня', since: '' }, 'the clock of this phone is behind');
+});
+test('«Проблемы»: a row per open problem, in the order and the number of «Открытые проблемы» of the app; a place only where there is one; without drawings the page opens on it', () => {
+  const r = problemRows(CARD); assert.deepEqual(r.map((x) => x.problem.id), ['m2', 'm5', 'm3', 'm1', 'm4']); const v = rowOf(CARD, r[3], 'ru', '2027-01-02'); assert.deepEqual([v.label, v.type, v.drawing, v.kind, v.shots.length], ['C1', 'Камера', 'קומה 0', 'Потолок', 2]); assert.equal(rowOf(CARD, r[1], 'ru', '2027-01-02').drawing, ''); assert.equal(placeOf(CARD, 2), null);
+  const plan = testPlanData(); const day = 86400000; const mark = (id, pointId, at, more = {}) => ({ id, pointId, problemId: 'pr_cable', descId: null, text: id, markedAt: at, createdAt: at, solvedAt: null, ...more });
+  const marks = [mark('a', 'FA_C_01', T0 - day), mark('b', 'FA_C_02', T0), mark('c', 'FB_K_01', T0 - 5 * day), mark('d', 'FA_C_01', T0 - 2 * day), mark('s', 'FA_C_03', T0, { solvedAt: T0 })];
+  const ctx = buildContext({ points: plan.points, journal: plan.journal, problemMarks: marks, cableFaults: plan.faults, configs: plan.configs, types: composedTypes(POINT_TYPES), devices: DEVICES, catalog: CATALOG, cables: CABLES });
+  const { extract: made } = liveExtract(ctx, { id: 'p', name: 'Склад', drawings: [], managers: {} }); assert.equal(appRows(ctx).length, 4); assert.deepEqual(problemRows(made).map((x) => x.problem.id), appRows(ctx).map((x) => x.key));
+  assert.deepEqual([firstTab(made), firstTab(CARD)], ['problems', 'plan']);
+});
+test('the cameras: behind the camera of a mark and of a place stand the photos of the app, each file once', () => {
+  assert.deepEqual(markShots(CARD, [1, 0], 'ru').map((s) => [s.photo.file, s.problem]), [['ph_m', 'Потолок · <b>התקרה</b> & סגורה'], ['ph_a', '']]); assert.deepEqual(markShots(CARD, [1], 'ru'), []);
+  const plan = testPlanData(); const AT = Date.parse('2026-12-20T09:00:00Z'); const photo = (id, more) => ({ id, file: `ph_${id}`, pointId: null, markId: null, w: 4, h: 3, takenAt: AT + id.charCodeAt(0) * 86400000, createdAt: AT, arrows: [], ...more }); const pos = plan.points.find((p) => p.id === 'FA_C_01').pos;
+  const photos = [photo('a', { pointId: 'FA_C_01' }), photo('b', { pointId: 'FA_C_01', markId: 'm' }), photo('c', { pointId: 'FA_C_01', markId: 's' }), photo('d', { place: { id: 'pl', pos: { ...pos, x: 300, y: 200 }, movedAt: 1 } })]; const mark = (id, more) => ({ id, pointId: 'FA_C_01', problemId: 'pr_cable', text: 'x', markedAt: AT, createdAt: AT, solvedAt: null, ...more });
+  const ctx = buildContext({ points: plan.points, journal: plan.journal, problemMarks: [mark('m'), mark('s', { solvedAt: AT })], photos, configs: plan.configs, types: composedTypes(POINT_TYPES), devices: DEVICES, catalog: CATALOG, cables: CABLES });
+  const drawing = { ...plan.drawing, fileId: 'F' }; const { extract: made } = liveExtract(ctx, { id: 'p', name: 'Склад', drawings: [drawing], managers: { drawings: { DR_test: { on: true } } } }); const [sheet] = sheetsOf(made); const n = made.points.findIndex((p) => p.id === 'FA_C_01');
+  assert.deepEqual(markShots(made, [n], 'ru').map((s) => s.photo.file), cameraPhotos([ctx.points.get('FA_C_01')], ctx).map((p) => p.file)); assert.equal(markShots(made, [n], 'ru').length, 2);
+  assert.deepEqual(placesOf(made, sheet).map((p) => [p.x, p.y, placeShots(p).map((s) => s.photo.file)]), placesOn(ctx, drawing).map((p) => [p.pos.x, p.pos.y, p.photos.map((f) => f.file)])); assert.deepEqual(placesOf(made, { drawing: 1, page: 0 }), []);
 });
 
 // ---------- «План» ----------

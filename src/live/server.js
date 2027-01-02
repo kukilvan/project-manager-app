@@ -6,7 +6,7 @@
 // - keyOf(hash) — the key of an address
 // - answerOf(response, text) — { kind: 'data' | 'same' | 'unknown' | 'dead' | 'notReady' | 'offline', … }
 // - createAsk({ fetchFn }) → ask(key, { have, open })
-// - createTake({ fetchFn }) → take(key, name, { onPart, signal }) — one file
+// - createTake({ fetchFn }) → take(key, name, { small, onPart, signal }) — one file
 
 export const KNOWN_V = 1;
 export const ASK_TIMEOUT_MS = 30000;
@@ -44,13 +44,13 @@ export const createAsk = ({ fetchFn = (...a) => fetch(...a), timeoutMs = ASK_TIM
 
 export const QUIET_MS = 30000;   // a file of several MB may come slowly for minutes, but not stand still
 
-/** → take(key, name, { onPart(bytes), signal }) → { kind: 'file', bytes } | 'busy' — too many requests | 'missing' — no such file (yet) | 'dead' | 'offline'. Never throws */
-export const createTake = ({ fetchFn = (...a) => fetch(...a), quietMs = QUIET_MS } = {}) => async (key, name, { onPart = () => {}, signal } = {}) => {
+/** → take(key, name, { small — the small picture of a photo, onPart(bytes), signal }) → { kind: 'file', bytes } | 'busy' — too many requests | 'missing' — no such file (yet) | 'dead' | 'offline'. Never throws */
+export const createTake = ({ fetchFn = (...a) => fetch(...a), quietMs = QUIET_MS } = {}) => async (key, name, { small = false, onPart = () => {}, signal } = {}) => {
   const stop = new AbortController(); let timer = 0;
   const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), quietMs); };
   const give = () => stop.abort(); signal?.addEventListener('abort', give); alive();
   try {
-    const r = await fetchFn(`/api/pm/live/file/${encodeURIComponent(name)}`, { headers: { 'X-Live-Key': key }, cache: 'no-store', signal: stop.signal });
+    const r = await fetchFn(`/api/pm/live/file/${encodeURIComponent(name)}${small ? '?small=1' : ''}`, { headers: { 'X-Live-Key': key }, cache: 'no-store', signal: stop.signal });
     if (r.status === 429) return { kind: 'busy' };
     if (r.status === 404) { const code = json(await r.text())?.code; return { kind: code === 'no_page' ? 'dead' : code === 'no_file' ? 'missing' : 'offline' }; }
     if (r.status !== 200) return { kind: 'offline' };

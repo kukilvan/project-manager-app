@@ -1,4 +1,4 @@
-Status: accepted
+Status: in review
 Complexity: complex
 Blocked by: 03
 
@@ -41,6 +41,15 @@ On the iPhone, the icon of the page:
 5. In the app solve one problem; within 10 minutes it is gone from the page.
 
 Wrong: a name or a number that should not be seen (a MAC, a length, a note), a phone without «📞» that can be called in the app.
+
+## Done differently
+
+- A photo somebody is looking at is asked for at once, beside the loading, so the card does not wait for the drawings. A full photo that is not of an open problem is not kept: the last six stay in memory while the page is open.
+- A photo that has not come from its phone does not stand in the way of «✓ Всё скачано»: everything the server has is there. It is asked for again after every answer of the server, without a line.
+- Full photos over 40 MB: when a newer problem brings a photo, the oldest ones are erased. Without room on the phone no full photos are loaded at all.
+- «Проблемы» sorts by the day of Israel (the extract has no time), then by label.
+- The point whose card is open has the blue frame on the plan. A tap does not move the drawing; coming from «Проблемы» does.
+- The script of the page: 72 KB (limit of the test now 85,000 bytes).
 
 ## Not verified before the owner
 

@@ -1,6 +1,6 @@
 # The live page shows all photos and the phone of who solves an open problem
 
-Status: accepted (planned, stage 14)
+Status: accepted
 
 Decided with the owner on 2027-01-02 («Описание 14»). ADR 0026 keeps contacts out of the extract of the live page. The owner wants a manager to call from the page whoever has to solve a problem, as they already can from the PDF list of problems in the management folder. So the extract holds the name, the role and the phone of a person who stands on an open problem. It also holds every photo of points, of places on the plan and of open problems, without a box that turns them off.
 

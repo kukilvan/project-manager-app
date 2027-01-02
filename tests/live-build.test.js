@@ -48,7 +48,7 @@ test('the page: one script, one style, the icon and the worker, no manifest; neu
   for (const part of ["default-src 'self'", "img-src 'self' blob: data:", "object-src 'none'", "base-uri 'none'"]) assert.ok(html.includes(part), part);
   assert.match(html, /name="robots" content="noindex/); assert.match(html, /name="referrer" content="no-referrer"/); assert.match(html, /<title>תוכנית הפרויקט · План объекта · Site plan<\/title>/); assert.ok(!/manifest|<script>|Менеджер|http:|https:/.test(html)); assert.ok(html.includes('href="/live/live-180.png"') && html.includes('src="/live/assets/'));
   assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<script'), 'the policy stands before the script');
-  const size = fs.statSync(path.join(b.dir, b.files.find((f) => f.endsWith('.js') && f !== 'sw.js'))).size; assert.ok(size < 60000, `the script has ${size} bytes: something of the app got in`);
+  const size = fs.statSync(path.join(b.dir, b.files.find((f) => f.endsWith('.js') && f !== 'sw.js'))).size; assert.ok(size < 85000, `the script has ${size} bytes: something of the app got in`);
   assert.equal((await BUILDS.again).read('sw.js'), b.read('sw.js'), 'the same page — the same worker, so phones do not take it again');
 });
 
