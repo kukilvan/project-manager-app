@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-02 — «Тикет 14.6» accepted
+
+- The live page without a network to the end, commit `317a44e`, build 2027-01-02 17:46, checked by the owner on the NAS copy. New: `src/live/others.js` (several kept links, the dead ones erased, 60 days), `hint.js` (the home screen, Safari or Chrome); «no room on the phone» in `loading.js`. ADR 0026 accepted without «planned».
+- The walk of spec 14 § 9 on the local PocketBase: its rows are in the message of commit `317a44e`; what differs from the spec is in the ticket, "Done differently".
+- The first deploy run stood still in the tests and passed when run again (KI-47).
+- The photo copy of ticket 13.9 was not checked: no folder of 2027-01-03 yet.
+
 ## 2027-01-02 — «Тикет 14.5» accepted
 
 - The search of points and the legend as a filter on the live page, commits `e97e712` and `794e9ad`, build 2027-01-02 16:39, checked by the owner on the iPhone. New: `src/live/find.js` (pure: the rule of `pointsearch.js` over the extract), `searchbox.js`; the filter and the way to a found point in `plan.js`.

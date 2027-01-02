@@ -1,4 +1,4 @@
-Status: in review
+Status: accepted
 Complexity: medium
 Blocked by: 05
 
@@ -41,3 +41,10 @@ On the iPhone:
 ## Not verified before the owner
 
 An Android home screen, the browser inside a messenger.
+
+## Done differently
+
+- The list of several links has a heading of its own, «Проекты» (added to spec § 11.2).
+- The hint stands under the top also while the files are loading. «A browser inside another app» is told by what it cannot do: no service worker, or no store.
+- `ВОССТАНОВЛЕНИЕ.md` § 3.15 already had the page that does not update and the link after a restore (ticket 01): nothing added.
+- Of § 9, rows 12, 13 and 15 are checked by unit tests only; row 16 (a restore from PocketBase's zip) is not walked, the memo says to change the link.
