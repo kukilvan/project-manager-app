@@ -166,7 +166,7 @@ The day's report in Russian with Hebrew text, sent to the employer on WhatsApp. 
 
 **Row link** (code: `src/domain/rowlinks.js`) — a click on a point's frame, circle or tag in a management drawing opens the point's row in the main management sheet: the main sheet only, by point id, and only while that sheet is in the management folder and refreshed every night.
 
-**Live page** (planned, idea 026, ADR 0026; UI: «Живая страница») — a view-only page of a project for management, opened by a secret link, usable without a network. It shows an **extract**: only the fields allowed for it. _Avoid_: site, management folder.
+**Live page** (planned, idea 026, ADR 0026, 0034; UI: «Живая страница») — a view-only page of a project for management, opened by a secret link, usable without a network. It shows an **extract**: only the fields allowed for it. _Avoid_: site, management folder.
 
 **Update stamp** (code: `stamp`) — «עודכן: …» in E2, the time of the last refresh, written even when the data is unchanged.
 

@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Rough mockup of stage 14 (idea 026): the card «Живая страница» on the screen «Ещё → Для руководства». Made-up project and link. -->
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Макет: карточка «Живая страница»</title>
+<style>:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#f1f5f9;--mut:#94a3b8;--acc:#0ea5e9;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444;--inset:#0b1220}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;height:100%;background:#020617;color:var(--txt);font:16px/1.4 -apple-system,system-ui,'Segoe UI',Roboto,sans-serif}
+.phone{width:100%;max-width:420px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+.note{flex:none;background:#3a3220;color:#f5e6b8;font-size:12px;padding:5px 10px}
+.top{flex:none;padding:12px;border-bottom:1px solid var(--line);background:var(--inset);font-weight:700}
+.pg{flex:1;min-height:0;overflow:auto;padding:12px 14px 30px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+button,input{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--inset);color:var(--txt);padding:11px 12px}
+button{background:var(--acc);border-color:var(--acc);color:#04121c;font-weight:600;cursor:pointer}
+button.sec{background:transparent;color:var(--txt);border-color:var(--line)}button.danger{background:transparent;color:var(--err);border-color:var(--err)}
+.mut{color:var(--mut);font-size:13px;margin:4px 0}.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.btns button{flex:1 1 140px}
+.row{display:flex;align-items:center;gap:10px}.row>.g{flex:1}
+input[type=checkbox]{width:22px;height:22px;flex:none}
+.sw{width:52px;height:31px;border-radius:99px;background:#475569;border:0;padding:0;position:relative;flex:none}.sw:after{content:'';position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:#fff;transition:.15s}.sw.on{background:var(--ok)}.sw.on:after{left:24px}
+.link{word-break:break-all;font-size:13px;background:var(--inset);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0}
+.ov{position:absolute;inset:0;background:rgba(2,6,23,.65);display:flex;align-items:center;padding:20px;z-index:5}.ov .card{width:100%;margin:0}
+.toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:#0b1220;border:1px solid var(--line);border-radius:22px;padding:9px 16px;font-size:14px;z-index:9;width:max-content;max-width:90%}
+hr{border:0;border-top:1px solid var(--line);margin:12px 0}label{display:flex;gap:10px;align-items:center;padding:5px 0}</style></head><body><div class="phone" id="ph"></div>
+<script>
+let on=false,key='k7Qe-Xv29-mRtL-0pWz',made=false,ask=null,toast='';const ph=document.getElementById('ph');
+const say=t=>{toast=t;draw();clearTimeout(say.t);say.t=setTimeout(()=>{toast='';draw()},2600)};
+function draw(){ph.innerHTML=`<div class="note">Макет. Ещё → «Для руководства». Переключатель и кнопки работают.</div><div class="top">‹ Для руководства</div><div class="pg">
+<div class="card"><div class="row"><div class="g" style="font-weight:700;font-size:16px">🌐 Живая страница</div><button class="sw ${on?'on':''}" data-a="sw" aria-label="Включить"></button></div>
+<div class="mut">План, точки и проблемы по ссылке, без входа и без приложения. Только просмотр. Видны и все фото, и имена с телефонами тех, кто решает проблемы. Увидит каждый, у кого есть ссылка.</div>
+${on?`<div class="link">https://…/live/#${key}</div><div class="btns"><button data-a="send">➡️ Отправить</button><button class="sec" data-a="copy">📋 Скопировать ссылку</button><button class="sec" data-a="open">🔗 Открыть</button></div>
+<div class="mut" style="margin-top:10px">${made?'Данные на странице: сегодня, 14:10. Чертежей: 2.<br>Последний раз открывали: сегодня, 13:40.':'Страница готовится. Первые данные появятся в течение 10 минут.'}</div><hr>
+<div class="mut">Чертежи и их названия — те же, что отмечены ниже, в «Тохниты в папке».</div><div class="btns"><button class="danger" data-a="new">🔁 Сменить ссылку</button></div>`:''}</div>
+<div class="card"><div style="font-weight:700;font-size:16px">📁 Папка для руководства</div><div class="mut">Одна ссылка на папку Google Диска… (как сейчас)</div></div>
+<div class="card"><div style="font-weight:700">🗺 Тохниты в папке</div><label><input type="checkbox" checked disabled>Этаж 0 <span class="mut">קומה 0</span></label><label><input type="checkbox" checked disabled>Крыша <span class="mut">גג</span></label></div></div>
+${ask?`<div class="ov"><div class="card"><b>${ask=='new'?'Сменить ссылку?':'Выключить страницу?'}</b><div class="mut">${ask=='new'?'Старая ссылка перестанет работать у всех. Новую нужно будет отправить заново.':'Страница перестанет открываться у всех. Если включить её снова, ссылка останется прежней.'}</div><div class="btns"><button class="sec" data-a="no">Отмена</button><button class="danger" data-a="yes">${ask=='new'?'Сменить':'Выключить'}</button></div></div></div>`:''}${toast?`<div class="toast">${toast}</div>`:''}`}
+ph.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
+ if(a=='sw'){if(on){ask='off';draw()}else{on=true;draw();setTimeout(()=>{made=true;draw()},2500)}}
+ if(a=='copy')say('Ссылка скопирована');if(a=='send')say('Откроется окно «Поделиться» телефона');if(a=='open')say('Откроется сама страница (второй макет)');
+ if(a=='new'){ask='new';draw()}if(a=='no'){ask=null;draw()}
+ if(a=='yes'){if(ask=='new'){key=Math.random().toString(36).slice(2,6)+'-'+Math.random().toString(36).slice(2,6)+'-'+Math.random().toString(36).slice(2,6)+'-'+Math.random().toString(36).slice(2,6);ask=null;say('Новая ссылка готова, старая не действует')}else{on=false;ask=null;draw()}}});
+draw();
+</script></body></html>

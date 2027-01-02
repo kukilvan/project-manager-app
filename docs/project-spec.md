@@ -217,10 +217,12 @@ Spec approved: `.scratch/13-problems-pdf-photos/spec.md`, after the description 
 
 ### Stage 14. Live page for management
 
-- Goal: management sees the plan itself, view only, by a link (idea 026, ADR 0026).
+Description: `.scratch/14-live-page/description.md` with mockups (it overrides this section).
+
+- Goal: management sees the plan itself, view only, by a link (idea 026, ADR 0026, ADR 0034).
 - The owner sees at the end: a link they can switch off or change; on the page a choice of the language, the plan in colors, cards of points, problems with photos, everything loaded at once and usable without a network.
 - After stage 13: it needs the same file store.
-- Its description decides whether the page shows photos of places and points too (idea 033 puts them into the management drawings).
+- The page shows all photos and the phone of who solves an open problem (ADR 0034).
 - For the NAS project: a public address with limits, a schedule for the extract.
 - Sessions (est.): ≈ 10.
 

@@ -1,6 +1,6 @@
 # Idea 026: A live page for management — the plan to look at, by a link
 
-Status: planned — stage 14, taken in by its description
+Status: planned — taken in by `.scratch/14-live-page/description.md` (stage 14), which changes two points: the phone of who solves a problem and all photos are shown
 Added: 2026-12-24
 
 ## Why
