@@ -63,7 +63,7 @@ T_TASHTIT|Таштит|הכנת תשתית|Время|мин||0
 T_OTHER|Другое|אחר|Время|мин||0
 `.trim();
 
-export const CATALOG = CATALOG_ROWS.split('\n').map((line) => {
+export const CATALOG = /* @__PURE__ */ CATALOG_ROWS.split('\n').map((line) => {
   const [id, name, nameHe, workType, unit, forTypes, door] = line.split('|');
   return {
     id, name, nameHe, workType, unit, multiplier: 1,
@@ -112,7 +112,7 @@ DV_LNIPUTZ|Лахцан нипуц|לחצן ניפוץ||INS_LNIPUTZ
 DV_OB|Тревожная кнопка|לחצן מצוקה|6005*1|INS_OB
 DV_INT|Интерком|אינטרקום|6005*1+cat7*1|INS_INT
 `.trim();
-export const DEVICES = DEVICE_ROWS.split('\n').map((line) => {
+export const DEVICES = /* @__PURE__ */ DEVICE_ROWS.split('\n').map((line) => {
   const [id, name, nameHe, cables, works] = line.split('|');
   return { id, name, nameHe,
     cables: cables ? cables.split('+').map((c) => { const [cable, count] = c.split('*'); return { cable, count: Number(count) }; }) : [],

@@ -1,5 +1,5 @@
 // The live page at /live/: takes the key from the address, opens its link, loads its files and puts the screen together (spec 14 § 6, ADR 0026, 0036).
-// The link is session.js, what the phone keeps keep.js, the files loading.js, the screen view.js, plan.js, card.js and photos.js.
+// The link is session.js, what the phone keeps keep.js, the files loading.js, the screen view.js, plan.js (with the search), card.js and photos.js.
 // A page apart from the app on the same address: it has its own build (vite.live.config.js), its own service worker (sw.js) and store, and takes from the app only src/domain/ and the drawing helpers (coding standard 19).
 // The key stays after «#» in the address: the icon on the home screen needs it there. `history.state` remembers through a restart that the page was started anew for a format it does not know, and that it was opened by «🔗 Открыть» of the app.
 import './style.css';
@@ -26,10 +26,11 @@ let keep = null; let session = null; let loader = null; let state = { phase: 'lo
 let ids = []; let onTop = [];   // the points of the open card, [] — none; of several points on a mark the list comes first. onTop — the points with the blue frame
 const over = document.body.appendChild(document.createElement('div')); over.className = 'over';   // the card and the photos, above the screen
 const photos = createPhotos({ root: over, load: async (file, small) => (loader ? loader.photo(file, small) : { lost: 'offline' }) });
-const plan = createPlan({ file: async (name) => loader?.get(name) || null, onSheet: (name) => loader?.first(name), onMark: (list) => openCard(list), onPhotos: (shots) => photos.open(shots, shots.length - 1, lang) });
+const plan = createPlan({ file: async (name) => loader?.get(name) || null, onSheet: (name) => loader?.first(name), onMark: (list) => openCard(list), onPhotos: (shots) => photos.open(shots, shots.length - 1, lang),
+  onFind: (id) => openPlace(id), covered: () => card.height() });
 const card = createCard({ root: over, photos, onPick: (id) => openCard([id], onTop), onClose: () => openCard([]) });
 function openCard(list, marked = list) { ids = list; onTop = marked; draw(); }
-// «Проблемы»: the place on the plan with the card; without a place the card alone
+// «Проблемы» and the search: the place on the plan with the card; without a place the card alone
 function openPlace(id) {
   const n = state.extract.points.findIndex((p) => p.id === id); ids = [id]; onTop = ids;
   if (state.extract.marks.some((m) => m.points.includes(n))) { tab = 'plan'; draw(); plan.go(n); } else draw();

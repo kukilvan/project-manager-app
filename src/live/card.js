@@ -4,7 +4,7 @@
 //
 // Contents:
 // - problemLines(view), ageLine(view, lang) — the kind and the words of a problem, its age: shared with «Проблемы»
-// - createCard({ root, photos, onPick, onClose }) → { show, hide }
+// - createCard({ root, photos, onPick, onClose }) → { show, hide, height }
 import { h } from '../app/ui.js';
 import { cardOf } from './points.js';
 import { say, sayWith } from './texts.js';
@@ -47,6 +47,8 @@ export function createCard({ root, photos, onPick, onClose }) {
 
   return {
     hide,
+    /** How high it lies over the lower part of the screen, px; 0 — closed */
+    height: () => el?.offsetHeight || 0,
     /** ids — of one point, or of all points of a mark; tag — of the data; today — Israel's day */
     show({ extract, tag, lang, today, ids }) {
       const key = [ids.join(), tag, lang, today].join('|'); if (key === drawn) return;

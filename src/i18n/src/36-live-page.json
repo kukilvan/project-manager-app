@@ -99,6 +99,10 @@
   "The live page updates by itself: news is seen in 5–10 minutes. A new drawing takes about a minute more. The page downloads the drawings and the photos to the phone: after “✓ Everything is downloaded” it works without internet too. Turn the switch off and the page stops opening for everyone; turn it on again and the same link works. If the link got to the wrong person, press “🔁 Change the link”: the old one stops working at once.",
   "הדף החי מתעדכן מעצמו: שינויים נראים תוך 5-10 דקות. תוכנית חדשה דורשת עוד כדקה. הדף מוריד את התוכניות ואת התמונות לטלפון: אחרי „✓ הכול הורד” הוא עובד גם בלי אינטרנט. כבו את המתג והדף יפסיק להיפתח אצל כולם; הפעילו שוב ואותו קישור יעבוד. אם הקישור הגיע לאדם הלא נכון, לחצו „🔁 להחליף קישור”: הישן יפסיק לעבוד מיד."
  ],
+ "Живая страница: поле «Найти точку» над чертежом ищет по номеру, шкафу, типу, этажу и словам проблемы; список и диапазон («C12, C15», «C20-25») тоже понимает. Нажатие на ответ показывает точку на чертеже в синей рамке и открывает её карточку. Нажатие на строку легенды под чертежом оставляет яркими только такие точки; второе нажатие возвращает все.": [
+  "Live page: the field “Find a point” above the drawing looks by number, cabinet, type, floor and the words of a problem; it reads a list and a range too (“C12, C15”, “C20-25”). A tap on an answer shows the point on the drawing in a blue frame and opens its card. A tap on a line of the legend under the drawing leaves only such points bright; a second tap gives all back.",
+  "דף חי: השדה „חיפוש נקודה” מעל התוכנית מחפש לפי מספר, ארון, סוג, קומה ומילים של תקלה; הוא מבין גם רשימה וטווח („C12, C15”, „C20-25”). לחיצה על תשובה מציגה את הנקודה בתוכנית במסגרת כחולה ופותחת את הכרטיס שלה. לחיצה על שורה במקרא מתחת לתוכנית משאירה בולטות רק נקודות כאלה; לחיצה שנייה מחזירה את כולן."
+ ],
  "Ссылка для руководства: смотреть проект без входа и без приложения.": [
   "A link for management: to look at the project without a sign-in and without the app.",
   "קישור להנהלה: לראות את הפרויקט בלי כניסה ובלי האפליקציה."
