@@ -4,7 +4,7 @@
 // Needs `node tools/pb-dev.mjs fetch`; skipped with a message without the binary, fails then in CI (PB_TESTS_REQUIRED=1), as tests/pb-server.test.js.
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { missingBinary, REQUIRED, startServer } from './pb-helper.js';
+import { missingBinary, REQUIRED, startServer, quietTimers } from './pb-helper.js';
 
 const ls = new Map();
 globalThis.window ??= { addEventListener() {} };
@@ -55,7 +55,7 @@ describe('write queue against PocketBase', { skip: missing ? missing : false }, 
     const user = { uid: A.id, email: A.email, displayName: 'Tester A' };
     let sender = null;
     const backend = createPocketBaseBackend({ copy, user, onQueued: () => sender.kick(50) });
-    sender = createSender({ copy, uid: () => A.id, token: () => A.token, fetchFn, onDone: backend.itemDone, onRejected: backend.itemRejected, onProgress: backend.itemProgress });
+    sender = createSender({ copy, uid: () => A.id, token: () => A.token, fetchFn, timers: quietTimers, onDone: backend.itemDone, onRejected: backend.itemRejected, onProgress: backend.itemProgress });
     app = { copy, backend, sender, repo: createRepo(backend, user) };
   });
   after(async () => { if (srv) await srv.stop(); });

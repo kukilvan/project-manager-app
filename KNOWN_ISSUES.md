@@ -59,7 +59,7 @@ Bugs decided not to fix now, and rare cases where the app can go wrong (source d
 | KI-44 | the drawing is squeezed out of shape when something opens over it or its window changes | `createViewer` in `src/app/views/planview.js` | fixed | stage 13, ticket 13.15 |
 | KI-45 | when only the archives of photos fail, the whole `backup` counts as failed: after 26 hours the NAS tells the owner there is no copy outside the home, which is not true | `runBackup`, `recordState` in `scripts/nas-jobs.mjs` | open | — (owner, 2027-01-01: left for now) |
 | KI-46 | two jobs of the NAS that end in the same moment can put one record of `state.json` back to its old value | `recordState` in `scripts/nas-jobs.mjs` | open | — |
-| KI-47 | a deploy run once stood still in the tests for 14 minutes: one test process did not end, most likely `pb-backend.test.js` | `tests/`, `.github/workflows/pages.yml` (no `timeout-minutes`) | open | — |
+| KI-47 | a deploy run stands still in the tests: one test process does not end, most likely `pb-backend.test.js` (seen twice on 2027-01-02) | `tests/pb-backend.test.js`, `npm test` | open (guarded: time limits) | when it happens again |
 
 ## Entries
 
@@ -526,9 +526,9 @@ Entry format:
 
 ## KI-47. A deploy run can stand still in the tests
 
-- Where: `npm test` in `.github/workflows/pages.yml`; the test file that hung is taken to be `tests/pb-backend.test.js` (the first in order after the last one the log reported).
-- What's wrong: one test process did not end, so the run stayed «in progress»; the job has no time limit of its own, so it would stand for up to 6 hours and neither the GitHub site nor the NAS gets the build meanwhile.
-- How to reproduce: not reproducible. Run 53332041124 (2027-01-02, commit 317a44e): the step «Run npm test» reported 583 tests in 26 s and nothing for the next 14 minutes; cancelled and run again, the same commit passed in 2 minutes. On the owner's PC all 1278 tests pass.
-- Likelihood / impact: seen once. A session that waits for its deploy notices; cancel the run (`gh run cancel <id>`) and start it again (`gh run rerun <id>`). Fix when it happens again: `timeout-minutes` on the job and `--test-timeout` for `node --test`, which also names the test that hangs.
-- Status: open
-- Found: 2027-01-02, deploy of ticket 14.6.
+- Where: `npm test` in `.github/workflows/pages.yml` (Node 22 on Linux); the test file that hung is taken to be `tests/pb-backend.test.js` (the first in order after the last one the log reported).
+- What's wrong: one test process did not end, so the run stayed «in progress» and neither the GitHub site nor the NAS got the build. The cause is not proven: a sender of a test phone whose write is still waiting when its server stops tries again for ever, so a failed check would show as a hang.
+- How to reproduce: not on the owner's PC (Node 24: the file passed 8 times in 8). Runs 53332041124 (commit 317a44e) and 53336137328 (e6d8010), 2027-01-02: 583 tests reported in 26 s, then nothing; the first one passed when run again.
+- Likelihood / impact: two of three runs on 2027-01-02. Since then the senders of the tests do not hold the process (`quietTimers` of `tests/pb-helper.js`), `node --test` has `--test-timeout=180000`, which names what hangs, and the job has `timeout-minutes: 15`. If a run stands or fails there again, its log names the test.
+- Status: open (guarded)
+- Found: 2027-01-02, deploys of ticket 14.6.

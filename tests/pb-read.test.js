@@ -6,7 +6,7 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { missingBinary, REQUIRED, startServer, TestEventSource } from './pb-helper.js';
+import { missingBinary, REQUIRED, startServer, TestEventSource, quietTimers } from './pb-helper.js';
 import { startPocketBase, stopPocketBase } from '../tools/pb-dev.mjs';
 
 const ls = new Map();
@@ -108,7 +108,7 @@ describe('reader against PocketBase', { skip: missing ? missing : false }, () =>
     let sender = null;
     const backend = createPocketBaseBackend({ copy: b.copy, user: { uid: B.id, email: B.email, displayName: 'B' }, onQueued: () => sender.kick(0) });
     sender = createSender({
-      copy: b.copy, uid: () => B.id, token: () => B.token, fetchFn: (url, init) => fetch(srv.url + url, init),
+      copy: b.copy, uid: () => B.id, token: () => B.token, fetchFn: (url, init) => fetch(srv.url + url, init), timers: quietTimers,
       onDone: backend.itemDone, onProgress: backend.itemProgress,
       onRejected: (seq, code, message) => { backend.itemRejected(seq, code, message); b.reader.readNow('full'); },   // as src/app/pbstart.js
     });

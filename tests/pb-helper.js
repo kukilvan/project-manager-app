@@ -25,6 +25,9 @@ export async function api(url, path, { method = 'GET', token, body, raw } = {}) 
   return { status: res.status, json, text };
 }
 
+// Timers for a test's sender (`createSender`): they do not hold the process. A sender whose write is still waiting when its server stops tries again for ever, and the test file would never end (KI-47)
+export const quietTimers = { setTimeout: (f, ms) => { const t = setTimeout(f, ms); t.unref?.(); return t; }, clearTimeout: (t) => clearTimeout(t) };
+
 // A server with the repo's migrations and hooks, the test users A, B, C and helpers bound to it
 export async function startServer(opts = {}) {
   const pb = await startPocketBase(opts);
