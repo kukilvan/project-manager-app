@@ -106,7 +106,7 @@ export function createPlan({ file, onSheet = () => {}, onMark = () => {}, onPhot
     tabs.replaceChildren(...sheets.map((s) => h('button', { type: 'button', class: s.id === chosen ? 'on' : '', onclick: () => { if (s.id !== chosen) { chosen = s.id; draw(); tabs.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } } },
       h('bdi', {}, s.name), s.number ? ` · ${s.number}` : '')));
     legend.replaceChildren(...Object.keys(LEGEND).map((kind) => h('button', { type: 'button', class: kind === line ? 'on' : '', 'aria-pressed': String(kind === line), onclick: () => { line = kind === line ? '' : kind; draw(); } },
-      swatch(kind), nameIn(lang, LEGEND[kind]))));
+      swatch(kind), nameIn(lang, LEGEND[kind]))), h('p', {}, say(lang, line ? 'legendAll' : 'legendTap')));   // that the lines can be tapped is not seen by itself
   }
   function draw() {
     const sheet = sheets.find((s) => s.id === chosen) || sheets[0];

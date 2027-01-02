@@ -350,6 +350,7 @@ Names of other buttons and blocks inside these texts are written as the app's di
 | Чтобы страница работала без интернета, откройте ссылку в Safari или Chrome | For the page to work without internet, open the link in Safari or Chrome | כדי שהדף יעבוד בלי אינטרנט, פתחו את הקישור ב-Safari או ב-Chrome |
 | Найти точку · Ничего не найдено | Find a point · Nothing found | חיפוש נקודה · לא נמצא דבר |
 | Точки на этой отметке | Points on this mark | הנקודות בסימון הזה |
+| 👆 Нажмите на цвет — останутся только такие точки · 👆 Нажмите ещё раз — вернутся все точки (under the legend, the owner's wish at the check of ticket 05) | 👆 Tap a color to show only such points · 👆 Tap it again to show all points | 👆 לחצו על צבע — יישארו רק נקודות כאלה · 👆 לחצו שוב — יחזרו כל הנקודות |
 | Чертёж готовится · Чертежей пока нет | The drawing is being prepared · No drawings yet | התוכנית בהכנה · עדיין אין תוכניות |
 | Шкаф · Этаж · Без шкафа · Без типа | Cabinet · Floor · No cabinet · No type | ארון · קומה · ללא ארון · ללא סוג |
 | Решает: {} | To be solved by: {} | לטיפול: {} |

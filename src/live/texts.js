@@ -39,6 +39,8 @@ export const TEXTS = {
   inBrowser: ['Чтобы страница работала без интернета, откройте ссылку в Safari или Chrome', 'כדי שהדף יעבוד בלי אינטרנט, פתחו את הקישור ב-Safari או ב-Chrome', 'For the page to work without internet, open the link in Safari or Chrome'],
   find: ['Найти точку', 'חיפוש נקודה', 'Find a point'],
   nothing: ['Ничего не найдено', 'לא נמצא דבר', 'Nothing found'],
+  legendTap: ['👆 Нажмите на цвет — останутся только такие точки', '👆 לחצו על צבע — יישארו רק נקודות כאלה', '👆 Tap a color to show only such points'],
+  legendAll: ['👆 Нажмите ещё раз — вернутся все точки', '👆 לחצו שוב — יחזרו כל הנקודות', '👆 Tap it again to show all points'],
   onMark: ['Точки на этой отметке', 'הנקודות בסימון הזה', 'Points on this mark'],
   drawingWaits: ['Чертёж готовится', 'התוכנית בהכנה', 'The drawing is being prepared'],
   noDrawings: ['Чертежей пока нет', 'עדיין אין תוכניות', 'No drawings yet'],
