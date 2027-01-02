@@ -1,4 +1,4 @@
-Status: in review
+Status: accepted
 
 # Stage 14. Live page for management — description
 

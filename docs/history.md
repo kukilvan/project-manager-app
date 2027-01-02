@@ -2,6 +2,13 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-02 — «Описание 14» accepted
+
+- `.scratch/14-live-page/description.md` with two mockups (`mockups/live-page.html`, `live-card.html`), idea 026 taken in, ADR 0034.
+- The owner, asked with the mockup at hand: the phone of who solves an open problem is shown (the agent proposed name and role only), all photos always, without a box; one link per project; no wishes. The rest as proposed: three tabs, the search, the legend as a filter, the drawings ticked for the management folder, the time of the last opening without names.
+- Counted on the backup of 2027-01-02, outside the repo: an extract of 725 points is 164 KB, 19 KB packed; the weight is in the drawings (1.1 and 3.6 MB) and the PDF reader (3.6 MB packed).
+- Seen in the same backup: the first night with photos in the drawings (ticket 13.14) made «PDF с номерами» and the management copy of one drawing anew without an error.
+
 ## 2027-01-01 — «Ревью 13» accepted, stage 13 closed
 
 - All 19 tickets against the spec and the coding standards; `.scratch/13-problems-pdf-photos/review.md`. Two findings, both fixed in the session, no fix round. Tests 1181.
