@@ -249,7 +249,7 @@ Address `/live/sw.js`, scope `/live/`. Keeps only the page's own files, in the c
 - The hint under the top, until it is closed with ✕; not on a computer and not when opened from an icon. iPhone: «Чтобы страница открывалась без интернета: «Поделиться» → «На экран „Домой“», потом откройте её оттуда один раз с интернетом». Android: «Чтобы страница была под рукой: меню «⋮» → «Добавить на главный экран»».
 - The iPhone gives the icon a store of its own, so the language is asked and everything is loaded once more.
 - An icon of its own (`live-180.png`), so that a helper does not take it for the app.
-- **To be proved on the owner's iPhone in ticket 02:** the icon opens the page with its key. Sources confirm that without a manifest the present address is taken, not that the part after «#» stays. If it is lost: a manifest made on the spot with the key in `start_url`; if that fails too, the field «Вставьте ссылку» on the screen without a key.
+- **Proved on the owner's iPhone, 2027-01-02 (ticket 02):** the icon opens the page with its key, so neither the manifest nor the field below is needed. Sources confirm that without a manifest the present address is taken, not that the part after «#» stays. If it is lost: a manifest made on the spot with the key in `start_url`; if that fails too, the field «Вставьте ссылку» on the screen without a key.
 - A browser inside another app (Telegram and the like) may have no service worker: no «Всё скачано», instead «Чтобы страница работала без интернета, откройте ссылку в Safari или Chrome».
 
 ## 8. Who sees what

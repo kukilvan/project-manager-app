@@ -2,6 +2,15 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-02 — «Тикет 14.2» accepted
+
+- The live page opens by its link, commits `5d1c3be` and `8c7a373`, build 2027-01-02 11:26, checked by the owner on the iPhone. New: `src/live/` (the page, its store `keep.js`, the link `session.js`, the service worker `sw.js`, `texts.js`), `vite.live.config.js`, the card `src/app/views/livecard.js` with `src/app/pb/livelink.js` and `src/domain/livecard.js`, `shareLink` in `src/app/share.js`, a guide section, § 3.15 of `ВОССТАНОВЛЕНИЕ.md`. NAS check A16 also looks at `/live/`.
+- Proved on the owner's iPhone: an icon on the home screen without a web manifest keeps the address with the key after «#».
+- Found by the owner: «🔗 Открыть» on the iPhone opens the page in the window of the app, with no way back. The page opened this way now has «←»; the manager's link and the icon do not.
+- What differs from the spec is in the ticket, "Done differently".
+- `docs/nas-requirements.md` was 130 bytes over its budget only on Windows, where line ends count twice; two sentences were shortened.
+- The photo copy of ticket 13.9 was not checked: no folder of 2027-01-03 yet.
+
 ## 2027-01-02 — «Тикет 14.1» accepted
 
 - The server side of the live page, commit `d5f01ed`, build 2027-01-02 07:35, checked by the owner on the NAS copy. New: `src/domain/liveextract.js`, `scripts/live-job.mjs`, `pb/pb_hooks/pm/live.js`, migration `1764000004_pm_schema_7.js`, `tools/live-dev.mjs`, NAS check A16, coding standard 19. Rollback branch `rollback-2027-01-02`.

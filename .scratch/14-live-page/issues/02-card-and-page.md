@@ -1,4 +1,4 @@
-Status: in review
+Status: accepted
 Complexity: complex
 Blocked by: 01
 
@@ -50,6 +50,13 @@ On the iPhone:
 5. Switch the page off in the app, reload in Safari: «Ссылка больше не действует». Switch on again: the same link works.
 6. In Safari: «Поделиться» → «На экран „Домой“». Open the new icon: it must show the page of the project, not «Откройте ссылку, которую вам прислали».
 7. «🔁 Сменить ссылку»: the old one stops working, the new one works.
+
+## Done differently
+
+- `own` (a device of the owner) is kept in `meta`, for the device and not for one link: it outlives a dead link and «Сменить ссылку».
+- The build in the name of the page's cache is a fingerprint of its files, so a release of the app alone does not renew the page. The worker refuses a set of files of two builds and keeps the build before the last one.
+- «Выключить» keeps the translation the app had: «Turn off», «כיבוי».
+- After the owner's check: «🔗 Открыть» on the iPhone opens the page in the window of the app, with no way back, so such a page has «←».
 
 ## Not verified before the owner
 
