@@ -38,3 +38,25 @@ nav i { display: block; font-style: normal; font-size: 18px; }
 .note { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
 .wait { align-self: center; width: 34px; height: 34px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--acc); animation: turn 1s linear infinite; }
 @keyframes turn { to { transform: rotate(360deg); } }
+
+/* the line of the loading, under the top */
+.load { flex: none; background: var(--card); border-bottom: 1px solid var(--line); padding: 7px 12px; font-size: 14px; }
+.load .bar { height: 5px; margin-top: 5px; }
+.load .bar i { background: var(--acc); transition: width .4s; }
+
+/* «План»: the sheets, the drawing as high as the screen allows, the legend. A drawing stays white paper in both themes */
+.planpage { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; overscroll-behavior: contain; }
+.sheets { flex: none; display: flex; gap: 6px; padding: 8px 10px; overflow-x: auto; }
+.sheets button { flex: none; padding: 6px 14px; white-space: nowrap; }
+.sheets button.on { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+.plan { flex: 1; min-height: 240px; position: relative; background: #fff; border-block: 1px solid var(--line); overflow: hidden; }
+.plan-sheet { position: absolute; inset: 0; }
+.plan-note { position: absolute; left: 0; right: 0; top: 10px; display: flex; justify-content: center; pointer-events: none; }
+.plan-note span { background: #0f172ae0; color: #f1f5f9; border-radius: 99px; padding: 6px 14px; font-size: 14px; }
+.zoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
+.zoom button { width: 44px; height: 44px; padding: 0; font-size: 20px; line-height: 1; background: #fffffff0; color: #0f172a; border-color: #94a3b8; }
+.legend { flex: none; display: flex; flex-wrap: wrap; gap: 5px 14px; padding: 8px 12px; font-size: 13px; }
+.legend span { display: inline-flex; gap: 6px; align-items: center; }
+.legend i { flex: none; width: 13px; height: 13px; border-radius: 2px; background: #fff; }
+.legend i.strip { width: 30px; height: 11px; }
+.planpage > .note { margin: 24px 16px; text-align: center; }

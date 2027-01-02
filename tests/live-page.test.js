@@ -1,5 +1,5 @@
 // Checks what the live page does with its link (spec 14 § 6.2, § 7.1): the key in the address, each answer of the server with what is seen and what is erased, when it asks again, the store it keeps and a browser that refuses one,
-// the time line, «Готовность» against the bars of the app; and the walk over the imports of src/live/, which may take nothing of the app's data (coding standard 19).
+// the time line, «Готовность» against the bars of the app, the loading of the files (their order, tries, what is erased), the marks of «План» against the plan of the app; and the walk over the imports of src/live/, which may take nothing of the app's data (coding standard 19).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -7,13 +7,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as acorn from 'acorn';
 import * as walk from 'acorn-walk';
-import { keyOf, answerOf, createAsk, KNOWN_V } from '../src/live/server.js';
+import { keyOf, answerOf, createAsk, createTake, KNOWN_V } from '../src/live/server.js';
 import { createSession, freshness, ASK_MS, SOON_MS, STALE_MS } from '../src/live/session.js';
 import { openKeep } from '../src/live/keep.js';
 import { progressOf } from '../src/live/progress.js';
+import { createLoader, loadLine, packsOf, TRIES, AGAIN_MS, BUSY_MS, DONE_MS } from '../src/live/loading.js';
+import { sheetsOf, marksOf } from '../src/live/plan.js';
+import { drawMarks } from '../src/app/views/markdraw.js';
 import { LIVE_V, liveExtract } from '../src/domain/liveextract.js';
 import { liveAddress, liveState, LIVE_LATE_MS } from '../src/domain/livecard.js';
-import { buildContext, readinessByCabinet, composedTypes, POINT_TYPES, DEVICES, CATALOG, CABLES } from '../src/domain/index.js';
+import { buildContext, readinessByCabinet, markColor, needsTag, onDrawing, composedTypes, POINT_TYPES, DEVICES, CATALOG, CABLES } from '../src/domain/index.js';
 import { testPlanData } from '../src/domain/testplan.js';
 
 // src/log.js listens to the window's errors
@@ -124,11 +127,94 @@ test('the time line: fresh, of another day, old after half an hour, without a co
 test('a browser without a store, one that throws, refuses or never answers: nothing is kept and nothing breaks', async () => {
   const refusing = { open: () => { const r = {}; setTimeout(() => { r.error = new Error('denied'); r.onerror(); }); return r; } };
   for (const idb of [null, { open() { throw new Error('SecurityError'); } }, refusing, { open: () => ({}) }]) {
-    const k = await openKeep({ idb, openMs: 20 }); assert.equal(k.kept, false); assert.deepEqual(await k.links(), []); assert.equal(await k.link(KEY), null); assert.equal(await k.putLink({ key: KEY }), false); assert.equal(await k.dropLink(KEY), false); assert.equal(await k.put('lang', 'he'), false); assert.equal(await k.get('lang'), undefined);
+    const k = await openKeep({ idb, openMs: 20 }); assert.equal(k.kept, false); assert.deepEqual(await k.links(), []); assert.equal(await k.link(KEY), null); assert.equal(await k.putLink({ key: KEY }), false); assert.equal(await k.dropLink(KEY), false); assert.deepEqual([await k.names(KEY), await k.file(KEY, 'dw_1'), await k.putFile(KEY, 'dw_1', new ArrayBuffer(1)), await k.dropFiles(KEY, ['dw_1'])], [[], null, false, false]); assert.equal(await k.put('lang', 'he'), false); assert.equal(await k.get('lang'), undefined);
     const x = open({ keep: k, answers: [DATA(), { kind: 'offline' }] }); await x.session.start(); await x.tick(); assert.deepEqual(x.seen, ['data', 'data offline']);
   }
   const broken = { open: () => { const r = { result: { transaction() { throw new Error('the database is closing'); } } }; setTimeout(() => r.onsuccess()); return r; } };
   const k = await openKeep({ idb: broken }); assert.deepEqual([await k.links(), await k.link(KEY), await k.putLink({ key: KEY })], [[], null, false]);
+});
+
+// ---------- the files ----------
+test('a question for a file: what came, the server’s own «no such file», a dead link, too many requests; a page of somebody else is no file', async () => {
+  const seen = []; const take = (make) => createTake({ fetchFn: async (url, o) => { seen.push([url, o.headers]); return make(); } })(KEY, 'dw_1', { onPart: (n) => seen.push(n) });
+  const a = await take(() => new Response(new Uint8Array([1, 2, 3]))); assert.equal(a.kind, 'file'); assert.deepEqual([...new Uint8Array(a.bytes)], [1, 2, 3]); assert.deepEqual(seen, [['/api/pm/live/file/dw_1', { 'X-Live-Key': KEY }], 3]);
+  for (const [status, body, kind] of [[404, '{"code":"no_file"}', 'missing'], [404, '{"code":"no_page"}', 'dead'], [404, '<html>', 'offline'], [429, '', 'busy'], [502, '<html>', 'offline']]) assert.deepEqual(await take(() => new Response(body, { status })), { kind }, `${status} ${body}`);
+  assert.deepEqual(await take(() => { throw new TypeError('Failed to fetch'); }), { kind: 'offline' });
+  const still = createTake({ quietMs: 5, fetchFn: (_u, o) => new Promise((_, no) => { o.signal.addEventListener('abort', () => no(new Error('aborted'))); }) }); assert.deepEqual(await still(KEY, 'x'), { kind: 'offline' });
+});
+
+const tick = () => new Promise((r) => { setTimeout(r, 0); });
+const drawings = (...list) => ({ drawings: list.map((packs, i) => ({ id: `D${i}`, name: `d${i}`, pages: packs.map((pack, page) => ({ page, w: 1, h: 1, pack, size: pack ? 100 : 0 })) })) });
+// A loader with a store and a server of its own: answers[name] — what the server says, one after another, the last one stays; at once — whether pauses pass by themselves
+function loading({ answers = {}, kept = [], room = true, offline = async () => true, more = {} } = {}) {
+  const store = new Map(kept.map((n) => [n, new ArrayBuffer(1)])); const asked = []; const pauses = []; const lines = []; const files = []; let most = 0; let now = 0;
+  const keep = { names: async () => [...store.keys()], file: async (_k, n) => store.get(n) || null, putFile: async (_k, n, b) => { if (room) store.set(n, b); return room; }, dropFiles: async (_k, names) => names.forEach((n) => store.delete(n)) };
+  const take = async (key, name) => { asked.push(name); now += 1; most = Math.max(most, now); await tick(); now -= 1; const list = answers[name]; const a = !list ? 'file' : list.length > 1 ? list.shift() : list[0]; return a === 'file' ? { kind: 'file', bytes: new ArrayBuffer(4) } : { kind: a }; };
+  const loader = createLoader({ key: KEY, keep, take, offline, onFile: (n) => files.push(n), onChange: () => { const l = loadLine(loader.state); lines.push(l ? (l.id === 'all' ? 'all' : `${l.done}/${l.total}`) : '-'); }, timers: { set: (f, ms) => { pauses.push(ms); return ms === DONE_MS ? 0 : setTimeout(f, 0); }, clear: () => {} }, ...more });
+  return { loader, store, asked, pauses, lines, files, most: () => most };
+}
+
+test('loading: the sheet on the screen first, one request at a time, a line with the drawings that are whole, then «all downloaded»', async () => {
+  const x = loading(); x.loader.first('dw_c'); await x.loader.run(drawings(['dw_a', 'dw_b'], ['dw_c']));
+  assert.deepEqual(x.asked, ['dw_c', 'dw_a', 'dw_b']); assert.equal(x.most(), 1); assert.deepEqual(x.files, x.asked); assert.deepEqual([...new Set(x.lines)], ['0/2', '1/2', '2/2', 'all']); assert.deepEqual([...x.store.keys()].sort(), ['dw_a', 'dw_b', 'dw_c']); assert.ok(x.pauses.includes(DONE_MS));
+  const { length } = x.lines; await x.loader.run(drawings(['dw_a', 'dw_b'], ['dw_c'])); assert.equal(x.asked.length, 3, 'nothing is asked for twice'); assert.equal(x.lines.length, length, 'and no line');
+  // another sheet is chosen while the first one is on its way
+  const y = loading(); const going = y.loader.run(drawings(['dw_a'], ['dw_b'], ['dw_c'])); await tick(); y.loader.first('dw_c'); await going; assert.deepEqual(y.asked, ['dw_a', 'dw_c', 'dw_b']);
+  assert.deepEqual(packsOf(drawings(['dw_a', null])), [{ drawing: 0, name: 'dw_a', size: 100 }, { drawing: 0, name: null, size: 0 }]);
+});
+
+test('loading: a file that fails is tried three times and then left till the next answer of the server; too many requests — a pause and no try lost; a file that is not there is not asked for again', async () => {
+  const x = loading({ answers: { dw_a: ['offline'], dw_b: ['busy', 'busy', 'busy', 'busy', 'file'] } }); await x.loader.run(drawings(['dw_a'], ['dw_b']));
+  assert.equal(x.asked.filter((n) => n === 'dw_a').length, TRIES); assert.equal(x.pauses.filter((ms) => ms === AGAIN_MS).length, TRIES - 1); assert.equal(x.pauses.filter((ms) => ms === BUSY_MS).length, 4); assert.ok(x.store.has('dw_b')); assert.equal(x.lines.at(-1), '-', 'the line does not stand still'); assert.ok(!x.lines.includes('all'));
+  x.asked.length = 0; await x.loader.run(drawings(['dw_a'], ['dw_b'])); assert.deepEqual(x.asked, ['dw_a', 'dw_a', 'dw_a']);
+  const y = loading({ answers: { dw_a: ['missing'] } }); await y.loader.run(drawings(['dw_a'])); assert.deepEqual(y.asked, ['dw_a']);
+  const bad = loading({ more: { good: () => false } }); await bad.loader.run(drawings(['dw_a'])); assert.equal(bad.asked.length, TRIES); assert.equal(bad.store.size, 0, 'a cut file is not kept');
+});
+
+test('loading: «all downloaded» only when it is so: not with a drawing that is being prepared, without a service worker, or without room', async () => {
+  const wait = loading(); await wait.loader.run(drawings(['dw_a'], [null])); assert.deepEqual([...new Set(wait.lines)], ['0/1', '1/1', '-']);
+  const none = loading({ offline: async () => false }); await none.loader.run(drawings(['dw_a'])); assert.ok(!none.lines.includes('all')); assert.equal(none.lines.at(-1), '-');
+  const full = loading({ room: false }); await full.loader.run(drawings(['dw_a'])); assert.ok(!full.lines.includes('all')); assert.equal((await full.loader.get('dw_a')).byteLength, 4, 'the page shows it while it is open'); await full.loader.run(drawings(['dw_a'])); assert.equal(full.asked.length, 1);
+});
+
+test('loading: what the new extract does not name is erased; an extract that comes meanwhile is the one that counts; a stopped loader keeps nothing more', async () => {
+  const x = loading({ kept: ['dw_old', 'dw_a'] }); await x.loader.run(drawings(['dw_a'])); assert.deepEqual([...x.store.keys()], ['dw_a']); assert.deepEqual([x.asked, x.lines], [[], []]);
+  const y = loading(); const going = y.loader.run(drawings(['dw_a'], ['dw_b'])); await tick(); await y.loader.run(drawings(['dw_c'])); await going; assert.deepEqual([...y.store.keys()], ['dw_c']);
+  const z = loading(); const last = z.loader.run(drawings(['dw_a'], ['dw_b'])); await tick(); z.loader.stop(); await last; assert.equal(z.store.size, 0); assert.ok(z.asked.length <= 1); await z.loader.run(drawings(['dw_b'])); assert.ok(z.asked.length <= 1);
+  const dead = loading({ answers: { dw_a: ['dead'] } }); await dead.loader.run(drawings(['dw_a'], ['dw_b'])); assert.deepEqual([dead.asked, dead.loader.stopped], [['dw_a'], true]);
+});
+
+test('the session gives the files their turn only after an answer of the server, once the link is kept', async () => {
+  const keep = memory(); await keep.putLink({ key: KEY, extract: extract('Старое'), tag: 'old', at: T0, opened: 1 }); const fresh = [];
+  const x = open({ keep, answers: [{ kind: 'offline' }, DATA('Новое'), SAME(T0), { kind: 'dead' }], onFresh: (e) => fresh.push([e.name.ru, keep.rows.get(KEY).tag]) });
+  await x.session.start(); assert.deepEqual(fresh, []); await x.tick(); await x.tick(); await x.tick(); assert.deepEqual(fresh, [['Новое', 'tag1'], ['Новое', 'tag1']]);
+});
+
+// ---------- «План» ----------
+// What is drawn on a canvas, line by line
+function recorder() {
+  const calls = []; const g = { measureText: (t) => ({ width: String(t).length * 7 }) };
+  for (const name of ['beginPath', 'rect', 'arc', 'stroke', 'fill', 'moveTo', 'lineTo', 'fillRect', 'strokeRect', 'fillText', 'drawImage']) g[name] = (...a) => calls.push([name, ...a.map((v) => (typeof v === 'number' ? Math.round(v) : typeof v === 'object' ? 'image' : v)), ...(/^stroke|rect|arc/.test(name) ? [g.strokeStyle, g.lineWidth] : [])]);
+  return { g, calls };
+}
+test('«План»: the marks stand where the plan of the app has them, with the same colors, thickness, tags and icons', () => {
+  const plan = testPlanData(); const png = 'data:image/png;base64,AAAA'; const ctx = buildContext({ points: plan.points, journal: plan.journal, problemMarks: plan.marks, cableFaults: plan.faults, configs: plan.configs, types: composedTypes(POINT_TYPES), devices: DEVICES, catalog: CATALOG, cables: CABLES });
+  const one = plan.points.find((p) => p.label === 'FA/C-05'); Object.assign(one.pos, { w: 10, h: 10, icon: true });   // a point added on site: its type's icon, a circle and a tag
+  const project = { id: 'p', name: 'Склад', drawings: [{ ...plan.drawing, fileId: 'F' }], managers: { drawings: { DR_test: { on: true } } }, typeIcons: { [one.typeId]: { png, w: 9, h: 9 } } };
+  const { extract: made } = liveExtract(ctx, project); const [sheet] = sheetsOf(made); assert.deepEqual([sheet.id, sheet.name, sheet.number, sheet.pack], ['DR_test|0', 'Test drawing', 0, null]);
+  const groups = new Map(); [...ctx.points.values()].filter((p) => onDrawing(p, plan.drawing)).forEach((p) => { const k = `${Math.round(p.pos.x)}|${Math.round(p.pos.y)}`; groups.set(k, [...(groups.get(k) || []), p]); });
+  const app = [...groups.values()].map((grp) => ({ width: 1, ...markColor(grp, ctx), pull: undefined, pos: grp[0].pos, on: true, labels: grp.map((p) => p.label), tag: needsTag(grp), icons: grp.filter((p) => p.pos.icon).map((p) => ({ key: p.typeId, png, w: 9, h: 9, pos: p.pos })) }));
+  const mine = marksOf(made, sheet); assert.equal(mine.length, app.length); assert.ok(mine.some((m) => m.tag) && mine.some((m) => !m.tag) && mine.some((m) => m.width > 1) && mine.some((m) => m.icons.length));
+  globalThis.Image ??= class { constructor() { this.complete = true; this.naturalWidth = 9; } };
+  for (const s of [0.4, 2.5]) {
+    const api = { view: { s }, toScr: (x, y) => [x * s, y * s] }; const draw = (marks) => { const { g, calls } = recorder(); drawMarks(g, api, marks, { lineK: 0.75 }); return calls; };
+    const key = (c) => JSON.stringify(c); const a = draw(app); assert.ok(a.length >= app.length * 3); assert.deepEqual(draw(mine).map(key).sort(), a.map(key).sort(), `zoom ${s}`);
+  }
+});
+test('«План»: a tab per page of a drawing, numbered when there are several; each has its own marks', () => {
+  const made = { icons: [], points: [{ label: 'C1' }, { label: 'C2' }], drawings: [{ id: 'A', name: 'קומה 0', pages: [{ page: 0, w: 5, h: 5, pack: 'dw_1' }, { page: 2, w: 5, h: 5, pack: null }] }, { id: 'B', name: 'Крыша', pages: [{ page: 0, w: 5, h: 5, pack: null }] }],
+    marks: [{ drawing: 0, page: 2, x: 1, y: 1, w: 0, h: 0, color: '#1b5e20', full: true, points: [1, 0] }, { drawing: 1, page: 0, x: 1, y: 1, w: 9, h: 3, color: '#9e9e9e', points: [0] }] };
+  const list = sheetsOf(made); assert.deepEqual(list.map((s) => [s.id, s.number, s.pack]), [['A|0', 1, 'dw_1'], ['A|2', 3, null], ['B|0', 0, null]]); assert.deepEqual(list.map((s) => marksOf(made, s).map((m) => m.labels)), [[], [['C2', 'C1']], [['C1']]]);
 });
 
 // ---------- «Готовность» ----------

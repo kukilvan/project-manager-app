@@ -54,6 +54,9 @@ export function liveCard() {
       s.state === 'waiting' ? h('div', { class: 'mut' }, 'Страница готовится. Первые данные появятся в течение 10 минут.') : null,
       s.state === 'late' ? h('div', { class: 'live-warn' }, `⚠ Данные не обновляются с ${clock(s.since)}. На домашнем сервере не работает задание.`) : null,
       s.state === 'data' ? h('div', { class: 'mut' }, `Данные на странице: ${clock(s.since)}. Чертежей: ${s.drawings}.`) : null,
+      ...(s.state === 'data' ? got.answer.drawings || [] : []).filter((d) => !d.ready).map((d) => (d.error
+        ? h('div', { class: 'live-bad' }, `Чертёж «${d.name}»: сервер не может его открыть. Нажмите ниже «🔄 Обновить всё сейчас».`)
+        : h('div', { class: 'mut' }, `Чертёж «${d.name}» готовится.`))),
       s.state === 'waiting' ? null : h('div', { class: 'mut' }, s.opened ? `Последний раз открывали: ${clock(s.opened)}.` : 'Ещё не открывали.'),
       h('div', { class: 'btns' }, h('button', { class: 'danger', disabled: busy, onclick: renew }, '🔁 Сменить ссылку')),
     ].filter(Boolean);

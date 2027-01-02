@@ -1,4 +1,4 @@
-// What the live page asks the server and how an answer is understood: the one request for the extract with the key of the link in a header (spec 14 § 4.1, § 6.2, ADR 0036).
+// What the live page asks the server and how an answer is understood: the extract and the files it names, with the key of the link in a header (spec 14 § 4.1, § 6.2, ADR 0036).
 // Only an answer that is surely ours may say that a link is dead: a page of Cloudflare, an older server or a hotel's Wi-Fi counts as «no connection», and nothing is erased because of it.
 //
 // Contents:
@@ -6,6 +6,7 @@
 // - keyOf(hash) — the key of an address
 // - answerOf(response, text) — { kind: 'data' | 'same' | 'unknown' | 'dead' | 'notReady' | 'offline', … }
 // - createAsk({ fetchFn }) → ask(key, { have, open })
+// - createTake({ fetchFn }) → take(key, name, { onPart, signal }) — one file
 
 export const KNOWN_V = 1;
 export const ASK_TIMEOUT_MS = 30000;
@@ -39,4 +40,24 @@ export const createAsk = ({ fetchFn = (...a) => fetch(...a), timeoutMs = ASK_TIM
     const r = await fetchFn('/api/pm/live', { headers, cache: 'no-store', signal: stop.signal });
     return answerOf(r, r.status === 204 ? '' : await r.text());
   } catch { return { kind: 'offline' }; } finally { clearTimeout(timer); }
+};
+
+export const QUIET_MS = 30000;   // a file of several MB may come slowly for minutes, but not stand still
+
+/** → take(key, name, { onPart(bytes), signal }) → { kind: 'file', bytes } | 'busy' — too many requests | 'missing' — no such file (yet) | 'dead' | 'offline'. Never throws */
+export const createTake = ({ fetchFn = (...a) => fetch(...a), quietMs = QUIET_MS } = {}) => async (key, name, { onPart = () => {}, signal } = {}) => {
+  const stop = new AbortController(); let timer = 0;
+  const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), quietMs); };
+  const give = () => stop.abort(); signal?.addEventListener('abort', give); alive();
+  try {
+    const r = await fetchFn(`/api/pm/live/file/${encodeURIComponent(name)}`, { headers: { 'X-Live-Key': key }, cache: 'no-store', signal: stop.signal });
+    if (r.status === 429) return { kind: 'busy' };
+    if (r.status === 404) { const code = json(await r.text())?.code; return { kind: code === 'no_page' ? 'dead' : code === 'no_file' ? 'missing' : 'offline' }; }
+    if (r.status !== 200) return { kind: 'offline' };
+    if (!r.body?.getReader) return { kind: 'file', bytes: await r.arrayBuffer() };
+    const reader = r.body.getReader(); const parts = []; let size = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; alive(); parts.push(value); size += value.length; onPart(size); }
+    const all = new Uint8Array(size); let at = 0; parts.forEach((p) => { all.set(p, at); at += p.length; });
+    return { kind: 'file', bytes: all.buffer };
+  } catch { return { kind: 'offline' }; } finally { clearTimeout(timer); signal?.removeEventListener('abort', give); }
 };

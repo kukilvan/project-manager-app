@@ -5,7 +5,7 @@
 // (no read quota on PocketBase). Cleanup deletes through the record API: a project with its records, history and invitations (cascade), single records.
 // The files of photos deleted long ago are erased through the record API of `files` after their records are marked `gone`.
 // A photo's file is protected: it is asked for with a short pass of PocketBase (`/api/files/token`), the superuser's own token is not enough.
-// The live page (`live_links` read without the key, `live_pages`) is read and written for scripts/live-job.mjs.
+// The live page (`live_links` read without the key, `live_pages`, the drawing packs in `live_files`) is read and written for scripts/live-job.mjs.
 // Used by scripts/job-source.mjs when PM_SOURCE=pocketbase; its HTTP client and superuser sign-in also by the restore tool scripts/pb-restore.mjs.
 // Checked against a real PocketBase by tests/pb-jobs.test.js, tests/pb-live.test.js and tests/pb-restore-live.test.js.
 import { PAGE_SIZE, pageFilter, nextAfter, quote, pbTime, pbMs, exportProject, exportCommon, EXPORT_SOURCE } from '../src/domain/pbread.js';
@@ -117,17 +117,31 @@ export function createPocketBaseSource({ url, token }) {
       const keys = new Map((await listAll('projects', '', { fields: 'id,key,updated' })).map((r) => [r.id, r.key]));
       return on.map((l) => keys.get(l.project)).filter(Boolean).sort();
     },
-    /** What the job left about the page of a project, without the extract → { ref, tag, v, checkedAt, madeAt, fullAt } or null */
+    /** What the job left about the page of a project, without the extract → { ref, tag, v, checkedAt, madeAt, fullAt, report } or null */
     async livePage(id) {
       const rec = await projectRec(id);
-      const [row] = rec ? await listAll('live_pages', `project = ${quote(rec.id)}`, { max: 1, fields: 'id,tag,v,checkedAt,madeAt,fullAt,updated' }) : [];
-      return row ? { ref: row.id, tag: row.tag, v: row.v, checkedAt: row.checkedAt, madeAt: row.madeAt, fullAt: row.fullAt } : null;
+      const [row] = rec ? await listAll('live_pages', `project = ${quote(rec.id)}`, { max: 1, fields: 'id,tag,v,checkedAt,madeAt,fullAt,report,updated' }) : [];
+      return row ? { ref: row.id, tag: row.tag, v: row.v, checkedAt: row.checkedAt, madeAt: row.madeAt, fullAt: row.fullAt, report: row.report || null } : null;
     },
     /** Writes the fields of a page; page — as livePage() gave it, null — the first one of the project */
     async saveLivePage(id, page, fields) {
       if (page) { await call(`/api/collections/live_pages/records/${page.ref}`, { method: 'PATCH', body: fields }); return; }
       const rec = await projectRec(id);
       if (rec) await call('/api/collections/live_pages/records', { method: 'POST', body: { project: rec.id, ...fields } });
+    },
+    /** The drawing packs of a project → [{ ref, name, size }]. The size stands in the name of the file: PocketBase keeps it nowhere else */
+    async livePacks(id) {
+      const rec = await projectRec(id);
+      return rec ? (await listAll('live_files', `project = ${quote(rec.id)}`, { fields: 'id,name,file,updated' })).map((r) => ({ ref: r.id, name: r.name, size: Number(/^pack_(\d+)_/.exec(r.file)?.[1]) || 0 })) : [];
+    },
+    async addLivePack(id, name, bytes) {
+      const rec = await projectRec(id); if (!rec) throw new Error(`PocketBase: no project ${id}`);
+      const form = new FormData(); form.set('project', rec.id); form.set('name', name); form.set('file', new Blob([bytes]), `pack_${bytes.length}.bin`);
+      const res = await fetch(`${base}/api/collections/live_files/records`, { method: 'POST', headers: { Authorization: token }, body: form });
+      const text = await res.text(); if (!res.ok) throw new Error(`PocketBase: чертёж не записан, HTTP ${res.status} ${text.slice(0, 200)}`);
+    },
+    async removeLivePack(ref) {
+      try { await call(`/api/collections/live_files/records/${ref}`, { method: 'DELETE' }); } catch (e) { if (e.status !== 404) throw e; }
     },
     /** Whether the project's own fields changed on the server: its `updatedAt` is the clock of a phone that may have been offline for a day */
     async projectChanged(id, since) { return (await listAll('projects', `key = ${quote(id)} && updated > ${quote(pbTime(since))}`, { max: 1, fields: 'id,updated' })).length > 0; },

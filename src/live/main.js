@@ -1,11 +1,15 @@
-// The live page at /live/: takes the key from the address, opens its link (session.js) on what the phone keeps (keep.js), and puts the screen together (view.js) — spec 14 § 6, ADR 0026, 0036.
+// The live page at /live/: takes the key from the address, opens its link, loads its files and puts the screen together (spec 14 § 6, ADR 0026, 0036).
+// The link is session.js, what the phone keeps keep.js, the files loading.js, the screen view.js and plan.js.
 // A page apart from the app on the same address: it has its own build (vite.live.config.js), its own service worker (sw.js) and store, and takes from the app only src/domain/ and the drawing helpers (coding standard 19).
 // The key stays after «#» in the address: the icon on the home screen needs it there. `history.state` remembers through a restart that the page was started anew for a format it does not know, and that it was opened by «🔗 Открыть» of the app.
 import './style.css';
 import { openKeep } from './keep.js';
-import { createAsk, keyOf } from './server.js';
+import { createAsk, createTake, keyOf } from './server.js';
 import { createSession } from './session.js';
-import { createView } from './view.js';
+import { createLoader, loadLine } from './loading.js';
+import { readPack } from './pack.js';
+import { createPlan } from './plan.js';
+import { createView, firstTab } from './view.js';
 import { LANGS } from './texts.js';
 import { mousePc } from '../app/ui.js';
 
@@ -14,18 +18,21 @@ const NEUTRAL = document.title;
 const ACTIVE_MS = 15000;
 const visible = () => document.visibilityState !== 'hidden';
 
-const ask = createAsk();
-let keep = null; let session = null; let state = { phase: 'loading' }; let lang = null; let tab = 'progress';
+const ask = createAsk(); const take = createTake();
+let keep = null; let session = null; let loader = null; let state = { phase: 'loading' }; let lang = null; let tab = '';   // tab: '' — not chosen yet
+const plan = createPlan({ file: async (name) => loader?.get(name) || null, onSheet: (name) => loader?.first(name) });
 
 const view = createView(document.getElementById('live'), {
+  plan,
   onLang(l) { lang = l; keep.put('lang', l); draw(); },
   onRelang() { lang = null; draw(); },
   onTab(id) { tab = id; draw(); },
   onBack() { location.href = '/'; },
 });
 function draw() {
+  if (state.phase === 'data') tab ||= firstTab(state.extract);
   // the iPhone opens the page in the window of the app itself, where nothing leads back; a computer opens a tab of its own
-  view.draw({ state, lang, tab, now: Date.now(), back: history.state?.fromApp === true && !mousePc() });
+  view.draw({ state, lang, tab, now: Date.now(), back: history.state?.fromApp === true && !mousePc(), load: loader && loadLine(loader.state) });
   const title = view.title(state, lang) || NEUTRAL;
   document.title = title;
   document.querySelector('meta[name="apple-mobile-web-app-title"]').content = title;
@@ -45,9 +52,16 @@ async function restart(v) {
   return true;
 }
 
+// Whether the page itself opens without a network: its service worker has the files. It starts beside the first loading, so it gets a moment
+const WORKER_MS = 10000;
+async function offline() {
+  const worker = navigator.serviceWorker; if (!worker) return false;
+  return Promise.race([worker.ready.then(() => true, () => false), new Promise((done) => { setTimeout(() => done(false), WORKER_MS); })]);
+}
+
 let opening = 0;
 async function open() {
-  const mine = ++opening; session?.stop(); session = null;
+  const mine = ++opening; session?.stop(); session = null; loader?.stop(); loader = null; plan.reset(); tab = '';
   state = { phase: 'loading' }; draw();
   let found = keyOf(location.hash);
   // «🔗 Открыть» of the app: a device of the owner, whose openings say nothing about the managers
@@ -58,7 +72,22 @@ async function open() {
   if (location.hash !== `#${found.key}`) history.replaceState(history.state, '', `${location.pathname}${location.search}#${found.key}`);
   const own = found.own || await keep.get('own') === true;
   if (mine !== opening) return;
-  session = createSession({ key: found.key, own, keep, ask, restart, visible, onChange: (s) => { if (mine === opening) { state = s; draw(); } } });
+  const { key } = found;
+  const files = () => {
+    const one = createLoader({ key, keep, take, offline, good: (bytes) => !!readPack(bytes), onFile: (name) => plan.arrived(name), onChange: () => { if (loader === one) draw(); } });
+    return one;
+  };
+  loader = files();   // from the start: without a network it gives what is kept
+  const load = (extract) => {
+    if (mine !== opening) return;
+    if (!loader || loader.stopped) loader = files();   // a page that was off and is on again
+    loader.run(extract);
+  };
+  session = createSession({ key, own, keep, ask, restart, visible, onFresh: load, onChange: (s) => {
+    if (mine !== opening) return;
+    if (s.phase === 'dead') { loader?.stop(); loader = null; plan.reset(); }   // before the store forgets the link
+    state = s; draw();
+  } });
   session.start();
 }
 

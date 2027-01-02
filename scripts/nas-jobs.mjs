@@ -140,7 +140,7 @@ export const DEPS = {
     const auth = new GoogleAuth({ credentials: cred, scopes: ['https://www.googleapis.com/auth/drive'] });
     return openPhotoDrive({ token: () => auth.getAccessToken(), onNote });
   },
-  // Drive and Sheets for the night sheets
+  // Drive and Sheets for the night sheets; `live` takes the drawings through it
   async tablesApi(cred) {
     const { GoogleAuth } = await import('google-auth-library');
     return createTablesApi(new GoogleAuth({ credentials: cred, scopes: TABLES_SCOPES }));
@@ -218,7 +218,7 @@ async function runLivePages({ cfg, deps, log }) {
   try {
     return await withLock(cfg.liveLock, async () => {
       const source = await step('вход в PocketBase', () => deps.openSource(cfg.jobEnv));
-      const { made, errors } = await runLive(source, { now: () => deps.now().getTime(), log });
+      const { made, errors } = await runLive(source, { now: () => deps.now().getTime(), log, openDrive: () => deps.tablesApi(googleCredentials(cfg.jobEnv)), loadMupdf: deps.loadMupdf });
       if (errors.length) throw new Error(`ошибок: ${errors.length}, первая — ${errors[0]}`);
       return made;
     }, { ...deps.lock, waitMs: 0 });

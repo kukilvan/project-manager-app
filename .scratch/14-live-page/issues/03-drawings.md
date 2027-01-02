@@ -1,4 +1,4 @@
-Status: accepted
+Status: in review
 Complexity: complex
 Blocked by: 02
 
@@ -41,6 +41,16 @@ On the iPhone, the icon of the page:
 4. In the app, the plan and «Метраж» work as before.
 
 Wrong: a mark beside its place, a white patch that does not fill in, the page reloading by itself on a zoom.
+
+## Done differently
+
+- A pack no extract names is kept for 24 hours after it was last named, not after it was made: a drawing is usually weeks old when its new version comes. It is given to nobody meanwhile (`names`).
+- «Its entry changed» means the drawing or its line of «Тохниты в папке»: «🔄 Обновить всё сейчас» writes there, so the card's advice works at once.
+- The size of a pack stands in the name of its file (`pack_<bytes>_…`): PocketBase keeps it nowhere else, and the line of the loading needs it.
+- A file that MuPDF opens but that is no PDF (an error page of Google) is refused. A pack over 29 MB goes without its largest size.
+- The job gives way between the blocks of a sheet, or its lock would look left behind during a long drawing.
+- The viewer of the app no longer puts a picture of the sheet that was just left onto the new one.
+- On the PC: 3.0 and 3.9 MB, 5–6 and 17–19 s; the whole job for both drawings 275 MB at most (spec: 218 MB a drawing).
 
 ## Not verified before the owner
 

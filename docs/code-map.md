@@ -54,7 +54,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `scripts/i18n-build.mjs` — Builds the translation dictionaries: src/i18n/src/*.json ({ "<Russian text>": ["English", "Hebrew"] }) → src/i18n/en.json and he.json.
 - `scripts/i18n-extract.mjs` — Collects every Russian UI string (strings and `…${x}…` templates in src) for the translation dictionaries and the coverage test.
 - `scripts/job-source.mjs` — Picks the data source of the server jobs (spec 4 § 5.2): PM_SOURCE=pocketbase → scripts/pb-source.mjs (the NAS), anything else → scripts/fs-source.mjs (Firestore, GitHub Actions, as before).
-- `scripts/live-job.mjs` — The job `live` of the NAS: makes what the live pages show, the extract of src/domain/liveextract.js, for every project whose link is on, and only when something changed (spec 14 § 5, ADR 0026).
+- `scripts/live-job.mjs` — The job `live` of the NAS: makes what the live pages show, the extract and the drawing packs, for every project whose link is on, and only when something changed (spec 14 § 5, ADR 0026, 0035).
 - `scripts/nas-git.mjs` — Git for the NAS job runner: keeps a clone of the private backup repository up to date, commits a new backup folder and pushes it.
 - `scripts/nas-jobs.mjs` — The job runner of the NAS copy: `backup` (export, git push, cleanup, the copies on the owner's Drive), `tables` (the night sheets), `live` (the live page) and `catch-up`.
 - `scripts/nas-pack.mjs` — NAS release packer: makes the four files of the GitHub release `nas-build` — nas-site.zip, nas-pb.zip, nas-jobs.zip and the manifest nas-site.json.
@@ -149,6 +149,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/app/views/log.js` — Event log screen: build and device diagnostics plus the lines of the on-device event log, with copy and clear.
 - `src/app/views/managersfolder.js` — Management folder «Для руководства»: a view-only shared Google Drive folder of a project with its management sheets, numbered drawings and problem list.
 - `src/app/views/manualsview.js` — «Инструкции» card in the guide: a list by section, adding (title, section, file) and viewing photos and PDFs inside the app.
+- `src/app/views/markdraw.js` — Drawing marks over a sheet: frames and circles, tags that do not cover each other, type icons, circles of an unfinished pull, the cameras of photos, and which mark a tap hits.
 - `src/app/views/members.js` — Project members: names, invitations and removal (offering to undo the removed member's edits), plus the connect-link card (on the NAS copy «Как подключить коллегу» with the address).
 - `src/app/views/menuwindow.js` — A window of actions: a button with an explanation per action, shared by the plan's tools and «➕ Добавить точки» on «Точки».
 - `src/app/views/month.js` — «Месяц» screen: workdays of one month across all projects (date and place as in the daily report), with copy and send.
@@ -281,14 +282,17 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/edition.js` — Connection to the database, the work mode (Firebase or on this device) and the pool administrator.
 - `src/firebase.js` — Firebase connection: Google sign-in and a Firestore database with a persistent offline cache.
 - `src/i18n/index.js` — Interface languages: Russian (the source), English, Hebrew (right to left), and the translation layer over the screen.
-- `src/live/keep.js` — What the live page keeps on the phone: IndexedDB `pm-live` with the links that were opened and what they showed, and the settings of the page (spec 14 § 7.1).
-- `src/live/main.js` — The live page at /live/: takes the key from the address, opens its link (session.js) on what the phone keeps (keep.js), and puts the screen together (view.js) — spec 14 § 6, ADR 0026, 0036.
+- `src/live/keep.js` — What the live page keeps on the phone: IndexedDB `pm-live` with the links that were opened and what they showed, the files of their pages, and the settings of the page (spec 14 § 7.1).
+- `src/live/loading.js` — Loads the files of an open live page to the phone, so that it works without a network: the drawing packs, the sheet on the screen first, one request at a time (spec 14 § 7.2).
+- `src/live/main.js` — The live page at /live/: takes the key from the address, opens its link, loads its files and puts the screen together (spec 14 § 6, ADR 0026, 0036).
+- `src/live/pack.js` — Reads a drawing pack on the live page: finds the ready pictures of a piece of the sheet and puts them together on a canvas (spec 14 § 5.1, § 6.3, ADR 0035).
+- `src/live/plan.js` — «План» of the live page: a tab per sheet, the sheet under the fingers with the marks of its points, and the legend (spec 14 § 6.3).
 - `src/live/progress.js` — The numbers of «Готовность» on the live page: how many points are ready in all, by rack and by type (spec 14 § 6.5).
-- `src/live/server.js` — What the live page asks the server and how an answer is understood: the one request for the extract with the key of the link in a header (spec 14 § 4.1, § 6.2, ADR 0036).
+- `src/live/server.js` — What the live page asks the server and how an answer is understood: the extract and the files it names, with the key of the link in a header (spec 14 § 4.1, § 6.2, ADR 0036).
 - `src/live/session.js` — One link that is open on the live page: shows what is kept, asks the server, and decides what each answer means for the screen and for what is kept (spec 14 § 6.2).
 - `src/live/sw.js` — The service worker of the live page: keeps the page's own files, so that it opens without a network, and nothing else (spec 14 § 7.3, D6).
 - `src/live/texts.js` — Every text of the live page in Russian, Hebrew and English, and the two small functions that put them together (spec 14 § 11.2, § 11.3, D8).
-- `src/live/view.js` — The screen of the live page: the choice of the language, the texts of a page that cannot be shown, the top with the time of the data, the tabs and «Готовность» (spec 14 § 6.2, § 6.5).
+- `src/live/view.js` — The screen of the live page: the choice of the language, the texts of a page that cannot be shown, the time of the data, the line of the loading, the tabs, «Готовность» (spec 14 § 6.2, § 6.5, § 7.2).
 - `src/log.js` — Event log for debugging: kept in memory and in localStorage (`pz.log.v1`, the last 300 lines).
 - `src/main.js` — App entry point: starts the language, theme and device helpers, decides what to show (the first-launch screens, the on-device mode or the Firebase sign-in) and starts the shell.
 - `src/push-sw.js` — The push part of the service worker on the NAS copy: shows a reminder, sets the number on the icon, opens «Дела и заметки» at a tap.
@@ -299,6 +303,7 @@ Vanilla JS PWA, no framework, built by Vite; screens are built with `h()` of `sr
 - `src/tohnit/icons.js` — Icons without numbers: tap an icon, find the same ones (by the text inside or by shape), then number them in a chain by neighbours.
 - `src/tohnit/legendhe.js` — The Hebrew legend of «PDF с номерами»: the page is drawn separately (MuPDF DocumentWriter + the embedded Hebrew font) and inserted into the document.
 - `src/tohnit/linking.js` — Matching project points to the captions on a drawing: exact pairs, similar ones (other separators, an extra beginning) and those without a pair.
+- `src/tohnit/livepack.js` — A drawing pack: one sheet of a drawing cut into ready pictures of three sizes, all in one file, which the live page shows without a PDF reader (spec 14 § 5.1, ADR 0035).
 - `src/tohnit/numbered.js` — Builds «PDF с номерами»: the drawing PDF marked like the plan in the app, with a legend page at the end (in Russian or in Hebrew through legendhe.js).
 - `src/tohnit/pattern.js` — Caption pattern builder from examples: a caption is cut into parts (letters / digits / signs) and a person says what each part means.
 - `src/tohnit/photojpeg.js` — A photo made ready for the problem list: shrunk, with its arrows drawn in, as a JPEG (spec 13 § 4.2, § 8).

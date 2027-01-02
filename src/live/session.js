@@ -19,10 +19,11 @@ export function freshness({ at, offline, behind, skew = 0 }, now) {
 }
 
 /**
+ * onFresh(extract) — the server has just confirmed this very extract, and it is kept: its files may be loaded.
  * own — the openings of this device are not reported; restart(v) — the extract is of a format this build does not know: starts the page anew once and answers true, or false when that was done already.
  * state.phase: 'loading' | 'data' | 'notReady' | 'dead' | 'noServer'; with 'data' also extract, tag, at, offline, behind (the server has something newer that cannot be shown), skew (the server's clock minus the phone's).
  */
-export function createSession({ key, own = false, keep, ask, restart = async () => false, onChange = () => {}, now = Date.now, visible = () => true, timers = { set: (f, ms) => setTimeout(f, ms), clear: (t) => clearTimeout(t) } }) {
+export function createSession({ key, own = false, keep, ask, restart = async () => false, onChange = () => {}, onFresh = () => {}, now = Date.now, visible = () => true, timers = { set: (f, ms) => setTimeout(f, ms), clear: (t) => clearTimeout(t) } }) {
   let state = { phase: 'loading' }; let timer = null; let asking = false; let stopped = false; let told = own; let opened = 0;
   const set = (next) => { state = next; onChange(state); };
   const save = () => keep.putLink({ key, extract: state.extract, tag: state.tag, at: state.at, opened });
@@ -31,7 +32,7 @@ export function createSession({ key, own = false, keep, ask, restart = async () 
   async function take(a) {
     if (a.kind === 'data' || (a.kind === 'same' && shown() && a.tag === state.tag)) {
       set({ phase: 'data', extract: a.extract || state.extract, tag: a.tag, at: a.at, offline: false, behind: false, skew: a.date ? a.date - now() : 0 });
-      await save();
+      await save(); if (!stopped) onFresh(state.extract);
     } else if (a.kind === 'dead') {
       set({ phase: 'dead' });
       await keep.dropLink(key);

@@ -1,6 +1,6 @@
 # The live page shows drawings as ready pictures, not as the PDF
 
-Status: accepted (planned, stage 14)
+Status: accepted
 
 Decided in «Спека 14» (2027-01-02). The app shows a drawing with MuPDF: the PDF and a reader of 10.4 MB (3.6 MB packed), which draws every piece anew on the phone. The live page (ADR 0026) is opened by managers on any phone, often a weak one, usually once over a mobile network. So the job on the NAS cuts each sheet into pictures of three sizes (1, 2 and 4 pixels per point of the PDF) and puts them into one file, a drawing pack. The page takes the pack whole, keeps it, and the browser shows its pieces without any reader.
 

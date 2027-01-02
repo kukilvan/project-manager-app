@@ -29,7 +29,7 @@ Owner's shell: PowerShell, in the project folder. Node.js 22+.
 - Only comments changed: `node tools/same-code.mjs`
 - NAS check: `node tools/nas-check.mjs https://<host>`
 - Local PocketBase (NAS tickets): `node tools/pb-dev.mjs fetch` once, then `node tools/pb-dev.mjs up [--empty] [--serve dist-nas]`; sign in as a restored user: `node tools/pb-dev.mjs password <e-mail>`; stop: `node tools/pb-dev.mjs down`
-- Live page data on the local PocketBase (the NAS job `live`, once): `node tools/live-dev.mjs`
+- Live page data on the local PocketBase (the NAS job `live`, once): `node tools/live-dev.mjs [--drawings <folder>]`
 - Deploy: push to `main`; watch it: `gh run list --workflow pages.yml --limit 1`
 - NAS live check (after a push): `node tools/nas-live.mjs`; the address is in `.nas-host` (git-ignored, never print it)
 

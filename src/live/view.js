@@ -1,9 +1,10 @@
-// The screen of the live page: the choice of the language, the texts of a page that cannot be shown, the top with the time of the data, the tabs and «Готовность» (spec 14 § 6.2, § 6.5).
+// The screen of the live page: the choice of the language, the texts of a page that cannot be shown, the time of the data, the line of the loading, the tabs, «Готовность» (spec 14 § 6.2, § 6.5, § 7.2).
 // Every text and name gets onto the screen as text, never as markup (coding standard 19): names of projects and points are typed by people, and the page stands on the app's address.
-// Only the tabs that are built are shown: «План» comes with ticket 14.3, «Проблемы» with 14.4. Draws what src/live/main.js gives; the words are in texts.js.
+// «План» is a part of its own (plan.js) that stays in place while new data comes, so a finger on the drawing is not interrupted. «Проблемы» comes with ticket 14.4. Draws what src/live/main.js gives; the words are in texts.js.
 //
 // Contents:
-// - createView(root, { onLang, onRelang, onTab, onBack }) → { draw({ state, lang, tab, now, back }) }; back — the page took the window of the app, so every screen has a way back to it
+// - firstTab(extract) — the tab a page opens on
+// - createView(root, { plan, onLang, onRelang, onTab, onBack }) → { draw({ state, lang, tab, now, back, load }) }; back — the page took the window of the app, so every screen has a way back to it; load — of loadLine()
 import { h } from '../app/ui.js';
 import { CHOICE, LANGS, dirOf, say } from './texts.js';
 import { freshness } from './session.js';
@@ -30,10 +31,17 @@ function progressTab(extract, lang) {
     rows(p.types, (name) => (name ? h('bdi', {}, name) : say(lang, 'noType'))));
 }
 
-const TABS = [['progress', '📊', progressTab]];
+const TABS = [['plan', '🗺'], ['progress', '📊', progressTab]];
+export const firstTab = (extract) => (extract.drawings.length ? 'plan' : 'progress');
 
-export function createView(root, { onLang, onRelang, onTab, onBack }) {
-  let drawn = ''; let top = null; let page = null;
+function loadingLine(load, lang) {
+  if (!load) return h('div', { hidden: true });
+  if (load.id === 'all') return h('div', { class: 'load' }, say(lang, 'gotAll'));
+  return h('div', { class: 'load' }, say(lang, 'gotDrawings', load.done, load.total), h('div', { class: 'bar' }, h('i', { style: { width: `${Math.round(load.part * 100)}%` } })));
+}
+
+export function createView(root, { plan, onLang, onRelang, onTab, onBack }) {
+  let drawn = ''; let top = null; let line = null; let page = null;
 
   function head({ state, lang, now, back }) {
     return h('div', { class: 'top' },
@@ -61,8 +69,8 @@ export function createView(root, { onLang, onRelang, onTab, onBack }) {
   function tabs(at) {
     const { state, lang, tab } = at;
     const now = TABS.find(([id]) => id === tab) || TABS[0];
-    top = head(at); page = h('div', { class: 'page' }, now[2](state.extract, lang));
-    return [top, page, h('nav', {}, TABS.map(([id, icon, , label = id]) => h('button', { type: 'button', class: id === now[0] ? 'on' : '', onclick: () => onTab(id) }, h('i', {}, icon), say(lang, label))))];
+    top = head(at); line = loadingLine(at.load, lang); page = now[2] ? h('div', { class: 'page' }, now[2](state.extract, lang)) : plan.el;
+    return [top, line, page, h('nav', {}, TABS.map(([id, icon]) => h('button', { type: 'button', class: id === now[0] ? 'on' : '', onclick: () => onTab(id) }, h('i', {}, icon), say(lang, id))))];
   }
 
   return {
@@ -71,12 +79,15 @@ export function createView(root, { onLang, onRelang, onTab, onBack }) {
       const { state, lang, tab } = at;
       const dir = lang && LANGS.includes(lang) && (state.phase === 'data' || state.phase === 'notReady') ? dirOf(lang) : 'ltr';
       document.documentElement.dir = dir; document.documentElement.lang = lang || 'he';
-      const key = [state.phase, lang, tab, state.tag, at.back].join('|');
-      if (key === drawn && top) { const fresh = head(at); top.replaceWith(fresh); top = fresh; return; }   // the same data: only its time has changed
+      const onPlan = state.phase === 'data' && !!lang && tab === 'plan'; if (onPlan) plan.show(state.extract, lang, at.load?.id === 'drawings');
+      const key = [state.phase, lang, tab, onPlan ? '' : state.tag, at.back].join('|');
+      if (key === drawn && top) {   // the same data, or the plan, which shows new data by itself: only the time and the loading have changed
+        const fresh = [head(at), loadingLine(at.load, lang)]; top.replaceWith(fresh[0]); line.replaceWith(fresh[1]); [top, line] = fresh; return;
+      }
       if (key === drawn) return;
       const place = page?.scrollTop || 0; const same = drawn.split('|').slice(0, 3).join() === key.split('|').slice(0, 3).join();
-      top = null; page = null;
-      root.replaceChildren(...screen(at)); drawn = key;
+      top = null; line = null; page = null;
+      root.replaceChildren(...screen(at)); drawn = key; if (onPlan) plan.shown();
       if (same && page) page.scrollTop = place;   // new data does not throw the reader to the top
     },
     /** The name the browser's tab and the icon on the home screen get; '' — the neutral one of index.html */

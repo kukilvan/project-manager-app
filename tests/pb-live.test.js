@@ -10,7 +10,7 @@ import { createPocketBaseSource } from '../scripts/pb-source.mjs';
 import { main } from '../scripts/nas-jobs.mjs';
 import { missingBinary, REQUIRED, startServer } from './pb-helper.js';
 import { stopPocketBase, SUPERUSER } from '../tools/pb-dev.mjs';
-import { testPlanData } from '../src/domain/testplan.js';
+import { testPlanData, testPlanPdf } from '../src/domain/testplan.js';
 import { POINT_TYPES, DEVICES, CATALOG, CABLES, composedTypes } from '../src/domain/index.js';
 
 const missing = missingBinary();
@@ -113,17 +113,28 @@ describe('the live page on a real PocketBase', { skip: missing || false }, () =>
     const all = { points: plan.points, journal: plan.journal, problemMarks: plan.marks, cableFaults: plan.faults, configs: plan.configs, types: composedTypes(POINT_TYPES), devices: DEVICES, catalog: CATALOG, cables: CABLES };
     assert.equal((await srv.save(A.token, [{ t: 'project', key: 'real', data: { name: 'Настоящий', drawings: [{ ...plan.drawing, fileId: 'DRIVE' }], managers: { drawings: { DR_test: { on: true } } } }, mode: 'deep' }, ...Object.entries(all).flatMap(([c, list]) => list.map((x) => rec(c, x)))])).status, 200);
     for (const l of await srv.all('live_links')) await srv.su(`/api/collections/live_links/records/${l.id}`, { method: 'PATCH', body: { on: false } });
-    const lines = []; const state = path.join(path.dirname(dir), 'state'); const job = async () => { lines.length = 0; return main(['live'], { env: { PB_URL: srv.url, PB_JOBS_EMAIL: SUPERUSER.email, PB_JOBS_PASSWORD: SUPERUSER.password, PM_STATE: state, PM_SECRETS: path.join(state, 'none') }, log: (l) => lines.push(l) }); };
+    const lines = []; const state = path.join(path.dirname(dir), 'state'); const job = async () => { lines.length = 0; return main(['live'], { env: { PB_URL: srv.url, PB_JOBS_EMAIL: SUPERUSER.email, PB_JOBS_PASSWORD: SUPERUSER.password, PM_STATE: state, PM_SECRETS: path.join(state, 'none'), GOOGLE_SERVICE_ACCOUNT: '{}' }, deps: { tablesApi: async () => ({ download: async () => { if (refused) throw new Error('HTTP 404'); return testPlanPdf(); } }) }, log: (l) => lines.push(l) }); }; let refused = true;
     assert.equal(await job(), 0); assert.deepEqual(lines, [], 'no page is on');
-    const key = await on('real'); assert.deepEqual(await source.livePageProjects(), ['real']); assert.equal((await visit(srv, key)).status, 503); assert.equal(await job(), 0, lines.join('\n')); assert.match(lines[0], /«Настоящий»: точек 27/);
+    const key = await on('real'); assert.deepEqual(await source.livePageProjects(), ['real']); assert.equal((await visit(srv, key)).status, 503); assert.equal(await job(), 1, 'Drive refused the drawing'); assert.match(lines[0], /«Настоящий»: точек 27/);
     const first = await visit(srv, key); assert.equal(first.status, 200); assert.equal(first.json.points.length, 27); assert.equal(first.json.drawings[0].name, 'Test drawing');
-    const card = (await link(srv, A, 'real')).json; assert.deepEqual(card.drawings, [{ name: 'Test drawing', ready: false, error: '' }]); assert.equal(card.checkedAt, first.at);
+    const card = (await link(srv, A, 'real')).json; assert.deepEqual(card.drawings, [{ name: 'Test drawing', ready: false, error: 'HTTP 404' }]); assert.equal(card.checkedAt, first.at);
     assert.equal(await job(), 0); assert.deepEqual(lines, []); let r = await visit(srv, key, { have: first.tag }); assert.equal(r.status, 204); assert.ok(r.at > first.at, 'the time moves on');
     // a phone that was offline sends a write with yesterday's clock: the server's own time counts, for a record and for the project
     assert.equal((await srv.save(A.token, [{ ...rec('points', { floor: '9', updatedAt: 1 }), key: plan.points[0].id, mode: 'deep' }])).status, 200); assert.equal(await job(), 0); r = await visit(srv, key, { have: first.tag }); assert.equal(r.status, 200); assert.notEqual(r.tag, first.tag); assert.ok(r.json.points.some((p) => p.floor === '9'));
     assert.equal(await source.projectChanged('real', Date.now() - 600e3), true); assert.equal(await source.projectChanged('real', Date.now() + 600e3), false);
     await link(srv, A, 'real', 'new'); const now = (await link(srv, A, 'real')).json.key; keys.push(now); await job(); assert.equal((await link(srv, A, 'real')).json.key, now); assert.equal((await visit(srv, key)).status, 404);
-    assert.deepEqual(Object.keys(await source.livePage('real')).sort(), ['checkedAt', 'fullAt', 'madeAt', 'ref', 'tag', 'v']); assert.equal(await source.livePage('nothing'), null); assert.ok(!lines.join('').includes(now));
+    assert.deepEqual(Object.keys(await source.livePage('real')).sort(), ['checkedAt', 'fullAt', 'madeAt', 'ref', 'report', 'tag', 'v']); assert.equal(await source.livePage('nothing'), null); assert.ok(!lines.join('').includes(now));
+  });
+
+  test('the drawing of a page over pb-source: once Drive gives the file, the pack is there for a visitor, whole and with its size; not made twice; a pack nobody names is erased', async () => {
+    const [page] = await srv.all('live_pages', `project = "${await recOf('real')}"`); const key = (await link(srv, A, 'real')).json.key; const lines = [];
+    const job = () => main(['live'], { env: { PB_URL: srv.url, PB_JOBS_EMAIL: SUPERUSER.email, PB_JOBS_PASSWORD: SUPERUSER.password, PM_STATE: path.join(path.dirname(dir), 'state'), PM_SECRETS: path.join(dir, 'none'), GOOGLE_SERVICE_ACCOUNT: '{}' }, deps: { tablesApi: async () => ({ download: async () => testPlanPdf() }) }, log: (l) => lines.push(l) });
+    const report = { ...page.report, drawings: page.report.drawings.map((d) => ({ ...d, triedAt: d.triedAt - 3600e3 })) }; await srv.su(`/api/collections/live_pages/records/${page.id}`, { method: 'PATCH', body: { report } });
+    assert.equal(await job(), 0, lines.join('\n')); assert.match(lines.join('\n'), /чертёж «Test drawing» готов/); assert.deepEqual((await link(srv, A, 'real')).json.drawings, [{ name: 'Test drawing', ready: true, error: '' }]);
+    const sheet = (await visit(srv, key)).json.drawings[0].pages[0]; const file = await visit(srv, key, { file: sheet.pack }); assert.equal(file.status, 200); assert.equal(file.bytes.length, sheet.size); assert.equal(file.bytes.subarray(0, 4).toString('latin1'), 'PMT1');
+    const [row] = await source.livePacks('real'); assert.deepEqual([row.name, row.size], [sheet.pack, sheet.size]); lines.length = 0; assert.equal(await job(), 0); assert.deepEqual(lines, []);
+    await assert.rejects(source.addLivePack('real', sheet.pack, Buffer.from('x')), /HTTP 400/, 'one file a name'); await source.addLivePack('real', 'dw_unused_0001', Buffer.from('PMT1')); await source.removeLivePack((await source.livePacks('real')).find((r) => r.name === 'dw_unused_0001').ref); await source.removeLivePack(row.ref.replace(/^./, 'z'));
+    assert.deepEqual((await source.livePacks('real')).map((r) => r.name), [sheet.pack]); assert.deepEqual(await source.livePacks('nothing'), []);
   });
 
   test('a deleted project is a dead link at once; erased for good it takes the link, the page and the packs along; the export has nothing of them', async () => {

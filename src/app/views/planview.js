@@ -1,6 +1,6 @@
 // Viewer of one drawing sheet on a canvas: one finger drags, two fingers zoom or scroll the page around it, the wheel zooms; a sharp tile is re-rendered when zoomed in.
 // What two fingers do and the glide of the page are rules of src/domain/gesture.js; here they move the drawing or the nearest thing that scrolls.
-// Renders sheet images through the tohnit worker (wk.call('crop')); draws the caller's marks on top (overlay) and reports taps (onTap) and a frame (onRect, while rectMode() is true).
+// Renders sheet images through the tohnit worker (wk.call('crop')), or takes them from the caller (render: the live page has ready pictures); draws the caller's marks on top (overlay) and reports taps (onTap) and a frame (onRect, while rectMode() is true).
 // What needs the phone's own menu (the camera) waits for the click of a tap (onClick): only there may a page open it.
 // A screen may take the finger for something of its own (onGrab: the frame of «Какое место показать») and leave both fingers to the drawing (twoPan: no page to scroll).
 // A finger held still may take a thing of the drawing along instead (onHold: a camera of the plan), which is then seen in a magnifier above the finger; the drawing stands still.
@@ -44,15 +44,16 @@ function pageScroll(el) {
 
 // onHold(x, y, page, sx, sy) — as onTap, when a finger comes down: null, or the thing to take if it stays still: { x, y — its place on the sheet; take() — it is taken, overlay no longer draws it;
 // paint(g, sx, sy, k) — draws it at a place of the viewer, k times its size; top() — from where down the viewer is on the screen; end(at) — let go: at = [x, y] of its new place, null — where it was }
-export function createViewer({ wk, pages, height = '58vh', onTap, onClick, onRect, onView, rectMode = () => false, onGrab, onHold, twoPan = false, overlay, dim = () => 1 }) {  // onClick — as onTap, a moment later, right inside the browser's click; onGrab(x, y) — a finger came down on this place of the sheet: a function (dx, dy) that follows it, or null to drag the drawing; dim — brightness of the drawing (0..1); onView() — the page, place or zoom changed (not a redraw alone)
+// render(page, clip, zoom) — a picture of this piece of the sheet, anything a canvas can draw, instead of the worker's; sharpest — the largest zoom worth asking for; wait — what stands there until the sheet has come
+export function createViewer({ wk, pages, render = null, sharpest = 8, wait = 'Загружаю лист…', height = '58vh', onTap, onClick, onRect, onView, rectMode = () => false, onGrab, onHold, twoPan = false, overlay, dim = () => 1 }) {  // onClick — as onTap, a moment later, right inside the browser's click; onGrab(x, y) — a finger came down on this place of the sheet: a function (dx, dy) that follows it, or null to drag the drawing; dim — brightness of the drawing (0..1); onView() — the page, place or zoom changed (not a redraw alone)
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  let page = 0; let base = null; let baseZ = 1; let tile = null; let tileTimer = null; let rectNow = null; let sz = null;  // sz — the measured size { w, h }
+  let page = 0; let base = null; let baseSize = [1, 1]; let baseZ = 1; let tile = null; let tileTimer = null; let rectNow = null; let sz = null;  // sz — the measured size { w, h }
   const view = { s: 1, ox: 0, oy: 0 };
   const wrap = h('div', { style: { position: 'relative', height, overflow: 'hidden', background: '#fff', borderRadius: '8px', touchAction: 'none', userSelect: 'none', webkitUserSelect: 'none', webkitTouchCallout: 'none' } });
   wrap.addEventListener('contextmenu', (e) => e.preventDefault());   // a held finger is not a question for the phone's menu
   const cv = h('canvas', { style: { position: 'absolute', inset: 0, width: '100%', height: '100%' } }); wrap.append(cv);
   const g = cv.getContext('2d');
-  const msg = h('div', { style: { position: 'absolute', left: '8px', top: '8px', color: '#555', font: '13px system-ui' } }, 'Загружаю лист…'); wrap.append(msg);
+  const msg = h('div', { style: { position: 'absolute', left: '8px', top: '8px', color: '#555', font: '13px system-ui' } }, wait); wrap.append(msg);
 
   const toScr = (x, y) => [(x - view.ox) * view.s, (y - view.oy) * view.s];
   const toPt = (sx, sy) => [sx / view.s + view.ox, sy / view.s + view.oy];
@@ -61,7 +62,7 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onClick, onRec
   function scene(c, k) {
     c.setTransform(k, 0, 0, k, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
     c.globalAlpha = dim();
-    if (base) c.drawImage(base, -view.ox * view.s, -view.oy * view.s, (base.width / baseZ) * view.s, (base.height / baseZ) * view.s);
+    if (base) c.drawImage(base, -view.ox * view.s, -view.oy * view.s, baseSize[0] * view.s, baseSize[1] * view.s);
     if (tile && tile.page === page) { const [x0, y0] = toScr(tile.clip[0], tile.clip[1]); c.drawImage(tile.img, x0, y0, (tile.clip[2] - tile.clip[0]) * view.s, (tile.clip[3] - tile.clip[1]) * view.s); }
     c.globalAlpha = 1;
     overlay?.(c, api);
@@ -105,26 +106,34 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onClick, onRec
     [held.still, held.big].forEach((c) => { if (c) c.width = 0; });   // the iPhone counts the memory of canvases
     held.grip.end(at); draw();
   }
-  async function render(p, clip, zoom) { const r = await wk.call('crop', { page: p, clip, zoom, raw: true }); return createImageBitmap(new ImageData(r.data, r.w, r.h)); }
+  async function piece(p, clip, zoom) { if (render) return render(p, clip, zoom); const r = await wk.call('crop', { page: p, clip, zoom, raw: true }); return createImageBitmap(new ImageData(r.data, r.w, r.h)); }
+  // the whole sheet: the worker draws it at the zoom it was asked for, ready pictures come at a zoom of their own
+  // → false: another sheet was chosen meanwhile
+  async function whole() {
+    const at = page; const pg = pages[page]; if (!render) baseZ = Math.min(1, 2400 / Math.max(pg.w, pg.h));
+    const img = await piece(at, [0, 0, pg.w, pg.h], render ? 1 : baseZ); if (at !== page) return false;
+    if (render) baseZ = img.width / pg.w;
+    base = img; baseSize = render ? [pg.w, pg.h] : [img.width / baseZ, img.height / baseZ]; return true;
+  }
   function fit() { const r = wrap.getBoundingClientRect(); const pg = pages[page]; view.s = Math.min(r.width / pg.w, r.height / pg.h); view.ox = -(r.width / view.s - pg.w) / 2; view.oy = -(r.height / view.s - pg.h) / 2; draw(); schedTile(); onView?.(); }
   async function load(p = page) {
     page = p; tile = null; base = null; msg.style.display = ''; draw();
-    const pg = pages[page]; baseZ = Math.min(1, 2400 / Math.max(pg.w, pg.h));
-    base = await render(page, [0, 0, pg.w, pg.h], baseZ); msg.style.display = 'none'; fit();
+    if (!(await whole())) return;
+    msg.style.display = 'none'; fit();
   }
   // a sharp image of the visible part: rendered with a margin around it (a small pan needs no re-render); the old one stays in place until the new one is ready
   let busy = false; let again = false;
   function schedTile() { clearTimeout(tileTimer); tileTimer = setTimeout(renderTile, 70); }
   async function renderTile() {
     if (busy) { again = true; return; }
-    const r = wrap.getBoundingClientRect(); const z = Math.min(8, view.s * dpr);
+    const r = wrap.getBoundingClientRect(); const z = Math.min(sharpest, view.s * dpr);
     if (z <= baseZ * 1.2) { if (tile) { tile = null; draw(); } return; }
     const pg = pages[page]; const [x0, y0] = toPt(0, 0); const [x1, y1] = toPt(r.width, r.height);
     if (tile && tile.page === page && tile.z >= z * 0.9 && tile.z <= z * 1.6 && tile.clip[0] <= Math.max(0, x0) && tile.clip[1] <= Math.max(0, y0) && tile.clip[2] >= Math.min(pg.w, x1) && tile.clip[3] >= Math.min(pg.h, y1)) return;
     const mx = (x1 - x0) * 0.25; const my = (y1 - y0) * 0.25;
     const clip = [Math.max(0, x0 - mx), Math.max(0, y0 - my), Math.min(pg.w, x1 + mx), Math.min(pg.h, y1 + my)]; if (clip[2] <= clip[0] || clip[3] <= clip[1]) return;
     busy = true;
-    try { const img = await render(page, clip, z); tile = { page, clip, img, z }; stale(); draw(); } catch { /* harmless: the base image stays */ }
+    try { const at = page; const img = await piece(at, clip, z); tile = { page: at, clip, img, z }; stale(); draw(); } catch { /* harmless: the base image stays */ }
     busy = false; if (again) { again = false; renderTile(); }
   }
   function zoomAt(sx, sy, f) { const [px, py] = toPt(sx, sy); view.s = Math.min(20, Math.max(0.05, view.s * f)); view.ox = px - sx / view.s; view.oy = py - sy / view.s; draw(); schedTile(); onView?.(); }
@@ -216,7 +225,7 @@ export function createViewer({ wk, pages, height = '58vh', onTap, onClick, onRec
     h('button', { type: 'button', class: 'sec', style: { padding: '6px 12px' }, onclick: () => zoomBy(1 / 1.5) }, '－'),
     h('button', { type: 'button', class: 'sec', style: { padding: '6px 10px' }, onclick: () => fit() }, '⤢ Весь лист')];
   // re-render the sheet image keeping the view (e.g. after drawing layers are switched on or off)
-  async function refreshImage() { const pg = pages[page]; base = await render(page, [0, 0, pg.w, pg.h], baseZ); tile = null; stale(); draw(); schedTile(); }
+  async function refreshImage() { if (!(await whole())) return; tile = null; stale(); draw(); schedTile(); }
   const api = { el: wrap, view, toScr, toPt, draw, fit, load, focus, centre, restore, zoomBy, zoomBtns, refreshImage, setHeight, get page() { return page; }, start: () => new Promise((res) => requestAnimationFrame(() => { size(); res(load(page)); })) };
   return api;
 }
