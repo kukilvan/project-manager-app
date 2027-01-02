@@ -48,7 +48,7 @@ On the screen «Ещё → Для руководства», above «📁 Пап�
 - Asked when the screen opens, after every action, and every 20 seconds while it is on the screen.
 - The switch: on — at once. Off — the question «Выключить страницу?». Off and on again keeps the key. «🔁 Сменить ссылку» — the question «Сменить ссылку?».
 - «➡️ Отправить»: the phone's share window (`share.js`) with the address only, no name of the project.
-- «🔗 Открыть» opens `https://<host>/live/#<key>.me`. The page keeps «this is the owner's device» in its own store, takes `.me` off the address, and from then on does not report its openings (D14).
+- «🔗 Открыть» opens `https://<host>/live/#<key>.me`. The page keeps «this is the owner's device» in its own store, takes `.me` off the address, and from then on does not report its openings (D14). The iPhone opens it in the window of the app itself, with no way back (the owner's check of ticket 02): so a page opened this way has «←» on top, and «← Вернуться в приложение» on the screens of one message; not on a computer, where it has a tab of its own.
 - Any member of the project may do all this, as with the folder today.
 - The names and ticks of the drawings stay in «Тохниты в папке». Its text gets a sentence: «Эти же чертежи и названия видны на живой странице.»
 
@@ -335,6 +335,7 @@ Names of other buttons and blocks inside these texts are written as the app's di
 | Обновлено в {} · Обновлено {} | Updated at {} · Updated {} | עודכן בשעה {} · עודכן {} |
 | Данные на {} | Data as of {} | הנתונים משעה {} (of another day: הנתונים מ-{}) |
 | ⚠ Нет связи. Данные на {} | ⚠ No connection. Data as of {} | ⚠ אין חיבור. הנתונים משעה {} |
+| ← Вернуться в приложение (ticket 02, § 1) | ← Back to the app | → חזרה לאפליקציה |
 | Выберите язык | Choose a language | בחרו שפה |
 | Ссылка больше не действует. Попросите новую. | This link no longer works. Ask for a new one. | הקישור כבר לא פעיל. בקשו קישור חדש. |
 | Сервер не отвечает, попробуйте позже | The server does not answer, try again later | השרת לא מגיב, נסו מאוחר יותר |

@@ -1,12 +1,13 @@
 // The live page at /live/: takes the key from the address, opens its link (session.js) on what the phone keeps (keep.js), and puts the screen together (view.js) — spec 14 § 6, ADR 0026, 0036.
 // A page apart from the app on the same address: it has its own build (vite.live.config.js), its own service worker (sw.js) and store, and takes from the app only src/domain/ and the drawing helpers (coding standard 19).
-// The key stays after «#» in the address: the icon on the home screen needs it there. `history.state` remembers through a restart that the page was started anew for a format it does not know.
+// The key stays after «#» in the address: the icon on the home screen needs it there. `history.state` remembers through a restart that the page was started anew for a format it does not know, and that it was opened by «🔗 Открыть» of the app.
 import './style.css';
 import { openKeep } from './keep.js';
 import { createAsk, keyOf } from './server.js';
 import { createSession } from './session.js';
 import { createView } from './view.js';
 import { LANGS } from './texts.js';
+import { mousePc } from '../app/ui.js';
 
 const BASE = import.meta.env.BASE_URL;
 const NEUTRAL = document.title;
@@ -20,9 +21,11 @@ const view = createView(document.getElementById('live'), {
   onLang(l) { lang = l; keep.put('lang', l); draw(); },
   onRelang() { lang = null; draw(); },
   onTab(id) { tab = id; draw(); },
+  onBack() { location.href = '/'; },
 });
 function draw() {
-  view.draw({ state, lang, tab, now: Date.now() });
+  // the iPhone opens the page in the window of the app itself, where nothing leads back; a computer opens a tab of its own
+  view.draw({ state, lang, tab, now: Date.now(), back: history.state?.fromApp === true && !mousePc() });
   const title = view.title(state, lang) || NEUTRAL;
   document.title = title;
   document.querySelector('meta[name="apple-mobile-web-app-title"]').content = title;
@@ -48,7 +51,7 @@ async function open() {
   state = { phase: 'loading' }; draw();
   let found = keyOf(location.hash);
   // «🔗 Открыть» of the app: a device of the owner, whose openings say nothing about the managers
-  if (found?.own) await keep.put('own', true);
+  if (found?.own) { history.replaceState({ ...history.state, fromApp: true }, ''); await keep.put('own', true); }
   if (!found) { const last = (await keep.links()).sort((a, b) => b.opened - a.opened)[0]; if (last) found = { key: last.key, own: false }; }
   if (mine !== opening) return;
   if (!found?.key) { state = { phase: found ? 'dead' : 'noKey' }; draw(); return; }

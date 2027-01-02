@@ -3,7 +3,7 @@
 // Only the tabs that are built are shown: «План» comes with ticket 14.3, «Проблемы» with 14.4. Draws what src/live/main.js gives; the words are in texts.js.
 //
 // Contents:
-// - createView(root, { onLang, onRelang, onTab }) → { draw({ state, lang, tab, now }) }
+// - createView(root, { onLang, onRelang, onTab, onBack }) → { draw({ state, lang, tab, now, back }) }; back — the page took the window of the app, so every screen has a way back to it
 import { h } from '../app/ui.js';
 import { CHOICE, LANGS, dirOf, say } from './texts.js';
 import { freshness } from './session.js';
@@ -32,11 +32,12 @@ function progressTab(extract, lang) {
 
 const TABS = [['progress', '📊', progressTab]];
 
-export function createView(root, { onLang, onRelang, onTab }) {
+export function createView(root, { onLang, onRelang, onTab, onBack }) {
   let drawn = ''; let top = null; let page = null;
 
-  function head({ state, lang, now }) {
+  function head({ state, lang, now, back }) {
     return h('div', { class: 'top' },
+      back ? h('button', { type: 'button', 'aria-label': say(lang, 'toApp').slice(2), onclick: onBack }, say(lang, 'toApp')[0]) : null,
       h('div', { class: 'grow' }, h('b', {}, h('bdi', {}, projectName(state.extract, lang))), timeLine(state, lang, now)),
       h('button', { type: 'button', onclick: onRelang }, `🌐 ${CHOICE.find(([l]) => l === lang)[2]}`));
   }
@@ -46,12 +47,19 @@ export function createView(root, { onLang, onRelang, onTab }) {
       CHOICE.map(([l, name]) => h('button', { type: 'button', class: 'main', lang: l, onclick: () => onLang(l) }, name)));
   }
   function screen(at) {
+    const { state, lang } = at;
+    if (state.phase === 'data' && lang) return tabs(at);
+    const big = message(state, lang);
+    if (at.back) big.append(h('button', { type: 'button', dir: dirOf(lang || 'ru'), onclick: onBack }, say(lang || 'ru', 'toApp')));
+    return [big];
+  }
+  function message(state, lang) {
+    if (state.phase === 'loading') return h('div', { class: 'big' }, h('div', { class: 'wait' }));
+    if (state.phase === 'notReady' && lang) return h('div', { class: 'big' }, h('div', { class: 'note' }, say(lang, 'notReady')));
+    return state.phase === 'data' ? choice(state.extract) : inEach(state.phase);
+  }
+  function tabs(at) {
     const { state, lang, tab } = at;
-    top = null; page = null;
-    if (state.phase === 'loading') return [h('div', { class: 'big' }, h('div', { class: 'wait' }))];
-    if (state.phase === 'notReady' && lang) return [h('div', { class: 'big' }, h('div', { class: 'note' }, say(lang, 'notReady')))];
-    if (state.phase !== 'data') return [inEach(state.phase)];
-    if (!lang) return [choice(state.extract)];
     const now = TABS.find(([id]) => id === tab) || TABS[0];
     top = head(at); page = h('div', { class: 'page' }, now[2](state.extract, lang));
     return [top, page, h('nav', {}, TABS.map(([id, icon, , label = id]) => h('button', { type: 'button', class: id === now[0] ? 'on' : '', onclick: () => onTab(id) }, h('i', {}, icon), say(lang, label))))];
@@ -63,10 +71,11 @@ export function createView(root, { onLang, onRelang, onTab }) {
       const { state, lang, tab } = at;
       const dir = lang && LANGS.includes(lang) && (state.phase === 'data' || state.phase === 'notReady') ? dirOf(lang) : 'ltr';
       document.documentElement.dir = dir; document.documentElement.lang = lang || 'he';
-      const key = [state.phase, lang, tab, state.tag].join('|');
+      const key = [state.phase, lang, tab, state.tag, at.back].join('|');
       if (key === drawn && top) { const fresh = head(at); top.replaceWith(fresh); top = fresh; return; }   // the same data: only its time has changed
       if (key === drawn) return;
       const place = page?.scrollTop || 0; const same = drawn.split('|').slice(0, 3).join() === key.split('|').slice(0, 3).join();
+      top = null; page = null;
       root.replaceChildren(...screen(at)); drawn = key;
       if (same && page) page.scrollTop = place;   // new data does not throw the reader to the top
     },

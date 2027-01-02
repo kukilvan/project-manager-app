@@ -23,6 +23,7 @@ export const TEXTS = {
   dataOn: ['Данные на {}', 'הנתונים מ-{}', 'Data as of {}'],
   offlineAt: ['⚠ Нет связи. Данные на {}', '⚠ אין חיבור. הנתונים משעה {}', '⚠ No connection. Data as of {}'],
   offlineOn: ['⚠ Нет связи. Данные на {}', '⚠ אין חיבור. הנתונים מ-{}', '⚠ No connection. Data as of {}'],
+  toApp: ['← Вернуться в приложение', '→ חזרה לאפליקציה', '← Back to the app'],
   choose: ['Выберите язык', 'בחרו שפה', 'Choose a language'],
   dead: ['Ссылка больше не действует. Попросите новую.', 'הקישור כבר לא פעיל. בקשו קישור חדש.', 'This link no longer works. Ask for a new one.'],
   noServer: ['Сервер не отвечает, попробуйте позже', 'השרת לא מגיב, נסו מאוחר יותר', 'The server does not answer, try again later'],
