@@ -2,6 +2,14 @@
 
 Dated details of every accepted step, newest first. Read only when a session needs a past detail.
 
+## 2027-01-02 — «Тикет 14.4» accepted
+
+- The card of a point, «Проблемы», phones, photos and cameras on the live page, commit `7872baf`, build 2027-01-02 13:40, checked by the owner on the iPhone. New: `src/live/points.js` (pure: the card, the rows, the order of the photos), `card.js`, `problems.js`, `photos.js`; taps, cameras and the way to a point in `plan.js`; the photos in `loading.js`. ADR 0034 built.
+- What differs from the spec is in the ticket, "Done differently".
+- On the local PocketBase with a made-up project: every kind of solver, a phone that cannot be called, a point without a place, names with HTML shown letter by letter, a problem solved and a point deleted under an open card, no network; all requests to the page's own address, nothing private in the extract.
+- On a copy of the real data: 725 points, 33 problems, a move of the drawing drawn in about 1.5 ms on the PC.
+- Not measured: the memory of an iPhone with many full photos. The photo copy of ticket 13.9 was not checked: no folder of 2027-01-03 yet.
+
 ## 2027-01-02 — «Тикет 14.3» accepted
 
 - The drawings on the live page, commit `beed5ba`, build 2027-01-02 12:01, checked by the owner on the iPhone. New: `src/tohnit/livepack.js` (the pack), `src/live/pack.js`, `plan.js`, `loading.js`, `src/app/views/markdraw.js`; the job `live` makes, retries and erases packs (`scripts/live-job.mjs`, three methods in `pb-source.mjs`); `tools/live-dev.mjs --drawings`. ADR 0035 built.
